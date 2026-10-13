@@ -280,6 +280,8 @@ class PhaseZeroArchitectureBaselineTest {
                 "sys_platform_flow_execution",
                 "sys_platform_flow_group",
                 "sys_position",
+                "sys_protected_field_bulk_task",
+                "sys_protected_field_bulk_task_field",
                 "sys_protected_field_mode_state",
                 "sys_protected_field_reveal_audit",
                 "sys_protected_field_value",

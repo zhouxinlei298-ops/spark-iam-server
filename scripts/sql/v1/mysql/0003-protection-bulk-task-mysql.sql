@@ -4,7 +4,7 @@
 -- 本文件只建结构，不创建任务、不扫描业务数据。
 
 CREATE TABLE IF NOT EXISTS sys_protected_field_bulk_task (
-    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    id BIGINT NOT NULL COMMENT '主键ID',
     task_id VARCHAR(64) NOT NULL COMMENT '任务ID',
     operation_type VARCHAR(16) NOT NULL COMMENT '操作类型：ENCRYPT、DECRYPT',
     scope_type VARCHAR(16) NOT NULL DEFAULT 'TENANT' COMMENT '治理范围类型',
