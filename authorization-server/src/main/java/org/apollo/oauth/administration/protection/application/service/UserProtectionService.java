@@ -13,8 +13,8 @@ import org.apollo.oauth.administration.identity.domain.repository.UserRoleRelati
 import org.apollo.oauth.administration.identity.infrastructure.entity.User;
 import org.apollo.oauth.administration.protection.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.protection.domain.model.ProtectionOwnerType;
-import org.apollo.oauth.protection.projection.repository.ProtectedFieldValueRepository;
-import org.apollo.oauth.protection.projection.entity.ProtectedFieldValue;
+import org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository;
+import org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFieldValue;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.protection.sdk.exception.ProtectedWriteException;
 import org.apollo.protection.sdk.operation.ProtectionSearchTokenPreparer;

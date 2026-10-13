@@ -33,9 +33,8 @@ class TenantIgnoreTableConfigurationTest {
 
     private static final List<String> NO_TENANT_PROTECTION_TABLES = Arrays.asList(
             "sys_protected_field_mode_state",
-            "sys_protected_field_migration_task_checkpoint",
-            "sys_protected_field_migration_failure",
-            "sys_protected_field_migration_lock");
+            "sys_protected_field_bulk_task",
+            "sys_protected_field_bulk_task_field");
 
     @Test
     void everyPlatformFlowTableIsExcludedFromTenantFiltering() throws Exception {
@@ -71,9 +70,9 @@ class TenantIgnoreTableConfigurationTest {
     void tenantScopedProtectionTablesStayFiltered() throws Exception {
         String yaml = readConfiguration();
 
-        // 保护字段值和迁移隔离表都有 tenant_id，继续由仓储显式携带租户或保留插件过滤。
+        // 保护字段值和揭示审计都有 tenant_id，继续由仓储显式携带租户或保留插件过滤。
         assertThat(yaml).doesNotContain("- sys_protected_field_value");
-        assertThat(yaml).doesNotContain("- sys_protected_field_migration_isolation");
+        assertThat(yaml).doesNotContain("- sys_protected_field_reveal_audit");
     }
 
     private String readConfiguration() throws Exception {

@@ -20,12 +20,12 @@ import org.apollo.oauth.administration.organization.infrastructure.entity.Enterp
 import org.apollo.oauth.administration.protection.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.protection.domain.model.ProtectionOwnerType;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
+import org.apollo.oauth.protection.operation.ProtectionWritePlan;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
 import org.apollo.protection.sdk.spring.ProtectedOperation;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaHolder;
-import org.apollo.protection.sdk.write.ProtectedEntityWritePlan;
-import org.apollo.protection.sdk.write.ProtectedWriteOutcome;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -45,7 +45,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
 
     private final EnterpriseAuthRepository enterpriseAuthRepository;
-    private final ProtectionTransactionOperations protectionTransactionOperations;
+    private final UserCenterProtectionOperations userCenterProtectionOperations;
     private final ProtectedQueryCriteriaApplier<QueryWrapper<?>> protectedQueryCriteriaApplier;
     private final CurrentTenantProvider currentTenantProvider;
 
@@ -282,7 +282,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
         String tenantId = currentTenantProvider.currentTenantId();
         ArgumentAssert.notEmpty(tenantId, "租户不能为空");
         enterpriseAuth.setTenantId(tenantId);
-        ProtectedWriteOutcome<Boolean> outcome = protectionTransactionOperations.save(
+        UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.save(
                 enterpriseAuth, tenantId, enterpriseAuth.getId(), command -> {
                     if (!enterpriseAuthRepository.save(enterpriseAuth)) {
                         throw new IllegalStateException("企业认证信息保存失败");
@@ -334,7 +334,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
         EnterpriseAuth current = enterpriseAuthRepository.getById(enterpriseAuth.getId());
         ArgumentAssert.notNull(current, "企业认证信息不存在");
         enterpriseAuth.setTenantId(current.getTenantId());
-        ProtectedWriteOutcome<Boolean> outcome = protectionTransactionOperations.update(
+        UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.update(
                 enterpriseAuth, current.getTenantId(), enterpriseAuth.getId(), enterpriseAuthUpdateDto.getProtectedClearFieldCodes(),
                 command -> {
                     if (!updateEnterpriseAuth(enterpriseAuth, command.getWritePlan())) {
@@ -369,7 +369,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
         updateWrapper.eq(EnterpriseAuth::getId, enterpriseAuth.getId());
     }
 
-    private boolean updateEnterpriseAuth(EnterpriseAuth enterpriseAuth, ProtectedEntityWritePlan plan) {
+    private boolean updateEnterpriseAuth(EnterpriseAuth enterpriseAuth, ProtectionWritePlan plan) {
         if (!plan.shouldWrite(ProtectedFieldCode.ENTERPRISE_AUTH_APPLY_USER_PHONE)) {
             enterpriseAuth.setApplyUserPhone(null);
         }
@@ -415,7 +415,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
         if (enterpriseAuth == null) {
             return false;
         }
-        return protectionTransactionOperations.delete(enterpriseAuth.getTenantId(),
+        return userCenterProtectionOperations.delete(enterpriseAuth.getTenantId(),
                 ProtectionOwnerType.ENTERPRISE_AUTH.getCode(), id, command -> enterpriseAuthRepository.removeById(command.getOwnerId()));
     }
 

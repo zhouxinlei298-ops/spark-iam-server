@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.github.sparkzxl.core.support.LoginExpireException;
+import java.util.Collections;
+import java.util.Map;
 import org.apollo.oauth.administration.access.application.service.ExtendedAttributeService;
 import org.apollo.oauth.administration.access.domain.repository.executor.RBACExecutorFactory;
 import org.apollo.oauth.administration.identity.domain.repository.PasswordBlockRepository;
@@ -14,11 +16,11 @@ import org.apollo.oauth.administration.organization.application.service.Organiza
 import org.apollo.oauth.administration.protection.application.service.UserProtectionService;
 import org.apollo.oauth.administration.protection.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
+import org.apollo.oauth.protection.operation.ProtectionUpdateCommand;
+import org.apollo.oauth.protection.operation.ProtectionWritePlan;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
-import org.apollo.protection.sdk.write.ProtectedEntityWritePlanTestSupport;
-import org.apollo.protection.sdk.write.ProtectedUpdateCommand;
-import org.apollo.protection.sdk.write.ProtectedWriteOutcome;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,7 +43,7 @@ import static org.mockito.Mockito.when;
  * <p>
  * 自服务联系方式受保护写路径测试
  * </p>
- * <p>确保最小更新实体仍由 ProtectionTransactionOperations 生成写计划并标记目标已验证。</p>
+ * <p>确保最小更新实体仍由 UserCenterProtectionOperations 生成写计划并标记目标已验证。</p>
  *
  * @author zhouxinlei
  * @since 2026-09-22
@@ -58,7 +60,7 @@ class UserServiceSelfContactUpdateTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private ProtectionTransactionOperations protectionTransactionOperations;
+    private UserCenterProtectionOperations userCenterProtectionOperations;
 
     private UserServiceImpl service;
 
@@ -66,7 +68,7 @@ class UserServiceSelfContactUpdateTest {
         service = new UserServiceImpl(userRepository, mock(ExtendedAttributeService.class),
                 mock(UserRoleRelationRepository.class), mock(PasswordBlockRepository.class),
                 mock(OrganizationService.class), mock(RBACExecutorFactory.class),
-                protectionTransactionOperations, mock(UserProtectionService.class),
+                userCenterProtectionOperations, mock(UserProtectionService.class),
                 mock(ProtectedQueryCriteriaApplier.class), new RequestContextCurrentTenantProvider());
     }
 
@@ -91,7 +93,7 @@ class UserServiceSelfContactUpdateTest {
         assertThatThrownBy(() -> service.updateMyEmail(42L, "tenant-a", "new@example.test"))
                 .isInstanceOf(LoginExpireException.class);
 
-        verify(protectionTransactionOperations, never()).update(any(), anyString(), any(Long.class),
+        verify(userCenterProtectionOperations, never()).update(any(), anyString(), any(Long.class),
                 anyCollection(), any());
     }
 
@@ -104,19 +106,15 @@ class UserServiceSelfContactUpdateTest {
                 .setVersion(3);
         when(userRepository.getById(42L)).thenReturn(current);
         when(userRepository.update(any(LambdaUpdateWrapper.class))).thenReturn(true);
-        org.apollo.protection.sdk.write.ProtectedEntityWritePlan writePlan = ProtectedEntityWritePlanTestSupport
-                .contactPlan(42L,
-                        email ? ProtectedFieldCode.USER_EMAIL : ProtectedFieldCode.USER_PHONE,
-                        email ? "email" : "phone_number", email ? "n***@example.test" : "138****1111");
-        ProtectedWriteOutcome<Boolean> outcome = mock(ProtectedWriteOutcome.class);
-        when(outcome.getValue()).thenReturn(true);
-        when(protectionTransactionOperations.update(any(User.class), eq("tenant-a"), eq(42L),
+        String fieldCode = email ? ProtectedFieldCode.USER_EMAIL : ProtectedFieldCode.USER_PHONE;
+        ProtectionWritePlan writePlan = writePlan(fieldCode,
+                email ? "n***@example.test" : "138****1111");
+        when(userCenterProtectionOperations.update(any(User.class), eq("tenant-a"), eq(42L),
                 anyCollection(), any())).thenAnswer(invocation -> {
-            org.apollo.protection.sdk.write.ProtectedBusinessMutation<ProtectedUpdateCommand, Boolean> mutation =
-                    invocation.getArgument(4);
-            mutation.execute(new ProtectedUpdateCommand(invocation.getArgument(0),
-                    "tenant-a", "USER", 42L, writePlan));
-            return outcome;
+            org.apollo.oauth.protection.operation.ProtectionBusinessMutation<ProtectionUpdateCommand, Boolean>
+                    mutation = invocation.getArgument(4);
+            mutation.execute(new TestUpdateCommand(invocation.getArgument(0), writePlan));
+            return new UserCenterWriteOutcome<>(Boolean.TRUE, writePlan.maskedValues());
         });
 
         Long result = email
@@ -125,7 +123,7 @@ class UserServiceSelfContactUpdateTest {
 
         assertThat(result).isEqualTo(42L);
         ArgumentCaptor<User> entity = ArgumentCaptor.forClass(User.class);
-        verify(protectionTransactionOperations).update(entity.capture(), eq("tenant-a"), eq(42L),
+        verify(userCenterProtectionOperations).update(entity.capture(), eq("tenant-a"), eq(42L),
                 anyCollection(), any());
         assertThat(entity.getValue().getId()).isEqualTo(42L);
         assertThat(entity.getValue().getTenantId()).isEqualTo("tenant-a");
@@ -150,5 +148,65 @@ class UserServiceSelfContactUpdateTest {
     @SuppressWarnings("unchecked")
     private ArgumentCaptor<LambdaUpdateWrapper<User>> updateCaptor() {
         return ArgumentCaptor.forClass((Class<LambdaUpdateWrapper<User>>) (Class<?>) LambdaUpdateWrapper.class);
+    }
+
+    private ProtectionWritePlan writePlan(String fieldCode, String maskedValue) {
+        return new ProtectionWritePlan() {
+            @Override
+            public boolean shouldWrite(String candidate) {
+                return fieldCode.equals(candidate);
+            }
+
+            @Override
+            public boolean shouldClear(String candidate) {
+                return false;
+            }
+
+            @Override
+            public boolean shouldPreserve(String candidate) {
+                return false;
+            }
+
+            @Override
+            public Map<String, String> maskedValues() {
+                return Collections.singletonMap(fieldCode, maskedValue);
+            }
+        };
+    }
+
+    private static final class TestUpdateCommand implements ProtectionUpdateCommand {
+
+        private final Object entity;
+        private final ProtectionWritePlan writePlan;
+
+        private TestUpdateCommand(Object entity, ProtectionWritePlan writePlan) {
+            this.entity = entity;
+            this.writePlan = writePlan;
+        }
+
+        @Override
+        public Object getEntity() {
+            return entity;
+        }
+
+        @Override
+        public String getTenantId() {
+            return "tenant-a";
+        }
+
+        @Override
+        public String getOwnerType() {
+            return "USER";
+        }
+
+        @Override
+        public Long getOwnerId() {
+            return 42L;
+        }
+
+        @Override
+        public ProtectionWritePlan getWritePlan() {
+            return writePlan;
+        }
     }
 }

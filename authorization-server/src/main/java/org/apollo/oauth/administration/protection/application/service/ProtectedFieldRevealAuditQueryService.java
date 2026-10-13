@@ -12,8 +12,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.api.protection.ProtectedFieldRevealAuditQuery;
 import org.apollo.oauth.administration.api.protection.ProtectedFieldRevealAuditResult;
 import org.apollo.oauth.administration.api.shared.PageResult;
-import org.apollo.oauth.protection.audit.repository.ProtectedFieldRevealAuditRepository;
-import org.apollo.oauth.protection.audit.entity.ProtectedFieldRevealAudit;
+import org.apollo.oauth.protection.audit.domain.repository.ProtectedFieldRevealAuditRepository;
+import org.apollo.oauth.protection.audit.infrastructure.entity.ProtectedFieldRevealAudit;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.springframework.stereotype.Service;
 

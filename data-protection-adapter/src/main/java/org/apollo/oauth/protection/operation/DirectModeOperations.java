@@ -1,0 +1,319 @@
+package org.apollo.oauth.protection.operation;
+
+import java.lang.reflect.Method;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.apollo.protection.sdk.mapping.ProtectedEntityScanner;
+import org.apollo.protection.sdk.write.ProtectedFieldInput;
+import org.springframework.beans.factory.ObjectProvider;
+
+/**
+ * DIRECT 模式操作，不调用 Embedded Client，也不生成投影。
+ *
+ * @author zhouxinlei
+ * @version 1.0.0
+ * @since 2026-10-13
+ */
+public class DirectModeOperations implements UserCenterProtectionOperations {
+
+    private final ObjectProvider<ProtectedEntityScanner> scannerProvider;
+
+    /**
+     * 创建 DIRECT 模式操作。
+     *
+     * @param scannerProvider 本地实体扫描器，延迟解析
+     */
+    public DirectModeOperations(ObjectProvider<ProtectedEntityScanner> scannerProvider) {
+        this.scannerProvider = scannerProvider;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public <T> UserCenterWriteOutcome<T> save(Object entity, String tenantId, Long ownerId,
+                                              ProtectionBusinessMutation<ProtectionSaveCommand, T> mutation) {
+        String ownerType = scanner().resolveOwnerType(entity.getClass());
+        T value = mutation.execute(new SaveCommand(entity, tenantId, ownerType, ownerId));
+        return new UserCenterWriteOutcome<>(value, Collections.emptyMap());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public <T> UserCenterWriteOutcome<T> update(Object entity, String tenantId, Long ownerId,
+                                                Collection<String> clearFieldCodes,
+                                                ProtectionBusinessMutation<ProtectionUpdateCommand, T> mutation) {
+        String ownerType = scanner().resolveOwnerType(entity.getClass());
+        List<ProtectedFieldInput> inputs = scanner().collectInputs(entity, clearFieldCodes);
+        ProtectionWritePlan plan = plan(inputs);
+        T value = mutation.execute(new UpdateCommand(entity, tenantId, ownerType, ownerId, plan));
+        return new UserCenterWriteOutcome<>(value, Collections.emptyMap());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public <T> T delete(String tenantId, String ownerType, Long ownerId,
+                        ProtectionBusinessMutation<ProtectionDeleteCommand, T> mutation) {
+        return mutation.execute(new DeleteCommand(tenantId, ownerType, ownerId));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public <T> UserCenterBatchWriteOutcome<T> saveBatch(List<?> entities, String tenantId,
+                                                        ProtectionBusinessMutation<ProtectionBatchSaveCommand, T> mutation) {
+        if (entities == null || entities.isEmpty()) {
+            T value = mutation.execute(new BatchSaveCommand(Collections.emptyList(), tenantId, "BATCH",
+                    Collections.emptyMap()));
+            return new UserCenterBatchWriteOutcome<>(value);
+        }
+        Class<?> entityClass = entities.get(0).getClass();
+        String ownerType = scanner().resolveOwnerType(entityClass);
+        Map<Long, ProtectionWritePlan> plans = new LinkedHashMap<>();
+        for (Object entity : entities) {
+            if (entity == null || !entityClass.equals(entity.getClass())) {
+                throw new IllegalArgumentException("batch direct entities must share one registered type");
+            }
+            Long ownerId = extractOwnerId(entity);
+            if (ownerId == null) {
+                throw new IllegalArgumentException("batch direct entity is missing owner id");
+            }
+            plans.put(ownerId, plan(scanner().collectInputs(entity)));
+        }
+        T value = mutation.execute(new BatchSaveCommand(entities, tenantId, ownerType, plans));
+        return new UserCenterBatchWriteOutcome<>(value);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void removeProtected(String tenantId, String ownerType, Long ownerId) {
+        // DIRECT 模式不维护保护投影，物理删除后无需额外清理。
+    }
+
+    private ProtectedEntityScanner scanner() {
+        ProtectedEntityScanner scanner = scannerProvider.getIfAvailable();
+        if (scanner == null) {
+            throw new IllegalStateException("protected entity scanner is unavailable in DIRECT mode");
+        }
+        return scanner;
+    }
+
+    private ProtectionWritePlan plan(Collection<ProtectedFieldInput> inputs) {
+        Set<String> writes = new LinkedHashSet<>();
+        Set<String> clears = new LinkedHashSet<>();
+        if (inputs != null) {
+            for (ProtectedFieldInput input : inputs) {
+                if (input == null || input.getFieldCode() == null) {
+                    continue;
+                }
+                if (input.isClearRequested()) {
+                    clears.add(input.getFieldCode());
+                } else if (input.getPlaintext() != null) {
+                    writes.add(input.getFieldCode());
+                }
+            }
+        }
+        return new DirectWritePlan(writes, clears);
+    }
+
+    static ProtectionWritePlan emptyPlan() {
+        return new DirectWritePlan(Collections.emptySet(), Collections.emptySet());
+    }
+
+    static Long extractOwnerId(Object entity) {
+        try {
+            Method method = entity.getClass().getMethod("getId");
+            Object value = method.invoke(entity);
+            return value instanceof Long ? (Long) value : null;
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private static final class DirectWritePlan implements ProtectionWritePlan {
+
+        private final Set<String> writes;
+        private final Set<String> clears;
+
+        private DirectWritePlan(Set<String> writes, Set<String> clears) {
+            this.writes = writes;
+            this.clears = clears;
+        }
+
+        @Override
+        public boolean shouldWrite(String fieldCode) {
+            return writes.contains(fieldCode);
+        }
+
+        @Override
+        public boolean shouldClear(String fieldCode) {
+            return clears.contains(fieldCode);
+        }
+
+        @Override
+        public boolean shouldPreserve(String fieldCode) {
+            return false;
+        }
+
+        @Override
+        public Map<String, String> maskedValues() {
+            return Collections.emptyMap();
+        }
+    }
+
+    private static final class SaveCommand implements ProtectionSaveCommand {
+
+        private final Object entity;
+        private final String tenantId;
+        private final String ownerType;
+        private final Long ownerId;
+
+        private SaveCommand(Object entity, String tenantId, String ownerType, Long ownerId) {
+            this.entity = entity;
+            this.tenantId = tenantId;
+            this.ownerType = ownerType;
+            this.ownerId = ownerId;
+        }
+
+        @Override
+        public Object getEntity() {
+            return entity;
+        }
+
+        @Override
+        public String getTenantId() {
+            return tenantId;
+        }
+
+        @Override
+        public String getOwnerType() {
+            return ownerType;
+        }
+
+        @Override
+        public Long getOwnerId() {
+            return ownerId;
+        }
+    }
+
+    private static final class UpdateCommand implements ProtectionUpdateCommand {
+
+        private final Object entity;
+        private final String tenantId;
+        private final String ownerType;
+        private final Long ownerId;
+        private final ProtectionWritePlan plan;
+
+        private UpdateCommand(Object entity, String tenantId, String ownerType, Long ownerId,
+                              ProtectionWritePlan plan) {
+            this.entity = entity;
+            this.tenantId = tenantId;
+            this.ownerType = ownerType;
+            this.ownerId = ownerId;
+            this.plan = plan;
+        }
+
+        @Override
+        public Object getEntity() {
+            return entity;
+        }
+
+        @Override
+        public String getTenantId() {
+            return tenantId;
+        }
+
+        @Override
+        public String getOwnerType() {
+            return ownerType;
+        }
+
+        @Override
+        public Long getOwnerId() {
+            return ownerId;
+        }
+
+        @Override
+        public ProtectionWritePlan getWritePlan() {
+            return plan;
+        }
+    }
+
+    private static final class DeleteCommand implements ProtectionDeleteCommand {
+
+        private final String tenantId;
+        private final String ownerType;
+        private final Long ownerId;
+
+        private DeleteCommand(String tenantId, String ownerType, Long ownerId) {
+            this.tenantId = tenantId;
+            this.ownerType = ownerType;
+            this.ownerId = ownerId;
+        }
+
+        @Override
+        public String getTenantId() {
+            return tenantId;
+        }
+
+        @Override
+        public String getOwnerType() {
+            return ownerType;
+        }
+
+        @Override
+        public Long getOwnerId() {
+            return ownerId;
+        }
+    }
+
+    private static final class BatchSaveCommand implements ProtectionBatchSaveCommand {
+
+        private final List<?> entities;
+        private final String tenantId;
+        private final String ownerType;
+        private final Map<Long, ProtectionWritePlan> plans;
+
+        private BatchSaveCommand(List<?> entities, String tenantId, String ownerType,
+                                 Map<Long, ProtectionWritePlan> plans) {
+            this.entities = entities;
+            this.tenantId = tenantId;
+            this.ownerType = ownerType;
+            this.plans = plans;
+        }
+
+        @Override
+        public List<?> getEntities() {
+            return entities;
+        }
+
+        @Override
+        public String getTenantId() {
+            return tenantId;
+        }
+
+        @Override
+        public String getOwnerType() {
+            return ownerType;
+        }
+
+        @Override
+        public ProtectionWritePlan planFor(Object entity) {
+            Long ownerId = extractOwnerId(entity);
+            ProtectionWritePlan plan = ownerId == null ? null : plans.get(ownerId);
+            return plan == null ? emptyPlan() : plan;
+        }
+    }
+}

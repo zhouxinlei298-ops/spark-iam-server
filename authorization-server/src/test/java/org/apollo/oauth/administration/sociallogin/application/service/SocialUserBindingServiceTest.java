@@ -12,7 +12,7 @@ import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialP
 import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialProviderConfig;
 import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialUser;
 import org.apollo.protection.sdk.projection.ProtectedFieldValueStore;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -49,7 +49,7 @@ class SocialUserBindingServiceTest {
     @Mock
     private SocialSubjectEncryptionService socialSubjectEncryptionService;
     @Mock
-    private ProtectionTransactionOperations protectionTransactionOperations;
+    private UserCenterProtectionOperations protectionTransactionOperations;
     @Mock
     private ProtectedFieldValueStore protectedFieldValueStore;
 

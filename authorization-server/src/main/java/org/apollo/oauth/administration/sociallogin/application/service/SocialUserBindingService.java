@@ -20,10 +20,10 @@ import org.apollo.oauth.administration.sociallogin.domain.repository.SocialUserR
 import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialProvider;
 import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialProviderConfig;
 import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialUser;
+import org.apollo.oauth.protection.operation.ProtectionWritePlan;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
 import org.apollo.protection.sdk.projection.ProtectedFieldProjection;
 import org.apollo.protection.sdk.projection.ProtectedFieldValueStore;
-import org.apollo.protection.sdk.write.ProtectedEntityWritePlan;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,7 +49,7 @@ public class SocialUserBindingService {
     private final SocialProviderConfigRepository socialProviderConfigRepository;
     private final SocialSubjectHmacService socialSubjectHmacService;
     private final SocialSubjectEncryptionService socialSubjectEncryptionService;
-    private final ProtectionTransactionOperations protectionTransactionOperations;
+    private final UserCenterProtectionOperations userCenterProtectionOperations;
     private final ProtectedFieldValueStore protectedFieldValueStore;
     private final SocialUserProfileSnapshotFactory profileSnapshotFactory;
     private final RequestContextScope requestContextScope;
@@ -131,7 +131,7 @@ public class SocialUserBindingService {
                 .setBoundAt(LocalDateTime.now());
         try {
             requestContextScope.markAsSystemActor();
-            protectionTransactionOperations.save(socialUser, tenantId, socialUser.getId(), command -> {
+            userCenterProtectionOperations.save(socialUser, tenantId, socialUser.getId(), command -> {
                 if (!socialUserRepository.save(socialUser)) {
                     throw new IllegalStateException("Social identity binding could not be saved");
                 }
@@ -249,7 +249,7 @@ public class SocialUserBindingService {
             bootstrapProtectedProfile(socialUser, clearFieldCodes);
             return;
         }
-        protectionTransactionOperations.update(socialUser, socialUser.getTenantId(), socialUser.getId(), clearFieldCodes,
+        userCenterProtectionOperations.update(socialUser, socialUser.getTenantId(), socialUser.getId(), clearFieldCodes,
                 command -> {
                     updateProfile(socialUser, command.getWritePlan());
                     return Boolean.TRUE;
@@ -263,7 +263,7 @@ public class SocialUserBindingService {
      * 作为新的受保护写入处理。没有重新取得的字段按显式清空处理，不会把旧掩码误当作明文。</p>
      */
     private void bootstrapProtectedProfile(SocialUser socialUser, Set<String> clearFieldCodes) {
-        protectionTransactionOperations.save(socialUser, socialUser.getTenantId(), socialUser.getId(), command -> {
+        userCenterProtectionOperations.save(socialUser, socialUser.getTenantId(), socialUser.getId(), command -> {
             updateBootstrappedProfile(socialUser, clearFieldCodes);
             return Boolean.TRUE;
         });
@@ -309,7 +309,7 @@ public class SocialUserBindingService {
         }
     }
 
-    private void updateProfile(SocialUser socialUser, ProtectedEntityWritePlan plan) {
+    private void updateProfile(SocialUser socialUser, ProtectionWritePlan plan) {
         boolean updated = socialUserRepository.update(new SocialUser()
                         .setUserName(socialUser.getUserName())
                         .setNickName(socialUser.getNickName())

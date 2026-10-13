@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.generator.FastAutoGenerator;
 import com.baomidou.mybatisplus.generator.IFill;
 import com.baomidou.mybatisplus.generator.config.*;
+import com.baomidou.mybatisplus.generator.config.TemplateType;
 import com.baomidou.mybatisplus.generator.config.builder.CustomFile;
 import com.baomidou.mybatisplus.generator.config.po.TableInfo;
 import com.baomidou.mybatisplus.generator.config.rules.DateType;
@@ -54,6 +55,10 @@ public class MybatisPlusGenerator {
         moduleMap.put("7", "administration/authentication");
         moduleMap.put("8", "iam/observability");
         moduleMap.put("9", "iam/protocol");
+        moduleMap.put("10", "protection/audit");
+        moduleMap.put("11", "protection/mode");
+        moduleMap.put("12", "protection/projection");
+        moduleMap.put("13", "protection/task");
         return moduleMap;
     }
 
@@ -95,7 +100,8 @@ public class MybatisPlusGenerator {
         BiConsumer<Function<String, String>, PackageConfig.Builder> packageConfigBiConsumer = (scanner, builder) -> {
             String apply = scanner.apply("请输入模块序号？\n" +
                     "administration: 1.organization 2.identity 3.access 4.application 5.platform 6.sociallogin 7.authentication\n" +
-                    "8.iam/observability 9.iam/protocol");
+                    "8.iam/observability 9.iam/protocol\n" +
+                    "10.protection/audit 11.protection/mode 12.protection/projection 13.protection/task");
             if (!NumberUtil.isNumber(apply) || !getModuleMap().containsKey(apply)) {
                 throw new RuntimeException("输入内容不合法");
             }
@@ -295,7 +301,9 @@ public class MybatisPlusGenerator {
         String author = System.getProperty("gen.author");
         String tables = System.getProperty("gen.tables");
         if (moduleKey != null && author != null && tables != null) {
-            extractCodeGeneratorNonInteractive("authorization-server", "org.apollo.oauth",
+            extractCodeGeneratorNonInteractive(
+                    System.getProperty("gen.moduleDir", "authorization-server"),
+                    System.getProperty("gen.parentPackage", "org.apollo.oauth"),
                     author, moduleKey, tables);
             System.exit(0);
         }
@@ -314,12 +322,15 @@ public class MybatisPlusGenerator {
             throw new IllegalArgumentException(
                     "Usage: java MybatisPlusGenerator <author> <moduleKey> <table1,table2,...>");
         }
-        extractCodeGeneratorNonInteractive("authorization-server", "org.apollo.oauth",
+        extractCodeGeneratorNonInteractive(
+                System.getProperty("gen.moduleDir", "authorization-server"),
+                System.getProperty("gen.parentPackage", "org.apollo.oauth"),
                 args[0], args[1], args[2]);
     }
 
     private static void extractCodeGeneratorNonInteractive(String serverModule, String parentPackage,
                                                             String author, String moduleKey, String tables) {
+        boolean adapterPersistence = "adapter".equalsIgnoreCase(System.getProperty("gen.profile"));
         String projectPath = System.getProperty("user.dir");
         AtomicReference<String> fullParentRef = new AtomicReference<>("");
         AtomicReference<String> contextRef = new AtomicReference<>("");
@@ -368,22 +379,35 @@ public class MybatisPlusGenerator {
                             .pathInfo(outputFileStringMap).build();
                 };
 
-        Consumer<TemplateConfig.Builder> templateConfigConsumer = (builder) -> builder
-                .controller("/templates/ctx_controller.java")
-                .service("/templates/ctx_service.java")
-                .serviceImpl("/templates/ctx_serviceImpl.java");
+        Consumer<TemplateConfig.Builder> templateConfigConsumer = (builder) -> {
+            builder.service("/templates/ctx_service.java")
+                    .serviceImpl("/templates/ctx_serviceImpl.java");
+            if (adapterPersistence) {
+                builder.disable(TemplateType.CONTROLLER);
+            } else {
+                builder.controller("/templates/ctx_controller.java");
+            }
+        };
 
         final String finalTables = tables;
         FastAutoGenerator.create(dataSourceBuilder)
                 .globalConfig(globalConfigBiConsumer).packageConfig(packageConfigBiConsumer)
-                .strategyConfig((scanner, builder) -> getStrategyConfigNonInteractive(finalTables, builder))
-                .injectionConfig((scanner, builder) -> getInjectionConfig(fullParentRef.get(), contextRef.get(), serverModule, builder))
+                .strategyConfig((scanner, builder) -> getStrategyConfigNonInteractive(
+                        finalTables, builder, adapterPersistence))
+                .injectionConfig((scanner, builder) -> {
+                    if (!adapterPersistence) {
+                        getInjectionConfig(fullParentRef.get(), contextRef.get(), serverModule, builder);
+                    } else {
+                        builder.customFile(Collections.emptyList()).build();
+                    }
+                })
                 .templateEngine(getTemplateEngine())
                 .templateConfig(templateConfigConsumer)
                 .execute();
     }
 
-    private static void getStrategyConfigNonInteractive(String tables, StrategyConfig.Builder builder) {
+    private static void getStrategyConfigNonInteractive(String tables, StrategyConfig.Builder builder,
+                                                       boolean adapterPersistence) {
         builder.addInclude(getTables(tables))
                 .addTablePrefix("sys_", "ext_")
                 .entityBuilder()
@@ -395,7 +419,7 @@ public class MybatisPlusGenerator {
                 .addTableFills(getTableFillList())
                 .naming(NamingStrategy.underline_to_camel)
                 .columnNaming(NamingStrategy.underline_to_camel)
-                .idType(IdType.ASSIGN_ID)
+                .idType(adapterPersistence ? IdType.AUTO : IdType.ASSIGN_ID)
                 .enableFileOverride()
                 .build()
                 .mapperBuilder()

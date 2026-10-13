@@ -15,8 +15,8 @@ import org.apollo.oauth.administration.organization.infrastructure.entity.Organi
 import org.apollo.oauth.administration.protection.domain.model.DynamicProtectedAttributeCatalog;
 import org.apollo.oauth.administration.protection.domain.model.DynamicProtectedAttributeMapping;
 import org.apollo.oauth.administration.protection.domain.model.ProtectionOwnerType;
-import org.apollo.oauth.protection.projection.repository.ProtectedFieldValueRepository;
-import org.apollo.oauth.protection.projection.entity.ProtectedFieldValue;
+import org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository;
+import org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFieldValue;
 import org.apollo.oauth.administration.shared.domain.model.common.AttributeCondition;
 import org.apollo.oauth.administration.shared.domain.model.common.ConditionTypeEnum;
 import org.apollo.oauth.administration.shared.infrastructure.query.ExtendedAttributeQueryConditionBuilder;

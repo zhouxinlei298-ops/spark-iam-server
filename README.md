@@ -53,7 +53,7 @@ cd authorization-server && mvn clean package -Plocalization
 
 ```
 
-- 入口类：`org.apollo.oauth.bootstrap.UserCenterApplication`（位于 `authorization-server`）
+- 入口类：`org.apollo.oauth.bootstrap.IamServerApplication`（位于 `authorization-server`）
 - 默认 HTTP 端口：**8701**（见 `authorization-server/src/main/resources/bootstrap.yml`）
 
 ## 架构（authorization-server，DDD 分层）

@@ -31,7 +31,7 @@ apollo-auth
 - 统一保护函数式入口；
 - Embedded 保护装配桥接；
 - 保护字段目录和实体注册的技术适配；
-- `sys_protected_field_value`、`sys_protected_field_reveal_audit` 和 5 张历史迁移辅助域表的逻辑所有权；旧 checkpoint 由任务化 checkpoint 替代；
+- `sys_protected_field_value`、`sys_protected_field_reveal_audit` 和 `sys_protected_field_mode_state` 的逻辑所有权；
 - 上述 7 张保护专属表的 Entity、Mapper、Repository、Store Adapter 和运行期持久化适配；
 - `PROTECTED`、`DIRECT`、`MIGRATION` 模式；
 - 保护模式下的 fail-closed；
@@ -42,7 +42,7 @@ apollo-auth
 
 ### 1.1 服务边界与非 master 租户数据
 
-`spark-iam-server` 是从 `apollo-user-center` 拆分后独立部署的统一认证服务，不与 `apollo-user-center` 共享应用进程或运行期内部类型。`data-protection-adapter` 只作为 `spark-iam-server` 的内部模块随其制品部署；`apollo-auth` 仍只通过已登记的 `administration-client-dubbo` 契约访问，不新增对 adapter 的依赖。
+`spark-iam-server` 是独立部署的统一认证服务，不与任何外部用户中心共享应用进程或运行期内部类型。`data-protection-adapter` 只作为 `spark-iam-server` 的内部模块随其制品部署；`apollo-auth` 仍只通过已登记的 `administration-client-dubbo` 契约访问，不新增对 adapter 的依赖。
 
 非 `master` 租户数据将在后续受控操作中清空。该清空动作不属于本实施计划，不由 adapter、启动初始化或数据保护任务自动执行，必须单独授权、单独冻结业务写入并留存执行证据。本计划据此调整以下边界：
 
@@ -50,6 +50,17 @@ apollo-auth
 - 本计划不因非 `master` 数据待清空而放宽 fail-closed、投影完整性或 `modeVersion` 一致性校验；
 - 一次任务仍只处理任务所属租户范围，不扩展为跨租户全库扫描；清空完成后，普通任务的实际数据范围由管理端当前租户上下文决定；
 - 清空操作若影响 `sys_protected_*` 辅助表，必须另行给出删除范围、备份与不可恢复性说明，不在普通 SQL 发布中混入。
+
+### 1.2 历史迁移能力整体废弃
+
+`spark-iam-server` 拆分后不存在需要迁移的历史保护数据，非 `master` 租户数据也将清空，因此历史受保护字段迁移能力整体废弃，不迁移到 adapter，也不保留运行期兼容：
+
+- 删除 `/admin/protection/historical-migration`、Controller、Coordinator、Trigger、Writer、JDBC 扫描器和人工修正导出；
+- 删除 `LegacyProtectedValueDecryptor`、旧值格式解析和对应注册表；
+- 删除 `sys_protected_field_migration_task_checkpoint`、`sys_protected_field_migration_failure`、`sys_protected_field_migration_isolation`、`sys_protected_field_migration_lock`、`sys_protected_field_manual_correction` 的运行期持久化代码；
+- 目标库已执行到 `0052`，`v1/0001` 只创建 `sys_protected_field_mode_state`；历史迁移辅助表不参与运行期，`spark-iam-server` 不自动删除，人工确认无消费者后再执行 `v1/0002-protection-history-cleanup-{mysql|kingbase}.sql`；
+- 阶段 7 的一键任务使用任务自身的 `sys_protected_field_bulk_task_field` 进度和任务级租约/状态 CAS，不复用历史迁移 checkpoint 或迁移锁；
+- 本计划后续仍提到“历史迁移辅助表”的旧段落，以本节为最终覆盖口径。
 
 ## 2. 当前实现与目标实现
 
@@ -95,7 +106,7 @@ authorization-server
     ├── Embedded 装配桥接
     ├── 保护字段目录 SPI
     ├── 保护投影 Entity / Mapper / Repository / Store Adapter
-    ├── 审计和迁移辅助表持久化适配
+    ├── 揭示审计和运行模式状态持久化适配
     ├── Tenant / Subject 适配
     └── MyBatis 保护查询适配
 
@@ -222,36 +233,13 @@ data-protection-adapter/src/main/java/org/apollo/oauth/protection/
 │   ├── entity/ProtectedFieldRevealAudit
 │   ├── mapper/ProtectedFieldRevealAuditMapper
 │   └── repository/ProtectedFieldRevealAuditRepository
-├── migration/
-│   ├── port/
-│   │   └── HistoricalProtectedFieldMigrationTableStore
-│   ├── checkpoint/
-│   │   ├── entity/HistoricalProtectedFieldMigrationTaskCheckpoint
-│   │   ├── mapper/HistoricalProtectedFieldMigrationTaskCheckpointMapper
-│   │   └── repository/HistoricalProtectedFieldMigrationTaskCheckpointRepository
-│   ├── failure/
-│   │   ├── entity/HistoricalProtectedFieldMigrationFailure
-│   │   ├── mapper/HistoricalProtectedFieldMigrationFailureMapper
-│   │   └── repository/HistoricalProtectedFieldMigrationFailureRepository
-│   ├── isolation/
-│   │   ├── entity/HistoricalProtectedFieldMigrationIsolation
-│   │   ├── mapper/HistoricalProtectedFieldMigrationIsolationMapper
-│   │   └── repository/HistoricalProtectedFieldMigrationIsolationRepository
-│   ├── lock/
-│   │   ├── entity/HistoricalProtectedFieldMigrationLock
-│   │   ├── mapper/HistoricalProtectedFieldMigrationLockMapper
-│   │   └── repository/HistoricalProtectedFieldMigrationLockRepository
-│   └── manualcorrection/
-│       ├── entity/HistoricalProtectedFieldManualCorrection
-│       ├── mapper/HistoricalProtectedFieldManualCorrectionMapper
-│       └── repository/HistoricalProtectedFieldManualCorrectionRepository
 ├── query/
 │   └── MybatisProtectedQueryCriteriaApplier
-├── governance/
+├── mode/
 │   ├── entity/ProtectionModeState
 │   ├── mapper/ProtectionModeStateMapper
-│   ├── repository/ProtectionModeStateStore
-│   ├── ProtectionModeGovernancePort
+│   ├── repository/ProtectionModeStateRepository
+│   ├── ProtectionModeStateStore
 │   ├── ProtectionModeSnapshot
 │   └── ProtectionFeatureStatus
 ├── config/
@@ -268,7 +256,6 @@ data-protection-adapter/src/main/java/org/apollo/oauth/protection/
 authorization-server
 └── administration/protection/
     ├── application/service/ProtectedFieldRevealApplicationService
-    ├── application/service/HistoricalProtectedFieldMigrationCoordinator
     ├── catalog/BusinessProtectedEntityRegistry
     ├── business/业务实体字段映射
     └── interfaces/HTTP、Dubbo 和管理权限入口
@@ -322,9 +309,9 @@ mapper-locations:
   - classpath*:mapper/protection/**/*.xml
 ```
 
-`authorization-server` 不在业务包里放置 adapter Mapper。无 `tenant_id` 的 checkpoint、failure、lock 和其他全局表继续使用既有 `@InterceptorIgnore(tenantLine = "true")` 或等价 Mapper 级配置；不得为了让租户拦截器通过而给全局表临时补 `tenant_id`。
+`authorization-server` 不在业务包里放置 adapter Mapper。无 `tenant_id` 的 `sys_protected_field_mode_state` 等全局表继续使用既有 `@InterceptorIgnore(tenantLine = "true")` 或等价 Mapper 级配置；不得为了让租户拦截器通过而给全局表临时补 `tenant_id`。
 
-管理端操作一定会携带租户上下文；`@OptLogRecord` 和 `DataProtectionAdminApplicationService` 直接使用该租户上下文，不构造平台占位租户。adapter 中全局锁、checkpoint 等数据行的无租户过滤语义，与管理端请求必须有租户上下文是两个层面，不能混用。
+管理端操作一定会携带租户上下文；`@OptLogRecord` 和 `DataProtectionAdminApplicationService` 直接使用该租户上下文，不构造平台占位租户。adapter 中全局状态行和任务行的无租户过滤语义，与管理端请求必须有租户上下文是两个层面，不能混用。
 
 ### 3.6 保护表所有权与聚合打包
 
@@ -460,31 +447,19 @@ return protectionOperations.update(
 
 ## 5. 数据保护表迁移范围与所有权
 
-数据库仍然属于 `spark-iam-server`，不在 adapter 内新建数据库或独立进程；只迁移 Java 运行期访问代码。旧 checkpoint 属于 `0053` 以前的历史 SQL，不进入本改造的迁移或兼容范围；运行期改用任务化 checkpoint 表。
+数据库仍然属于 `spark-iam-server`，不在 adapter 内新建数据库或独立进程；只迁移 Java 运行期访问代码。历史迁移辅助表整体废弃，不属于 adapter 的运行期表所有权。
 
 ### 5.1 保护专属表清单
 
-以下 7 张保护专属表从 `authorization-server` 的保护持久化实现中独立到 `data-protection-adapter`。旧 checkpoint 直接废弃，由新的任务化 checkpoint 替代，因此最终仍是 7 张表：
+以下保护专属表从 `authorization-server` 的保护持久化实现中独立到 `data-protection-adapter`：
 
 | 表 | adapter 内运行期访问代码 | 说明 |
 |---|---|---|
 | `sys_protected_field_value` | `ProtectedFieldValue`、`ProtectedFieldValueMapper`、`ProtectedFieldValueRepository`、`ProtectedFieldValueStoreAdapter` | 保护投影、密文 Envelope 元数据、`eq_idx`、掩码和版本 |
 | `sys_protected_field_reveal_audit` | `ProtectedFieldRevealAudit`、`ProtectedFieldRevealAuditMapper`、`ProtectedFieldRevealAuditRepository` | 明文揭示审计存储 |
-| `sys_protected_field_migration_task_checkpoint` | `HistoricalProtectedFieldMigrationTaskCheckpoint`、`HistoricalProtectedFieldMigrationTaskCheckpointMapper`、`HistoricalProtectedFieldMigrationTaskCheckpointRepository` | 按任务、主体类型和字段隔离的历史迁移断点；替代旧 `sys_protected_field_migration_checkpoint` |
-| `sys_protected_field_migration_failure` | `HistoricalProtectedFieldMigrationFailure`、`HistoricalProtectedFieldMigrationFailureMapper`、`HistoricalProtectedFieldMigrationFailureRepository` | 历史迁移字段级失败清单 |
-| `sys_protected_field_migration_isolation` | `HistoricalProtectedFieldMigrationIsolation`、`HistoricalProtectedFieldMigrationIsolationMapper`、`HistoricalProtectedFieldMigrationIsolationRepository` | 历史迁移隔离记录 |
-| `sys_protected_field_migration_lock` | `HistoricalProtectedFieldMigrationLock`、`HistoricalProtectedFieldMigrationLockMapper`、`HistoricalProtectedFieldMigrationLockRepository` | 历史迁移并发租约锁；接入 MyBatis Plus 后，`tryAcquire` 仍必须使用条件更新 + 插入兜底 |
-| `sys_protected_field_manual_correction` | `HistoricalProtectedFieldManualCorrection`、`HistoricalProtectedFieldManualCorrectionMapper`、`HistoricalProtectedFieldManualCorrectionRepository` | 历史迁移人工修正清单 |
+| `sys_protected_field_mode_state` | `ProtectionModeState`、`ProtectionModeStateMapper`、`ProtectionModeStateRepository` | 能力状态、运行模式、数据状态摘要和 `modeVersion` |
 
-旧表 `sys_protected_field_migration_checkpoint` 属于 `0053` 以前的 SQL 范围，不修改、不补迁移、不做数据或读写兼容；`0053` 只创建新表。替代表是 `sys_protected_field_migration_task_checkpoint`，至少包含 `task_id`、`owner_type`、`field_code`、`last_record_id`、`last_batch_token`、`completed` 和 `version`；唯一键为 `task_id + owner_type + field_code`。`tenant_id` 由 `sys_protected_field_bulk_task.task_id` 所属任务表达，checkpoint 不依赖请求态租户拦截器。failure / isolation / manual correction / lock 仍保持既有表名和语义。
-
-`sys_protected_field_migration_lock` 可以使用 MyBatis Plus 统一 Entity 和 Mapper 定义，但并发语义必须保持：
-
-1. 先执行条件 `UPDATE`，条件保留 `lock_owner = 当前持有者 OR locked_until 已过期`；
-2. 更新成功即获取或续期成功；
-3. 更新失败时执行 `INSERT`；
-4. `INSERT` 命中唯一键冲突时返回获取失败；
-5. 不允许先查询再判断，也不允许用 `saveOrUpdate` 代替锁竞争控制。
+历史迁移辅助表不在保留清单内，阶段 7 的一键任务进度和租约由任务表自身承担，不复用历史迁移 checkpoint、failure、isolation、manual correction 或迁移锁。
 
 ### 5.2 留在 authorization-server 的部分
 
@@ -513,19 +488,19 @@ spark-iam-server/scripts/sql/
 - adapter 拥有运行期访问代码和表的逻辑所有权，但不拥有独立数据库；
 - `authorization-server` 源码中不再保留这些表的 Entity、Mapper 和 Repository 实现。
 
-`0053-protection-mode-task-checkpoint-{mysql|kingbase}.sql` 是本改造的迁移基线。`0053` 以前的保护相关 SQL 只作为历史记录保留，不修改、不补写迁移，也不为旧脚本提供兼容分支；新环境和后续改造从 `0053` 的最终结构继续推进。已有环境若已执行 `0053`，只做重复执行安全性校验，不重放更早脚本。
+`v1/0001-protection-mode-state-{mysql|kingbase}.sql` 是本改造的基线切换脚本，在已执行到 `0052` 的库上创建 `sys_protected_field_mode_state`。历史迁移辅助表不在 `v1/0001` 删除；确认无运行期消费者后由人工执行 `v1/0002-protection-history-cleanup-{mysql|kingbase}.sql`。`v1` 以前的保护相关 SQL 不重放、不补写迁移，也不为旧脚本提供兼容分支。
 
 SQL 目录中的保护表 DDL 增加归属标注，便于审计时区分代码所有权：
 
 ```text
 表所有权：data-protection-adapter
-统一执行：spark-iam-server/scripts/sql/spark-iam-migration/{mysql,kingbase}
+统一执行：spark-iam-server/scripts/sql/v1/{mysql,kingbase}
 最终部署：authorization-server Spring Boot Jar
 ```
 
-### 5.4 第一步新增治理状态表和任务化 checkpoint 表
+### 5.4 第一步新增治理状态表并清理历史迁移表
 
-`sys_protected_field_mode_state` 和 `sys_protected_field_migration_task_checkpoint` 都是全新表，没有历史数据迁移，因此提前到阶段 1 建表。它们仍在统一 SQL 迁移目录中维护 MySQL 与 Kingbase 双方言。`0053` 不负责删除旧 checkpoint 或读取旧结构；`0053` 以前的 SQL 不再纳入迁移范围：
+`sys_protected_field_mode_state` 是全新治理状态表，没有历史数据迁移，因此提前到阶段 1 建表。它仍在统一 SQL 迁移目录中维护 MySQL 与 Kingbase 双方言。`v1/0001` 只负责创建该表；历史迁移辅助表由人工清理脚本处理：
 
 | 表 | 作用 | 关键约束 |
 |---|---|---|
@@ -551,7 +526,7 @@ SQL 目录中的保护表 DDL 增加归属标注，便于审计时区分代码�
 | `sys_protected_field_bulk_task` | 任务 ID、操作类型、租户范围、活动互斥键、状态、执行实例、锁令牌、操作者、原因、总数、成功数、失败数、隔离数、开始 / 结束时间和乐观锁版本 |
 | `sys_protected_field_bulk_task_field` | 任务内每个 `owner_type + field_code` 的数据状态、总数、处理数、成功数、失败数和隔离数 |
 
-两张表都在阶段 7 随一键能力交付，仍在统一 SQL 迁移目录维护 MySQL 与 Kingbase 双方言。5 张历史迁移辅助域表继续保留，其中旧 `sys_protected_field_migration_checkpoint` 废弃，由 `sys_protected_field_migration_task_checkpoint` 替代；failure / isolation / manual correction 仍是异常处理事实，lock 仍是全局租约锁。任务表和任务字段表保存本次治理任务的汇总状态，不替换这些历史辅助域表。
+两张表都在阶段 7 随一键能力交付，仍在统一 SQL 迁移目录维护 MySQL 与 Kingbase 双方言。历史迁移辅助域表整体废弃，不保留 failure、isolation、manual correction 或迁移锁。任务表和任务字段表同时承担本次治理任务的进度、异常和租约事实；任务字段表携带游标和批次令牌，避免再引入独立 checkpoint 表。
 
 ## 6. 运行模式设计
 
@@ -846,32 +821,14 @@ DIRECT 模式下不需要 decrypt，但权限和审计仍然不能自动关闭�
 
 ### 8.3 历史迁移
 
-历史迁移编排留在 `authorization-server`，adapter 提供：
+历史受保护字段迁移能力整体废弃。`spark-iam-server` 拆分后没有历史保护数据，非 `master` 租户数据也会清空，因此不迁移旧明文/旧密文、不保留历史迁移 Controller、Coordinator、Trigger、旧值解析器、failure、isolation、manual correction、checkpoint 或迁移锁。
 
-- `sys_protected_field_migration_task_checkpoint` 存储；
-- `sys_protected_field_migration_lock` 租约存储；
-- `sys_protected_field_migration_failure` 与 `sys_protected_field_migration_isolation` 存储；
-- `sys_protected_field_manual_correction` 查询、导出数据和状态数据存储；
-- 保护转换调用；
-- 投影写入适配。
+`MIGRATION` 仍保留为治理任务期间的阻断模式，但阶段 7 的一键加密/解密是任务化转换，不是历史数据迁移：
 
-`MIGRATION` 不作为普通请求写入模式使用，只能由受控迁移任务进入。
-
-职责边界如下：
-
-| 职责 | 归属 | 说明 |
-|---|---|---|
-| 选择扫描的 owner type、field code、租户和批次 | `authorization-server` | 业务字段目录和动态属性映射留在宿主 |
-| 记录 checkpoint、推进 cursor、乐观锁 | `data-protection-adapter` | 保持 `last_record_id`、`version`、`completed` 语义，并增加任务和批次维度 |
-| 获取和释放迁移 lock | `data-protection-adapter` | 保持 lock name、owner、lease 到期语义 |
-| 判定失败、隔离和人工修正结果 | `authorization-server` | 使用 adapter 的通用结果码，不做业务猜测 |
-| 写 failure、isolation、manual correction | `data-protection-adapter` | 只按宿主给定的原因码和状态持久化 |
-| 读取旧明文 / 旧密文 | `authorization-server` + adapter 端口 | 业务记录查找在宿主，解密能力通过受控端口适配 |
-| 明文转密文、生成 `eq_idx` 和掩码 | `data-protection-adapter` | 复用 Embedded，不复制算法 |
-| 写入保护投影 | `data-protection-adapter` | 与迁移业务更新保持同一事务语义 |
-| HTTP/Dubbo 触发、导出和权限控制 | `authorization-server` | adapter 不暴露 Controller 或 Dubbo 接口 |
-
-禁止把 `HistoricalProtectedFieldMigrationCoordinator`、业务 Entity 查询、旧数据解密策略或迁移 Controller 移入 adapter。adapter 的历史迁移边界是“存储、转换、投影持久化端口”，不是迁移业务编排。
+- 任务范围、进度、游标和批次令牌由 `sys_protected_field_bulk_task` 与 `sys_protected_field_bulk_task_field` 承担；
+- 任务租约和状态 CAS 使用任务表自身的活动互斥键和乐观锁，不再复用历史迁移 lock；
+- 保护转换和投影写入继续复用 Embedded 与 adapter，不复制算法；
+- HTTP 触发、权限和数据范围选择留在 `authorization-server`。
 
 ## 9. 实施阶段
 
@@ -903,7 +860,7 @@ docs/implementation-plans/data-protection-adapter-baseline.md
 - 接入 `apollo-data-protection-embedded`；
 - 配置资源、Mapper 扫描和主应用同根包装配；
 - 新增 `sys_protected_field_mode_state` MySQL 与 Kingbase 双方言迁移，占用统一迁移目录的下一个可用序号；该表是全新表，没有历史数据迁移；
-- 按第 5.4 节新增 `sys_protected_field_migration_task_checkpoint` 双方言 DDL；不处理旧 `sys_protected_field_migration_checkpoint`，新表只建结构，任务化读写在后续阶段接入；
+- `v1/0001` 只创建 `sys_protected_field_mode_state`；历史迁移辅助表人工确认后再清理；
 - 添加模块边界测试；
 - 不迁移业务代码。
 
@@ -911,7 +868,7 @@ docs/implementation-plans/data-protection-adapter-baseline.md
 
 - adapter 单独编译通过；
 - `authorization-server` 仍可启动；
-- `sys_protected_field_mode_state` 和 `sys_protected_field_migration_task_checkpoint` 在 MySQL 和 Kingbase 均可重复执行受控迁移，唯一键和模式版本约束生效；
+- `sys_protected_field_mode_state` 在 MySQL 和 Kingbase 均可重复执行，唯一键和模式版本约束生效；历史迁移辅助表保留但 `spark-iam-server` 运行期不可访问，由人工清理脚本删除；
 - 无 `adapter → authorization-server` 依赖。
 
 ### 阶段 2：迁移保护投影持久化
@@ -920,34 +877,20 @@ docs/implementation-plans/data-protection-adapter-baseline.md
 
 - `sys_protected_field_value` 运行期访问代码；
 - 审计表访问代码；
-- `sys_protected_field_migration_task_checkpoint` 访问代码；
-- `sys_protected_field_migration_failure` 访问代码；
-- `sys_protected_field_migration_isolation` 访问代码；
-- `sys_protected_field_migration_lock` 访问代码；
-- `sys_protected_field_migration_lock` Entity、Mapper 和 Repository，`tryAcquire` 保留条件更新语义；
-- `sys_protected_field_manual_correction` 访问代码；
 - Mapper XML 和资源；
 - Store Adapter。
 
 保持：
 
-- `sys_protected_field_value`、`sys_protected_field_reveal_audit`、failure、isolation、manual correction 和 lock 的表名、列名、唯一键、索引和租户处理语义不变；
-- 新任务化 checkpoint 使用 `sys_protected_field_migration_task_checkpoint`，唯一键为 `task_id + owner_type + field_code`；
-- checkpoint 按任务表中的租户范围显式过滤，不依赖请求态租户上下文；
-- failure 的无租户过滤语义不变；
-- isolation / manual correction 的既有租户处理语义不变；
-- lock 的全局租约语义不变；
-- 除旧 checkpoint 替换为新表外，其余 SQL 语义不变；
+- `sys_protected_field_value` 和 `sys_protected_field_reveal_audit` 的表名、列名、唯一键、索引和租户处理语义不变；
 - 事务管理器不变；
 - 数据库迁移脚本位置不变。
 
 验收：
 
 - 投影读写测试通过；
-- 新 checkpoint 按任务隔离推进、旧 checkpoint 不再被代码访问、failure 状态、isolation 登记、manual correction 状态和 lock 租约测试通过；
-- lock 使用 MyBatis Plus 后，条件更新、唯一键冲突、租约过期接管和持有者续期行为与 JdbcTemplate 版本一致；
 - Mapper XML 在最终 Jar 可加载；
-- `authorization-server` 编译产物不再包含旧包下的保护表持久化实现；
+- `authorization-server` 和 adapter 均不包含历史迁移辅助表持久化实现；
 - 事务回滚测试通过。
 
 ### 阶段 3：加入统一函数式门面
@@ -1014,7 +957,7 @@ docs/implementation-plans/data-protection-adapter-baseline.md
 
 - 删除业务 Service 对 `ProtectionTransactionOperations` 的直接依赖；
 - 删除 authorization-server 对保护投影 Entity/Mapper/Repository 的直接依赖；
-- 删除 authorization-server 对历史迁移辅助表 Entity/Mapper/Repository 实现的直接依赖；
+- 确认 authorization-server 和 adapter 均不存在历史迁移辅助表 Entity/Mapper/Repository；
 - 增加 ArchUnit 依赖守卫；
 - 增加 `DISABLED`、`DIRECT`、`PROTECTED` 和迁移中间态的状态矩阵测试；
 - 回归明文揭示、迁移、掩码、精确查询和批量写入；
@@ -1024,8 +967,7 @@ docs/implementation-plans/data-protection-adapter-baseline.md
 
 - adapter 提供模式状态、预检、全局锁和版本发布端口；
 - 新增 `sys_protected_field_bulk_task` 和 `sys_protected_field_bulk_task_field` MySQL 与 Kingbase 双方言迁移；任务表包含活动互斥键、租户范围、执行实例和锁令牌；
-- 使用阶段 1 已创建的 `sys_protected_field_migration_task_checkpoint`，唯一键为 `task_id + owner_type + field_code`；同步更新第 10.3 节的断点测试；
-- 同一发布内删除 `/admin/protection/historical-migration` 旧入口和旧 checkpoint 表访问代码，避免与 `/admin/data-protection` 形成两个任务事实来源；
+- 任务进度、游标、批次令牌和异常事实保存在 `sys_protected_field_bulk_task_field`，不引入独立 checkpoint 表；
 - `authorization-server` 提供管理端 HTTP API、权限校验、二次确认和任务编排；
 - 一键加密 / 解密采用“HTTP 创建任务 → 后台调度执行 → HTTP 查询任务状态”的异步模型；
 - 调度沿用现有 Spring `@Scheduled` 轮询，authorization-server 定义 `DataProtectionBulkTaskPoller`；不新增调度模块；该定时任务只使用数据库租约锁，不叠加 `LockTemplate`；
@@ -1033,13 +975,13 @@ docs/implementation-plans/data-protection-adapter-baseline.md
 - `apollo-user-web` 提供一键加密、一键解密和开关管理页面；
 - 实现 `ENABLED/DISABLED`、`PROTECTED/DIRECT/MIGRATION` 和数据状态三层模型；
 - 管理端确认切换后通过数据库 CAS 递增 `modeVersion`，多实例刷新本地快照；
-- 迁移任务使用新 checkpoint 表，并继续使用 lock、failure、isolation 和 manual correction 表。
+- 任务租约和状态 CAS 使用 `sys_protected_field_bulk_task` 的活动互斥键和乐观锁，不使用历史迁移 lock、failure、isolation 或 manual correction 表。
 - 生产一键任务前完成备份 / 可恢复快照、维护窗口、审批和部分批次回滚演练。
 
 验收：
 
 - 管理端可以从 `DIRECT` 受控切换到 `PROTECTED`，也可以从 `PROTECTED` 受控切换到 `DIRECT`；
-- 同一时刻只能有一个活动批量任务；实例崩溃后，另一个实例只能等锁租约过期并从 checkpoint 恢复；
+- 同一时刻只能有一个活动批量任务；实例崩溃后，另一个实例只能等任务租约过期并从任务字段游标恢复；
 - 任务进度接口能返回任务状态和每个 owner type + field code 的处理数、成功数、失败数和隔离数；
 - 运行模式变更不要求重启进程；
 - 缺少 Embedded 依赖时不能切换到 `PROTECTED`；
@@ -1071,18 +1013,16 @@ mvn -pl authorization-server -am test
 - 精确查询和列表掩码保持现有结果；
 - 明文揭示审计保持同步 fail-closed。
 
-### 10.3 历史迁移表
+### 10.3 批量任务进度与租约
 
 必须通过：
 
-- 新任务化 checkpoint 按任务首次创建、重复读取、cursor 推进、乐观锁冲突和完成标记与设计一致；同一字段只能存在当前任务的一条断点；
-- lock 的首次获取、重复获取、租约到期接管、持有者续期和释放与当前行为一致；
-- failure 只记录字段级失败、原因码和状态，不写入异常堆栈或敏感明文；
-- isolation 的唯一键防止同一 `owner_type + field_code + record_id` 重复登记；
-- manual correction 的唯一键、状态、清空时间和导出行保持现有语义；
+- 任务字段进度按任务、owner type 和 field code 唯一，cursor、批次令牌、完成标记和乐观锁推进与设计一致；
+- 任务活动互斥键保证同一时刻只有一个活动任务，实例崩溃后可在租约过期后接管；
+- 失败只记录字段级原因码、状态和计数，不写入异常堆栈或敏感明文；
 - `MIGRATION` 不能被普通业务请求激活；
-- 迁移投影写入与业务数据更新在同一事务下回滚；
-- `/admin/protection/historical-migration` 旧入口在同一发布内删除；`/admin/data-protection` 新入口的权限、审计和响应结构通过验收；
+- 保护投影写入与业务数据更新在同一事务下回滚；
+- `/admin/data-protection` 入口的权限、审计和响应结构通过验收；
 
 ### 10.4 管理端模式治理
 
@@ -1106,8 +1046,8 @@ mvn -pl authorization-server -am test
 - 同一时刻第二个活动任务创建或调度会被拒绝；
 - 并发调度实例只竞争数据库租约；认领失败的一方立即返回，不等待分布式锁，批处理期间不持有长事务或行锁；
 - `/admin/protection/historical-migration` 旧入口与 `/admin/data-protection` 不在同一发布内共存；
-- 调度器崩溃后，锁过期恢复只能从 checkpoint 继续，不重复处理已成功批次；
-- 批次业务数据、投影、checkpoint 和明细进度在同一事务回滚；任务汇总落后时可由明细事实重算；
+- 调度器崩溃后，租约过期恢复只能从任务字段游标继续，不重复处理已成功批次；
+- 批次业务数据、投影、任务字段游标和明细进度在同一事务回滚；任务汇总落后时可由明细事实重算；
 - 锁续期失败后旧实例不能开启下一批次，锁过期后新实例只能通过带实例和令牌的条件更新接管；
 - 暂停请求只在批次边界生效，恢复前重新校验模式、数据和依赖；
 - 任务状态接口能返回每个 owner type + field code 的处理数、成功数、失败数和隔离数；
@@ -1147,7 +1087,7 @@ mvn -pl authorization-server -am test
 authorization-server 禁止直接依赖 DataProtectionClient
 authorization-server 禁止直接依赖 EmbeddedDataProtectionClient
 authorization-server 禁止直接依赖 ProtectedFieldValueRepository
-authorization-server 禁止直接依赖 sys_protected_field_migration_* 表的 Entity、Mapper 或 Repository 实现
+authorization-server 禁止依赖 sys_protected_field_migration_* 表或历史迁移类型
 authorization-server 禁止注册 /admin/protection/historical-migration
 data-protection-adapter 禁止依赖 authorization-server
 data-protection-adapter 禁止依赖 HistoricalProtectedFieldMigrationCoordinator
@@ -1162,8 +1102,7 @@ authorization-server 禁止通过配置中心直接覆盖数据库中的运行�
 ```text
 authorization-server/src/main/java/**/protection/infrastructure/entity/
     不允许存在 ProtectedFieldValue、ProtectedFieldRevealAudit
-    不允许存在 HistoricalProtectedFieldMigrationCheckpoint、HistoricalProtectedFieldMigrationTaskCheckpoint、HistoricalProtectedFieldMigrationFailure、HistoricalProtectedFieldMigrationIsolation
-    不允许存在 HistoricalProtectedFieldManualCorrection
+    不允许存在任何 HistoricalProtectedFieldMigration* 或 HistoricalProtectedFieldManualCorrection 类型
 
 authorization-server/src/main/java/**/protection/infrastructure/mapper/
     不允许存在上表对应的 Mapper
@@ -1181,21 +1120,22 @@ authorization-server/src/main/java/**/protection/infrastructure/repository/
 3. 发布 User Center adapter 模块；
 4. 构建包含 adapter 的 authorization-server Spring Boot Jar；
 5. 首次部署时按环境初始化治理状态；已初始化环境必须保留当前 `modeVersion` 和运行模式；
-6. 执行保护投影、揭示审计、模式路由和历史迁移辅助表读写回归；
+6. 执行保护投影、揭示审计和模式路由回归；
 7. 一键能力发布前，再执行 `sys_protected_field_bulk_task` 与 `sys_protected_field_bulk_task_field` 双方言迁移；
-8. 同一发布内删除 `/admin/protection/historical-migration` 旧 Controller、旧页面调用和旧 checkpoint 访问代码；
+8. 确认发布包中不存在 `/admin/protection/historical-migration`、历史迁移 Controller 或历史迁移持久化代码；
 9. 再按环境验证管理端 `DIRECT` 切换，但不作为默认状态。
+10. 确认历史迁移表没有运行期消费者后，由人工执行 `v1/0002-protection-history-cleanup-{mysql|kingbase}.sql` 删除历史迁移辅助表；该脚本不自动执行。
 
 发布前额外确认：
 
 - 根 POM 已聚合 adapter；
 - authorization-server POM 已依赖 adapter；
 - 最终可执行 Jar 中包含 adapter 类和 Mapper 资源；
-- 运行环境数据库已具备 7 张保护专属表的既有表结构；
-- `/admin/data-protection` 发布包内不存在 `/admin/protection/historical-migration` 路由、旧 Controller 和旧 checkpoint Entity / Mapper / Repository；
+- `v1/0001` 已创建 `sys_protected_field_mode_state`；历史迁移辅助表由人工确认后使用 manual 脚本删除；
+- `/admin/data-protection` 发布包内不存在 `/admin/protection/historical-migration` 路由、历史迁移 Controller 或历史迁移持久化类；
 - 管理端上线前已具备 `sys_protected_field_mode_state` 并完成初始化；`sys_protected_field_operation_audit` 不建表；
 - 一键上线前已具备两张任务表；任务表是功能状态表，不是操作审计表；
-- `data-protection-adapter` 不新增独立部署进程或数据源，随 `spark-iam-server` 打包启动；与 `apollo-user-center` 的服务隔离由部署边界保证，不在 adapter 内引入跨服务调用。
+- `data-protection-adapter` 不新增独立部署进程或数据源，随 `spark-iam-server` 打包启动；外部服务隔离由部署边界保证，不在 adapter 内引入跨服务调用。
 
 ### 回滚
 
@@ -1236,7 +1176,7 @@ apollo-user-web
 |---|---|
 | `apollo-user-web` | 管理页面、二次确认、任务进度展示、审计列表展示；不判断保护模式，不接触密钥或明文结果 |
 | `authorization-server` | 管理员权限、租户范围、用途和原因校验、二次确认、HTTP/Dubbo 接口、业务扫描范围和结果响应 |
-| `data-protection-adapter` | 模式状态、批量加密/解密、任务锁、checkpoint、失败隔离、投影写入和治理审计存储 |
+| `data-protection-adapter` | 模式状态、批量加密/解密、任务进度与租约、失败事实、投影写入和治理审计存储 |
 | `apollo-data-protection-embedded` | 真正的加密、解密、索引、掩码、Provider 和 Key 能力 |
 
 adapter 继续不定义 Controller 或 Dubbo 接口；管理端协议仍由 `authorization-server` 拥有。
@@ -1252,7 +1192,7 @@ adapter 继续不定义 Controller 或 Dubbo 接口；管理端协议仍由 `aut
 | `POST` | `/admin/data-protection/tasks` | 创建一键加密或一键解密任务，立即返回 `taskId` |
 | `GET` | `/admin/data-protection/tasks/{taskId}` | 轮询任务状态、进度、字段状态和失败 / 隔离计数 |
 | `POST` | `/admin/data-protection/tasks/{taskId}/pause` | 批次边界暂停 |
-| `POST` | `/admin/data-protection/tasks/{taskId}/resume` | 校验后从 checkpoint 恢复 |
+| `POST` | `/admin/data-protection/tasks/{taskId}/resume` | 校验后从任务字段游标恢复 |
 | `POST` | `/admin/data-protection/tasks/{taskId}/cancel` | 批次边界取消；已完成任务不可取消 |
 
 调度模型：
@@ -1264,10 +1204,10 @@ adapter 继续不定义 Controller 或 Dubbo 接口；管理端协议仍由 `aut
     → 立即返回 taskId
 
 @Scheduled(fixedDelay) DataProtectionBulkTaskPoller
-    → 用数据库租约非阻塞认领可恢复任务和 sys_protected_field_migration_lock
+    → 用任务活动互斥键和状态 CAS 非阻塞认领可恢复任务
     → 认领失败立即返回，不等待、不重试占用调度线程
     → 按任务范围分批转换
-    → 每批更新业务表、投影、checkpoint、failure/isolation 和任务进度
+    → 每批更新业务表、投影、任务字段游标和任务进度
     → 全部批次完成后进入 VERIFYING
 
 管理端 GET 查询状态
@@ -1279,7 +1219,7 @@ adapter 继续不定义 Controller 或 Dubbo 接口；管理端协议仍由 `aut
 
 调度器运行在 authorization-server 进程内，不新增 `data-protection-scheduler` 或通用 `data-scheduler` Maven 模块，也不引入 Quartz / XXL-Job 依赖或独立调度进程。原因是 Spring 调度上下文属于最终启动的 authorization-server；独立 Maven 模块只会把“谁触发任务”和“谁扫描业务数据”拆到两个宿主里，增加依赖反向和装配成本，却没有解决可靠性问题。
 
-一种定时任务只允许一种所有权锁。数据保护批量任务是必须跨实例、跨重启恢复的状态任务，唯一所有权锁是 `sys_protected_field_migration_lock` 数据库租约；不再叠加 `LockTemplate` 调度门禁，也不引入其他分布式锁。数据库租约不是长事务行锁：认领和续期使用条件 `UPDATE`，SQL 返回后连接即可释放；批处理期间只保留租约记录和 `owner_instance / lock_token` 事实，不占用数据库事务或连接等待。认领超时固定为 0，锁已被持有或数据库不可用时直接跳过本轮，不阻塞调度线程或业务进程。
+一种定时任务只允许一种所有权锁。数据保护批量任务是必须跨实例、跨重启恢复的状态任务，唯一所有权是 `sys_protected_field_bulk_task` 的活动互斥键、状态 CAS 和租约字段；不再叠加 `LockTemplate` 调度门禁，也不引入其他分布式锁。租约不是长事务行锁：条件 `UPDATE` 返回后连接即可释放；批处理期间只保留任务行上的 `owner_instance / lock_token / lease_until` 事实，不占用数据库事务或连接等待。认领超时固定为 0，任务已被持有或数据库不可用时直接跳过本轮，不阻塞调度线程或业务进程。
 
 如果后续出现跨服务任务分发、管理端动态配置 cron、高频并行批处理或独立弹性伸缩需求，再单独评估统一调度平台；当前数据保护治理任务不满足引入成本。
 
@@ -1294,9 +1234,9 @@ adapter 继续不定义 Controller 或 Dubbo 接口；管理端协议仍由 `aut
 ```text
 创建任务
     → 启动前校验字段目录、Provider、Key、租户范围和数据量
-    → 获取迁移锁
+    → 认领任务级租约
     → 分批明文转密文并补建保护投影
-    → 逐批记录 checkpoint / failure / isolation
+    → 逐批记录任务字段游标、异常和计数
     → 完成一致性校验
     → 管理员确认切换
     → 持久化目标模式 PROTECTED
@@ -1307,16 +1247,16 @@ adapter 继续不定义 Controller 或 Dubbo 接口；管理端协议仍由 `aut
 ```text
 创建任务
     → 启动前校验授权、原因、租户范围、可解密数据和不兼容状态
-    → 获取迁移锁
+    → 认领任务级租约
     → 分批解密并回写业务明文列
     → 成功批次在同一事务清理对应保护投影；失败记录进入 isolation，不静默保留活跃投影
-    → 逐批记录 checkpoint / failure / isolation
+    → 逐批记录任务字段游标、异常和计数
     → 完成一致性校验
     → 管理员确认切换
     → 持久化目标模式 DIRECT
 ```
 
-切换期间必须停止或隔离普通写入，或实现带版本的双写协议。不允许业务写入、批量解密和模式切换同时修改同一记录。批量任务不能使用一个巨型事务；每个批次内的业务列、保护投影和 checkpoint 必须同事务提交或回滚。
+切换期间必须停止或隔离普通写入，或实现带版本的双写协议。不允许业务写入、批量解密和模式切换同时修改同一记录。批量任务不能使用一个巨型事务；每个批次内的业务列、保护投影和任务字段游标必须同事务提交或回滚。
 
 ### 12.4 任务与切换状态机
 
@@ -1348,7 +1288,7 @@ CANCELLED
 - 保护运行时异常不允许自动触发开关；
 - 生产环境需要独立的管理权限、环境允许项、原因和二次确认；
 - 模式状态必须持久化并带版本号，不允许多个实例各自使用本地内存状态决定全局行为；
-- 切换动作必须复用 `sys_protected_field_migration_lock` 或等价全局锁；
+- 切换动作必须复用 `sys_protected_field_bulk_task` 的活动互斥键或等价任务级 CAS；
 - 状态切换前必须保存旧模式、目标模式、范围、批次、操作者、时间和结果摘要；
 - 切换失败必须停止后续批次，并提示需要补偿、重试或回滚，不能静默保留半量数据。
 - `modeVersion` 快照过期或实例未完成刷新时，业务写入返回治理冲突；不允许静默按旧模式继续写入。
@@ -1365,45 +1305,43 @@ CANCELLED
 
 任务表增加 `active_scope_key` 这类活动互斥列：任务处于 `PENDING / RUNNING / PAUSED / VERIFYING / READY_TO_SWITCH / SWITCHING` 时统一写入 `ACTIVE`，进入 `COMPLETED / FAILED / CANCELLED / PRECHECK_FAILED / ROLLBACK_REQUIRED` 等终态时置为 `NULL`。该列建立唯一索引，创建接口用“插入 ACTIVE 任务”的数据库约束兜底；调度器再执行带 `status + owner_instance + lock_token` 的条件更新，把可恢复任务声明到当前实例。两个条件都失败时返回治理冲突，不能覆盖已有任务。
 
-实例崩溃后的恢复条件是：任务仍处于可恢复状态、数据库迁移锁租约已过期、新实例通过条件更新成为 `owner_instance` 并生成新的 `lock_token`。不允许只凭“很久没有心跳”或进程内存判断接管。
+实例崩溃后的恢复条件是：任务仍处于可恢复状态、任务租约已过期、新实例通过条件更新成为 `owner_instance` 并生成新的 `lock_token`。不允许只凭“很久没有心跳”或进程内存判断接管。
 
-#### 12.5.2 旧接口与旧 checkpoint 的收敛
+#### 12.5.2 历史迁移能力的废弃
 
-当前没有生产环境需要保留旧数据，因此不采用扩展旧表或双读兼容方案。旧 `/admin/protection/historical-migration` 在发布内删除；页面和内部调用迁到 `/admin/data-protection`，运行期代码只访问新表 `sys_protected_field_migration_task_checkpoint`。旧表 `sys_protected_field_migration_checkpoint` 属于 `0053` 以前的 SQL，不由本计划的迁移脚本删除或迁移。
+`spark-iam-server` 不存在需要迁移的历史保护数据，非 `master` 租户数据也将清空，因此历史迁移能力整体废弃，不采用旧表扩展、数据备份或双读兼容。旧 `/admin/protection/historical-migration`、Controller、Coordinator、Trigger、旧值解析器和对应持久化类在发布前删除。
 
-新 checkpoint 至少包含 `task_id`、`owner_type`、`field_code`、`last_record_id`、`last_batch_token`、`completed` 和 `version`，唯一键为 `task_id + owner_type + field_code`。`tenant_id` 不重复保存在 checkpoint 中；所有查询通过任务表的租户范围和 `task_id` 过滤，后台执行也不依赖请求态租户上下文。每个任务和字段只有一条断点；重跑或补偿只能推进同一个断点，不允许创建并行断点。
+目标库已执行到 `0052`。历史迁移 checkpoint、failure、isolation、manual correction 和迁移锁表不参与运行期；确认无消费者后使用 `v1/0002-protection-history-cleanup-{mysql|kingbase}.sql` 删除，删除不做数据迁移、备份或兼容。`v1` 以前的 SQL 不重放、不补丁；MySQL 和 Kingbase 验证 `v1/0001` 的重复执行安全性和最终结构。
 
-`0053` 是新的迁移基线，只创建新结构，不包含旧表删除或兼容检查。`0053` 以前的 SQL 不再进入本改造的迁移、重放或补丁范围；MySQL 和 Kingbase 只验证 `0053` 的重复执行安全性和最终结构。发布门禁仍要求运行期代码不再访问旧 checkpoint。
-
-发布门禁按“同一发布内收敛”执行：同一个 authorization-server 制品必须同时包含 `/admin/data-protection`、新 checkpoint 访问代码，并已移除 `/admin/protection/historical-migration` 和旧 checkpoint 访问代码。不允许先发布新入口保留旧入口，也不允许先删旧入口但新入口仍在下一发布。
+发布门禁要求同一个 authorization-server 制品不包含 `/admin/protection/historical-migration`、任何 `HistoricalProtectedFieldMigration*` 类型或对应表访问代码。
 
 #### 12.5.3 批次幂等、事务边界和恢复
 
-一个批次的业务列更新、保护投影写入 / 清理、checkpoint 推进和 `sys_protected_field_bulk_task_field` 进度必须在同一本地事务提交或回滚。任务汇总 `sys_protected_field_bulk_task` 可以独立事务更新，但重启或接管后必须先根据明细进度、checkpoint 和数据状态推导修正汇总；不允许把可能落后的汇总数当作继续处理的唯一事实。
+一个批次的业务列更新、保护投影写入 / 清理和 `sys_protected_field_bulk_task_field` 进度必须在同一本地事务提交或回滚。任务字段行保存游标、批次令牌、完成标记和异常计数，承担断点职责。任务汇总 `sys_protected_field_bulk_task` 可以独立事务更新，但重启或接管后必须先根据明细进度和数据状态推导修正汇总；不允许把可能落后的汇总数当作继续处理的唯一事实。
 
-`batch_token` 随任务和批次范围生成，失败重试沿用同一 token。正常路径靠“checkpoint 与数据写入同事务”保证不重复；补偿或人工修复必须携带 token 和旧结果码，由 adapter 拒绝同一 token 的重复成功提交。明文转密文和密文转明文可以按记录当前形态做幂等判断，但幂等判断不能替代事务边界，也不能把 `INVALID` 记录当成可转换明文。
+`batch_token` 随任务和批次范围生成，失败重试沿用同一 token。正常路径靠“任务字段游标与数据写入同事务”保证不重复；补偿或人工修复必须携带 token 和旧结果码，由 adapter 拒绝同一 token 的重复成功提交。明文转密文和密文转明文可以按记录当前形态做幂等判断，但幂等判断不能替代事务边界，也不能把 `INVALID` 记录当成可转换明文。
 
 暂停和取消只在批次边界生效。批次开始前读取任务状态并校验锁；批次执行中不响应暂停 / 取消。若管理端已把状态改为 `PAUSED / CANCELLED`，当前批次正常提交或回滚后，下一次条件更新会失败，任务实例释放锁并停止。恢复必须重新执行字段目录、Provider、Key、模式版本、数据状态和依赖预检。
 
 #### 12.5.4 锁租约与时间语义
 
-每种定时任务只使用一种所有权锁。数据保护批量任务只使用 `sys_protected_field_migration_lock`，不再叠加 `LockTemplate` 或其他分布式锁；暂停、恢复、取消和状态查询使用任务状态 CAS，不引入第二把任务锁。该租约必须用条件 `UPDATE` 非阻塞认领，获取超时为 0；认领失败立即结束本轮调度。批处理期间不得持有数据库事务或 `SELECT ... FOR UPDATE` 行锁，只依据未过期租约记录和 owner / token 继续执行。
+每种定时任务只使用一种所有权锁。数据保护批量任务只使用 `sys_protected_field_bulk_task` 的活动互斥键、状态 CAS 和租约字段，不再叠加 `LockTemplate` 或其他分布式锁；暂停、恢复、取消和状态查询也使用同一任务状态 CAS。租约必须用条件 `UPDATE` 非阻塞认领，获取超时为 0；认领失败立即结束本轮调度。批处理期间不得持有数据库事务或 `SELECT ... FOR UPDATE` 行锁，只依据未过期租约和 owner / token 继续执行。
 
 该规则不要求本轮改造项目中已经只用 `LockTemplate` 的普通缓存任务。后续为数据保护域新增定时任务时，先按恢复语义二选一：无状态、可重复执行的短任务可用一把分布式锁；有状态、必须断点恢复的任务用一把数据库租约。禁止为同一任务类型组合两种锁。
 
 调度器每个批次前执行条件续期：只有 `lock_owner = 当前 owner_instance` 且租约未过期才延长 `locked_until`。租期必须大于最大批次执行预算加心跳间隔；预计剩余租约不足以覆盖下一批次时先续期，续期失败立即停止并保持批次事务未开始。持有者释放锁同样必须携带 owner 和 token 条件。
 
-如果实例在批次提交后、状态汇总前失去租约，数据批次已完整提交，新实例可以从 checkpoint 安全恢复；如果实例在批次事务中失去租约，数据库事务仍会原子提交或回滚。不允许旧持有者在续期失败后开启新批次。时间比较统一使用数据库时间或明确的时钟偏移阈值，避免多实例本机时钟直接竞争。
+如果实例在批次提交后、状态汇总前失去租约，数据批次已完整提交，新实例可以从任务字段游标安全恢复；如果实例在批次事务中失去租约，数据库事务仍会原子提交或回滚。不允许旧持有者在续期失败后开启新批次。时间比较统一使用数据库时间或明确的时钟偏移阈值，避免多实例本机时钟直接竞争。
 
 #### 12.5.5 范围、写入阻断和异常数据
 
 `MIGRATION` 的第一阶段语义是阻断受影响业务写入，而不是实现双写协议。租户任务运行时，当前租户对应 owner 的受保护字段普通写入返回治理冲突；无关业务写入继续运行。全局 `MIGRATION` 时，所有命中受保护目录的普通写入拒绝。等字段粒度 `mode_state` 后续落地，才允许进一步缩小阻断范围。
 
-`INVALID`、未处理 failure 和活跃 isolation 是切换预检的阻塞项。一键加密 / 解密必须先隔离、修复或人工确认这些记录；`INVALID` 不能按明文转换，也不能按有效密文解密。DIRECT 任务只在成功批次清理对应活跃投影；切换前仍要校验没有业务明文与活跃投影不一致的记录，避免后续恢复 `PROTECTED` 时把陈旧投影当作事实。
+`INVALID` 和未处理任务字段异常是切换预检的阻塞项。一键加密 / 解密必须先隔离、修复或人工确认这些记录；`INVALID` 不能按明文转换，也不能按有效密文解密。DIRECT 任务只在成功批次清理对应活跃投影；切换前仍要校验没有业务明文与活跃投影不一致的记录，避免后续恢复 `PROTECTED` 时把陈旧投影当作事实。
 
 #### 12.5.6 可观测性和发布保护
 
-阶段 7 至少提供以下指标或结构化告警：活动任务数量、批次耗时、失败和隔离增量、锁续期失败、锁租约被接管、暂停 / 取消等待批次数、`modeVersion` 刷新失败、实例版本滞后、明细数据状态与摘要不一致、`INVALID` 增量和操作日志写入失败。
+阶段 7 至少提供以下指标或结构化告警：活动任务数量、批次耗时、任务字段异常增量、任务租约续期失败、任务被接管、暂停 / 取消等待批次数、`modeVersion` 刷新失败、实例版本滞后、明细数据状态与摘要不一致、`INVALID` 增量和操作日志写入失败。
 
 生产执行一键加密 / 解密前必须有业务表和保护投影的备份或可恢复快照、维护窗口、审批留痕和明确回滚责任人。回滚演练必须覆盖“批次已部分提交、任务失败、锁被接管”的场景；只验证全量成功路径不满足上线条件。
 
@@ -1411,7 +1349,7 @@ CANCELLED
 
 `PLAIN / PROTECTED / CONVERTING / MIXED / INVALID` 有两层含义：
 
-1. **明细数据状态**按 `tenant_id + owner_type + field_code` 推导，来源是业务表、`sys_protected_field_value`、任务字段表、checkpoint、failure 和 isolation，不是靠某一个字段手工维护。
+1. **明细数据状态**按 `tenant_id + owner_type + field_code` 推导，来源是业务表、`sys_protected_field_value` 和 `sys_protected_field_bulk_task_field`，不是靠某一个字段手工维护。
 2. **`mode_state.data_state`** 是本次准备切换范围的推导结果摘要，用于路由和切换预检；它不是明细状态的存储点。
 
 判定口径：
@@ -1420,7 +1358,7 @@ CANCELLED
 |---|---|
 | `PLAIN` | 业务列保存可继续直写的业务明文，且没有有效保护投影；一键解密完成后的目标状态 |
 | `PROTECTED` | 业务列保存受保护形态，且投影、`eq_idx`、masked_value、profile 和 keyVersion 完整；一键加密完成后的目标状态 |
-| `CONVERTING` | 活动任务尚未完成，checkpoint 或任务字段进度未到完成点 |
+| `CONVERTING` | 活动任务尚未完成，任务字段游标或进度未到完成点 |
 | `MIXED` | 同一范围内同时存在两种形态、投影缺失、业务值与投影记录数不一致，或存在未处理失败 |
 | `INVALID` | Envelope 无法解析 / 解密、投影成为孤儿、profile 或 keyVersion 不可用、投影数据与 Binding 不一致 |
 
@@ -1434,7 +1372,7 @@ CANCELLED
 |---|---|---|
 | 明文揭示审计 | 谁在什么目的和原因下查看明文 | 现有 `sys_protected_field_reveal_audit` |
 | 管理操作审计 | 一键加密、一键解密、开关确认、暂停、恢复、重试和回滚决策 | `@OptLogRecord` 写入现有 `sys_operate_log`；专用 `sys_protected_field_operation_audit` 延后 |
-| 批量任务审计 | 批次、checkpoint、失败、隔离、人工修正和完成状态 | 现有 5 张历史迁移辅助表 |
+| 批量任务审计 | 批次、任务字段游标、失败、异常和完成状态 | `sys_protected_field_bulk_task` 与 `sys_protected_field_bulk_task_field` |
 
 审计内容不得保存明文业务值、密钥、Envelope、完整密文或可还原的敏感数据。失败记录只能保存 owner、field、原因码、批次和状态。
 
@@ -1447,7 +1385,7 @@ CANCELLED
 - 一键关闭后，业务列中不再因普通读写出现密文；
 - 每次模式变更都有操作审计和状态版本；
 - 操作审计只能查看元数据和结果码，不能查看明文或密钥；
-- 任务中断后能从 checkpoint 继续，失败记录能进入隔离或人工修正；
+- 任务中断后能从任务字段游标继续，失败记录保留在任务字段状态中；
 - 保护异常不能触发开关；
 - 运行模式切换不要求重启；
 - `apollo-auth` 业务协议不受管理端治理能力影响。
@@ -1458,26 +1396,26 @@ CANCELLED
 
 - `data-protection-adapter` 已加入 `spark-iam-server` 根 Maven reactor；
 - Embedded 仍由 `apollo-data-protection-embedded` 提供，没有复制保护编排；
-- 7 张保护专属表的运行期访问代码已迁入 adapter；
+- `sys_protected_field_value`、`sys_protected_field_reveal_audit` 和 `sys_protected_field_mode_state` 的运行期访问代码归 adapter；
 - `sys_protected_field_mode_state` 的双方言 DDL 已随阶段 1 完成，阶段 3 及以后只消费该表；
 - 存量数据状态推导和模式状态初始化矩阵已验证；
-- `sys_protected_field_value`、`sys_protected_field_reveal_audit` 和 5 张历史迁移辅助表的逻辑所有权归 adapter；
+- `sys_protected_field_value`、`sys_protected_field_reveal_audit` 和 `sys_protected_field_mode_state` 的逻辑所有权归 adapter；
 - authorization-server 最终制品统一包含 adapter，adapter 不单独部署；
 - User Center 业务 Service 统一通过 `UserCenterProtectionOperations` 写入；
 - 掩码回填、精确查询、明文揭示和批量读适配也统一通过 `UserCenterProtectionOperations`；
 - `authorization-server` 不再直接依赖底层保护 Client 和保护投影 Repository；
-- `authorization-server` 不再直接依赖历史迁移辅助表持久化实现；
+- authorization-server 和 adapter 均不存在历史迁移辅助表持久化实现；
 - PROTECTED、DIRECT、MIGRATION 模式语义和测试已固定；
 - 管理端运行模式状态、模式版本、`@OptLogRecord` 留痕和受控切换链路已实现；
 - 一键加密 / 解密的任务创建、后台调度、状态轮询、暂停恢复和断点恢复已实现；
-- 一键任务的活动互斥、实例接管、锁续期、批次幂等、批次边界暂停 / 取消和部分提交回滚演练已实现；定时执行只依赖数据库租约锁，不叠加第二把分布式锁；
-- 历史 `/admin/protection/historical-migration` 入口与新 `/admin/data-protection` 已在同一发布内收敛，新入口是唯一任务入口；
+- 一键任务的活动互斥、实例接管、任务租约续期、批次幂等、批次边界暂停 / 取消和部分提交回滚演练已实现；定时执行只依赖任务级数据库租约，不叠加第二把分布式锁；
+- `/admin/protection/historical-migration` 和历史迁移持久化实现已删除，`/admin/data-protection` 是唯一治理入口；
 - 明细数据状态按 `tenant_id + owner_type + field_code` 推导，`mode_state.data_state` 只作为切换范围摘要；
 - `sys_protected_field_operation_audit` 明确延后，不属于本计划完成阻塞项；
 - PROTECTED 故障仍 fail-closed；
 - DIRECT 是持久化治理状态或显式初始化结果，不是异常回退；
 - `apollo-auth` 的调用协议、依赖和响应语义未改变；
-- 保护投影、审计、批量写入、明文揭示、历史迁移辅助表和历史迁移任务回归通过；
+- 保护投影、审计、批量写入、明文揭示和一键任务回归通过；
 - Maven 模块边界由依赖检查或 ArchUnit 测试固定；
 - 没有将生产环境验证、发布和目标环境验收混同为本地构建结果。
 
@@ -1487,14 +1425,14 @@ CANCELLED
 
 以下口径已经收敛：
 
-1. **一键采用异步任务。** HTTP 创建任务并返回 `taskId`，authorization-server 使用现有 Spring `@Scheduled` 轮询持久化任务并分批执行，前端轮询 `GET /admin/data-protection/tasks/{taskId}`。任务进度保存在 `sys_protected_field_bulk_task` 和 `sys_protected_field_bulk_task_field`。不新增 `data-protection-scheduler`、通用 `data-scheduler` Maven 模块或外部调度中间件。该定时任务只使用数据库租约锁；不叠加 `LockTemplate`，锁认领不等待，批处理期间不持有长事务或行锁。
+1. **一键采用异步任务。** HTTP 创建任务并返回 `taskId`，authorization-server 使用现有 Spring `@Scheduled` 轮询持久化任务并分批执行，前端轮询 `GET /admin/data-protection/tasks/{taskId}`。任务进度保存在 `sys_protected_field_bulk_task` 和 `sys_protected_field_bulk_task_field`。不新增 `data-protection-scheduler`、通用 `data-scheduler` Maven 模块或外部调度中间件。该定时任务只使用任务级数据库租约；不叠加 `LockTemplate`，租约认领不等待，批处理期间不持有长事务或行锁。
 2. **审计不要求强一致。** `@OptLogRecord` 沿用现有 `REQUIRES_NEW` 审计边界；业务切换提交后，日志写入失败只告警补偿，不回滚业务。第一阶段不建专用操作审计表。
 3. **`mode_state` 在阶段 1 建表。** 它是全新表，没有历史迁移数据；阶段 3 只初始化空表，不覆盖已有治理状态。
 4. **保护目录以现有 JSON 为准。** adapter 加载 `protection/protected-fields.json`、`protection/dynamic-protected-attributes.json` 和 `protection/protection-policy.json`；authorization-server 只提供 `entityName` 到业务访问入口的注册。
 5. **管理端入口已固定。** 后端统一 `/admin/data-protection`；前端放在平台管理菜单下，新增独立左侧菜单“数据保护”，建议路由 `/platform/data-protection`。
-6. **数据状态口径已明确。** 明细状态按 `tenant_id + owner_type + field_code` 从业务表、投影表、任务字段表和迁移辅助表推导；`mode_state.data_state` 只保存切换范围摘要。
+6. **数据状态口径已明确。** 明细状态按 `tenant_id + owner_type + field_code` 从业务表、投影表和任务字段表推导；`mode_state.data_state` 只保存切换范围摘要。
 7. **adapter 使用同根包。** 代码包为 `org.apollo.oauth.protection`，能被 `UserCenterApplication` 主包扫描发现；Mapper 和 XML 仍在 adapter 配置中显式声明。
-8. **旧历史迁移入口同一发布收敛。** `/admin/data-protection` 上线制品同时删除 `/admin/protection/historical-migration`、旧 Controller 调用链和旧 checkpoint 访问代码；不保留双入口、双断点或跨发布过渡态。
+8. **历史迁移能力整体废弃。** 历史迁移 Controller、Coordinator、Trigger、旧值解析器、辅助表和持久化代码全部删除；不保留双入口、断点表或跨发布过渡态。
 
 实施前仍必须用真实构建和运行证据关闭：
 

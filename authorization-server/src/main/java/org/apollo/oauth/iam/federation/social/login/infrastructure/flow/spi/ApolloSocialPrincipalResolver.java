@@ -19,7 +19,7 @@ import org.apollo.oauth.administration.sociallogin.application.service.SocialUse
 import org.apollo.oauth.iam.authentication.infrastructure.security.ApolloUserDetailsService;
 import org.apollo.oauth.iam.federation.social.login.infrastructure.properties.SocialAutoRegistrationProperties;
 import org.apollo.oauth.iam.federation.social.login.infrastructure.repository.ApolloSocialLoginProviderRepository;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -42,7 +42,7 @@ public class ApolloSocialPrincipalResolver implements SocialPrincipalResolver {
     private final ApolloUserDetailsService userDetailsService;
     private final UserRepository userRepository;
     private final SocialAutoRegistrationProperties autoRegistrationProperties;
-    private final ProtectionTransactionOperations protectionTransactionOperations;
+    private final UserCenterProtectionOperations userCenterProtectionOperations;
 
     /**
      * ApolloSocialPrincipalResolver构造器。
@@ -52,20 +52,20 @@ public class ApolloSocialPrincipalResolver implements SocialPrincipalResolver {
      * @param userDetailsService              用户详情服务参数
      * @param userRepository                  用户Repository参数
      * @param autoRegistrationProperties      auto注册Properties参数
-     * @param protectionTransactionOperations protectionTransactionOperations参数
+     * @param userCenterProtectionOperations userCenterProtectionOperations参数
      */
     public ApolloSocialPrincipalResolver(ApolloSocialLoginProviderRepository providerRepository,
                                          SocialUserBindingService bindingService,
                                          ApolloUserDetailsService userDetailsService,
                                          UserRepository userRepository,
                                          SocialAutoRegistrationProperties autoRegistrationProperties,
-                                         ProtectionTransactionOperations protectionTransactionOperations) {
+                                         UserCenterProtectionOperations userCenterProtectionOperations) {
         this.providerRepository = providerRepository;
         this.bindingService = bindingService;
         this.userDetailsService = userDetailsService;
         this.userRepository = userRepository;
         this.autoRegistrationProperties = autoRegistrationProperties;
-        this.protectionTransactionOperations = protectionTransactionOperations;
+        this.userCenterProtectionOperations = userCenterProtectionOperations;
     }
 
     /**
@@ -120,7 +120,7 @@ public class ApolloSocialPrincipalResolver implements SocialPrincipalResolver {
                 .setStatus(Boolean.TRUE)
                 .setUserType(autoRegistrationProperties.getDefaultUserType());
         try {
-            protectionTransactionOperations.save(user, configuration.getTenantId(), user.getId(), command -> {
+            userCenterProtectionOperations.save(user, configuration.getTenantId(), user.getId(), command -> {
                 if (!userRepository.save(user)) {
                     throw new IllegalStateException("Auto-registered social user could not be saved");
                 }

@@ -28,9 +28,9 @@ import org.apollo.oauth.administration.shared.application.port.CurrentTenantProv
 import org.apollo.protection.sdk.spring.ProtectedOperation;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaHolder;
-import org.apollo.protection.sdk.write.ProtectedEntityWritePlan;
-import org.apollo.protection.sdk.write.ProtectedWriteOutcome;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
+import org.apollo.oauth.protection.operation.ProtectionWritePlan;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -52,7 +52,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
 
     private final EnterpriseSubjectRepository enterpriseSubjectRepository;
     private final EnterpriseRepository enterpriseRepository;
-    private final ProtectionTransactionOperations protectionTransactionOperations;
+    private final UserCenterProtectionOperations userCenterProtectionOperations;
     private final ProtectedQueryCriteriaApplier<QueryWrapper<?>> protectedQueryCriteriaApplier;
     private final CurrentTenantProvider currentTenantProvider;
 
@@ -294,7 +294,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
             ArgumentAssert.notNull(enterprise, "企业不存在");
             enterpriseSubject.setEnterpriseName(enterprise.getEnterpriseName());
         }
-        ProtectedWriteOutcome<Boolean> outcome = protectionTransactionOperations.save(
+        UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.save(
                 enterpriseSubject, tenantId, enterpriseSubject.getId(), command -> {
                     if (!enterpriseSubjectRepository.save(enterpriseSubject)) {
                         throw new IllegalStateException("企业基本户信息保存失败");
@@ -343,7 +343,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
         EnterpriseSubject current = enterpriseSubjectRepository.getById(enterpriseSubject.getId());
         ArgumentAssert.notNull(current, "企业基本户信息不存在");
         enterpriseSubject.setTenantId(current.getTenantId());
-        ProtectedWriteOutcome<Boolean> outcome = protectionTransactionOperations.update(
+        UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.update(
                 enterpriseSubject, current.getTenantId(), enterpriseSubject.getId(), enterpriseSubjectUpdateDto.getProtectedClearFieldCodes(),
                 command -> {
                     if (!updateEnterpriseSubject(enterpriseSubject, command.getWritePlan())) {
@@ -378,7 +378,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
         updateWrapper.eq(EnterpriseSubject::getId, enterpriseSubject.getId());
     }
 
-    private boolean updateEnterpriseSubject(EnterpriseSubject enterpriseSubject, ProtectedEntityWritePlan plan) {
+    private boolean updateEnterpriseSubject(EnterpriseSubject enterpriseSubject, ProtectionWritePlan plan) {
         if (!plan.shouldWrite(ProtectedFieldCode.ENTERPRISE_SUBJECT_OPEN_BANK_ACCOUNT)) {
             enterpriseSubject.setOpenBankAccount(null);
         }
@@ -424,7 +424,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
         if (enterpriseSubject == null) {
             return false;
         }
-        return protectionTransactionOperations.delete(enterpriseSubject.getTenantId(),
+        return userCenterProtectionOperations.delete(enterpriseSubject.getTenantId(),
                 ProtectionOwnerType.ENTERPRISE_SUBJECT.getCode(), id,
                 command -> enterpriseSubjectRepository.removeById(command.getOwnerId()));
     }

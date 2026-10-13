@@ -7,7 +7,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
-import org.apollo.oauth.bootstrap.UserCenterApplication;
+import org.apollo.oauth.bootstrap.IamServerApplication;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Controller;
@@ -23,7 +23,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
  * @author zhouxinlei
  * @since 2026-07-31
  */
-@AnalyzeClasses(packagesOf = UserCenterApplication.class)
+@AnalyzeClasses(packagesOf = IamServerApplication.class)
 class SpringBeanConstructorConvergenceTest {
 
     @ArchTest

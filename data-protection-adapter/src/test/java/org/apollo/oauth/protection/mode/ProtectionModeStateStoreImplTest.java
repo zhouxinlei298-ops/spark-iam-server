@@ -10,9 +10,17 @@ import java.sql.Connection;
 import java.sql.Statement;
 import java.util.UUID;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
-import org.apollo.oauth.protection.mode.entity.ProtectionModeState;
-import org.apollo.oauth.protection.mode.mapper.ProtectionModeStateMapper;
-import org.apollo.oauth.protection.mode.repository.ProtectionModeStateRepositoryImpl;
+import org.apollo.oauth.protection.infrastructure.config.DataProtectionAdapterProperties;
+import org.apollo.oauth.protection.mode.application.service.ProtectionModeStateStore;
+import org.apollo.oauth.protection.mode.application.service.ProtectionModeStateStoreImpl;
+import org.apollo.oauth.protection.mode.domain.model.ProtectionDataState;
+import org.apollo.oauth.protection.mode.domain.model.ProtectionFeatureStatus;
+import org.apollo.oauth.protection.mode.domain.model.ProtectionModeInitializationCommand;
+import org.apollo.oauth.protection.mode.domain.model.ProtectionModeSnapshot;
+import org.apollo.oauth.protection.mode.domain.model.ProtectionRuntimeMode;
+import org.apollo.oauth.protection.mode.infrastructure.entity.ProtectionModeState;
+import org.apollo.oauth.protection.mode.infrastructure.mapper.ProtectionModeStateMapper;
+import org.apollo.oauth.protection.mode.infrastructure.repository.ProtectionModeStateRepositoryImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.SqlSessionTemplate;
@@ -59,7 +67,7 @@ class ProtectionModeStateStoreImplTest {
         ProtectionModeStateRepositoryImpl repository = new ProtectionModeStateRepositoryImpl();
         ReflectionTestUtils.setField(repository, "baseMapper",
                 sqlSessionTemplate.getMapper(ProtectionModeStateMapper.class));
-        store = new ProtectionModeStateStoreImpl(repository);
+        store = new ProtectionModeStateStoreImpl(repository, new DataProtectionAdapterProperties());
         jdbcTemplate = new JdbcTemplate(dataSource);
     }
 
@@ -86,16 +94,20 @@ class ProtectionModeStateStoreImplTest {
     }
 
     @Test
-    void rejectsIllegalStateMatrixAndMissingInitialization() {
+    void rejectsIllegalStateMatrixAndInitializesMissingStateSafely() {
         assertThatThrownBy(() -> new ProtectionModeInitializationCommand(
                 ProtectionFeatureStatus.DISABLED, ProtectionRuntimeMode.PROTECTED, ProtectionDataState.PROTECTED))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("DISABLED protection feature only allows DIRECT runtime mode");
-        assertThatThrownBy(store::requireSnapshot)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("protection mode state is not initialized");
         assertThat(store.snapshotOrNull()).isNull();
-        assertThat(count()).isZero();
+
+        ProtectionModeSnapshot initialized = store.requireSnapshot();
+
+        assertThat(initialized.getFeatureStatus()).isEqualTo(ProtectionFeatureStatus.ENABLED);
+        assertThat(initialized.getRuntimeMode()).isEqualTo(ProtectionRuntimeMode.PROTECTED);
+        assertThat(initialized.getDataState()).isEqualTo(ProtectionDataState.PROTECTED);
+        assertThat(initialized.getModeVersion()).isZero();
+        assertThat(count()).isEqualTo(1);
     }
 
     private long count() {

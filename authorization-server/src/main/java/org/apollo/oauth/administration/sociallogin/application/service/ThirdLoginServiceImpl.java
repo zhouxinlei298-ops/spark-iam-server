@@ -39,7 +39,7 @@ import org.apollo.oauth.administration.sociallogin.infrastructure.entity.ThirdLo
 import org.apollo.oauth.iam.authentication.application.service.LoginAuditApplicationService;
 import org.apollo.oauth.iam.federation.social.login.application.service.ApolloTokenIssuerService;
 import org.apollo.oauth.iam.federation.social.login.application.service.ThirdLoginService;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -68,7 +68,7 @@ public class ThirdLoginServiceImpl implements ThirdLoginService {
     private final UserRoleRelationRepository userRoleRelationRepository;
     private final EnterpriseRepository enterpriseRepository;
     private final ApolloTokenIssuerService tokenIssuerService;
-    private final ProtectionTransactionOperations protectionTransactionOperations;
+    private final UserCenterProtectionOperations userCenterProtectionOperations;
     private final LoginAuditApplicationService loginAuditApplicationService;
 
     /**
@@ -128,7 +128,7 @@ public class ThirdLoginServiceImpl implements ThirdLoginService {
         user.setCreatedBy(0L);
         user.setUpdatedBy(0L);
         user.setTenantId(tenantId).setVersion(0);
-        protectionTransactionOperations.save(user, tenantId, user.getId(), commandResult -> {
+        userCenterProtectionOperations.save(user, tenantId, user.getId(), commandResult -> {
             if (!userRepository.save(user)) {
                 throw new IllegalStateException("三方登录用户保存失败");
             }
@@ -243,7 +243,7 @@ public class ThirdLoginServiceImpl implements ThirdLoginService {
     }
 
     private void saveProtectedEnterprise(Enterprise enterprise) {
-        protectionTransactionOperations.save(enterprise, enterprise.getTenantId(), enterprise.getId(), command -> {
+        userCenterProtectionOperations.save(enterprise, enterprise.getTenantId(), enterprise.getId(), command -> {
             if (!enterpriseRepository.save(enterprise)) {
                 throw new IllegalStateException("三方登录企业保存失败");
             }
@@ -253,7 +253,7 @@ public class ThirdLoginServiceImpl implements ThirdLoginService {
 
     private void updateProtectedEnterprise(Enterprise enterprise) {
         enterprise.setLegalPersonIdNumber(null).setLegalPersonPhone(null).setContactEmail(null);
-        protectionTransactionOperations.update(enterprise, enterprise.getTenantId(), enterprise.getId(),
+        userCenterProtectionOperations.update(enterprise, enterprise.getTenantId(), enterprise.getId(),
                 Collections.emptySet(), command -> {
                     if (!enterpriseRepository.updateById(enterprise)) {
                         throw new IllegalStateException("三方登录企业更新失败");

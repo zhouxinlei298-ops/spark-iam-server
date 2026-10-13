@@ -2,7 +2,7 @@
 
 - 盘点日期：2026-10-13
 - 分支：`feat-2.0`
-- 适用项目：`spark-iam-server`（本文最初在拆分前的 `apollo-user-center` 工作区盘点，拆分后继续作为阶段 0 基线）
+- 适用项目：`spark-iam-server`（本文最初在拆分前的工作区盘点，拆分后继续作为阶段 0 基线）
 - 结论：本文记录的是阶段 0 盘点时点；保护运行时当时仍由 `authorization-server` 直接装配和消费，历史迁移仍访问旧 `sys_protected_field_migration_checkpoint`。本文件不代表当前实施进度或运行环境验收。
 
 ## 1. Embedded Bean 与配置
@@ -93,7 +93,7 @@
 | `sys_protected_field_manual_correction` | `HistoricalProtectedFieldManualCorrection`、Mapper、Repository、RepositoryImpl |
 | `sys_protected_field_migration_lock` | 目前没有独立 Entity/Mapper；由 `HistoricalProtectedFieldMigrationLockRepositoryImpl` 以 JDBC 条件更新实现租约语义 |
 
-本表是阶段 0 盘点快照。旧 `sys_protected_field_migration_checkpoint` 位于 `0053` 以前的历史 SQL 范围，不进入后续迁移；最终运行期代码只访问任务化 checkpoint，不再访问该表。
+本表是阶段 0 盘点快照。历史迁移能力现已整体废弃，以下旧表和入口均不再迁移、不再保留。
 
 入口：
 
@@ -101,7 +101,7 @@
 - 应用编排：`HistoricalProtectedFieldMigrationTrigger.executeOnce`、`HistoricalProtectedFieldMigrationCoordinator`、`HistoricalProtectedFieldManualCorrectionExportService`；
 - 基础设施：`JdbcHistoricalProtectedFieldMigrationAdapter`、`HistoricalProtectedFieldMigrationWriter`、`LegacyProtectedValueDecryptorRegistry`、`OrganizationAttributeLegacyValueResolver`。
 
-阶段 7 制品必须同时具备 `/admin/data-protection`、新 `sys_protected_field_migration_task_checkpoint` 读写，并删除上述旧 HTTP 入口、旧 checkpoint 访问链和旧页面调用。
+最终制品只保留 `/admin/data-protection`，并删除以上全部历史迁移入口、辅助表和运行期访问链。
 
 ## 7. `sys_protected_*` SQL 基线
 
@@ -109,7 +109,7 @@ MySQL：
 
 | 文件 | 内容 |
 |---|---|
-| `scripts/sql/spark-iam-migration/mysql/0006-iam-binhub-baseline-mysql.sql` | `sys_protected_field_value`、旧 `sys_protected_field_migration_checkpoint`、isolation、manual correction、lock |
+| 历史版本（已清除）`scripts/sql/spark-iam-migration/mysql/0006-iam-binhub-baseline-mysql.sql` | `sys_protected_field_value`、旧 `sys_protected_field_migration_checkpoint`、isolation、manual correction、lock |
 | `.../0009-protected-field-reveal-audit-mysql.sql` | reveal audit |
 | `.../0011-duplicate-username-retention-mysql.sql` | 保留用户与投影的清理/校验 SQL |
 | `.../0019-protected-field-migration-failure-mysql.sql` | failure |
@@ -119,12 +119,12 @@ Kingbase：
 
 | 文件 | 内容 |
 |---|---|
-| `scripts/sql/spark-iam-migration/kingbase/0006-iam-binhub-baseline-kingbase.sql` | 对应 5 张早期表 |
+| 历史版本（已清除）`scripts/sql/spark-iam-migration/kingbase/0006-iam-binhub-baseline-kingbase.sql` | 对应 5 张早期表 |
 | `.../0009-protected-field-reveal-audit-kingbase.sql` | reveal audit |
 | `.../0019-protected-field-migration-failure-kingbase.sql` | failure |
 | `.../0040-protected-field-index-key-version-kingbase.sql` | index key version |
 
-当前迁移目录最大序号为 `0052`。阶段 1 使用 `0053` 创建 `sys_protected_field_mode_state` 和 `sys_protected_field_migration_task_checkpoint`；不执行数据库变更。`0053` 是本改造的迁移基线，只建新结构，`0053` 以前的保护相关 SQL 不修改、不补迁移、不提供兼容分支，旧 checkpoint 表也不在本计划内删除或迁移。阶段 7 另用后续序号创建两张批量任务表。
+目标库已执行到归档迁移目录的 `0052`。`v1/0001` 创建 `sys_protected_field_mode_state`；历史迁移辅助表不参与运行期，人工确认后使用 `v1/0002-protection-history-cleanup-{mysql|kingbase}.sql` 清理，不进入自动迁移清单。历史迁移数据不迁移、不备份、不双读。阶段 7 另在 `v1` 后续序号创建两张批量任务表。
 
 ## 8. `apollo-auth` 实际消费边界
 
@@ -144,7 +144,7 @@ Kingbase：
 ## 9. 迁移风险与验收锚点
 
 - `sys_protected_field_value` 和 reveal audit 与业务事务同提交/回滚；改包和 Mapper 扫描时不得改变事务管理器。
-- 旧 checkpoint 是全局表；新 checkpoint 唯一键固定为 `task_id + owner_type + field_code`，不添加 `tenant_id` 兼容列，不改成请求态租户过滤。
+- 旧 checkpoint 已废弃；批量任务游标保存在 `sys_protected_field_bulk_task_field`，不新增独立 checkpoint 表。
 - failure 无租户语义保持；isolation/manual correction 沿用现有租户语义；lock 保持条件 UPDATE、过期接管、持有者续期和释放。
 - `PROTECTED` 保护失败必须阻止业务写入，禁止降级 DIRECT；DIRECT 只能来自持久化治理状态或显式初始化。
 - 当前 `@ProtectedOperation` 与写路径分散在业务 Service，阶段 4 必须逐批切换并保留本文件列出的原调用语义。

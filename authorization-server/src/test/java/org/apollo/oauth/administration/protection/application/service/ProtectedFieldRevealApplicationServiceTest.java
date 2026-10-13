@@ -18,8 +18,8 @@ import org.apollo.oauth.administration.organization.domain.repository.Organizati
 import org.apollo.oauth.administration.protection.application.service.ProtectionDescriptorRegistry;
 import org.apollo.oauth.administration.protection.domain.model.DynamicProtectedAttributeCatalog;
 import org.apollo.oauth.administration.protection.domain.model.ProtectionOwnerType;
-import org.apollo.oauth.protection.projection.repository.ProtectedFieldValueRepository;
-import org.apollo.oauth.protection.projection.entity.ProtectedFieldValue;
+import org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository;
+import org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFieldValue;
 import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
 import org.apollo.protection.api.model.BatchTransformCommand;
 import org.apollo.protection.api.model.BatchTransformResult;

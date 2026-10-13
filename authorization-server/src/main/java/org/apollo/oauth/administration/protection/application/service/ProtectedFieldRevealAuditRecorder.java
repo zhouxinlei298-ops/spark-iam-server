@@ -6,8 +6,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.api.protection.ProtectedFieldRevealCommand;
-import org.apollo.oauth.protection.audit.repository.ProtectedFieldRevealAuditRepository;
-import org.apollo.oauth.protection.audit.entity.ProtectedFieldRevealAudit;
+import org.apollo.oauth.protection.audit.domain.repository.ProtectedFieldRevealAuditRepository;
+import org.apollo.oauth.protection.audit.infrastructure.entity.ProtectedFieldRevealAudit;
 import org.springframework.stereotype.Service;
 
 /**

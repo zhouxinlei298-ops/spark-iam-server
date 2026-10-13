@@ -70,7 +70,7 @@ cd authorization-server && mvn clean package -Plocalization
 
 ## 进程入口与组件扫描
 
-- 启动类：`org.apollo.oauth.bootstrap.UserCenterApplication`
+- 启动类：`org.apollo.oauth.bootstrap.IamServerApplication`
 - 默认端口：`8701`
 - 组件扫描：`org.apollo.oauth`
 - Retrofit 扫描：`org.apollo.open.docking.client`、`org.apollo.oauth.administration.shared.infrastructure.client`

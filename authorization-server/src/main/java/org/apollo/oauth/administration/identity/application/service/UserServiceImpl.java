@@ -45,12 +45,12 @@ import org.apollo.oauth.administration.shared.domain.constant.enums.TemplateType
 import org.apollo.oauth.administration.shared.domain.constant.enums.UserTypeEnum;
 import org.apollo.oauth.administration.shared.infrastructure.cache.UserCodeCacheKeyBuilder;
 import org.apollo.oauth.administration.shared.infrastructure.utils.PasswordUtils;
+import org.apollo.oauth.protection.operation.ProtectionWritePlan;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
 import org.apollo.protection.sdk.spring.ProtectedOperation;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaHolder;
-import org.apollo.protection.sdk.write.ProtectedEntityWritePlan;
-import org.apollo.protection.sdk.write.ProtectedWriteOutcome;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -75,7 +75,7 @@ public class UserServiceImpl implements UserService {
     private final PasswordBlockRepository passwordBlockRepository;
     private final OrganizationService organizationService;
     private final RBACExecutorFactory rbacExecutorFactory;
-    private final ProtectionTransactionOperations protectionTransactionOperations;
+    private final UserCenterProtectionOperations userCenterProtectionOperations;
     private final UserProtectionService userProtectionService;
     private final ProtectedQueryCriteriaApplier<QueryWrapper<?>> protectedQueryCriteriaApplier;
     private final CurrentTenantProvider currentTenantProvider;
@@ -570,7 +570,7 @@ public class UserServiceImpl implements UserService {
         String tenantId = currentTenantProvider.currentTenantId();
         ArgumentAssert.notEmpty(tenantId, "租户不能为空");
         user.setTenantId(tenantId).setVersion(0);
-        ProtectedWriteOutcome<Boolean> outcome = protectionTransactionOperations.save(user, tenantId, user.getId(), command -> {
+        UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.save(user, tenantId, user.getId(), command -> {
             if (!userRepository.save(user)) {
                 throw new IllegalStateException("用户保存失败");
             }
@@ -580,7 +580,7 @@ public class UserServiceImpl implements UserService {
     }
 
     private boolean updateUserWithProtection(User user, Collection<String> protectedClearFieldCodes) {
-        ProtectedWriteOutcome<Boolean> outcome = protectionTransactionOperations.update(user, user.getTenantId(), user.getId(),
+        UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.update(user, user.getTenantId(), user.getId(),
                 protectedClearFieldCodes, command -> {
                     if (!updateUser(user, command.getWritePlan())) {
                         throw new IllegalStateException("用户信息并发更新失败");
@@ -590,7 +590,7 @@ public class UserServiceImpl implements UserService {
         return Boolean.TRUE.equals(outcome.getValue());
     }
 
-    private boolean updateUser(User user, ProtectedEntityWritePlan plan) {
+    private boolean updateUser(User user, ProtectionWritePlan plan) {
         LambdaUpdateWrapper<User> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(User::getId, user.getId());
         updateWrapper.eq(User::getVersion, user.getVersion());
@@ -650,8 +650,8 @@ public class UserServiceImpl implements UserService {
         ArgumentAssert.notNull(current, "用户不存在");
         User update = new User().setId(current.getId()).setTenantId(current.getTenantId()).setVersion(current.getVersion())
                 .setEmail(basicInfoUpdateDto.getEmail());
-        protectionTransactionOperations.update(update, current.getTenantId(), current.getId(), Collections.emptySet(), command -> {
-            ProtectedEntityWritePlan plan = command.getWritePlan();
+        userCenterProtectionOperations.update(update, current.getTenantId(), current.getId(), Collections.emptySet(), command -> {
+            ProtectionWritePlan plan = command.getWritePlan();
             LambdaUpdateWrapper<User> basicUpdate = new LambdaUpdateWrapper<>();
             basicUpdate.eq(User::getId, basicInfoUpdateDto.getId());
             basicUpdate.eq(User::getVersion, current.getVersion());
@@ -696,7 +696,7 @@ public class UserServiceImpl implements UserService {
         ArgumentAssert.notNull(current, "用户不存在");
         User update = new User().setId(current.getId()).setTenantId(current.getTenantId())
                 .setVersion(current.getVersion());
-        protectionTransactionOperations.update(update, current.getTenantId(), current.getId(), Collections.emptySet(), command -> {
+        userCenterProtectionOperations.update(update, current.getTenantId(), current.getId(), Collections.emptySet(), command -> {
             LambdaUpdateWrapper<User> profileUpdate = new LambdaUpdateWrapper<>();
             profileUpdate.eq(User::getId, current.getId());
             profileUpdate.eq(User::getVersion, current.getVersion());
@@ -771,9 +771,9 @@ public class UserServiceImpl implements UserService {
         } else {
             update.setPhoneNumber(target);
         }
-        ProtectedWriteOutcome<Boolean> outcome = protectionTransactionOperations.update(update,
+        UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.update(update,
                 current.getTenantId(), current.getId(), Collections.emptySet(), command -> {
-                    ProtectedEntityWritePlan plan = command.getWritePlan();
+                    ProtectionWritePlan plan = command.getWritePlan();
                     LambdaUpdateWrapper<User> contactUpdate = new LambdaUpdateWrapper<>();
                     contactUpdate.eq(User::getId, current.getId());
                     contactUpdate.eq(User::getVersion, current.getVersion());
@@ -826,7 +826,7 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.getById(id);
         boolean removed = userRepository.removeById(id);
         if (removed) {
-            protectionTransactionOperations.removeProtected(User.class, user.getTenantId(), user.getId());
+            userCenterProtectionOperations.removeProtected(user.getTenantId(), ProtectionOwnerType.Code.USER, user.getId());
             deleteUserRelation(id);
         }
         return removed;
@@ -847,7 +847,7 @@ public class UserServiceImpl implements UserService {
         userRepository.delCache(new UserCodeCacheKeyBuilder().key(user.getUserCode()));
         boolean removed = userRepository.deletePhysicalById(id);
         if (removed) {
-            protectionTransactionOperations.removeProtected(User.class, user.getTenantId(), user.getId());
+            userCenterProtectionOperations.removeProtected(user.getTenantId(), ProtectionOwnerType.Code.USER, user.getId());
             extendedAttributeService.deletePhysicalByOwnerId(TemplateTypeEnum.USER.getCode(), id);
             deleteUserRelation(id);
         }
@@ -879,7 +879,7 @@ public class UserServiceImpl implements UserService {
         boolean removed = userRepository.removeByIds(ids);
         if (removed) {
             for (User user : users) {
-                protectionTransactionOperations.removeProtected(User.class, user.getTenantId(), user.getId());
+                userCenterProtectionOperations.removeProtected(user.getTenantId(), ProtectionOwnerType.Code.USER, user.getId());
             }
             extendedAttributeService.deleteByOwnerIds(TemplateTypeEnum.USER.getCode(), ids);
             userRoleRelationRepository.remove(new LambdaQueryWrapper<UserRoleRelation>()

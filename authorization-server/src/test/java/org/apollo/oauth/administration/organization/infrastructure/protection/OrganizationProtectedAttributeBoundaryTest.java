@@ -8,9 +8,9 @@ import org.apollo.oauth.administration.organization.domain.repository.Organizati
 import org.apollo.oauth.administration.organization.infrastructure.entity.OrganizationAttribute;
 import org.apollo.oauth.administration.protection.domain.model.DynamicProtectedAttributeCatalog;
 import org.apollo.oauth.administration.protection.domain.model.TestDynamicProtectedAttributeMappings;
-import org.apollo.oauth.protection.projection.repository.ProtectedFieldValueRepository;
-import org.apollo.oauth.protection.projection.ProtectedFieldValueStoreAdapter;
-import org.apollo.oauth.protection.projection.entity.ProtectedFieldValue;
+import org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository;
+import org.apollo.oauth.protection.projection.infrastructure.adapter.ProtectedFieldValueStoreAdapter;
+import org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFieldValue;
 import org.apollo.oauth.administration.shared.domain.model.common.AttributeCondition;
 import org.apollo.protection.sdk.operation.ProtectionSearchTokenPreparer;
 import org.junit.jupiter.api.BeforeEach;

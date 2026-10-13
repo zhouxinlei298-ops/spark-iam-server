@@ -84,8 +84,6 @@ public class TenantScopedTableRegistry {
             "sys_station_group",
             "sys_template_field",
             "sys_template",
-            "sys_protected_field_migration_isolation",
-            "sys_protected_field_manual_correction",
             "sys_protected_field_reveal_audit",
             "sys_protected_field_value",
             "tenant_email_config",

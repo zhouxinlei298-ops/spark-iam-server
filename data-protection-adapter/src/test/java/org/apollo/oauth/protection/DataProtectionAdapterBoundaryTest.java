@@ -30,7 +30,7 @@ class DataProtectionAdapterBoundaryTest {
 
         assertThat(mapperScan).isNotNull();
         assertThat(mapperScan.basePackages())
-                .containsExactly("org.apollo.oauth.protection.**.mapper");
+                .containsExactly("org.apollo.oauth.protection.**.infrastructure.mapper");
         assertThat(mapperScan.annotationClass()).isEqualTo(Mapper.class);
         assertThat(org.apollo.oauth.protection.infrastructure.config.DataProtectionAdapterProperties.class
                 .getAnnotation(ConfigurationProperties.class)).isNotNull();

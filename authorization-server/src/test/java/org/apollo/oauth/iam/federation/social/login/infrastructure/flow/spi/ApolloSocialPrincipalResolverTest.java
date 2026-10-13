@@ -14,8 +14,8 @@ import org.apollo.oauth.administration.sociallogin.application.service.SocialUse
 import org.apollo.oauth.iam.authentication.infrastructure.security.ApolloUserDetailsService;
 import org.apollo.oauth.iam.federation.social.login.infrastructure.properties.SocialAutoRegistrationProperties;
 import org.apollo.oauth.iam.federation.social.login.infrastructure.repository.ApolloSocialLoginProviderRepository;
-import org.apollo.protection.sdk.write.ProtectedBusinessMutation;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
+import org.apollo.oauth.protection.operation.ProtectionBusinessMutation;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -56,7 +56,7 @@ class ApolloSocialPrincipalResolverTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private ProtectionTransactionOperations protectionTransactionOperations;
+    private UserCenterProtectionOperations protectionTransactionOperations;
 
     private ApolloSocialPrincipalResolver resolver;
 
@@ -72,7 +72,7 @@ class ApolloSocialPrincipalResolverTest {
         when(bindingService.findBoundSubject(42L, "provider-user", TENANT_ID)).thenReturn(Optional.empty());
         lenient().when(userRepository.save(any(User.class))).thenReturn(true);
         lenient().doAnswer(invocation -> {
-            ProtectedBusinessMutation mutation = invocation.getArgument(3);
+            ProtectionBusinessMutation mutation = invocation.getArgument(3);
             mutation.execute(null);
             return null;
         }).when(protectionTransactionOperations).save(any(User.class), eq(TENANT_ID), anyLong(), any());

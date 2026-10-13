@@ -45,12 +45,12 @@ import org.apollo.oauth.administration.shared.domain.constant.enums.RelationType
 import org.apollo.oauth.administration.sociallogin.application.model.*;
 import org.apollo.oauth.administration.sociallogin.domain.repository.*;
 import org.apollo.oauth.administration.sociallogin.infrastructure.entity.*;
+import org.apollo.oauth.protection.operation.ProtectionWritePlan;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
 import org.apollo.protection.sdk.spring.ProtectedOperation;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaHolder;
-import org.apollo.protection.sdk.write.ProtectedEntityWritePlan;
-import org.apollo.protection.sdk.write.ProtectedWriteOutcome;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -76,7 +76,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     private final AreaRepository areaRepository;
     private final EnterpriseAuthRepository enterpriseAuthRepository;
     private final UserRoleRelationRepository userRoleRelationRepository;
-    private final ProtectionTransactionOperations protectionTransactionOperations;
+    private final UserCenterProtectionOperations userCenterProtectionOperations;
     private final ProtectedQueryCriteriaApplier<QueryWrapper<?>> protectedQueryCriteriaApplier;
     private final CurrentTenantProvider currentTenantProvider;
 
@@ -435,7 +435,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
         String tenantId = currentTenantProvider.currentTenantId();
         ArgumentAssert.notEmpty(tenantId, "租户不能为空");
         enterprise.setTenantId(tenantId);
-        ProtectedWriteOutcome<Boolean> outcome = protectionTransactionOperations.save(enterprise, tenantId, enterprise.getId(), command -> {
+        UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.save(enterprise, tenantId, enterprise.getId(), command -> {
             if (!enterpriseRepository.save(enterprise)) {
                 throw new IllegalStateException("企业保存失败");
             }
@@ -445,7 +445,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     }
 
     private boolean updateEnterpriseWithProtection(Enterprise enterprise, Collection<String> protectedClearFieldCodes) {
-        ProtectedWriteOutcome<Boolean> outcome = protectionTransactionOperations.update(
+        UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.update(
                 enterprise, enterprise.getTenantId(), enterprise.getId(), protectedClearFieldCodes,
                 command -> {
                     if (!updateEnterprise(enterprise, command.getWritePlan())) {
@@ -456,7 +456,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
         return Boolean.TRUE.equals(outcome.getValue());
     }
 
-    private boolean updateEnterprise(Enterprise enterprise, ProtectedEntityWritePlan plan) {
+    private boolean updateEnterprise(Enterprise enterprise, ProtectionWritePlan plan) {
         // updateById 保留目标项目的部分更新语义，并在保留掩码上遵循 NOT_NULL。
         if (!enterpriseRepository.updateById(enterprise)) {
             return false;
@@ -617,7 +617,8 @@ public class EnterpriseServiceImpl implements EnterpriseService {
         Enterprise enterprise = enterpriseRepository.getById(id);
         boolean removed = enterpriseRepository.removeById(id);
         if (removed && enterprise != null) {
-            protectionTransactionOperations.removeProtected(Enterprise.class, enterprise.getTenantId(), enterprise.getId());
+            userCenterProtectionOperations.removeProtected(enterprise.getTenantId(),
+                    ProtectionOwnerType.Code.ENTERPRISE, enterprise.getId());
         }
         return removed;
     }
@@ -704,7 +705,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
                 enterprise.setId(enterprise.getId() == null ? IdUtil.getSnowflakeNextId() : enterprise.getId());
                 enterprise.setTenantId(tenantId);
             }
-            protectionTransactionOperations.saveBatch(enterprisesToSave, tenantId, command -> {
+            userCenterProtectionOperations.saveBatch(enterprisesToSave, tenantId, command -> {
                 if (!enterpriseRepository.saveBatch(enterprisesToSave)) {
                     throw new IllegalStateException("企业批量保存失败");
                 }

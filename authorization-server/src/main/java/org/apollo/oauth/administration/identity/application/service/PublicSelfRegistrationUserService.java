@@ -19,8 +19,8 @@ import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnu
 import org.apollo.oauth.administration.shared.domain.constant.enums.RelationTypeEnum;
 import org.apollo.oauth.administration.shared.domain.constant.enums.UserTypeEnum;
 import org.apollo.oauth.administration.shared.infrastructure.utils.PasswordUtils;
-import org.apollo.protection.sdk.write.ProtectedWriteOutcome;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,7 +47,7 @@ public class PublicSelfRegistrationUserService {
     private final RoleRepository roleRepository;
     private final UserRoleRelationRepository userRoleRelationRepository;
     private final UserConsentRepository userConsentRepository;
-    private final ProtectionTransactionOperations protectionTransactionOperations;
+    private final UserCenterProtectionOperations userCenterProtectionOperations;
 
     /**
      * 创建自助注册用户创建服务
@@ -57,20 +57,20 @@ public class PublicSelfRegistrationUserService {
      * @param roleRepository                  角色仓储
      * @param userRoleRelationRepository      用户角色关系仓储
      * @param userConsentRepository           用户协议同意仓储
-     * @param protectionTransactionOperations 受保护字段事务操作
+     * @param userCenterProtectionOperations 受保护字段事务操作
      */
     public PublicSelfRegistrationUserService(UserRepository userRepository,
                                              PasswordBlockRepository passwordBlockRepository,
                                              RoleRepository roleRepository,
                                              UserRoleRelationRepository userRoleRelationRepository,
                                              UserConsentRepository userConsentRepository,
-                                             ProtectionTransactionOperations protectionTransactionOperations) {
+                                             UserCenterProtectionOperations userCenterProtectionOperations) {
         this.userRepository = userRepository;
         this.passwordBlockRepository = passwordBlockRepository;
         this.roleRepository = roleRepository;
         this.userRoleRelationRepository = userRoleRelationRepository;
         this.userConsentRepository = userConsentRepository;
-        this.protectionTransactionOperations = protectionTransactionOperations;
+        this.userCenterProtectionOperations = userCenterProtectionOperations;
     }
 
     /**
@@ -134,7 +134,7 @@ public class PublicSelfRegistrationUserService {
                     .setVersion(0);
             user.setId(IdUtil.getSnowflakeNextId());
             user.setPassword(PasswordUtils.encodePassword(password));
-            ProtectedWriteOutcome<Boolean> outcome = protectionTransactionOperations.save(
+            UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.save(
                     user, tenant, user.getId(), command -> {
                         if (!userRepository.save(user)) {
                             throw new IllegalStateException("自助注册用户保存失败");

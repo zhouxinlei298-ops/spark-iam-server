@@ -51,6 +51,5 @@ mybatis-plus:
       - sys_oss_publication_tenant
       - sys_oss_publication_config
       - sys_protected_field_mode_state
-      - sys_protected_field_migration_task_checkpoint
-      - sys_protected_field_migration_failure
-      - sys_protected_field_migration_lock
+      - sys_protected_field_bulk_task
+      - sys_protected_field_bulk_task_field

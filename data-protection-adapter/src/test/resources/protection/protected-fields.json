@@ -1,0 +1,22 @@
+[
+  {
+    "entityName": "user",
+    "fieldName": "email",
+    "ownerType": "USER",
+    "fieldCode": "EMAIL",
+    "purpose": "USER_PROFILE_WRITE",
+    "normalizer": "EMAIL",
+    "maskRule": "EMAIL",
+    "indexType": "EXACT"
+  },
+  {
+    "entityName": "socialUser",
+    "fieldName": "mobile",
+    "ownerType": "SOCIAL_USER",
+    "fieldCode": "MOBILE",
+    "purpose": "SOCIAL_USER_PROFILE_WRITE",
+    "normalizer": "PHONE",
+    "maskRule": "PHONE",
+    "indexType": "EXACT"
+  }
+]

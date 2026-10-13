@@ -15,9 +15,9 @@ import org.apollo.oauth.administration.identity.application.model.UserVO;
 import org.apollo.oauth.administration.identity.application.service.UserService;
 import org.apollo.oauth.administration.identity.domain.repository.UserRepository;
 import org.apollo.oauth.administration.protection.application.service.ProtectedFieldRevealApplicationService;
-import org.apollo.oauth.protection.projection.repository.ProtectedFieldValueRepository;
-import org.apollo.oauth.protection.projection.entity.ProtectedFieldValue;
-import org.apollo.oauth.bootstrap.UserCenterApplication;
+import org.apollo.oauth.bootstrap.IamServerApplication;
+import org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository;
+import org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFieldValue;
 import org.apollo.protection.embedded.audit.LoggingOperationAuditWriter;
 import org.apollo.protection.embedded.client.EmbeddedDataProtectionClient;
 import org.apollo.protection.protection.domain.port.OperationAuditPort;
@@ -39,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @since 2026-09-27
  */
 @SpringBootTest(
-        classes = UserCenterApplication.class,
+        classes = IamServerApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
                 "server.port=0",

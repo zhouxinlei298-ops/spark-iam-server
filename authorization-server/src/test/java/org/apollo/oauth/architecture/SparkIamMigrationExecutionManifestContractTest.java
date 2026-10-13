@@ -8,7 +8,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -17,97 +23,80 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * <p>
- * SparkIAM 迁移执行清单契约测试
- * </p>
+ * v1 SQL 迁移执行清单契约测试。
+ *
+ * <p>v1 之前的迁移目录已归档，不再参与本仓库的自动迁移或契约校验。</p>
  *
  * @author zhouxinlei
- * @version 1.0
- * @since 2026-08-26 22:32:00
+ * @version 2.0
+ * @since 2026-10-13
  */
 class SparkIamMigrationExecutionManifestContractTest {
 
     private static final Set<String> DATABASES = new LinkedHashSet<>(Arrays.asList("mysql", "kingbase"));
 
     /**
-     * 验证迁移清单完整且文件前缀即执行顺序。
+     * 校验 v1 清单、文件顺序和执行类别。
      */
     @Test
-    void manifestIsCompleteAndFilenamePrefixIsTheExecutionOrder() throws IOException {
-        Path migrationRoot = projectRoot().resolve("scripts/sql/spark-iam-migration");
-        JsonNode manifest = readJson(migrationRoot.resolve("execution-manifest.json"));
+    void v1ManifestIsCompleteAndFilenamePrefixIsTheExecutionOrder() throws IOException {
+        Path versionRoot = versionRoot();
+        JsonNode manifest = readJson(versionRoot.resolve("execution-manifest.json"));
+
+        assertThat(manifest.get("manifestVersion").asInt()).isEqualTo(2);
+        assertThat(manifest.get("versionDirectory").asText()).isEqualTo("v1");
+
         Map<String, Plan> plans = readPlans(manifest);
-
         assertThat(plans.keySet()).containsExactlyInAnyOrderElementsOf(DATABASES);
-        for (String database : DATABASES) {
-            Plan plan = plans.get(database);
-
-            assertThat(plan.files)
-                    .as("%s manifest entries must exactly match the SQL files in the database directory", database)
-                    .containsExactlyElementsOf(actualSqlFiles(migrationRoot.resolve(database)));
-            assertThat(plan.steps)
-                    .as("%s manifest steps must be strictly increasing", database)
-                    .isSorted();
-
-            Set<Integer> occupiedSteps = new LinkedHashSet<>(plan.steps);
-            occupiedSteps.addAll(plan.reservedSteps);
-            int maximum = occupiedSteps.isEmpty() ? 0 : occupiedSteps.stream().max(Integer::compare).get();
-            assertThat(occupiedSteps)
-                    .as("%s must account for every semantic order from 1 to %s", database, maximum)
-                    .containsExactlyInAnyOrderElementsOf(range(1, maximum));
-        }
-
-        Set<Integer> mysqlOccupiedSteps = new LinkedHashSet<>(plans.get("mysql").steps);
-        mysqlOccupiedSteps.addAll(plans.get("mysql").reservedSteps);
-        assertThat(mysqlOccupiedSteps)
-                .as("MySQL has every semantic execution step and no unexplained gap")
-                .containsExactlyInAnyOrderElementsOf(range(1, mysqlOccupiedSteps.size()));
-        assertThat(plans.get("mysql").reservedSteps)
-                .as("MySQL records only the archived historical OSS consolidation step")
-                .containsExactly(49);
-        assertThat(plans.get("kingbase").reservedSteps)
-                .as("Kingbase reserves 0011/0039 for MySQL-only gates and 0049 for archived OSS consolidation")
-                .containsExactly(11, 39, 49);
-    }
-
-    /**
-     * 验证关键数据与策略边界保持执行顺序。
-     */
-    @Test
-    void criticalDataAndPolicyBoundariesRemainOrdered() throws IOException {
-        Map<String, Plan> plans = readPlans(readJson(projectRoot()
-                .resolve("scripts/sql/spark-iam-migration/execution-manifest.json")));
 
         for (String database : DATABASES) {
             Plan plan = plans.get(database);
-            assertThat(plan.steps)
-                    .as("%s username unique step must precede tenant policy structure", database)
-                    .containsSubsequence(12, 13, 14, 15, 16, 17, 18);
             assertThat(plan.files)
-                    .as("%s protected-field audit must stay in the execution plan", database)
-                    .contains("0009-protected-field-reveal-audit-" + database + ".sql");
+                    .as("%s manifest entries must exactly match the v1 SQL files", database)
+                    .containsExactlyElementsOf(actualSqlFiles(versionRoot.resolve(database)));
+            assertThat(plan.steps)
+                    .as("%s v1 steps must be strictly increasing", database)
+                    .isSorted()
+                    .containsExactlyElementsOf(range(1, plan.steps.size()));
+            assertThat(plan.classes)
+                    .as("%s v1 execution classes", database)
+                    .containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED");
         }
-
-        assertThat(plans.get("mysql").steps)
-                .as("MySQL duplicate-username cleanup is a pre-gate for the unique indexes")
-                .containsSubsequence(11, 12);
     }
 
     /**
-     * 验证 README 记录平铺执行顺序和 Kingbase 保留步骤。
+     * 校验历史迁移目录已归档，v1 只有保护模式状态与人工清理两步。
      */
     @Test
-    void readmeDocumentsFlattenedOrderAndReservedKingbaseStep() throws IOException {
+    void v1StartsAfterLegacyHistoryPurgeAndKeepsCleanupManual() {
+        assertThat(Files.exists(projectRoot().resolve("scripts/sql/spark-iam-migration")))
+                .as("pre-v1 spark-iam-migration directory must be physically removed")
+                .isFalse();
+
+        Map<String, Plan> plans = readPlans(readJsonUnchecked(versionRoot().resolve("execution-manifest.json")));
+        for (String database : DATABASES) {
+            Plan plan = plans.get(database);
+            assertThat(plan.files.get(0)).isEqualTo("0001-protection-mode-state-" + database + ".sql");
+            assertThat(plan.files.get(1)).isEqualTo("0002-protection-history-cleanup-" + database + ".sql");
+            assertThat(plan.files.get(2)).isEqualTo("0003-protection-bulk-task-" + database + ".sql");
+            assertThat(plan.files.get(3)).isEqualTo("0004-protection-bulk-task-field-" + database + ".sql");
+            assertThat(plan.classes).containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED");
+        }
+    }
+
+    /**
+     * 校验 README 指向 v1，并明确人工清理不得自动执行。
+     */
+    @Test
+    void readmeDocumentsV1AndManualCleanupBoundary() throws IOException {
         String readme = new String(Files.readAllBytes(projectRoot().resolve("scripts/sql/README.md")),
                 StandardCharsets.UTF_8);
 
         assertThat(readme)
-                .contains("只按数据库分为 `mysql/` 与 `kingbase/`")
-                .contains("文件名前缀与 manifest `step` 使用同一套语义执行序号")
-                .contains("`0011` 为 MySQL 专属清数门禁预留并故意缺号")
-                .contains("`0039` 为 MySQL 专属 Flow 摘要对齐门禁预留并故意缺号")
-                .doesNotContain("mysql/{ddl,dml,cleanup,clean-data}/")
-                .doesNotContain("{ddl|dml|cleanup|clean-data}-");
+                .contains("scripts/sql/v1")
+                .contains("v1 之前的迁移目录已清除")
+                .contains("MANUAL")
+                .contains("不得自动执行");
     }
 
     private static Map<String, Plan> readPlans(JsonNode manifest) {
@@ -118,31 +107,20 @@ class SparkIamMigrationExecutionManifestContractTest {
 
             List<Integer> steps = new ArrayList<>();
             List<String> files = new ArrayList<>();
+            List<String> classes = new ArrayList<>();
             for (JsonNode stepNode : requiredArray(planNode, "steps")) {
                 int step = requiredInt(stepNode, "step");
                 String file = requiredText(stepNode, "file");
-                assertThat(steps)
-                        .as("database %s has duplicate step %s", database, step)
-                        .doesNotContain(step);
-                assertThat(files)
-                        .as("database %s registers file twice: %s", database, file)
-                        .doesNotContain(file);
-                assertThat(file)
-                        .as("database %s step %s filename prefix mismatch", database, step)
-                        .startsWith(String.format("%04d-", step));
+                String executionClass = requiredText(stepNode, "executionClass");
+                assertThat(executionClass).isIn("REQUIRED", "MANUAL");
+                assertThat(file).startsWith(String.format("%04d-", step));
+                assertThat(steps).doesNotContain(step);
+                assertThat(files).doesNotContain(file);
                 steps.add(step);
                 files.add(file);
+                classes.add(executionClass);
             }
-
-            List<Integer> reservedSteps = new ArrayList<>();
-            JsonNode reservedNodes = planNode.get("reservedSteps");
-            if (reservedNodes != null) {
-                assertTrue(reservedNodes.isArray(), "reservedSteps must be an array");
-                for (JsonNode reservedNode : reservedNodes) {
-                    reservedSteps.add(requiredInt(reservedNode, "step"));
-                }
-            }
-            result.put(database, new Plan(steps, files, reservedSteps));
+            result.put(database, new Plan(steps, files, classes));
         }
         return result;
     }
@@ -171,6 +149,14 @@ class SparkIamMigrationExecutionManifestContractTest {
         return value;
     }
 
+    private static JsonNode readJsonUnchecked(Path path) {
+        try {
+            return readJson(path);
+        } catch (IOException exception) {
+            throw new IllegalStateException("cannot read " + path, exception);
+        }
+    }
+
     private static JsonNode requiredArray(JsonNode value, String field) {
         JsonNode result = value.get(field);
         assertThat(result).as("missing JSON array field %s", field).isNotNull();
@@ -192,6 +178,10 @@ class SparkIamMigrationExecutionManifestContractTest {
         return result.asInt();
     }
 
+    private static Path versionRoot() {
+        return projectRoot().resolve("scripts/sql/v1");
+    }
+
     private static Path projectRoot() {
         try {
             Path testClasses = Paths.get(SparkIamMigrationExecutionManifestContractTest.class
@@ -204,30 +194,17 @@ class SparkIamMigrationExecutionManifestContractTest {
     }
 
     /**
-     * <p>
-     * 数据库迁移执行计划
-     * </p>
-     *
-     * @author zhouxinlei
-     * @version 1.0
-     * @since 2026-08-26 22:32:00
+     * v1 执行计划。
      */
     private static final class Plan {
         private final List<Integer> steps;
         private final List<String> files;
-        private final List<Integer> reservedSteps;
+        private final List<String> classes;
 
-        /**
-         * 创建数据库迁移执行计划
-         *
-         * @param steps         步骤序号
-         * @param files         SQL 文件名
-         * @param reservedSteps 保留步骤序号
-         */
-        private Plan(List<Integer> steps, List<String> files, List<Integer> reservedSteps) {
+        private Plan(List<Integer> steps, List<String> files, List<String> classes) {
             this.steps = steps;
             this.files = files;
-            this.reservedSteps = reservedSteps;
+            this.classes = classes;
         }
     }
 }

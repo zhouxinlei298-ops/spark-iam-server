@@ -13,10 +13,10 @@ import org.apollo.oauth.administration.identity.infrastructure.entity.User;
 import org.apollo.oauth.administration.identity.infrastructure.entity.UserConsent;
 import org.apollo.oauth.administration.identity.infrastructure.entity.UserRoleRelation;
 import org.apollo.oauth.administration.shared.contract.application.TenantLoginMethod;
-import org.apollo.protection.sdk.write.ProtectedBusinessMutation;
-import org.apollo.protection.sdk.write.ProtectedSaveCommand;
-import org.apollo.protection.sdk.write.ProtectedWriteOutcome;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
+import org.apollo.oauth.protection.operation.ProtectionBusinessMutation;
+import org.apollo.oauth.protection.operation.ProtectionSaveCommand;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,7 +57,7 @@ class PublicSelfRegistrationUserServiceTest {
     @Mock
     private UserConsentRepository userConsentRepository;
     @Mock
-    private ProtectionTransactionOperations protectionTransactionOperations;
+    private UserCenterProtectionOperations userCenterProtectionOperations;
 
     private PublicSelfRegistrationUserService service;
 
@@ -67,7 +67,7 @@ class PublicSelfRegistrationUserServiceTest {
     @BeforeEach
     void setUp() {
         service = new PublicSelfRegistrationUserService(userRepository, passwordBlockRepository, roleRepository,
-                userRoleRelationRepository, userConsentRepository, protectionTransactionOperations);
+                userRoleRelationRepository, userConsentRepository, userCenterProtectionOperations);
         RequestLocalContextHolder.setTenantId("caller-tenant");
     }
 
@@ -86,12 +86,11 @@ class PublicSelfRegistrationUserServiceTest {
     void createCreatesUserMinimalRoleAndConsentAndRestoresRequestContext() {
         when(passwordBlockRepository.count(any(LambdaQueryWrapper.class))).thenReturn(0L);
         when(userRepository.save(any(User.class))).thenReturn(true);
-        ProtectedWriteOutcome<Boolean> protectedOutcome = protectedOutcome();
-        when(protectionTransactionOperations.save(any(), eq("tenant-a"), any(), any()))
+        UserCenterWriteOutcome<Boolean> protectedOutcome = protectedOutcome();
+        when(userCenterProtectionOperations.save(any(), eq("tenant-a"), any(), any()))
                 .thenAnswer(invocation -> {
-                    ProtectedBusinessMutation<ProtectedSaveCommand, Boolean> mutation = invocation.getArgument(3);
-                    mutation.execute(new ProtectedSaveCommand(invocation.getArgument(0),
-                            "tenant-a", "USER", 1L));
+                    ProtectionBusinessMutation<ProtectionSaveCommand, Boolean> mutation = invocation.getArgument(3);
+                    mutation.execute(null);
                     return protectedOutcome;
                 });
         when(roleRepository.getOne(any(LambdaQueryWrapper.class), eq(false))).thenReturn(null);
@@ -124,11 +123,10 @@ class PublicSelfRegistrationUserServiceTest {
     void createUsesMasterUserTypeForMasterTenant() {
         when(passwordBlockRepository.count(any(LambdaQueryWrapper.class))).thenReturn(0L);
         when(userRepository.save(any(User.class))).thenReturn(true);
-        when(protectionTransactionOperations.save(any(), eq("master"), any(), any()))
+        when(userCenterProtectionOperations.save(any(), eq("master"), any(), any()))
                 .thenAnswer(invocation -> {
-                    ProtectedBusinessMutation<ProtectedSaveCommand, Boolean> mutation = invocation.getArgument(3);
-                    mutation.execute(new ProtectedSaveCommand(invocation.getArgument(0),
-                            "master", "USER", 1L));
+                    ProtectionBusinessMutation<ProtectionSaveCommand, Boolean> mutation = invocation.getArgument(3);
+                    mutation.execute(null);
                     return protectedOutcome();
                 });
         when(roleRepository.getOne(any(LambdaQueryWrapper.class), eq(false))).thenAnswer(invocation -> {
@@ -154,11 +152,10 @@ class PublicSelfRegistrationUserServiceTest {
     void createKeepsEmailUnverifiedForPasswordRegistration() {
         when(passwordBlockRepository.count(any(LambdaQueryWrapper.class))).thenReturn(0L);
         when(userRepository.save(any(User.class))).thenReturn(true);
-        when(protectionTransactionOperations.save(any(), eq("tenant-a"), any(), any()))
+        when(userCenterProtectionOperations.save(any(), eq("tenant-a"), any(), any()))
                 .thenAnswer(invocation -> {
-                    ProtectedBusinessMutation<ProtectedSaveCommand, Boolean> mutation = invocation.getArgument(3);
-                    mutation.execute(new ProtectedSaveCommand(invocation.getArgument(0),
-                            "tenant-a", "USER", 1L));
+                    ProtectionBusinessMutation<ProtectionSaveCommand, Boolean> mutation = invocation.getArgument(3);
+                    mutation.execute(null);
                     return protectedOutcome();
                 });
         when(roleRepository.getOne(any(LambdaQueryWrapper.class), eq(false))).thenAnswer(invocation -> {
@@ -188,11 +185,10 @@ class PublicSelfRegistrationUserServiceTest {
         when(passwordBlockRepository.count(any(LambdaQueryWrapper.class))).thenReturn(0L);
         when(userRepository.save(any(User.class)))
                 .thenThrow(new DataIntegrityViolationException("duplicate username"));
-        when(protectionTransactionOperations.save(any(), eq("tenant-a"), any(), any()))
+        when(userCenterProtectionOperations.save(any(), eq("tenant-a"), any(), any()))
                 .thenAnswer(invocation -> {
-                    ProtectedBusinessMutation<ProtectedSaveCommand, Boolean> mutation = invocation.getArgument(3);
-                    mutation.execute(new ProtectedSaveCommand(invocation.getArgument(0),
-                            "tenant-a", "USER", 1L));
+                    ProtectionBusinessMutation<ProtectionSaveCommand, Boolean> mutation = invocation.getArgument(3);
+                    mutation.execute(null);
                     return null;
                 });
 
@@ -229,9 +225,7 @@ class PublicSelfRegistrationUserServiceTest {
      *
      * @return 受保护写结果
      */
-    private static ProtectedWriteOutcome<Boolean> protectedOutcome() {
-        ProtectedWriteOutcome<Boolean> outcome = mock(ProtectedWriteOutcome.class);
-        when(outcome.getValue()).thenReturn(true);
-        return outcome;
+    private static UserCenterWriteOutcome<Boolean> protectedOutcome() {
+        return new UserCenterWriteOutcome<>(Boolean.TRUE, java.util.Collections.emptyMap());
     }
 }

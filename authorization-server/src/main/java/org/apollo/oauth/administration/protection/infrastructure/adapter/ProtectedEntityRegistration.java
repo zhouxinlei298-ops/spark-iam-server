@@ -1,13 +1,9 @@
 package org.apollo.oauth.administration.protection.infrastructure.adapter;
 
 import javax.annotation.PostConstruct;
-import org.apollo.oauth.administration.identity.infrastructure.entity.User;
-import org.apollo.oauth.administration.organization.infrastructure.entity.Enterprise;
-import org.apollo.oauth.administration.organization.infrastructure.entity.EnterpriseAuth;
-import org.apollo.oauth.administration.organization.infrastructure.entity.EnterpriseSubject;
-import org.apollo.oauth.administration.protection.domain.model.ProtectionOwnerType;
-import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialUser;
-import org.apollo.protection.sdk.descriptor.config.JsonProtectionDescriptorLoader;
+import org.apollo.oauth.protection.catalog.BusinessProtectedEntityRegistry;
+import org.apollo.oauth.protection.catalog.ProtectedEntityCatalog;
+import org.apollo.oauth.protection.catalog.ProtectedEntityDescriptor;
 import org.apollo.protection.sdk.mapping.ProtectedEntityScanner;
 import org.springframework.stereotype.Component;
 
@@ -29,17 +25,21 @@ import org.springframework.stereotype.Component;
 public class ProtectedEntityRegistration {
 
     private final ProtectedEntityScanner scanner;
-    private final JsonProtectionDescriptorLoader properties;
+    private final ProtectedEntityCatalog catalog;
+    private final BusinessProtectedEntityRegistry registry;
 
     /**
      * ProtectedEntityRegistration构造器。
      *
-     * @param scanner    scanner参数
-     * @param properties properties参数
+     * @param scanner  scanner 参数
+     * @param catalog  JSON 保护目录
+     * @param registry 宿主实体注册表
      */
-    public ProtectedEntityRegistration(ProtectedEntityScanner scanner, JsonProtectionDescriptorLoader properties) {
+    public ProtectedEntityRegistration(ProtectedEntityScanner scanner, ProtectedEntityCatalog catalog,
+                                       BusinessProtectedEntityRegistry registry) {
         this.scanner = scanner;
-        this.properties = properties;
+        this.catalog = catalog;
+        this.registry = registry;
     }
 
     /**
@@ -48,15 +48,18 @@ public class ProtectedEntityRegistration {
      */
     @PostConstruct
     public void register() {
-        // 注册静态聚合实体类及其描述符到 scanner
-        register(User.class, ProtectionOwnerType.USER.getCode());
-        register(SocialUser.class, ProtectionOwnerType.SOCIAL_USER.getCode());
-        register(Enterprise.class, ProtectionOwnerType.ENTERPRISE.getCode());
-        register(EnterpriseAuth.class, ProtectionOwnerType.ENTERPRISE_AUTH.getCode());
-        register(EnterpriseSubject.class, ProtectionOwnerType.ENTERPRISE_SUBJECT.getCode());
-    }
-
-    private void register(Class<?> entityClass, String ownerType) {
-        scanner.register(entityClass, properties.descriptorsByOwnerType(ownerType));
+        for (ProtectedEntityDescriptor descriptor : catalog.descriptors()) {
+            Class<?> entityClass = registry.entityClass(descriptor.getEntityName());
+            if (entityClass == null) {
+                // 动态属性实体由宿主动态目录管理，不进入 SDK 反射扫描器。
+                continue;
+            }
+            scanner.register(entityClass, descriptor.getDescriptors());
+        }
+        for (String entityName : registry.entityNames()) {
+            if (!catalog.contains(entityName)) {
+                throw new IllegalStateException("protected entity is missing from JSON catalog: " + entityName);
+            }
+        }
     }
 }

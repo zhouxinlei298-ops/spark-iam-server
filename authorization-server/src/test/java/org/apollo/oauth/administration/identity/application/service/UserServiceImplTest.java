@@ -13,8 +13,8 @@ import org.apollo.oauth.administration.identity.infrastructure.entity.User;
 import org.apollo.oauth.administration.organization.application.service.OrganizationService;
 import org.apollo.oauth.administration.protection.application.service.UserProtectionService;
 import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,7 +40,7 @@ class UserServiceImplTest {
     private final UserServiceImpl userService = new UserServiceImpl(userRepository,
             mock(ExtendedAttributeService.class), mock(UserRoleRelationRepository.class),
             mock(PasswordBlockRepository.class), mock(OrganizationService.class), rbacExecutorFactory,
-            mock(ProtectionTransactionOperations.class), mock(UserProtectionService.class),
+            mock(UserCenterProtectionOperations.class), mock(UserProtectionService.class),
             criteriaApplier, new RequestContextCurrentTenantProvider());
 
     @Test

@@ -18,9 +18,9 @@ import org.apollo.oauth.administration.sociallogin.domain.repository.ThirdLoginU
 import org.apollo.oauth.administration.sociallogin.infrastructure.entity.ThirdLoginUser;
 import org.apollo.oauth.iam.authentication.application.service.LoginAuditApplicationService;
 import org.apollo.oauth.iam.federation.social.login.application.service.ApolloTokenIssuerService;
-import org.apollo.protection.sdk.write.ProtectedBusinessMutation;
-import org.apollo.protection.sdk.write.ProtectedSaveCommand;
-import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
+import org.apollo.oauth.protection.operation.ProtectionBusinessMutation;
+import org.apollo.oauth.protection.operation.ProtectionSaveCommand;
+import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -52,7 +52,7 @@ class ThirdLoginServiceImplTest {
         UserRoleRelationRepository userRoleRelationRepository = mock(UserRoleRelationRepository.class);
         EnterpriseRepository enterpriseRepository = mock(EnterpriseRepository.class);
         ApolloTokenIssuerService tokenIssuerService = mock(ApolloTokenIssuerService.class);
-        ProtectionTransactionOperations protectionTransactionOperations = mock(ProtectionTransactionOperations.class);
+        UserCenterProtectionOperations protectionTransactionOperations = mock(UserCenterProtectionOperations.class);
         LoginAuditApplicationService loginAuditApplicationService = mock(LoginAuditApplicationService.class);
         ThirdLoginServiceImpl service = new ThirdLoginServiceImpl(thirdLoginUserRepository,
                 thirdLoginUserBindingRepository, userRepository,
@@ -82,7 +82,7 @@ class ThirdLoginServiceImplTest {
         UserRoleRelationRepository userRoleRelationRepository = mock(UserRoleRelationRepository.class);
         EnterpriseRepository enterpriseRepository = mock(EnterpriseRepository.class);
         ApolloTokenIssuerService tokenIssuerService = mock(ApolloTokenIssuerService.class);
-        ProtectionTransactionOperations protectionTransactionOperations = mock(ProtectionTransactionOperations.class);
+        UserCenterProtectionOperations protectionTransactionOperations = mock(UserCenterProtectionOperations.class);
         LoginAuditApplicationService loginAuditApplicationService = mock(LoginAuditApplicationService.class);
         ThirdLoginServiceImpl service = new ThirdLoginServiceImpl(thirdLoginUserRepository,
                 thirdLoginUserBindingRepository, userRepository,
@@ -93,7 +93,7 @@ class ThirdLoginServiceImplTest {
         when(userRepository.save(any(User.class))).thenReturn(true);
         when(protectionTransactionOperations.save(any(User.class), eq("tenant-a"), any(), any()))
                 .thenAnswer(invocation -> {
-                    ProtectedBusinessMutation<ProtectedSaveCommand, Boolean> mutation = invocation.getArgument(3);
+                    ProtectionBusinessMutation<ProtectionSaveCommand, Boolean> mutation = invocation.getArgument(3);
                     mutation.execute(null);
                     return null;
                 });
