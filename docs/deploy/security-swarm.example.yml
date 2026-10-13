@@ -1,0 +1,73 @@
+# Replace image, Docker Secret prefix, UID/GID and service settings for the target.
+services:
+  center:
+    image: your-registry/apollo-user-center:your-version
+    user: "10001:10001"
+    environment:
+      APOLLO_SECURITY_KEY_DIR: /run/secrets
+    secrets:
+      - source: verification
+        target: /run/secrets/keyring/verification-v1.key
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+      - source: bff-context
+        target: /run/secrets/keyring/bff-context-v1.key
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+      - source: audit-ref
+        target: /run/secrets/keyring/audit-ref-v1.key
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+      - source: social-subject
+        target: /run/secrets/keyring/social-subject-v1.key
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+      - source: social-secret
+        target: /run/secrets/keyring/social-secret-v1.key
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+      - source: smtp-password
+        target: /run/secrets/keyring/smtp-password-v1.key
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+      - source: oss-sealing
+        target: /run/secrets/keyring/oss-sealing-v1.key
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+      - source: unwrapping-key
+        target: /run/secrets/protection/unwrapping-key-v1.bin
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+secrets:
+  verification:
+    external: true
+    name: apollo-dev-r1-verification-v1
+  bff-context:
+    external: true
+    name: apollo-dev-r1-bff-context-v1
+  audit-ref:
+    external: true
+    name: apollo-dev-r1-audit-ref-v1
+  social-subject:
+    external: true
+    name: apollo-dev-r1-social-subject-v1
+  social-secret:
+    external: true
+    name: apollo-dev-r1-social-secret-v1
+  smtp-password:
+    external: true
+    name: apollo-dev-r1-smtp-password-v1
+  oss-sealing:
+    external: true
+    name: apollo-dev-r1-oss-sealing-v1
+  unwrapping-key:
+    external: true
+    name: apollo-dev-r1-unwrapping-key-v1

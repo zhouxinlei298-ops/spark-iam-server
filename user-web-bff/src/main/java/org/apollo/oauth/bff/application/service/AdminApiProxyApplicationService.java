@@ -1,0 +1,97 @@
+package org.apollo.oauth.bff.application.service;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import org.apollo.oauth.bff.infrastructure.api.BffAdminApiClient;
+import org.apollo.oauth.bff.infrastructure.security.BffSession;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.util.UriUtils;
+
+/**
+ * 管理ApiProxy应用服务。
+ *
+ * @author zhouxinlei
+ * @since 2026-09-05
+ */
+public class AdminApiProxyApplicationService {
+
+    private static final String BFF_ADMIN_PREFIX = "/bff";
+
+    private final BffAdminApiClient adminApiClient;
+
+    /**
+     * AdminApiProxyApplicationService构造器。
+     *
+     * @param adminApiClient 管理Api客户端参数
+     */
+    public AdminApiProxyApplicationService(BffAdminApiClient adminApiClient) {
+        this.adminApiClient = adminApiClient;
+    }
+
+    /**
+     * 上下文租户。
+     *
+     * @param session  会话参数
+     * @param tenantId 租户ID
+     * @return 处理结果
+     */
+    public ResponseEntity<?> contextTenant(BffSession session, String tenantId) {
+        String query = "tenantId=" + UriUtils.encodeQueryParam(tenantId, StandardCharsets.UTF_8);
+        // 与 /admin/personal/info 同理：内部调用没有浏览器转发的 Accept，客户端会按 byte[] 响应类型推导出
+        // application/octet-stream, application/cbor, ... 的顺序，被类路径里的 CBOR 转换器抢走内容协商。
+        HttpHeaders requestHeaders = new HttpHeaders();
+        requestHeaders.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
+        ResponseEntity<?> downstream = adminApiClient.forward(HttpMethod.GET,
+                "/admin/tenant/getByTenantId", query, requestHeaders, new byte[0], session);
+        if (downstream.getBody() == null) {
+            return ResponseEntity.status(downstream.getStatusCode()).cacheControl(CacheControl.noStore()).build();
+        }
+        return ResponseEntity.status(downstream.getStatusCode()).headers(downstream.getHeaders())
+                .cacheControl(CacheControl.noStore()).body(downstream.getBody());
+    }
+
+    /**
+     * 转发。
+     *
+     * @param session     会话参数
+     * @param requestUri  请求URI参数
+     * @param contextPath 上下文Path参数
+     * @param method      method参数
+     * @param query       查询参数
+     * @param headers     请求头参数
+     * @param body        body参数
+     * @return 处理结果
+     */
+    public ResponseEntity<?> forward(BffSession session, String requestUri, String contextPath,
+                                     HttpMethod method, String query, HttpHeaders headers, byte[] body) {
+        ResponseEntity<?> downstreamResponse = adminApiClient.forward(method, adminPath(requestUri, contextPath),
+                query, headers, body == null ? new byte[0] : body, session);
+        if (HttpMethod.HEAD == method && downstreamResponse.getBody() != null) {
+            return new ResponseEntity<>(null, downstreamResponse.getHeaders(), downstreamResponse.getStatusCode());
+        }
+        return downstreamResponse;
+    }
+
+    /**
+     * 管理Path。
+     *
+     * @param requestUri  请求URI参数
+     * @param contextPath 上下文Path参数
+     * @return 字符串结果
+     */
+    public String adminPath(String requestUri, String contextPath) {
+        String prefix = (contextPath == null ? "" : contextPath) + BFF_ADMIN_PREFIX;
+        if (requestUri == null || !requestUri.startsWith(prefix)) {
+            throw new IllegalArgumentException("Request does not belong to the BFF admin route");
+        }
+        String adminPath = requestUri.substring(prefix.length());
+        if (!adminPath.startsWith("/admin/") || adminPath.contains("..")) {
+            throw new IllegalArgumentException("Malformed BFF admin route");
+        }
+        return adminPath;
+    }
+}

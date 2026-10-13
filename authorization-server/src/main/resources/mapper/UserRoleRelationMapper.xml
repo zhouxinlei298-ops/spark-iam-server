@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.apollo.oauth.administration.identity.infrastructure.mapper.UserRoleRelationMapper">
+
+    <select id="getEnterpriseByUserId" resultType="org.apollo.oauth.administration.organization.infrastructure.entity.Enterprise">
+        SELECT DISTINCT e.*
+        FROM sys_enterprise e
+                 INNER JOIN sys_user_role_relation urr ON urr.relation_id = e.social_credit_code
+        WHERE e.is_delete = 0
+          AND urr.user_id = #{userId}
+          AND urr.organization_id = #{organizationId}
+          AND urr.relation_type = 'enterprise'
+        ORDER BY e.id ASC
+        LIMIT 1
+    </select>
+
+    <select id="roleListByUserId" resultType="org.apollo.oauth.administration.access.infrastructure.entity.Role">
+        SELECT DISTINCT r.*
+        FROM sys_roles r
+                 INNER JOIN sys_user_role_relation urr ON urr.relation_id = r.id
+        WHERE r.is_delete = 0
+          AND urr.user_id = #{userId}
+          AND urr.organization_id = #{organizationId}
+          AND urr.relation_type = 'role';
+    </select>
+
+    <select id="stationListByUserId" resultType="org.apollo.oauth.administration.organization.infrastructure.entity.Station">
+        SELECT DISTINCT s.*
+        FROM sys_station s
+                 INNER JOIN sys_user_role_relation urr ON urr.relation_id = s.id
+        WHERE s.is_delete = 0
+          AND urr.user_id = #{userId}
+          AND urr.organization_id = #{organizationId}
+          AND urr.relation_type = 'station';
+
+    </select>
+
+    <select id="userListByOrganizationIdList" resultType="org.apollo.oauth.administration.identity.infrastructure.entity.User">
+        SELECT DISTINCT u.*
+        FROM sys_users u
+        INNER JOIN sys_user_role_relation urr ON urr.user_id = u.id
+        WHERE u.is_delete = 0
+        AND urr.organization_id in
+        <foreach collection="organizationIdList" index="index" item="organizationId" separator="," open="(" close=")">
+            #{organizationId}
+        </foreach>
+    </select>
+
+    <select id="userListBySocialCreditCodeList"
+            resultType="org.apollo.oauth.administration.identity.infrastructure.entity.User">
+        SELECT u.*
+        FROM sys_users u
+        INNER JOIN sys_user_role_relation urr ON urr.user_id = u.id
+        WHERE u.is_delete = 0
+        AND urr.relation_type = 'enterprise'
+        AND urr.relation_id in
+        <foreach collection="socialCreditCodeList" index="index" item="socialCreditCode" separator="," open="(" close=")">
+            #{socialCreditCode}
+        </foreach>
+
+    </select>
+
+    <select id="getUserByOrganizationIdAndPhoneIndex" resultType="org.apollo.oauth.administration.identity.infrastructure.entity.User">
+        SELECT DISTINCT u.*
+        FROM sys_users u
+        INNER JOIN sys_user_role_relation urr ON urr.user_id = u.id
+        INNER JOIN sys_protected_field_value pfv ON pfv.owner_id = u.id
+        WHERE u.is_delete = 0
+        AND pfv.tenant_id = #{tenantId}
+        AND pfv.owner_type = 'USER'
+        AND pfv.field_code = 'PHONE'
+        AND pfv.eq_idx = #{phoneEqIdx}
+        AND urr.organization_id in
+        <foreach collection="organizationIdList" index="index" item="organizationId" separator="," open="(" close=")">
+            #{organizationId}
+        </foreach>
+        AND u.status = 1
+        ORDER BY u.id ASC
+        LIMIT 1
+    </select>
+</mapper>

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">浏览器、BFF 与 Spark IAM 授权交互</title>
+  <desc id="desc">浏览器通过 BFF 使用授权码加 PKCE 登录，并使用服务端 Bearer 调用管理 API，退出时撤销 BFF Token。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#716d67" stroke-width="1.8"/></marker>
+    <style>
+      .title{font:700 34px 'PingFang SC','Microsoft YaHei',sans-serif;fill:#1f1f1c}.label{font:600 21px 'PingFang SC','Microsoft YaHei',sans-serif;fill:#2d2b28}.body{font:400 17px 'PingFang SC','Microsoft YaHei',sans-serif;fill:#45413c}.small{font:400 16px 'PingFang SC','Microsoft YaHei',sans-serif;fill:#5f5a54}.line{fill:none;stroke:#716d67;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="#f2efe8"/>
+  <rect x="20" y="20" width="1560" height="860" rx="4" fill="none" stroke="#b9b3ab" stroke-width="1.5"/>
+  <text class="title" x="800" y="85" text-anchor="middle">浏览器、BFF 与 Spark IAM 授权交互</text>
+  <rect x="90" y="250" width="210" height="78" rx="38" fill="#f8e9e1" stroke="#d88966" stroke-width="1.8"/>
+  <text class="label" x="195" y="298" text-anchor="middle" fill="#d88966">浏览器</text>
+  <rect x="410" y="220" width="280" height="140" rx="12" fill="#eaf4fb" stroke="#6fa8d6" stroke-width="1.8"/>
+  <text class="label" x="550" y="260" text-anchor="middle">user-web-bff</text><text class="small" x="550" y="292" text-anchor="middle">state · nonce · PKCE</text><text class="small" x="550" y="320" text-anchor="middle">BFF Session / CSRF</text>
+  <rect x="820" y="205" width="370" height="170" rx="12" fill="#eeeaf9" stroke="#9a90d6" stroke-width="1.8"/>
+  <text class="label" x="1005" y="247" text-anchor="middle">Spark IAM Authorization Server</text><text class="small" x="1005" y="280" text-anchor="middle">Interaction · SSO · MFA · Consent</text><text class="small" x="1005" y="308" text-anchor="middle">Token · UserInfo · Revocation</text>
+  <rect x="1310" y="250" width="210" height="78" rx="12" fill="#e6e2da" stroke="#8c867f" stroke-width="1.8"/>
+  <text class="label" x="1415" y="282" text-anchor="middle">Administration</text><text class="small" x="1415" y="307" text-anchor="middle">/admin/** 仅 Bearer</text>
+  <path class="line" d="M300 289 H410"/><path class="line" d="M690 289 H820"/><path class="line" d="M1190 289 H1310"/><path class="line" d="M820 340 H690" stroke-dasharray="7 7"/>
+  <rect x="105" y="500" width="260" height="82" rx="12" fill="#faf8f4" stroke="#8c867f" stroke-width="1.8"/>
+  <text class="label" x="235" y="535" text-anchor="middle">1. /bff/login</text><text class="small" x="235" y="562" text-anchor="middle">保存 state、nonce、PKCE</text>
+  <rect x="430" y="500" width="260" height="82" rx="12" fill="#faf8f4" stroke="#8c867f" stroke-width="1.8"/>
+  <text class="label" x="560" y="535" text-anchor="middle">2. /oauth/authorize</text><text class="small" x="560" y="562" text-anchor="middle">认证交互与授权</text>
+  <rect x="755" y="500" width="290" height="82" rx="12" fill="#cfe8d7" stroke="#71ae88" stroke-width="1.8"/>
+  <text class="label" x="900" y="535" text-anchor="middle">3. callback /oauth/token</text><text class="small" x="900" y="562" text-anchor="middle">Token 只存 BFF Session</text>
+  <rect x="1110" y="490" width="300" height="102" rx="12" fill="#cfe8d7" stroke="#71ae88" stroke-width="1.8"/>
+  <text class="label" x="1260" y="527" text-anchor="middle">4. /bff/admin/**</text><text class="small" x="1260" y="554" text-anchor="middle">BFF Cookie + CSRF</text><text class="small" x="1260" y="578" text-anchor="middle">下游注入 Bearer</text>
+  <path class="line" d="M365 541 H430"/><path class="line" d="M690 541 H755"/><path class="line" d="M1045 541 H1110"/>
+  <rect x="350" y="700" width="900" height="80" rx="12" fill="#f3e4da" stroke="#c88e6a" stroke-width="1.8"/>
+  <text class="body" x="800" y="735" text-anchor="middle">退出：调用 /oauth/revoke（优先 Refresh Token），删除 BFF Session 与 __Host-apollo-bff。</text>
+  <text class="body" x="800" y="762" text-anchor="middle">不结束 Authorization Server SSO；全局退出由 /oauth/logout 负责。</text>
+</svg>

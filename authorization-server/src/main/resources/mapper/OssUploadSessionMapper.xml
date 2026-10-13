@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.apollo.oauth.administration.platform.infrastructure.mapper.OssUploadSessionMapper">
+    <update id="completeIncoming">
+        UPDATE sys_oss_upload_session
+        SET status=#{state.uploadStatusCompleted},
+            cleanup_status=#{state.cleanupStatusDone},
+            attachment_id=#{record.id},
+            completed_at=#{now},
+            verified_size_bytes=#{record.size},
+            verified_sha256=#{record.verifiedSha256},
+            detected_media_type=#{record.detectedMediaType},
+            etag=#{etag},
+            version=version + 1
+        WHERE session_id = #{session.sessionId}
+          AND tenant_id = #{session.tenantId}
+          AND owner_subject_id = #{session.ownerSubjectId}
+          AND upload_mode = #{state.uploadModeServer}
+          AND status = #{state.uploadStatusInitiating}
+          AND version = #{session.version}
+          AND cleanup_status = #{state.cleanupStatusNone}
+          AND lock_owner IS NULL
+          AND locked_until IS NULL
+          AND expires_at > #{now}
+    </update>
+    <update id="queueIncomingCleanup">
+                    UPDATE sys_oss_upload_session
+            SET status=#{state.uploadStatusFailed},
+                cleanup_status=#{state.cleanupStatusPending},
+                error_code=#{state.errorCodeServerUploadFailed},
+                version=version+1,
+                expires_at=CASE WHEN expires_at>#{now} THEN #{now} ELSE expires_at END,
+                next_retry_at=#{now}
+            WHERE session_id=#{session.sessionId} AND tenant_id=#{session.tenantId} AND owner_subject_id=#{session.ownerSubjectId} AND upload_mode=#{state.uploadModeServer} AND status&lt;&gt;#{state.uploadStatusCompleted} AND attachment_id IS NULL AND (locked_until IS NULL OR locked_until&lt;#{now})
+    </update>
+    <update id="markUploaded">
+                    UPDATE sys_oss_upload_session
+            SET status=#{state.uploadStatusVerifying},
+                verified_sha256=#{sha256}
+            WHERE session_id=#{sessionId}
+    </update>
+    <update id="markInitialized">
+                    UPDATE sys_oss_upload_session
+            SET provider_upload_id=#{providerUploadId},
+                expires_at=#{expiresAt},
+                status=#{state.uploadStatusUploading},
+                version=version+1
+            WHERE session_id=#{sessionId} AND status=#{state.uploadStatusInitiating}
+    </update>
+    <update id="markVerificationRetry">
+                    UPDATE sys_oss_upload_session
+            SET status=#{state.uploadStatusVerifying},
+                lock_owner=NULL,
+                locked_until=NULL,
+                error_code=#{state.errorCodeVerifyRetry},
+                retry_count=retry_count+1
+            WHERE session_id=#{sessionId} AND lock_owner=#{lease} AND version=#{version} AND status&lt;&gt;#{state.uploadStatusCompleted}
+    </update>
+    <update id="markAbortedCleanup">
+                    UPDATE sys_oss_upload_session
+            SET cleanup_status=#{state.cleanupStatusPending},
+                lock_owner=NULL,
+                locked_until=NULL
+            WHERE session_id=#{sessionId} AND lock_owner=#{lease} AND version=#{version}
+    </update>
+    <select id="findExpiredForCleanup" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssUploadSession">
+                    SELECT id,session_id,tenant_id,owner_subject_id,purpose,config_id,client_id,location_revision,
+                   bucket_name,object_name,provider_upload_id,upload_mode,original_file_name,media_type,
+                   md5_hint,expected_size_bytes,part_size_bytes,expected_part_count,parts_json,
+                   verified_size_bytes,verified_sha256,etag,object_version_id,status,version,expires_at,
+                   attachment_id,completed_at,cleanup_status,retry_count,next_retry_at,error_code,lock_owner,
+                   locked_until,fencing_token,created_at,created_by,updated_at,updated_by,upload_policy_revision,
+                   upload_policy_json,detected_media_type
+            FROM sys_oss_upload_session
+            WHERE expires_at&lt;#{expiresBefore} AND cleanup_status&lt;&gt;#{state.cleanupStatusDone} AND (next_retry_at IS NULL OR next_retry_at&lt;#{retryBefore}) AND (locked_until IS NULL OR locked_until&lt;#{leaseBefore})
+            ORDER BY expires_at,id
+            LIMIT #{limit}
+    </select>
+    <update id="claimCleanup">
+                    UPDATE sys_oss_upload_session
+            SET cleanup_status=#{state.cleanupStatusRunning},
+                lock_owner=#{lease},
+                locked_until=#{lockedUntil},
+                version=version+1,
+                fencing_token=fencing_token+1
+            WHERE session_id=#{sessionId} AND version=#{version} AND expires_at&lt;#{expiresBefore} AND cleanup_status&lt;&gt;#{state.cleanupStatusDone} AND (locked_until IS NULL OR locked_until&lt;#{leaseBefore})
+    </update>
+    <update id="finishCleanup">
+                    UPDATE sys_oss_upload_session
+            SET cleanup_status=#{state.cleanupStatusDone},
+                status=CASE WHEN status IN (#{state.uploadStatusCompleted},#{state.uploadStatusAborted},#{state.uploadStatusFailed}) THEN status ELSE #{state.uploadStatusExpired} END,
+                lock_owner=NULL,
+                locked_until=NULL,
+                version=version+1,
+                error_code=NULL
+            WHERE session_id=#{sessionId} AND lock_owner=#{lease} AND version=#{version} AND locked_until>#{now}
+    </update>
+    <update id="retryCleanup">
+                    UPDATE sys_oss_upload_session
+            SET cleanup_status=#{state.cleanupStatusFailed},
+                retry_count=retry_count+1,
+                next_retry_at=#{nextRetryAt},
+                lock_owner=NULL,
+                locked_until=NULL,
+                error_code=#{state.errorCodeCleanupRetry}
+            WHERE session_id=#{sessionId} AND lock_owner=#{lease} AND version=#{version}
+    </update>
+    <update id="saveVerificationEvidence">
+                    UPDATE sys_oss_upload_session
+            SET parts_json=#{evidenceJson}
+            WHERE session_id=#{sessionId} AND lock_owner=#{lease} AND version=#{version} AND locked_until>#{now}
+    </update>
+    <update id="renewSignedUrlExpiry">
+                    UPDATE sys_oss_upload_session
+            SET expires_at=#{expiresAt},
+                lock_owner=NULL,
+                locked_until=NULL
+            WHERE session_id=#{sessionId} AND lock_owner=#{lease} AND version=#{version} AND locked_until>#{now}
+    </update>
+    <update id="releaseLease">
+                    UPDATE sys_oss_upload_session
+            SET lock_owner=NULL,
+                locked_until=NULL
+            WHERE session_id=#{sessionId} AND lock_owner=#{lease} AND version=#{version}
+    </update>
+    <select id="findOwnedSession" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssUploadSession">
+                    SELECT id,session_id,tenant_id,owner_subject_id,purpose,config_id,client_id,location_revision,
+                   bucket_name,object_name,provider_upload_id,upload_mode,original_file_name,media_type,
+                   md5_hint,expected_size_bytes,part_size_bytes,expected_part_count,parts_json,
+                   verified_size_bytes,verified_sha256,etag,object_version_id,status,version,expires_at,
+                   attachment_id,completed_at,cleanup_status,retry_count,next_retry_at,error_code,lock_owner,
+                   locked_until,fencing_token,created_at,created_by,updated_at,updated_by,upload_policy_revision,
+                   upload_policy_json,detected_media_type
+            FROM sys_oss_upload_session
+            WHERE tenant_id=#{tenantId} AND owner_subject_id=#{ownerSubjectId} AND (session_id=#{sessionId} OR md5_hint=#{hint})
+            ORDER BY created_at DESC,id DESC
+            LIMIT 1
+    </select>
+    <select id="countByConfigId" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM sys_oss_upload_session
+        WHERE config_id=#{configId}
+    </select>
+    <update id="markInitializationFailed">
+                    UPDATE sys_oss_upload_session
+            SET status=#{state.uploadStatusFailed},
+                cleanup_status=CASE WHEN upload_mode=#{state.uploadModeServer} THEN #{state.cleanupStatusDone} ELSE #{state.cleanupStatusPending} END,
+                error_code=#{state.errorCodeInitializationFailed}
+            WHERE session_id=#{sessionId} AND status IN (#{state.uploadStatusInitiating},#{state.uploadStatusVerifying})
+    </update>
+    <update id="claimSession">
+                    UPDATE sys_oss_upload_session
+            SET status=#{status.code},
+                lock_owner=#{lease},
+                locked_until=#{lockedUntil},
+                version=version+1,
+                fencing_token=fencing_token+1
+            WHERE session_id=#{sessionId} AND tenant_id=#{tenantId} AND owner_subject_id=#{ownerSubjectId} AND version=#{version} AND expires_at>#{expiresAfter} AND (locked_until IS NULL OR locked_until&lt;#{leaseBefore})
+    </update>
+    <update id="checkpointLease">
+                    UPDATE sys_oss_upload_session
+            SET status=#{status.code}
+            WHERE session_id=#{sessionId} AND lock_owner=#{lease} AND version=#{version} AND locked_until>#{now}
+    </update>
+    <update id="rejectContent">
+                    UPDATE sys_oss_upload_session
+            SET status=#{state.uploadStatusFailed},
+                cleanup_status=#{state.cleanupStatusPending},
+                error_code=#{errorCode},
+                lock_owner=NULL,
+                locked_until=NULL
+            WHERE session_id=#{sessionId} AND lock_owner=#{lease} AND version=#{version}
+    </update>
+    <update id="completeSession">
+                    UPDATE sys_oss_upload_session
+            SET status=#{state.uploadStatusCompleted},
+                cleanup_status=#{state.cleanupStatusPending},
+                attachment_id=#{attachmentId},
+                completed_at=#{completedAt},
+                verified_size_bytes=#{verifiedSize},
+                verified_sha256=#{sha256},
+                detected_media_type=#{mediaType},
+                etag=#{etag},
+                lock_owner=NULL,
+                locked_until=NULL,
+                version=version+1
+            WHERE session_id=#{sessionId} AND lock_owner=#{lease} AND version=#{version} AND locked_until>#{now}
+    </update>
+</mapper>

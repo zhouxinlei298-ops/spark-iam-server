@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.apollo.oauth.administration.identity.infrastructure.mapper.UserMapper">
+
+    <select id="countByTenantIdList" resultType="org.apollo.oauth.administration.organization.infrastructure.entity.TenantUser">
+        SELECT tenant_id, COUNT(id) userCount
+        FROM sys_users
+        where is_delete = 0 AND tenant_id in
+        <foreach collection="tenantIdList" index="index" item="tenantId" separator="," open="(" close=")">
+            #{tenantId}
+        </foreach>
+        GROUP BY tenant_id
+    </select>
+</mapper>

@@ -1,0 +1,20 @@
+package org.apollo.oauth.administration.platform.infrastructure.repository;
+
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.apollo.oauth.administration.platform.domain.repository.TenantFlowSelectionRepository;
+import org.apollo.oauth.administration.platform.infrastructure.entity.TenantFlowSelection;
+import org.apollo.oauth.administration.platform.infrastructure.mapper.TenantFlowSelectionMapper;
+import org.springframework.stereotype.Repository;
+
+/**
+ * <p>
+ * 租户Flow选择状态 仓储实现类
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2026-08-02 16:29:50
+ */
+@Repository
+public class TenantFlowSelectionRepositoryImpl extends ServiceImpl<TenantFlowSelectionMapper, TenantFlowSelection> implements TenantFlowSelectionRepository {
+
+}

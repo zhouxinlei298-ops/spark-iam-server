@@ -1,0 +1,8 @@
+nacos:
+  url: 172.16.200.201:8848
+  namespace: 0bf9ceab-b2aa-430e-9a47-9583adc27998
+  group: DEFAULT_GROUP
+  username:
+  password:
+loadbalancer:
+  zone: test

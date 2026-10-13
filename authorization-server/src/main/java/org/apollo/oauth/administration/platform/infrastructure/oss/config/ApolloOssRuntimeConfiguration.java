@@ -1,0 +1,129 @@
+package org.apollo.oauth.administration.platform.infrastructure.oss.config;
+
+import com.alibaba.cloud.nacos.NacosConfigManager;
+import com.alibaba.nacos.api.NacosFactory;
+import com.alibaba.nacos.api.PropertyKeyConst;
+import com.alibaba.nacos.api.config.ConfigService;
+import com.github.sparkzxl.oss.executor.OssExecutorFactoryContext;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Properties;
+import org.apollo.oauth.administration.platform.infrastructure.oss.runtime.ApolloOssNacosSubscriber;
+import org.apollo.oauth.administration.platform.infrastructure.oss.runtime.OssPublishedRuntime;
+import org.apollo.oauth.administration.platform.infrastructure.oss.secret.OssSealedCredentialStore;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.actuate.health.Health;
+import org.springframework.boot.actuate.health.HealthIndicator;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Conditional;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Apollo侧装配独立Nacos客户端及本地凭据解析，未启用时不改变存量运行方式。
+ *
+ * @author zhouxinlei
+ * @version 1.0
+ * @since 2026-10-06 20:12:39
+ */
+@Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(ApolloOssProperties.class)
+@Conditional(ApolloOssProperties.RuntimeEnabled.class)
+public class ApolloOssRuntimeConfiguration {
+
+    /**
+     * 创建用于订阅指定OSS目标的配置服务。
+     *
+     * @param manager       Nacos配置管理器，提供当前受控环境的连接信息
+     * @param settings      当前服务固定目标的OSS运行时属性
+     * @param ossProperties OSSProperties参数
+     * @return 指定目标的配置订阅服务
+     */
+    @Bean(name = "apolloOssConfigService", destroyMethod = "shutDown")
+    public ConfigService apolloOssConfigService(
+            NacosConfigManager manager, ApolloOssProperties ossProperties) throws Exception {
+        ApolloOssProperties.Runtime settings = ossProperties.getRuntime();
+        Properties nacosProperties = new Properties();
+        nacosProperties.putAll(manager.getNacosConfigProperties().assembleConfigServiceProperties());
+        if (settings.getServerAddress() != null) {
+            nacosProperties.setProperty(PropertyKeyConst.SERVER_ADDR, settings.getServerAddress());
+        }
+        if (settings.getNamespace() != null) {
+            nacosProperties.setProperty(PropertyKeyConst.NAMESPACE, settings.getNamespace());
+        }
+        return NacosFactory.createConfigService(nacosProperties);
+    }
+
+    /**
+     * 装配具有固定服务身份的OSS发布快照运行时。
+     *
+     * @param factory       创建固定代际OSS操作句柄的工厂
+     * @param settings      当前服务固定目标的OSS运行时属性
+     * @param store         OSS凭据数据库密文存储
+     * @param ossProperties OSSProperties参数
+     * @return 固定服务身份的OSS发布运行时
+     */
+    @Bean
+    public OssPublishedRuntime apolloOssPublishedRuntime(
+            OssExecutorFactoryContext factory,
+            ApolloOssProperties ossProperties,
+            OssSealedCredentialStore store) {
+        ApolloOssProperties.Runtime settings = ossProperties.getRuntime();
+        return new OssPublishedRuntime(
+                factory,
+                store,
+                "apollo-user-center",
+                settings.getEnvironment(),
+                Clock.systemUTC());
+    }
+
+    /**
+     * 报告生效版本、摘要和有效期，不暴露存储位置与凭据。
+     *
+     * @param runtime 固定服务身份的OSS运行时
+     * @return 快照有效时UP，否则OUT_OF_SERVICE
+     */
+    @Bean
+    public HealthIndicator apolloOssRuntimeHealth(OssPublishedRuntime runtime) {
+        return () -> {
+            Instant expiry = runtime.getValidUntil();
+            boolean valid = expiry != null && expiry.isAfter(Instant.now());
+            Health.Builder health = valid ? Health.up() : Health.outOfService();
+            health.withDetail("effectiveVersion", runtime.getEffectiveVersion());
+            if (runtime.getEffectiveDigest() != null) {
+                health.withDetail("sha256", runtime.getEffectiveDigest());
+            }
+            if (expiry != null) {
+                health.withDetail("validUntil", expiry.toString());
+            }
+            return health.build();
+        };
+    }
+
+    /**
+     * 装配指定DataId的OSS快照订阅器。
+     *
+     * @param client        指定目标的Nacos客户端
+     * @param manager       Nacos配置管理器
+     * @param settings      当前服务的固定目标订阅属性
+     * @param runtime       固定服务身份的OSS运行时
+     * @param ossProperties OSSProperties参数
+     * @return 指定DataId的发布快照订阅器
+     */
+    @Bean
+    public ApolloOssNacosSubscriber apolloOssNacosSubscriber(
+            @Qualifier("apolloOssConfigService") ConfigService client,
+            NacosConfigManager manager,
+            ApolloOssProperties ossProperties,
+            OssPublishedRuntime runtime) {
+        ApolloOssProperties.Runtime settings = ossProperties.getRuntime();
+        String group =
+                settings.getGroup() == null
+                        ? manager.getNacosConfigProperties().getGroup()
+                        : settings.getGroup();
+        if (group == null || group.trim().isEmpty()) {
+            throw new IllegalArgumentException("OSS运行配置分组不能为空");
+        }
+        return new ApolloOssNacosSubscriber(client, group, settings.getDataId(), runtime);
+    }
+}

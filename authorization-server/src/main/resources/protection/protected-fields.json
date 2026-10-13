@@ -1,0 +1,102 @@
+[
+  {
+    "entityName": "user",
+    "fieldName": "email",
+    "ownerType": "USER",
+    "fieldCode": "EMAIL",
+    "purpose": "USER_PROFILE_WRITE",
+    "normalizer": "EMAIL",
+    "maskRule": "EMAIL",
+    "indexType": "EXACT"
+  },
+  {
+    "entityName": "user",
+    "fieldName": "phoneNumber",
+    "ownerType": "USER",
+    "fieldCode": "PHONE",
+    "purpose": "USER_PROFILE_WRITE",
+    "normalizer": "PHONE",
+    "maskRule": "PHONE",
+    "indexType": "EXACT"
+  },
+  {
+    "entityName": "socialUser",
+    "fieldName": "mobile",
+    "ownerType": "SOCIAL_USER",
+    "fieldCode": "MOBILE",
+    "purpose": "SOCIAL_USER_PROFILE_WRITE",
+    "normalizer": "PHONE",
+    "maskRule": "PHONE",
+    "indexType": "EXACT"
+  },
+  {
+    "entityName": "socialUser",
+    "fieldName": "email",
+    "ownerType": "SOCIAL_USER",
+    "fieldCode": "EMAIL",
+    "purpose": "SOCIAL_USER_PROFILE_WRITE",
+    "normalizer": "EMAIL",
+    "maskRule": "EMAIL",
+    "indexType": "EXACT"
+  },
+  {
+    "entityName": "enterprise",
+    "fieldName": "legalPersonIdNumber",
+    "ownerType": "ENTERPRISE",
+    "fieldCode": "LEGAL_PERSON_ID_NUMBER",
+    "purpose": "ENTERPRISE_PROFILE_WRITE",
+    "normalizer": "ID_NUMBER",
+    "maskRule": "ID_NUMBER",
+    "indexType": "EXACT"
+  },
+  {
+    "entityName": "enterprise",
+    "fieldName": "legalPersonPhone",
+    "ownerType": "ENTERPRISE",
+    "fieldCode": "LEGAL_PERSON_PHONE",
+    "purpose": "ENTERPRISE_PROFILE_WRITE",
+    "normalizer": "PHONE",
+    "maskRule": "PHONE",
+    "indexType": "EXACT"
+  },
+  {
+    "entityName": "enterprise",
+    "fieldName": "contactPhone",
+    "ownerType": "ENTERPRISE",
+    "fieldCode": "CONTACT_PHONE",
+    "purpose": "ENTERPRISE_PROFILE_WRITE",
+    "normalizer": "PHONE",
+    "maskRule": "PHONE",
+    "indexType": "EXACT"
+  },
+  {
+    "entityName": "enterprise",
+    "fieldName": "contactEmail",
+    "ownerType": "ENTERPRISE",
+    "fieldCode": "CONTACT_EMAIL",
+    "purpose": "ENTERPRISE_PROFILE_WRITE",
+    "normalizer": "EMAIL",
+    "maskRule": "EMAIL",
+    "indexType": "EXACT"
+  },
+  {
+    "entityName": "enterpriseAuth",
+    "fieldName": "applyUserPhone",
+    "ownerType": "ENTERPRISE_AUTH",
+    "fieldCode": "APPLY_USER_PHONE",
+    "purpose": "ENTERPRISE_AUTH_WRITE",
+    "normalizer": "PHONE",
+    "maskRule": "PHONE",
+    "indexType": "EXACT"
+  },
+  {
+    "entityName": "enterpriseSubject",
+    "fieldName": "openBankAccount",
+    "ownerType": "ENTERPRISE_SUBJECT",
+    "fieldCode": "OPEN_BANK_ACCOUNT",
+    "purpose": "ENTERPRISE_SUBJECT_WRITE",
+    "normalizer": "TEXT",
+    "maskRule": "BANK_CARD",
+    "indexType": "EXACT"
+  }
+]

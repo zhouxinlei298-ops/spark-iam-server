@@ -1,0 +1,74 @@
+package org.apollo.oauth.administration.organization.application.service.attribute;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import java.util.List;
+import java.util.function.Function;
+import org.apollo.oauth.administration.access.application.service.attribute.AbstractExtendedAttributeHandler;
+import org.apollo.oauth.administration.organization.domain.repository.StationAttributeRepository;
+import org.apollo.oauth.administration.organization.infrastructure.entity.StationAttribute;
+import org.apollo.oauth.administration.shared.domain.model.attribute.ExtendedAttribute;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+/**
+ * 岗位属性策略
+ *
+ * @author zhouxinlei
+ * @since 2026-07-20
+ */
+@Component
+public class StationAttributeHandler extends AbstractExtendedAttributeHandler<StationAttribute> {
+
+    @Autowired
+    private StationAttributeRepository stationAttributeRepository;
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String templateCode() {
+        return "station";
+    }
+
+    @Override
+    protected IService<StationAttribute> getAttributeRepository() {
+        return stationAttributeRepository;
+    }
+
+    @Override
+    protected Function<StationAttribute, Long> ownerIdExtractor() {
+        return StationAttribute::getStationId;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void saveAttribute(ExtendedAttribute extendedAttribute) {
+        stationAttributeRepository.saveAttributeBatch(extendedAttribute);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void deleteByOwnerId(Long ownerId) {
+        stationAttributeRepository.deleteAttributeByOwnerId(ownerId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void deletePhysicalByOwnerId(Long ownerId) {
+        stationAttributeRepository.deletePhysicalAttributeByOwnerId(ownerId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void deleteByOwnerIds(List<Long> ownerIds) {
+        stationAttributeRepository.deleteAttributeByOwnerIds(ownerIds);
+    }
+}

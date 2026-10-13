@@ -1,0 +1,57 @@
+package org.apollo.oauth.bootstrap.support.advice;
+
+import com.github.sparkzxl.core.base.result.R;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.oauth.administration.platform.interfaces.FileChunkController;
+import org.apollo.oauth.administration.platform.interfaces.FileOperateController;
+import org.apollo.oauth.administration.platform.interfaces.OssAttachmentAccessController;
+import org.apollo.oauth.administration.platform.interfaces.SelfAvatarController;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+
+/**
+ * 附件上传与访问接口的路由专属错误契约。
+ *
+ * <p>仅保留附件入口特有的 multipart 与访问权限映射；OSS 内容校验、登录过期和通用参数异常
+ * 分别由 {@code GlobalExceptionHandler} 与框架 {@code DefaultExceptionHandler} 统一处理。</p>
+ *
+ * @author zhouxinlei
+ * @since 2026-10-08
+ */
+@RestControllerAdvice(
+        assignableTypes = {
+                FileOperateController.class,
+                FileChunkController.class,
+                SelfAvatarController.class,
+                OssAttachmentAccessController.class
+        })
+@Slf4j
+public class OssUploadExceptionAdvice {
+
+    /**
+     * 附件归属、租户或主体校验失败。
+     *
+     * @param error 错误参数
+     * @return 处理结果
+     */
+    @ExceptionHandler(SecurityException.class)
+    public R<?> forbidden(SecurityException error) {
+        log.warn("Attachment access denied: {}", error.getMessage());
+        return R.failDetail("ATTACHMENT_FORBIDDEN", "无权访问该附件或上传会话");
+    }
+
+    /**
+     * Spring multipart 边界错误，不透出容器异常细节。
+     *
+     * @param error 错误参数
+     * @return 处理结果
+     */
+    @ExceptionHandler({MaxUploadSizeExceededException.class, MultipartException.class})
+    public R<?> invalidMultipart(Exception error) {
+        log.warn("Invalid attachment multipart request: {}", error.getClass().getSimpleName());
+        return R.failDetail("INVALID_UPLOAD_REQUEST", "上传请求无效或文件过大");
+    }
+
+}

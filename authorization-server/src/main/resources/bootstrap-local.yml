@@ -1,0 +1,23 @@
+nacos:
+  url: 127.0.0.1:8848
+  namespace: 998b79c4-8597-47ac-851b-b459f2428ad6
+  group: DEFAULT_GROUP
+  username: nacos
+  password: nacos
+loadbalancer:
+  zone: local
+# OSS凭据由页面录入并加密入库；根密钥来源由Nacos配置提供。
+apollo:
+  oss:
+    bucket-check:
+      enabled: true
+      poll-interval-ms: 5000
+    publication:
+      enabled: true
+      poll-interval-ms: 5000
+    upload-cleanup:
+      interval-ms: 60000
+    runtime:
+      enabled: true
+      environment: local
+      data-id: apollo-oss-config.yaml

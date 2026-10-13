@@ -1,0 +1,41 @@
+{
+  "catalogVersion": 1,
+  "attributes": [
+    {
+      "templateCode": "organization",
+      "ownerType": "ORGANIZATION",
+      "physicalFieldCode": "contactPhone",
+      "entityName": "organization",
+      "fieldName": "contactPhone",
+      "fieldCode": "ORGANIZATION_CONTACT_PHONE",
+      "purpose": "ORGANIZATION_PROFILE_WRITE",
+      "normalizer": "PHONE",
+      "maskRule": "PHONE",
+      "indexType": "EXACT"
+    },
+    {
+      "templateCode": "organization",
+      "ownerType": "ORGANIZATION",
+      "physicalFieldCode": "beneficiaryAccountNumber",
+      "entityName": "organization",
+      "fieldName": "beneficiaryAccountNumber",
+      "fieldCode": "ORGANIZATION_BENEFICIARY_ACCOUNT_NUMBER",
+      "purpose": "ORGANIZATION_PROFILE_WRITE",
+      "normalizer": "TEXT",
+      "maskRule": "BANK_CARD",
+      "indexType": "EXACT"
+    },
+    {
+      "templateCode": "organization",
+      "ownerType": "ORGANIZATION",
+      "physicalFieldCode": "beneficiaryOpeningBankNumber",
+      "entityName": "organization",
+      "fieldName": "beneficiaryOpeningBankNumber",
+      "fieldCode": "ORGANIZATION_BENEFICIARY_OPENING_BANK_NUMBER",
+      "purpose": "ORGANIZATION_PROFILE_WRITE",
+      "normalizer": "TEXT",
+      "maskRule": "BANK_CARD",
+      "indexType": "EXACT"
+    }
+  ]
+}

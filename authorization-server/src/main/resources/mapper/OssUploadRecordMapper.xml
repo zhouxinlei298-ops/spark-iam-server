@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.apollo.oauth.administration.platform.infrastructure.mapper.OssUploadRecordMapper">
+
+    <select id="countByConfigId" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM sys_oss_upload_record
+        WHERE oss_config_id = #{configId}
+    </select>
+
+    <select id="findRegisteredObject" resultType="java.lang.String">
+        SELECT object_name
+        FROM sys_oss_upload_record
+        WHERE id=#{attachmentId}
+          AND tenant_id=#{tenantId}
+          AND owner_subject_id=#{ownerSubjectId}
+    </select>
+</mapper>

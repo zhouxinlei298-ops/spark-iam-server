@@ -1,0 +1,128 @@
+nacos:
+  group: DEFAULT_GROUP
+server:
+  shutdown: graceful
+  port: 8701
+  undertow:
+    buffer-size: 1024
+    direct-buffers: on
+    always-set-keep-alive: true
+    threads:
+      # 设置IO线程数, 它主要执行非阻塞的任务,它们会负责多个连接, 默认设置每个CPU核心一个线程
+      io: 4
+      # 阻塞任务线程池, 当执行类似servlet请求阻塞操作, undertow会从这个线程池中取得线程,它的值设置取决于系统的负载
+      worker: 160
+spring:
+  servlet:
+    # 上传文件最大值
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  profiles:
+    active: dev
+    include: mybatis,knife4j
+  main:
+    allow-bean-definition-overriding: true
+    allow-circular-references: true
+  application:
+    name: @application.name@
+  lifecycle:
+    timeout-per-shutdown-phase: 60s
+  mvc:
+    pathmatch:
+      # 升级springboot2.6.6后临时处理，防止swagger报错
+      matching-strategy: ANT_PATH_MATCHER
+  thymeleaf:
+    cache: false
+    encoding: UTF-8
+    servlet:
+      content-type: text/html
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${nacos.url}
+        namespace: ${nacos.namespace}
+        group: ${nacos.group}
+        username: ${nacos.username:}
+        password: ${nacos.password:}
+      config:
+        server-addr: ${nacos.url}
+        namespace: ${nacos.namespace}
+        group: ${nacos.group}
+        username: ${nacos.username:}
+        password: ${nacos.password:}
+        file-extension: yaml
+        prefix: ${spring.application.name}
+        shared-configs:
+          - dataId: redis.yaml
+            group: ${nacos.group}
+            refresh: true
+          - dataId: resilience4j.yaml
+            group: ${nacos.group}
+            refresh: true
+          - dataId: common-alarm.yaml
+            group: ${nacos.group}
+            refresh: true
+          - dataId: api-docking-sdk.yaml
+            group: ${nacos.group}
+            refresh: true
+          - dataId: common-seata.yaml
+            group: ${nacos.group}
+            refresh: true
+          - dataId: apollo-user-iam.yaml
+            group: ${nacos.group}
+            refresh: true
+        enable-remote-sync-config: true
+        refresh-enabled: true
+logging:
+  level:
+    org.apollo.oauth.administration: debug
+    org.apollo.oauth.administration.platform.infrastructure.mapper.FlowEventOutboxMapper: info
+    com.github.sparkzxl.log: debug
+    com.alibaba.druid.pool.DruidAbstractDataSource: error
+    org.springframework.context.support.PostProcessorRegistrationDelegate: warn
+    org.apache.dubbo.metadata.store.nacos.NacosMetadataReport: warn
+    org.apache.dubbo.config.ServiceConfig: warn
+    org.apollo.oauth.administration.platform.infrastructure.mapper: info
+dubbo:
+  # 注册中心配置
+  registry:
+    address: nacos://${nacos.url}
+    group: ${nacos.group}
+    parameters:
+      namespace: ${nacos.namespace}
+    register-mode: instance
+    username: ${nacos.username:}
+    password: ${nacos.password:}
+  metadata-report:
+    address: nacos://${nacos.url}
+    group: ${nacos.group}
+    parameters:
+      namespace: apollo-dubbo-${spring.profiles.active}
+    username: ${nacos.username:}
+    password: ${nacos.password:}
+  application:
+    logger: slf4j
+    # 元数据中心 local 本地 remote 远程 这里使用远程便于其他服务获取
+    metadataType: remote
+    # 可选值 interface、instance、all，默认是 all，即接口级地址、应用级地址都注册
+    register-mode: instance
+    name: ${spring.application.name}-dubbo
+    auto-trust-serialize-class: true
+    qos-enable: false
+  protocol:
+    # 使用 dubbo 协议通信
+    name: dubbo
+    # dubbo 协议端口(-1表示自增端口,从20880开始)
+    port: 20888
+  provider:
+    validation: true
+    filter: -exception
+    # 用于环境隔离
+    tag: ${loadbalancer.zone}
+    delay: 1000
+  consumer:
+    tag: ${loadbalancer.zone}
+  scan:
+    # 接口实现类扫描
+    base-packages: org.apollo.oauth.administration

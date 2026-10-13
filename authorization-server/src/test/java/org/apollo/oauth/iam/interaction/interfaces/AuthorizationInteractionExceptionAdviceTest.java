@@ -1,0 +1,104 @@
+package org.apollo.oauth.iam.interaction.interfaces;
+
+import com.github.sparkzxl.iam.core.exception.DefaultIamFailureClassifier;
+import com.github.sparkzxl.iam.core.exception.IamExceptionResolver;
+import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
+import com.github.sparkzxl.iam.core.response.contract.IamErrorStatusPolicy;
+import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
+import com.github.sparkzxl.iam.spring.web.failure.IamFailureEventPublisher;
+import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRenderer;
+import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
+import javax.servlet.http.HttpServletRequest;
+import org.apollo.oauth.bootstrap.config.ApolloProtocolFailureRenderingConfiguration;
+import org.apollo.oauth.bootstrap.support.advice.AuthorizationInteractionExceptionAdvice;
+import org.apollo.oauth.iam.interaction.application.exception.AuthorizationInteractionException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.servlet.HandlerMapping;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/**
+ * 授权交互异常Advice测试。
+ *
+ * @author zhouxinlei
+ * @since 2026-08-07
+ */
+class AuthorizationInteractionExceptionAdviceTest {
+
+    private AuthorizationInteractionExceptionAdvice advice;
+    private HttpServletRequest request;
+
+    @BeforeEach
+    void setUp() {
+        IamResponsePolicies policies = new IamResponsePolicies(
+                new ApolloProtocolFailureRenderingConfiguration().apolloProtocolErrorCatalog(),
+                IamErrorStatusPolicy.standard(),
+                null);
+        IamProtocolFailureRenderer renderer = new IamProtocolFailureRenderer(
+                new DefaultIamFailureClassifier(),
+                policies,
+                IamFailureEventPublisher.noOp());
+        advice = new AuthorizationInteractionExceptionAdvice(renderer, new IamResponseWriter());
+        request = mock(HttpServletRequest.class);
+        when(request.getMethod()).thenReturn("POST");
+        when(request.getRequestURI()).thenReturn("/oauth/interactions/login");
+        when(request.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE)).thenReturn(null);
+        when(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)).thenReturn(null);
+    }
+
+    @Test
+    void interactionExceptionIsWrittenByUnifiedRenderer() throws Exception {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        advice.handle(AuthorizationInteractionException.invalidCredentials(), request, response);
+
+        assertEquals(400, response.getStatus());
+        String body = response.getContentAsString();
+        assertTrue(body.contains("\"error\":\"invalid_grant\""));
+        assertTrue(body.contains("\"iam_error_code\":\"invalid_credentials\""));
+        assertEquals("no-store", response.getHeaderValue("Cache-Control"));
+    }
+
+    @Test
+    void unknownExceptionResolvesToServerError() throws Exception {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        advice.handle(new RuntimeException("unexpected boom"), request, response);
+
+        assertEquals(500, response.getStatus());
+        String body = response.getContentAsString();
+        assertTrue(body.contains("\"error\":\"invalid_request\""));
+        assertTrue(body.contains("\"iam_error_code\":\"server_error\""));
+    }
+
+    @Test
+    void authorizationServerExceptionResolvesCode() throws Exception {
+        com.github.sparkzxl.iam.server.error.AuthorizationServerException exception =
+                new com.github.sparkzxl.iam.server.error.AuthorizationServerException(
+                        OAuth2ErrorCodes.ACCESS_DENIED, "denied");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        advice.handle(exception, request, response);
+
+        assertEquals(400, response.getStatus());
+        String body = response.getContentAsString();
+        assertTrue(body.contains("\"error\":\"unauthorized_client\""));
+        assertTrue(body.contains("\"iam_error_code\":\"access_denied\""));
+    }
+
+    @Test
+    void illegalArgumentMapsToInvalidRequest() throws Exception {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        advice.handle(new IllegalArgumentException("bad input"), request, response);
+
+        String expected = IamExceptionResolver.resolveCode(
+                new IllegalArgumentException("bad input"), OAuth2ErrorCodes.SERVER_ERROR);
+        assertTrue(response.getContentAsString().contains("\"iam_error_code\":\"" + expected + "\""));
+    }
+}

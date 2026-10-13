@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.apollo.oauth.administration.platform.infrastructure.mapper.TenantInfoMapper">
+    <select id="countByTenantId" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM tenant_info
+        WHERE tenant_id=#{tenantId}
+    </select>
+    <select id="lockByTenantId" resultType="java.lang.String">
+        SELECT tenant_id
+        FROM tenant_info
+        WHERE tenant_id=#{tenantId}
+        FOR UPDATE
+    </select>
+</mapper>

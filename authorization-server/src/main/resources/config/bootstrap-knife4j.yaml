@@ -1,0 +1,28 @@
+knife4j:
+  enable: true
+  description: Oauth接口在线文档
+  base-package: org.apollo.oauth.interfaces.controller
+  group: Oauth应用
+  title: Oauth接口在线文档
+  terms-of-service-url: https://www.cngongbao.com/
+  version: 1.0
+  license: Powered By cngb
+  license-url: https://gbgit.cngongbao.com/phoenix/quota/apollo-user-center
+  contact:
+    name: zhouxinlei
+    email: zhouxinlei@cngongbao.com
+    url: https://gbgit.cngongbao.com/phoenix/quota/apollo-user-center.git
+  global-operation-parameters:
+    - name: Authorization
+      description: 认证信息
+      modelRef: String
+      parameterType: header
+      required: true
+      defaultValue: "enVpaG91X3VpOnp1aWhvdV91aV9zZWNyZXQ="
+  setting:
+    enableReloadCacheParameter: true
+    enableVersion: true
+    enableDynamicParameter: true
+    enableFooter: false
+    enableFooterCustom: true
+    footerCustomContent: Apache License 2.0 | Copyright  2025

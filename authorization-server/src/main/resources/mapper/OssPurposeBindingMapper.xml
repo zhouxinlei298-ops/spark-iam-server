@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.apollo.oauth.administration.platform.infrastructure.mapper.OssPurposeBindingMapper">
+    <select id="findManagementBindings" resultType="org.apollo.oauth.administration.platform.application.model.OssPurposeBindingCommand">
+        SELECT id,service_code,scope_type,scope_id,purpose,config_id,enabled,version
+        FROM sys_oss_purpose_binding
+        ORDER BY id
+    </select>
+    <select id="findEnabledScopeBindings" resultType="org.apollo.oauth.administration.platform.application.model.OssPurposeBindingCommand">
+        SELECT id,service_code,scope_type,scope_id,purpose,config_id,enabled,version
+        FROM sys_oss_purpose_binding
+        WHERE scope_type=#{scopeType} AND enabled=#{enabled}
+        ORDER BY id
+    </select>
+    <select id="countBindingIdentity" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM sys_oss_purpose_binding
+        WHERE service_code=#{serviceCode} AND scope_type=#{scopeType}
+          AND scope_id=#{scopeId} AND purpose=#{purpose}
+    </select>
+    <select id="findTenantBindings" resultType="org.apollo.oauth.administration.platform.application.model.OssPurposeBindingCommand">
+        SELECT id,service_code,scope_type,scope_id,purpose,config_id,enabled,version
+        FROM sys_oss_purpose_binding
+        WHERE scope_type=#{scopeType} AND scope_id=#{scopeId}
+        ORDER BY id
+    </select>
+    <delete id="deleteTenantBindings">
+        DELETE FROM sys_oss_purpose_binding
+        WHERE scope_type=#{scopeType} AND scope_id=#{scopeId}
+    </delete>
+    <select id="countByConfigId" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM sys_oss_purpose_binding
+        WHERE config_id=#{configId}
+    </select>
+    <select id="findServiceBindings" resultType="java.util.HashMap">
+        SELECT config_id,scope_type,scope_id
+        FROM sys_oss_purpose_binding
+        WHERE service_code=#{serviceCode} AND enabled=#{enabled}
+        ORDER BY config_id,scope_type,scope_id
+    </select>
+    <insert id="insertBinding">
+        INSERT INTO sys_oss_purpose_binding
+            (id,service_code,scope_type,scope_id,purpose,config_id,enabled,revision,version,created_at,created_by)
+        VALUES
+            (#{id},#{serviceCode},#{scopeType},#{scopeId},#{purpose},#{configId},#{enabled},
+             #{initialRevision},#{initialVersion},#{createdAt},#{actor})
+    </insert>
+    <update id="updateBinding">
+        UPDATE sys_oss_purpose_binding
+        SET config_id=#{configId},
+            enabled=#{enabled},
+            revision=revision + 1,
+            version=version + 1,
+            updated_at=#{updatedAt},
+            updated_by=#{actor}
+        WHERE id = #{id}
+          AND version = #{version}
+          AND service_code = #{serviceCode}
+          AND scope_type = #{scopeType}
+          AND scope_id = #{scopeId}
+          AND purpose = #{purpose}
+    </update>
+</mapper>

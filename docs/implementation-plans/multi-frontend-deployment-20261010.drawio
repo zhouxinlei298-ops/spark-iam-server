@@ -1,0 +1,102 @@
+<mxGraphModel dx="1600" dy="1200" grid="0" gridSize="10" guides="0" tooltips="0" connect="0" arrows="0" fold="0" page="0" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0" background="#F2EFE8">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="border" value="" style="rounded=0;arcSize=3;fillColor=none;strokeColor=#B9B3AB;strokeWidth=1.5;pointerEvents=0;" vertex="1" parent="1">
+      <mxGeometry x="20" y="20" width="1614" height="1080" as="geometry"/>
+    </mxCell>
+    <mxCell id="title" value="多部署前端：配置权威与请求路径" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontStyle=1;fontSize=32;fontColor=#1F1F1C;" vertex="1" parent="1">
+      <mxGeometry x="80" y="40" width="1200" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="subtitle" value="浏览器只认识前端 origin，服务端只认识进程内基址，canonical issuer 二者共用" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontSize=18;fontColor=#7A756E;" vertex="1" parent="1">
+      <mxGeometry x="80" y="90" width="1200" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="g_path" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;请求路径（浏览器可见）&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;arcSize=4;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#5F5A54;swimlane;startSize=60;horizontal=1;html=1;" vertex="1" parent="1">
+      <mxGeometry x="80" y="150" width="820" height="620" as="geometry"/>
+    </mxCell>
+    <mxCell id="u" value="浏览器" style="rounded=1;whiteSpace=wrap;arcSize=50;fillColor=#F8E9E1;strokeColor=#D88966;strokeWidth=1.8;fontColor=#D88966;fontSize=20;fontStyle=1;" vertex="1" parent="g_path">
+      <mxGeometry x="40" y="90" width="190" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="web_a" value="apollo-user-web&#10;（默认前端，origin = browser-origin）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="g_path">
+      <mxGeometry x="280" y="85" width="240" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="web_b" value="platform-web&#10;（登记项：DRAIN / 灰度）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EFECE6;strokeColor=#B4AEA6;strokeWidth=1.8;fontColor=#7A756E;fontSize=18;" vertex="1" parent="g_path">
+      <mxGeometry x="570" y="85" width="230" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="ngx" value="各前端 nginx：同源反代 /api、/oauth、/public" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="g_path">
+      <mxGeometry x="280" y="215" width="520" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="g_auth" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;服务端（同一进程部署）&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;arcSize=4;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#5F5A54;swimlane;startSize=60;horizontal=1;html=1;" vertex="1" parent="g_path">
+      <mxGeometry x="40" y="330" width="820" height="250" as="geometry"/>
+    </mxCell>
+    <mxCell id="as" value="authorization-server&#10;协议 / issuer / Discovery / JWKS" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="g_auth">
+      <mxGeometry x="40" y="80" width="330" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="bff_oauth" value="user-web-bff：授权码流程&#10;token / userinfo / jwks / revoke" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="g_auth">
+      <mxGeometry x="420" y="75" width="360" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="bff_admin" value="user-web-bff：管理面出站 /admin" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="g_auth">
+      <mxGeometry x="420" y="160" width="360" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="n_resolve" value="交互页地址 = 登记表 origin + basePath（{tenant} 可选）+ pages[type].path" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#EEF3F7;strokeColor=#B7C9D8;strokeWidth=1.5;fontColor=#44515C;fontSize=15;align=left;spacingLeft=8;" vertex="1" parent="g_auth">
+      <mxGeometry x="40" y="195" width="330" height="45" as="geometry"/>
+    </mxCell>
+    <mxCell id="g_conf" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;部署级配置契约 apollo.deployment（只声明三个）&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;arcSize=4;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#5F5A54;swimlane;startSize=60;horizontal=1;html=1;" vertex="1" parent="1">
+      <mxGeometry x="1020" y="150" width="540" height="300" as="geometry"/>
+    </mxCell>
+    <mxCell id="c1" value="browser-origin：浏览器前端 origin&#10;主域 / 可信子域 / http 准入默认值由此派生" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#EEF3F7;strokeColor=#B7C9D8;strokeWidth=1.5;fontColor=#44515C;fontSize=16;align=left;spacingLeft=10;" vertex="1" parent="g_conf">
+      <mxGeometry x="20" y="75" width="500" height="64" as="geometry"/>
+    </mxCell>
+    <mxCell id="c2" value="internal-base-uri：进程内回环拨号基址&#10;仅 user-web-bff 出站使用；不是 issuer" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#EEF3F7;strokeColor=#B7C9D8;strokeWidth=1.5;fontColor=#44515C;fontSize=16;align=left;spacingLeft=10;" vertex="1" parent="g_conf">
+      <mxGeometry x="20" y="147" width="500" height="64" as="geometry"/>
+    </mxCell>
+    <mxCell id="c3" value="issuer：canonical iss&#10;Discovery / id_token / access_token / 验签共用同一个值" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#CFE8D7;strokeColor=#71AE88;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;align=left;spacingLeft=10;" vertex="1" parent="g_conf">
+      <mxGeometry x="20" y="219" width="500" height="64" as="geometry"/>
+    </mxCell>
+    <mxCell id="g_reg" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;前端落点（服务端决定，浏览器参数不参与）&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;arcSize=4;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#5F5A54;swimlane;startSize=60;horizontal=1;html=1;" vertex="1" parent="1">
+      <mxGeometry x="1020" y="490" width="540" height="280" as="geometry"/>
+    </mxCell>
+    <mxCell id="r1" value="前端登记表（Nacos，部署级）&#10;app-id｜origin｜basePath（{tenant} 可选）｜契约版本｜状态" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#EEF3F7;strokeColor=#B7C9D8;strokeWidth=1.5;fontColor=#44515C;fontSize=16;align=left;spacingLeft=10;" vertex="1" parent="g_reg">
+      <mxGeometry x="20" y="75" width="500" height="64" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2" value="租户绑定（DB，平台管理员）&#10;tenant_id → frontend_app_id：DRAFT / PUBLISHED / DISABLED" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#EEF3F7;strokeColor=#B7C9D8;strokeWidth=1.5;fontColor=#44515C;fontSize=16;align=left;spacingLeft=10;" vertex="1" parent="g_reg">
+      <mxGeometry x="20" y="147" width="500" height="64" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3" value="未绑定 → 默认前端；未登记 / origin非法 → fail closed + 告警" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.5;fontColor=#2D2B28;fontSize=16;align=left;spacingLeft=10;" vertex="1" parent="g_reg">
+      <mxGeometry x="20" y="219" width="500" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="g_soft" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;共存期约束&lt;/font&gt;" style="rounded=1;fillColor=#F6F4EE;strokeColor=#B9B3AB;strokeWidth=1.5;dashed=1;dashPattern=6 6;fontSize=16;fontColor=#7A756E;html=1;" vertex="1" parent="1">
+      <mxGeometry x="80" y="810" width="1480" height="250" as="geometry"/>
+    </mxCell>
+    <mxCell id="s1" value="issuer 与 BFF 回调不随前端切换而变：&#10;apollo.deployment 三属性保持不变" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#EEF3F7;strokeColor=#B7C9D8;strokeWidth=1.5;fontColor=#44515C;fontSize=16;align=left;spacingLeft=10;" vertex="1" parent="g_soft">
+      <mxGeometry x="30" y="70" width="450" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="s2" value="Passkey 只属 apollo-user-web：业务租户可按租户配置启用；&#10;tenant_passkey_config 是唯一 origin 契约；platform-web 不提供 Passkey" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.5;fontColor=#2D2B28;fontSize=16;align=left;spacingLeft=10;" vertex="1" parent="g_soft">
+      <mxGeometry x="510" y="65" width="460" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="s3" value="SSO cookie / CORS / CSRF 依赖每个前端 origin&#10;的同源反代；新增前端必须自带 /api 代理" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#EEF3F7;strokeColor=#B7C9D8;strokeWidth=1.5;fontColor=#44515C;fontSize=16;align=left;spacingLeft=10;" vertex="1" parent="g_soft">
+      <mxGeometry x="1000" y="70" width="450" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="e1" edge="1" source="u" target="web_a" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;" parent="g_path">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2" edge="1" source="u" target="web_b" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#9A948C;strokeWidth=1.6;rounded=1;dashed=1;dashPattern=6 6;" parent="g_path">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e3" edge="1" source="web_a" target="ngx" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;" parent="g_path">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e4" edge="1" source="web_b" target="ngx" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#9A948C;strokeWidth=1.6;rounded=1;dashed=1;dashPattern=6 6;" parent="g_path">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e5" edge="1" source="ngx" target="as" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" parent="g_path">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e6" edge="1" source="c3" target="bff_oauth" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#9A948C;strokeWidth=1.6;rounded=1;dashed=1;dashPattern=6 6;exitX=0;exitY=1;entryX=0.5;entryY=0;" parent="1">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e7" edge="1" source="c2" target="bff_oauth" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7FB08F;strokeWidth=1.8;rounded=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" parent="1">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

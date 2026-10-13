@@ -1,0 +1,33 @@
+package org.apollo.oauth.administration.platform.application.model;
+
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import java.io.Serializable;
+import java.util.List;
+import javax.validation.constraints.NotNull;
+import lombok.*;
+import lombok.experimental.Accessors;
+
+/**
+ * <p>
+ * 字典项类型集合DTO对象
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2024-01-26
+ */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Accessors(chain = true)
+@ToString(callSuper = true)
+@EqualsAndHashCode(callSuper = false)
+@ApiModel(value = "DictTypeDTO", description = "字典项类型集合DTO对象")
+public class DictTypeDTO implements Serializable {
+
+    private static final long serialVersionUID = 588722685296164529L;
+
+    @ApiModelProperty(value = "数据类别集合", required = true)
+    @NotNull(message = "数据类别集合不能为空")
+    private List<String> dataTypes;
+}

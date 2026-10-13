@@ -1,0 +1,8 @@
+{
+  "type": "master",
+  "code": "admin_role",
+  "name": "管理员角色",
+  "describe": "平台管理员",
+  "status": true,
+  "editStatus": false
+}

@@ -1,0 +1,57 @@
+2026-10-06 桶检查任务及根密钥文件验证摘要
+业务构建使用JDK8及隔离SDK仓库；没有数据库/Nacos/桶变更。
+
+Center
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.609 s -- in org.apollo.oauth.architecture.PhaseZeroArchitectureBaselineTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.030 s -- in org.apollo.oauth.architecture.StageOneContractBoundaryTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.607 s -- in org.apollo.oauth.administration.platform.application.service.OssStorageManagementServiceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in org.apollo.oauth.administration.platform.application.service.OssBucketManagementServiceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.292 s -- in org.apollo.oauth.administration.platform.application.service.TenantCacheEvictionServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.072 s -- in org.apollo.oauth.administration.platform.application.service.FileChunkServiceImplTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.183 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.OssPublicationWorkerTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.ApolloOssNacosSubscriberTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.OssBucketCheckWorkerTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.123 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.OssManagementEnvironmentAdapterTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.043 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.OssManagementPrivateBucketGateTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.DatabaseOssPublicationQueueTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.092 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.DatabaseOssBucketCheckQueueTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.OssBucketPolicyVerifierTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.041 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.DatabaseOssPublicationSnapshotBuilderTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.OssPlatformManagementAccessAdapterTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.ApolloOssSealingKeyLoaderTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.110 s -- in org.apollo.oauth.administration.platform.domain.model.oss.OssPurposeDictionaryPolicyTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.036 s -- in org.apollo.oauth.administration.platform.interfaces.OssStorageManagementControllerTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.355 s -- in org.apollo.oauth.architecture.RequestContextIsolationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.049 s -- in org.apollo.oauth.architecture.SpringConfigurationPlacementTest
+[INFO] Tests run: 81, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  34.775 s
+
+File
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.927 s -- in org.apollo.file.infrastructure.config.oss.ApolloOssNacosSubscriberTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.058 s -- in org.apollo.file.infrastructure.config.oss.ApolloOssSealingKeyLoaderTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  8.088 s
+
+Dataflow
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.986 s -- in org.apollo.dataflow.config.oss.ApolloOssNacosSubscriberTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.055 s -- in org.apollo.dataflow.config.oss.ApolloOssSealingKeyLoaderTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  16.620 s
+
+Web build
+✓ built in 18.10s
+
+Web ESLint
+completed without errors
+
+Web semantics
+AntDV 语义检查通过。
+
+Web component gate
+组件命名检查通过。
+
+真实RustFS：test-bucket、test-bucket-secondary，各CONNECT与VERIFY_BUCKET均SUCCEEDED。只读HEAD/策略/ACL，没有创建或权限变更。
+持久化复验脚本再次执行通过；实际secret内容不回显。

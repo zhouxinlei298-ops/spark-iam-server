@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.apollo.oauth.administration.platform.infrastructure.mapper.OssStorageCheckTaskMapper">
+    <insert id="insertCheckTask">
+        INSERT INTO sys_oss_storage_check_task
+            (id,operation_id,config_id,config_revision,operation_type,status,capability,fencing_token,created_at,created_by)
+        VALUES
+            (#{id},#{operationId},#{configId},#{revision},#{operationType.code},#{state.checkStatusPending},
+             #{state.capabilityUnknown},#{initialFencingToken},#{createdAt},#{actor})
+    </insert>
+
+    <select id="findLatestCheck" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask">
+        SELECT id,
+               operation_id,
+               config_id,
+               config_revision,
+               operation_type,
+               status,
+               capability,
+               result_json,
+               cleanup_object_key,
+               error_code,
+               started_at,
+               finished_at,
+               lock_owner,
+               locked_until,
+               fencing_token,
+               created_at,
+               created_by,
+               updated_at,
+               updated_by
+        FROM sys_oss_storage_check_task
+        WHERE config_id = #{configId}
+        ORDER BY id DESC LIMIT 1
+    </select>
+
+    <select id="findLatestBucketCheck" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask">
+        SELECT id,operation_id,config_id,config_revision,operation_type,status,result_json
+        FROM sys_oss_storage_check_task
+        WHERE config_id=#{configId} AND config_revision=#{revision}
+          AND operation_type IN
+        <foreach collection="operations" item="operation" open="(" separator="," close=")">
+            #{operation}
+        </foreach>
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <select id="lockNextCheck" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask">
+        SELECT t.id,t.operation_id,t.config_id,t.config_revision,t.operation_type,t.status,t.capability,
+               t.result_json,t.cleanup_object_key,t.error_code,t.started_at,t.finished_at,t.lock_owner,
+               t.locked_until,t.fencing_token,t.created_at,t.created_by,t.updated_at,t.updated_by
+        FROM sys_oss_storage_check_task t
+        WHERE (t.status=#{state.checkStatusPending}
+               OR (t.status=#{state.checkStatusRunning}
+                   AND (t.locked_until IS NULL OR t.locked_until &lt;= #{expiredAt})))
+          AND NOT EXISTS
+              (SELECT 1 FROM sys_oss_storage_check_task busy
+               WHERE busy.config_id=t.config_id AND busy.id &lt;&gt; t.id
+                 AND busy.status=#{state.checkStatusRunning}
+                 AND busy.locked_until &gt; #{busyAfter})
+        ORDER BY t.id
+        LIMIT 1 FOR UPDATE
+    </select>
+
+    <update id="rejectChangedConfiguration">
+        UPDATE sys_oss_storage_check_task
+        SET status=#{state.checkStatusFailed},
+            error_code=#{state.errorCodeConfigurationChanged},
+            finished_at=#{finishedAt},
+            lock_owner=NULL,
+            locked_until=NULL
+        WHERE id=#{taskId}
+    </update>
+
+    <select id="countActiveByConfigId" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM sys_oss_storage_check_task
+        WHERE config_id=#{configId}
+          AND status IN (#{state.checkStatusPending},#{state.checkStatusRunning})
+    </select>
+
+    <select id="countOtherRunningChecks" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM sys_oss_storage_check_task
+        WHERE config_id=#{configId} AND id &lt;&gt; #{taskId}
+          AND status=#{state.checkStatusRunning}
+          AND locked_until &gt; #{now}
+    </select>
+
+    <update id="startCheck">
+        UPDATE sys_oss_storage_check_task
+        SET status=#{state.checkStatusRunning},
+            started_at=#{startedAt},
+            lock_owner=#{owner},
+            locked_until=#{lockedUntil},
+            fencing_token=#{fencingToken}
+        WHERE id=#{taskId}
+    </update>
+
+    <update id="completeCheck">
+        UPDATE sys_oss_storage_check_task
+        SET status=#{status.code},
+            capability=#{capability.code},
+            result_json=#{resultJson},
+            error_code=#{errorCode},
+            finished_at=#{finishedAt},
+            lock_owner=NULL,
+            locked_until=NULL
+        WHERE id=#{taskId}
+          AND status=#{state.checkStatusRunning}
+          AND fencing_token=#{fencingToken}
+          AND lock_owner=#{owner}
+          AND locked_until &gt; #{now}
+    </update>
+</mapper>

@@ -1,0 +1,18 @@
+[
+  {
+    "templateId": "724fad03ab6947bf9d4636988814b504",
+    "templateCode": "organization",
+    "templateName": "组织模板",
+    "sort": 1,
+    "status": true,
+    "version": 1
+  },
+  {
+    "templateId": "50a9f059a8ac40d1a584731d8dc9ee7a",
+    "templateCode": "user",
+    "templateName": "角色模板",
+    "sort": 1,
+    "status": true,
+    "version": 1
+  }
+]

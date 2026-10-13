@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.apollo</groupId>
+        <artifactId>spark-iam-server</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>integrations</artifactId>
+    <packaging>pom</packaging>
+    <description>User Center SDK 聚合父模块：协议无关契约 + Dubbo/HTTP 双协议客户端 + Starter</description>
+
+    <properties>
+        <!-- 对外 SDK 或其必要依赖允许发布。 -->
+        <maven.deploy.skip>false</maven.deploy.skip>
+    </properties>
+
+    <modules>
+        <module>administration-api</module>
+        <module>administration-client-dubbo</module>
+        <module>administration-client-http</module>
+        <module>administration-spring-boot-starter</module>
+    </modules>
+</project>

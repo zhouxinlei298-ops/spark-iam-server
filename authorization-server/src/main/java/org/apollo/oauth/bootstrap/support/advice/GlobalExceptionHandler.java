@@ -1,0 +1,201 @@
+package org.apollo.oauth.bootstrap.support.advice;
+
+import com.github.sparkzxl.core.base.result.R;
+import com.github.sparkzxl.iam.webauthn.WebAuthnErrorCodes;
+import com.github.sparkzxl.iam.webauthn.WebAuthnProtocolException;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.oauth.administration.platform.domain.model.oss.OssErrorCodeEnum;
+import org.apollo.oauth.administration.platform.infrastructure.exception.FlowGraphContractUpgradeRequiredException;
+import org.apollo.oauth.administration.platform.infrastructure.oss.file.OssUploadContentVerifier;
+import org.apollo.oauth.administration.platform.infrastructure.oss.secret.OssCredentialException;
+import org.apollo.oauth.iam.authentication.application.exception.PasskeyConfigurationException;
+import org.apollo.oauth.sharedkernel.messaging.SmsCodeException;
+import org.apollo.protection.sdk.exception.DataProtectionClientException;
+import org.apollo.protection.sdk.exception.ProtectedWriteException;
+import org.apollo.protection.sdk.exception.ProtectionPreparationException;
+import org.springframework.core.Ordered;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/**
+ * description: 全局异常处理
+ *
+ * <p>职责边界：仅处理管理面业务异常（如 SmsCodeException），不得接管
+ * {@code /oauth/**} 协议端点或 {@code /oauth/interactions/**} 交互端点的错误。
+ * {@code AuthorizationInteractionExceptionAdvice} 以 {@code @Order(HIGHEST_PRECEDENCE)}
+ * + {@code assignableTypes} 精确限定交互 Controller，确保本处理器不会以 Apollo {@code R}
+ * 包装交互错误；协议端点的异常由 {@code IamMvcFailureAdvice} / Filter 边界按 RFC 契约处理。</p>
+ *
+ * @author zhouxinlei
+ * @since 2022-03-01 15:02:30
+ */
+@RestControllerAdvice
+@Slf4j
+public class GlobalExceptionHandler implements Ordered {
+
+
+    /**
+     * 处理短信编码异常。
+     *
+     * @param e e参数
+     * @return 处理结果
+     */
+    @ExceptionHandler(SmsCodeException.class)
+    public R<?> handleSmsCodeException(SmsCodeException e) {
+        log.error("短信验证码异常:", e);
+        return R.failDetail(e.getErrorCode(), e.getErrorMsg());
+    }
+
+    /**
+     * 上传内容、声明或扩展名不满足冻结策略时，返回稳定错误码，不透出文件内容。
+     *
+     * @param e e参数
+     * @return 处理结果
+     */
+    @ExceptionHandler(OssUploadContentVerifier.RejectedException.class)
+    public R<?> handleOssUploadRejected(OssUploadContentVerifier.RejectedException e) {
+        log.warn("OSS upload rejected: {}", e.getCode());
+        return R.failDetail(e.getCode(), describeOssError(e.getCode()));
+    }
+
+    /**
+     * 已验证对象写入 OSS 失败属于服务端故障；保留重试语义但不暴露供应商异常细节。
+     *
+     * @param e e参数
+     * @return 处理结果
+     */
+    @ExceptionHandler(OssUploadContentVerifier.PromotionFailedException.class)
+    public R<?> handleOssPromotionFailed(OssUploadContentVerifier.PromotionFailedException e) {
+        log.error("Verified OSS object promotion failed", e);
+        return R.failDetail(
+                OssErrorCodeEnum.SERVER_UPLOAD_FAILED.getCode(),
+                OssErrorCodeEnum.SERVER_UPLOAD_FAILED.getDescription());
+    }
+
+    /**
+     * 已验证对象写入 OSS 失败属于服务端故障；保留重试语义但不暴露供应商异常细节。
+     *
+     * @param e e参数
+     * @return 处理结果
+     */
+    @ExceptionHandler(OssCredentialException.class)
+    public R<?> handleOssCredentialException(OssCredentialException e) {
+        log.error("handle OssCredentialException", e);
+        OssErrorCodeEnum ossErrorCodeEnum = e.getErrorCode();
+        return R.failDetail(ossErrorCodeEnum.getCode(), ossErrorCodeEnum.getDescription());
+    }
+
+    private String describeOssError(String code) {
+        for (OssErrorCodeEnum value : OssErrorCodeEnum.values()) {
+            if (value.getCode().equals(code)) {
+                return value.getDescription();
+            }
+        }
+        return OssErrorCodeEnum.CONTENT_VERIFICATION_FAILED.getDescription();
+    }
+
+    /**
+     * 处理数据Protection客户端异常。
+     *
+     * @param e e参数
+     * @return 处理结果
+     */
+    @ExceptionHandler(DataProtectionClientException.class)
+    public R<?> handleDataProtectionClientException(DataProtectionClientException e) {
+        log.error("数据保护 SDK 调用失败，transport={}, operation={}, errorCode={}",
+                e.getTransport(), e.getOperation(), e.getErrorCode(), e);
+        return R.failDetail("DATA_PROTECTION_UNAVAILABLE", "数据保护服务暂不可用，请稍后重试");
+    }
+
+    /**
+     * 处理数据保护 SDK 的 fail-closed 异常。
+     *
+     * <p>远程调用异常可能被写入或预处理异常包装；此时仍按服务不可用处理。
+     * 其他本地保护失败不能放行明文写入，统一向调用方返回安全的拒绝结果。</p>
+     *
+     * @param e e参数
+     * @return 处理结果
+     */
+    @ExceptionHandler({ProtectedWriteException.class, ProtectionPreparationException.class})
+    public R<?> handleDataProtectionException(RuntimeException e) {
+        DataProtectionClientException clientException = findDataProtectionClientException(e);
+        if (clientException != null) {
+            log.error("数据保护 SDK 调用失败，transport={}, operation={}, errorCode={}",
+                    clientException.getTransport(), clientException.getOperation(), clientException.getErrorCode(), e);
+            return R.failDetail("DATA_PROTECTION_UNAVAILABLE", "数据保护服务暂不可用，请稍后重试");
+        }
+        log.error("数据保护 SDK fail-closed，exceptionType={}", e.getClass().getSimpleName(), e);
+        return R.failDetail("DATA_PROTECTION_REJECTED", "数据保护请求被拒绝，请稍后重试");
+    }
+
+    private DataProtectionClientException findDataProtectionClientException(Throwable throwable) {
+        Throwable current = throwable;
+        while (current != null) {
+            if (current instanceof DataProtectionClientException) {
+                return (DataProtectionClientException) current;
+            }
+            current = current.getCause();
+        }
+        return null;
+    }
+
+    /**
+     * 将流程图契约升级错误映射为稳定的 409 响应。
+     *
+     * @param exception 流程图契约升级异常
+     * @return 409 响应与稳定错误码
+     */
+    @ExceptionHandler(FlowGraphContractUpgradeRequiredException.class)
+    public ResponseEntity<R<?>> handleFlowGraphContractUpgradeRequiredException(
+            FlowGraphContractUpgradeRequiredException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(R.fail(HttpStatus.CONFLICT.value(), exception.getMessage())
+                        .setErrorCode(FlowGraphContractUpgradeRequiredException.CODE));
+    }
+
+    /**
+     * 将 Passkey 配置错误映射为可修复的客户端错误。
+     *
+     * @param exception 配置异常
+     * @return 400 响应与安全的用户提示
+     */
+    @ExceptionHandler(PasskeyConfigurationException.class)
+    public ResponseEntity<R<Void>> handlePasskeyConfigurationException(
+            PasskeyConfigurationException exception) {
+        return ResponseEntity.badRequest()
+                .body(R.fail(HttpStatus.BAD_REQUEST.value(), exception.getUserMessage()));
+    }
+
+    /**
+     * 将 Passkey 框架协议错误映射为安全的客户端或服务端响应。
+     *
+     * @param exception 框架协议异常
+     * @return 400/503 响应与安全的用户提示
+     */
+    @ExceptionHandler(WebAuthnProtocolException.class)
+    public ResponseEntity<R<Void>> handleWebAuthnProtocolException(
+            WebAuthnProtocolException exception) {
+        String message =
+                WebAuthnErrorCodes.CREDENTIAL_LIMIT_REACHED.equals(exception.getErrorCode())
+                        ? "Passkey 数量已达上限，请先撤销一条后再添加"
+                        : "Passkey 校验未通过，请重新发起请求";
+        HttpStatus status =
+                WebAuthnErrorCodes.POLICY_UNAVAILABLE.equals(exception.getErrorCode())
+                        ? HttpStatus.SERVICE_UNAVAILABLE
+                        : HttpStatus.BAD_REQUEST;
+        if (status == HttpStatus.SERVICE_UNAVAILABLE) {
+            message = "Passkey 服务暂时不可用，请稍后重试";
+        }
+        return ResponseEntity.status(status).body(R.fail(status.value(), message));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int getOrder() {
+        return Integer.MIN_VALUE + 10;
+    }
+}

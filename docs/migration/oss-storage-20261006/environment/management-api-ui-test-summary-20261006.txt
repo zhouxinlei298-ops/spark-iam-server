@@ -1,0 +1,81 @@
+2026-10-06 O3 管理接口/页面检查摘要
+
+JDK8，Maven离线，业务消费隔离SDK仓库 /private/tmp/oss-maven-repository。未安装共享快照、发布依赖、写数据库或Nacos。单测/构建不等于真实环境验收。
+
+Sparkzxl OSS
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.049 s -- in com.github.sparkzxl.oss.operation.MultipartAndRangeTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in com.github.sparkzxl.oss.operation.OssOperationRuntimeTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.208 s -- in com.github.sparkzxl.oss.distribution.OssSnapshotRuntimeTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.057 s -- in com.github.sparkzxl.oss.secret.EncryptedFileOssSecretResolverTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in com.github.sparkzxl.oss.secret.OssSecretResolverTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in com.github.sparkzxl.oss.secret.FileOssSecretResolverTest
+[INFO] Tests run: 27, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.822 s -- in com.github.sparkzxl.oss.executor.MinioResourceContractTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.023 s -- in com.github.sparkzxl.oss.executor.RustfsResourceContractTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  16.280 s
+
+Phoenix OSS
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.048 s -- in org.phoenix.oss.operation.MultipartAndRangeTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in org.phoenix.oss.operation.OssOperationRuntimeTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.199 s -- in org.phoenix.oss.distribution.OssSnapshotRuntimeTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.724 s -- in org.phoenix.oss.executor.MinioResourceContractTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.494 s -- in org.phoenix.oss.executor.RustfsResourceContractTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s -- in org.phoenix.oss.secret.EncryptedFileOssSecretResolverTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in org.phoenix.oss.secret.OssSecretResolverTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in org.phoenix.oss.secret.FileOssSecretResolverTest
+[INFO] Tests run: 36, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  13.314 s
+
+User Center
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.612 s -- in org.apollo.oauth.architecture.PhaseZeroArchitectureBaselineTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in org.apollo.oauth.architecture.StageOneContractBoundaryTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.633 s -- in org.apollo.oauth.administration.platform.application.service.OssStorageManagementServiceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.310 s -- in org.apollo.oauth.administration.platform.application.service.TenantCacheEvictionServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.073 s -- in org.apollo.oauth.administration.platform.application.service.FileChunkServiceImplTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.176 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.OssPublicationWorkerTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.027 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.ApolloOssNacosSubscriberTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.135 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.OssManagementEnvironmentAdapterTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.035 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.DatabaseOssPublicationQueueTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.046 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.DatabaseOssPublicationSnapshotBuilderTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in org.apollo.oauth.administration.platform.infrastructure.oss.OssPlatformManagementAccessAdapterTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.115 s -- in org.apollo.oauth.administration.platform.domain.model.oss.OssPurposeDictionaryPolicyTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.055 s -- in org.apollo.oauth.administration.platform.interfaces.OssStorageManagementControllerTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.172 s -- in org.apollo.oauth.architecture.RequestContextIsolationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.057 s -- in org.apollo.oauth.architecture.SpringConfigurationPlacementTest
+[INFO] Tests run: 60, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  36.553 s
+
+apollo-file
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.171 s -- in org.apollo.file.infrastructure.config.oss.ApolloOssNacosSubscriberTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  9.476 s
+
+apollo-dataflow
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.903 s -- in org.apollo.dataflow.config.oss.ApolloOssNacosSubscriberTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  18.750 s
+
+Web type check
+completed without errors
+
+Web production build
+✓ built in 19.04s
+
+Web AntDV semantics
+AntDV 语义检查通过。
+
+Web component naming
+组件命名检查通过。
+
+Web form validation
+AntDV form.validate() 用法检查通过：未发现以返回值做条件判断的写法。
+
+Web scoped ESLint
+completed without errors

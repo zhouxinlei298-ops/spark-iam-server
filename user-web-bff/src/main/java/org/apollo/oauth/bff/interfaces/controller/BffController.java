@@ -1,0 +1,113 @@
+package org.apollo.oauth.bff.interfaces.controller;
+
+import com.github.sparkzxl.iam.core.oauth2.OAuth2ParameterNames;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import org.apollo.oauth.bff.application.service.BffService;
+import org.apollo.oauth.bff.application.model.TenantContextDTO;
+import org.apollo.oauth.bff.domain.policy.BffPromptPolicy;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * BFF控制器。
+ *
+ * @author zhouxinlei
+ * @since 2026-08-17
+ */
+@RestController
+@RequestMapping("/bff")
+@ConditionalOnProperty(prefix = "spark-iam.bff", name = "enabled", havingValue = "true")
+public class BffController {
+
+    private final BffService bffService;
+
+    /**
+     * BffController构造器。
+     *
+     * @param bffService BFF服务参数
+     */
+    public BffController(BffService bffService) {
+        this.bffService = bffService;
+    }
+
+    /**
+     * 登录。
+     *
+     * <p>只接受 {@code prompt=login} 与 {@code prompt=consent}（白名单），其余取值按 400 fail-closed，
+     * 两者复用同一条受控登录事务；判据见 {@link BffPromptPolicy}。</p>
+     *
+     * @param returnPath returnPath参数
+     * @param prompt     prompt参数
+     * @return 处理结果
+     */
+    @GetMapping("/login")
+    public ResponseEntity<Void> login(@RequestParam(name = "return_path", required = false) String returnPath,
+                                      @RequestParam(name = OAuth2ParameterNames.PROMPT, required = false) String prompt) {
+        if (!BffPromptPolicy.supports(prompt)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).cacheControl(CacheControl.noStore()).build();
+        }
+        return bffService.login(returnPath, prompt);
+    }
+
+    /**
+     * 回调。
+     *
+     * @param code             编码参数
+     * @param state            state参数
+     * @param error            错误参数
+     * @param errorDescription 错误描述参数
+     * @param request          请求参数
+     * @param response         响应参数
+     * @return 处理结果
+     */
+    @GetMapping("/callback")
+    public ResponseEntity<Void> callback(@RequestParam(name = OAuth2ParameterNames.CODE, required = false) String code,
+                                         @RequestParam(name = OAuth2ParameterNames.STATE, required = false) String state,
+                                         @RequestParam(name = OAuth2ParameterNames.ERROR, required = false) String error,
+                                         @RequestParam(name = OAuth2ParameterNames.ERROR_DESCRIPTION, required = false)
+                                         String errorDescription,
+                                         HttpServletRequest request,
+                                         HttpServletResponse response) {
+        return bffService.callback(code, state, error, errorDescription, request, response);
+    }
+
+    /**
+     * 会话。
+     *
+     * @param request  请求参数
+     * @param response 响应参数
+     * @return 处理结果
+     */
+    @GetMapping("/session")
+    public ResponseEntity<?> session(HttpServletRequest request, HttpServletResponse response) {
+        return bffService.session(request, response);
+    }
+
+    /**
+     * 获取上下文租户。
+     *
+     * @param request 请求参数
+     * @return 处理结果
+     */
+    @GetMapping("/context-tenant")
+    public ResponseEntity<?> getContextTenant(HttpServletRequest request) {
+        return bffService.getContextTenant(request);
+    }
+
+    /**
+     * 租户上下文。
+     *
+     * @param request        请求参数
+     * @param servletRequest servlet请求参数
+     * @return 处理结果
+     */
+    @PostMapping("/change-tenant")
+    public ResponseEntity<Void> tenantContext(@RequestBody TenantContextDTO request,
+                                              HttpServletRequest servletRequest) {
+        return bffService.tenantContext(request == null ? null : request.getTenantId(), servletRequest);
+    }
+}

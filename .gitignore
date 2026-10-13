@@ -1,0 +1,50 @@
+### Java template
+# Compiled class file
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+*.class
+# Log file
+*.log
+
+# 本地运行日志目录（含按天滚动的 .log.gz）与审计证据快照：只用于本地排查，不入库
+logs/
+docs/implementation-plans/artifacts/
+
+# BlueJ files
+*.ctxt
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# Package Files #
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### Mac OS ###
+.DS_Store
+
+# 本机凭据文件，仅用于部署侧解析，不进入版本控制。
+/secret/
+
+# Local/dev/test security environment: never packaged or committed.
+/security/
+/.local-security/

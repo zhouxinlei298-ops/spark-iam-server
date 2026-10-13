@@ -1,0 +1,5 @@
+org.apollo.auth:apollo-file-server:jar:1.0-SNAPSHOT
++- com.alibaba.csp:sentinel-datasource-nacos:jar:1.8.0:compile
+|  \- com.alibaba.nacos:nacos-client:jar:2.5.1:compile
+\- org.phoenix:phoenix-oss-starter:jar:1.0.6-SNAPSHOT:compile
+   \- io.minio:minio:jar:8.6.0:compile

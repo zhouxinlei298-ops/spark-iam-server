@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.apollo.oauth.administration.platform.infrastructure.mapper.OssStorageConfigMapper">
+    <sql id="StorageConfigColumns">
+        id,client_id,name,purpose,client_type,endpoint,region,domain,bucket_name,object_prefix,
+        secret_ref,revision,location_revision,write_enabled,read_enabled,retired,version,
+        created_at,created_by,updated_at,updated_by,file_format
+    </sql>
+    <select id="findManagementPage" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageConfig">
+        SELECT <include refid="StorageConfigColumns"/>
+        FROM sys_oss_storage_config
+        <where>
+            <if test="query.name != null and query.name != ''">
+                AND name LIKE CONCAT('%',#{query.name},'%')
+            </if>
+            <if test="query.clientId != null and query.clientId != ''">
+                AND client_id=#{query.clientId}
+            </if>
+            <if test="query.purpose != null and query.purpose != ''">
+                AND purpose=#{query.purpose}
+            </if>
+            <if test="query.clientType != null and query.clientType != ''">
+                AND client_type=#{query.clientType}
+            </if>
+        </where>
+        ORDER BY id
+    </select>
+    <select id="findManagementById" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageConfig">
+        SELECT <include refid="StorageConfigColumns"/>
+        FROM sys_oss_storage_config
+        WHERE id=#{configId}
+    </select>
+    <select id="lockConfiguration" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageConfig">
+        SELECT <include refid="StorageConfigColumns"/>
+        FROM sys_oss_storage_config
+        WHERE id=#{configId} FOR UPDATE
+    </select>
+    <select id="countById" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM sys_oss_storage_config
+        WHERE id=#{configId}
+    </select>
+    <update id="updateConfigurationVersion">
+        UPDATE sys_oss_storage_config
+        SET file_format=#{bo.fileFormat},
+            name=#{bo.name},
+            client_type=#{bo.clientType},
+            endpoint=#{bo.endpoint},
+            region=#{bo.region},
+            domain=#{bo.domain},
+            bucket_name=#{bo.bucketName},
+            object_prefix=#{bo.objectPrefix},
+            secret_ref=#{bo.secretRef},
+            revision=#{bo.revision},
+            location_revision=#{bo.locationRevision},
+            write_enabled=#{bo.writeEnabled},
+            read_enabled=#{bo.readEnabled},
+            retired=#{bo.retired},
+            version=#{bo.version},
+            updated_at=#{bo.updatedAt},
+            updated_by=#{bo.actor}
+        WHERE id=#{bo.configId} AND version=#{bo.previousVersion}
+    </update>
+    <delete id="deleteConfigurationVersion">
+        DELETE FROM sys_oss_storage_config
+        WHERE id=#{configId} AND version=#{version}
+    </delete>
+</mapper>

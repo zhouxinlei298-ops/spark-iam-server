@@ -1,0 +1,9 @@
+{
+  "userType": "master",
+  "rbac_model": "RBAC0",
+  "username": "admin",
+  "name": "管理员",
+  "nickname": "管理员",
+  "gender": "男",
+  "status": true
+}

@@ -1,0 +1,56 @@
+mybatis-plus:
+  mapper-locations: classpath*:mapper/*.xml,classpath*:mapper/protection/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  data:
+    enable-tenant: true
+    # 单页分页条数上限，防止请求方通过超大 size 拉取全表
+    max-limit: 100
+    ignore-table:
+      - auto_segment_sequence
+      - oauth_client_detail
+      - sys_sms_record
+      - sys_area
+      - sys_dict_category
+      - sys_dict
+      - sys_user_enterprise_membership
+      - sys_user_group_membership
+      - sys_user_role
+      - sys_user_station
+      - sys_user_organization
+      - sys_user_organization_role
+      - sys_user_organization_station
+      - tenant_info
+      - undo_log
+      - sys_organization_scope
+      - sys_work_order_template
+      - sys_work_order_template_field
+      - sys_social_provider
+      - sys_oauth_scope
+      - sys_scope_claim_mapper
+      - sys_platform_flow_definition
+      - sys_platform_flow_execution
+      - sys_platform_flow_edge
+      - sys_platform_flow_group
+      - sys_platform_flow_resolution_audit
+      - sys_platform_flow_event_outbox
+      - sys_iam_sign_key
+      - sys_iam_audit_outbox
+      - sys_iam_event_retention_lease
+      - sys_iam_audit_record
+      - sys_oss_sealed_credential
+      - sys_oss_storage_config
+      - sys_oss_purpose_binding
+      - sys_oss_storage_check_task
+      - sys_oss_publication_target
+      - sys_oss_config_publication
+      - sys_oss_publication_tenant
+      - sys_oss_publication_config
+      - sys_protected_field_mode_state
+      - sys_protected_field_migration_task_checkpoint
+      - sys_protected_field_migration_failure
+      - sys_protected_field_migration_lock

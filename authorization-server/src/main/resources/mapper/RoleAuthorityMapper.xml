@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.apollo.oauth.administration.access.infrastructure.mapper.RoleAuthorityMapper">
+
+    <select id="listByRoleIdListAndAppId" resultType="org.apollo.oauth.administration.access.infrastructure.entity.RoleAuthority">
+        SELECT ra.*
+        FROM sys_role_authority ra
+        INNER JOIN sys_application_resource ar ON ar.authority_id = ra.authority_id
+        WHERE ar.app_id = #{appId}
+        AND ra.role_id in
+        <foreach collection="roleIdList" index="index" item="roleId" separator="," open="(" close=")">
+            #{roleId}
+        </foreach>
+    </select>
+
+</mapper>

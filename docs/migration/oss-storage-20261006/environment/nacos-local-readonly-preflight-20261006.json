@@ -1,0 +1,10 @@
+{
+  "server": "127.0.0.1:8848",
+  "namespace": "998b79c4-8597-47ac-851b-b459f2428ad6",
+  "group": "DEFAULT_GROUP",
+  "dataId": "apollo-oss-config.yaml",
+  "mode": "READ_ONLY",
+  "sourceProfile": "local",
+  "httpStatus": 404,
+  "exists": false
+}

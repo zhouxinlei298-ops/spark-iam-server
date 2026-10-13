@@ -1,0 +1,41 @@
+# Material comes only from explicitly supplied process environment.
+apollo:
+  security:
+    keyring:
+      fail-fast: true
+      keys:
+        verification-secret:
+          purpose: VERIFICATION_SECRET_ENCRYPTION
+          active-version: 1
+          read-versions: [1]
+          material-ref: env:APOLLO_VERIFICATION_KEY
+        bff-tenant-context:
+          purpose: BFF_TENANT_CONTEXT_SIGNING
+          active-version: 1
+          read-versions: [1]
+          material-ref: env:APOLLO_BFF_CONTEXT_KEY
+        audit-reference:
+          purpose: AUDIT_REFERENCE_HMAC
+          active-version: 1
+          read-versions: [1]
+          material-ref: env:APOLLO_AUDIT_REF_KEY
+        social-subject:
+          purpose: SOCIAL_SUBJECT_HMAC
+          active-version: 1
+          read-versions: [1]
+          material-ref: env:APOLLO_SOCIAL_SUBJECT_KEY
+        social-secret-store:
+          purpose: SOCIAL_SECRET_STORE_ENCRYPTION
+          active-version: 1
+          read-versions: [1]
+          material-ref: env:APOLLO_SOCIAL_SECRET_KEY
+        tenant-email:
+          purpose: TENANT_EMAIL_PASSWORD_ENCRYPTION
+          active-version: 1
+          read-versions: [1]
+          material-ref: env:APOLLO_SMTP_PASSWORD_KEY
+        oss-sealing:
+          purpose: OSS_CREDENTIAL_SEALING
+          active-version: 1
+          read-versions: [1]
+          material-ref: env:APOLLO_OSS_SEALING_KEY

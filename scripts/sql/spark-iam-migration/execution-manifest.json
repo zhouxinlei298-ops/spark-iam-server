@@ -1,0 +1,658 @@
+{
+  "manifestVersion": 1,
+  "policy": {
+    "orderSource": "step",
+    "filenameNumber": "execution-order",
+    "resumeRule": "Use the environment's applied-script audit record. Never replay an already applied historical script solely to advance the manifest.",
+    "rules": [
+      "Execute scripts in this manifest's step order. Filename prefixes use the same semantic order and may be used as an execution checklist.",
+      "Run every precheck, mutation, and postcheck in file order. Stop on the first failed gate or non-empty precheck/postcheck.",
+      "Do not continue a failed SQL file from its middle statement. Resolve the gate, restore a consistent state, and rerun the documented boundary.",
+      "CONDITIONAL and DEFERRED_CLEANUP entries may only run when all of their gates are explicitly satisfied and archived."
+    ]
+  },
+  "plans": [
+    {
+      "database": "mysql",
+      "reservedSteps": [
+        {
+          "step": 49,
+          "reason": "Historical OSS schema consolidation was archived after local execution; 0046-0048 deliver its retained semantics to fresh databases."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "file": "0001-spark-iam-integration-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Apollo baseline schema exists; take a recoverable backup and run the script's own prechecks."
+        },
+        {
+          "step": 2,
+          "file": "0002-spark-iam-integration-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 1 completed and all application/client prechecks return empty result sets."
+        },
+        {
+          "step": 3,
+          "file": "0003-social-application-capability-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-2 completed and every Section 0003 precheck returns an empty result set."
+        },
+        {
+          "step": 4,
+          "file": "0004-flow-management-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-3 completed; recoverable backup and destructive-rebuild maintenance window approved."
+        },
+        {
+          "step": 5,
+          "file": "0005-flow-management-default-data-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 4 completed and its structure prechecks return empty result sets."
+        },
+        {
+          "step": 6,
+          "file": "0006-iam-binhub-baseline-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 4-5 completed; every Section precheck and postcheck returns an empty result set."
+        },
+        {
+          "step": 7,
+          "file": "0007-binhub-username-normalization-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 6 Section 0014 postchecks are empty, BinHub login traffic is stopped, and an external backup is recoverable."
+        },
+        {
+          "step": 8,
+          "file": "0008-social-login-legacy-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 7 committed and new social/BinHub flow acceptance, no-traffic evidence, backup, and archival approval are complete."
+        },
+        {
+          "step": 9,
+          "file": "0009-protected-field-reveal-audit-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-8 completed."
+        },
+        {
+          "step": 10,
+          "file": "0010-operation-audit-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "The previous sys_operate_log table is backed up and confirmed to contain no retained business history."
+        },
+        {
+          "step": 11,
+          "file": "0011-duplicate-username-retention-mysql.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "Run only when Step 12 prechecks report duplicate users or MFA credentials. Require an external recoverable backup and retained-row confirmation; after success rerun all Step 12 prechecks."
+        },
+        {
+          "step": 12,
+          "file": "0012-self-service-registration-username-unique-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 10 completed. If username uniqueness prechecks report duplicates, Step 11 has completed and all Step 12 prechecks now return empty result sets."
+        },
+        {
+          "step": 13,
+          "file": "0013-tenant-login-policy-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 12 postchecks passed. Required for a database that applied legacy 0001; for a final-state 0001 database run idempotently as structure verification."
+        },
+        {
+          "step": 14,
+          "file": "0014-tenant-login-policy-initialize-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 13 structure postchecks are empty; run idempotently to initialize or verify every active tenant."
+        },
+        {
+          "step": 15,
+          "file": "0015-application-capability-mysql.sql",
+          "executionClass": "DEFERRED_CLEANUP",
+          "gate": "Run only after Step 14, tenant-login cutover, no-old-read evidence over one release cycle, recoverable backup, restore rehearsal, and archived human approval."
+        },
+        {
+          "step": 16,
+          "file": "0016-tenant-auth-page-branding-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 14 completed. Create tenant auth page branding draft and immutable revision tables; all structure and pointer postchecks return empty result sets."
+        },
+        {
+          "step": 17,
+          "file": "0017-tenant-auth-page-assets-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 16 completed. Create only the tenant-scoped, same-origin auth-page asset table; all MIME, size and forbidden-renderer postchecks return empty result sets."
+        },
+        {
+          "step": 18,
+          "file": "0018-master-tenant-login-baseline-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 14 and 17 completed. Verify the sole active master tenant and persist its missing fail-closed login policy baseline without overwriting an existing administrator policy."
+        },
+        {
+          "step": 19,
+          "file": "0019-protected-field-migration-failure-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 18 completed. Create the protected-field migration failure ledger; structure postchecks return empty result sets and the table stores no exception detail."
+        },
+        {
+          "step": 20,
+          "file": "0020-authentication-passkey-cutover-mysql.sql",
+          "executionClass": "MAINTENANCE_WINDOW",
+          "gate": "Run only with archived backup/restore evidence, all sys_user_mfa runtime references removed, new authentication deployment live, active interactions drained, and both script postchecks empty."
+        },
+        {
+          "step": 21,
+          "file": "0021-flow-2fa-task-alignment-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-20 completed or explicitly skipped by audit record; run only during a maintenance window because it rewrites platform default flow executions, edges and content hashes; both script prechecks and postchecks must be empty."
+        },
+        {
+          "step": 22,
+          "file": "0022-application-client-minimum-acr-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-21 completed or explicitly skipped by audit record; the client policy table exists and the minimum_acr_value column is absent or already present; both script prechecks and postchecks must be empty. Run before enabling minimum ACR in the admin console."
+        },
+        {
+          "step": 23,
+          "file": "0023-webauthn-verification-purpose-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-22 completed or explicitly skipped by audit record; sys_webauthn_challenge.purpose exists (0020 applied); the migration only updates the column comment, so it can run online before enabling WebAuthn as a second factor."
+        },
+        {
+          "step": 24,
+          "file": "0024-flow-group-definition-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-23 completed or explicitly skipped by audit record; platform and tenant flow execution tables exist (0004 applied); the script creates the explicit flow group tables idempotently and both prechecks and postchecks must be empty. Run before publishing any flow that declares groups."
+        },
+        {
+          "step": 25,
+          "file": "0025-flow-default-group-seed-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-24 completed or explicitly skipped by audit record; 0024 has created the explicit flow group tables and platform default definition 101 is at version 1 in either the task-level-conditional or the group-aligned state; both script prechecks and postchecks must be empty. Relocates the browser default additional-verification condition onto the secondary-verification group and rewrites the content hash."
+        },
+        {
+          "step": 26,
+          "file": "0026-application-client-acr-loa-map-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-25 completed or explicitly skipped by audit record; sys_application_client_policy exists and acr_loa_map is absent or already present; both script prechecks and postchecks must be empty. Run before enabling host-specific ACR URNs or minimum ACR on a client."
+        },
+        {
+          "step": 27,
+          "file": "0027-flow-browser-authentication-seed-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-26 completed or explicitly skipped by audit record; 0025 has aligned browser default definition 101 on the group seed hash. Adds the authentication node (id 1000) ahead of identity-verification so the execution chain inherits host-authenticated factor evidence, and rewrites the content hash. Mandatory post-step: invalidate the Flow resolution cache (a controlled maintenance job in the target Redis container; SCAN spark-iam:flow:* and verify zero remaining keys) before resuming traffic, otherwise running instances keep serving the previous definition for up to the version-cache TTL."
+        },
+        {
+          "step": 28,
+          "file": "0028-verification-policy-legacy-target-acr-cleanup-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-27 completed or explicitly skipped by audit record; 0020 has mapped target_acr and the code no longer recognizes the legacy alias urn:spark-iam:acr:pwd-otp. Rewrites those rows to urn:spark-iam:acr:mfa so ON_HIGH_ACR can trigger; both precheck and postcheck must be empty."
+        },
+        {
+          "step": 29,
+          "file": "0029-verification-policy-enrollment-guidance-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-28 completed or explicitly skipped by audit record; sys_application_verification_policy exists. Adds the nullable enrollment guidance message/url columns used when a policy requires verification but the subject has no usable credential; both precheck and postcheck must be empty."
+        },
+        {
+          "step": 30,
+          "file": "0030-webauthn-challenge-table-comment-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-29 completed or explicitly skipped by audit record; sys_webauthn_challenge exists (0020 applied). The migration only updates the table comment to Chinese, so it can run online."
+        },
+        {
+          "step": 31,
+          "file": "0031-tenant-login-policy-passkey-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-30 completed or explicitly skipped by audit record; tenant_login_policy exists (0013/0014 applied). Appends passkey to allowed_login_methods for active tenant policies and must run only after the tenant's application has spark-iam.passkey.clients.\"[tenant:client]\" configured in Nacos; the script's prechecks and postchecks must all be empty."
+        },
+        {
+          "step": 32,
+          "file": "0032-passkey-multi-credential-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-31 completed or explicitly skipped by audit record; sys_passkey_credential exists (0020 applied) and the multi-Passkey deployment is live. Drops the (tenant_id, user_handle) unique key because all credentials of one subject now share one stable user handle; the script's prechecks and postchecks must all be empty."
+        },
+        {
+          "step": 33,
+          "file": "0033-public-registration-user-type-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-32 completed or explicitly skipped by audit record; tenant_login_policy exists (0013/0014 applied). Adds registration_user_type (default system, non-master tenants may only use system), backfills master tenant policies to master, converts legacy self_registered users to master/system, and renames the self_registered_user default role to public_registration_user without changing role IDs. Must run before deploying the application version that reads the column; prechecks must be empty and postchecks must return no rows."
+        },
+        {
+          "step": 34,
+          "file": "0034-tenant-passkey-config-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-33 completed or explicitly skipped by audit record; tenant_info exists (0013/0014 applied). Adds tenant_passkey_config (one row per tenant, enabled defaults to 0, rp_id/origins seeded from the deployment trusted domain) and documents the Nacos spark-iam.passkey.clients retirement/import path. Non-destructive and safe to run while the previous application version is still live; the anomaly-marked prechecks and all postchecks must be clean, while the tenant inventory query that runs after the DDL is informational and is expected to list tenants that still need a row."
+        },
+        {
+          "step": 35,
+          "file": "0035-drop-application-client-site-domain-mysql.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "Step 34 completed AND the new backend and frontend versions are fully released AND the rollback window has elapsed. Drops the unconsumed sys_application_client.site_domain column; rolling back to the previous version after this step fails on the missing column, so it may only run once the gate above is explicitly satisfied and archived. The script's prechecks must be recorded and postchecks must return no rows."
+        },
+        {
+          "step": 36,
+          "file": "0036-flow-edge-drop-action-mysql.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "Step 35 completed or explicitly skipped by audit record; the stage-1 release is fully deployed so that neither backend nor frontend reads or writes the flow edge action column, and the one-off content hash recalculation (POST /admin/platform/auth-flows/content-hashes:recalculate with apply=true) has converged published/retired platform definitions in one call plus every tenant's custom definitions in that tenant's own context, with zero content hash mismatches in the runtime log. Drops the derived mirror column sys_platform_flow_edge.action; rolling back to a stage-1-only version needs no column backfill, while rolling back before stage 1 also requires restoring the pre-stage-1 content_hash snapshot. Prechecks (views/triggers/generated columns referencing the column, action value review) must be recorded and the postcheck must return no rows."
+        },
+        {
+          "step": 37,
+          "file": "0037-flow-edge-waiting-directive-precheck-mysql.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "Read-only release gate, no mutation and no schema change. Run before deploying the release that removes FlowOutcome.WAITING / FlowRouteDirective.WAIT_FOR_RESUME (spark-iam 98f54a1, apollo-user-center 545cf908e) in the target environment. Prechecks 2 and 3 must return no rows: any row with route_directive='WAIT_FOR_RESUME' makes DatabaseVersionedFlowCatalog and FlowResolutionCache throw IllegalArgumentException through FlowRouteDirective.valueOf at runtime, and any row with outcome='WAITING' is rejected by WAITING_NOT_SUPPORTED on the next draft save/publish. If rows exist, remediate per docs/migration/12-flow-waiting-outcome-retirement-runbook.md (re-publish through the product path so content_hash is recomputed; a raw SQL edit alone trips definitionHashMismatch) and archive the evidence, then rerun this script until it returns no rows. Does not change the 0034 -> 0035 -> 0036 execution order."
+        },
+        {
+          "step": 38,
+          "file": "0038-drop-application-endpoint-mysql.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "Step 37 completed or explicitly skipped by audit record; the 'endpoint derivation' release is fully deployed and the rollback window has elapsed, so nothing reads or writes sys_application_endpoint (entity/mapper/repository, the provisioning write path, the workspace endpoint counter and the ENDPOINT_ISSUER drift category are all gone; GET /admin/application/endpoint/getByAppId now derives the view from ApplicationProvisioningPolicy + DeploymentTrustedDomains). Bare DROP TABLE IF EXISTS of the derived copy of the app endpoint contract: no precheck, no postcheck, no rollback asset. Rolling back to the previous version after this step fails on the missing table, so it may only run once the gate above is explicitly satisfied and archived."
+        },
+        {
+          "step": 39,
+          "file": "0039-flow-content-hash-alignment-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 36 completed (the flow edge action mirror column is gone, so the runtime content hash algorithm no longer includes it) and the new application version has not been started yet; run after 0036 and before starting the release. This is the default alignment path: a pure-SQL convergence of the platform default flow content hashes to the current algorithm, equivalent to the one-off FlowContentHashRecalculationService recalculation, and it removes the need for the stop-service/recalculate/start tool process. The script hard-aborts without writing anything when any published/retired tenant custom definition exists, when an unexpected platform definition exists, when flow_type/display_name/description or the execution/edge/group structural fingerprint differs from its constant table, or when a stored hash is neither the historical nor the current algorithm value; in those cases align with the offline tool (--apollo.flow.content-hash.tool=report then apply) instead. The constants are bound to the current algorithm: regenerate them if the digest algorithm evolves again. Idempotent (a second run updates 0 rows). Mandatory post-step: invalidate the Flow resolution cache (*spark-iam:flow:*), as required by the 0036 gate."
+        },
+        {
+          "step": 40,
+          "file": "0040-protected-field-index-key-version-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-39 completed or explicitly skipped by audit record; sys_protected_field_value exists (0006 applied). Adds the nullable N+1 recompute marker only; no data rows are rewritten. Safe to run while the version N application is live. The anomaly-marked precheck and postcheck must be empty. Before declaring the N+1 recompute complete, run the ENVELOPE historical migration for all protected fields with no open checkpoint. Every processed historical row must either have index_key_version set after a successful recompute, or retain its existing ciphertext and projection with a non-retryable KEY_MATERIAL_UNAVAILABLE isolation record. In the terminal key-loss branch, index_key_version may remain NULL only for rows covered by that isolation evidence; such rows are excluded from new-index exact-search equivalence and sample exact-search checks apply only to successfully recomputed rows."
+        },
+        {
+          "step": 41,
+          "file": "0041-audit-tenant-id-column-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Stop the old application release first; sys_iam_audit_record exists (0006 applied) and the column is either security_domain or tenant_id, never both. Renames security_domain to tenant_id and its domain_time index to tenant_time without rewriting data values. New application JSON uses tenantId only. The prechecks and postchecks must be empty; do not run while a release that still writes securityDomain is live."
+        },
+        {
+          "step": 42,
+          "file": "0042-backfill-application-token-policy-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-41 completed or explicitly skipped by audit record; sys_application_client and sys_application_token_policy exist (0003 applied). The project is not launched: confirm there is no application traffic or active client-config writer, then copy the still-effective legacy client TTL values into the per-app token-policy rows before first deployment. The new application contract removes legacy client TTL, and sys_application_token_policy is the single management contract. The script fails on duplicate active client rows, invalid legacy TTL, tenant mismatch, or explicit policy conflicts; it does not alter or drop the legacy columns. All anomaly-marked prechecks and postchecks must be empty."
+        },
+        {
+          "step": 43,
+          "file": "0043-passkey-credential-read-model-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 42 completed or explicitly skipped by audit record; sys_passkey_credential exists (0020 applied). Adds nullable/empty-default registration metadata columns only; no data rows are rewritten and historical rows stay NULL or empty. Safe to run while the prior application release is live. The postcheck must pass. Deploy the read-model release after this step; never remove columns after that release has written them."
+        },
+        {
+          "step": 44,
+          "file": "0044-webauthn-ceremony-snapshot-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 43 completed; disable all WebAuthn entry points, drain challenges for at least 5 minutes, archive schema and recoverable backup; all prechecks empty; deploy new ceremony contract in the same maintenance window."
+        },
+        {
+          "step": 45,
+          "file": "0045-update-application-icon-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 44 completed or explicitly skipped by audit record; sys_application exists and original icon values are backed up. Updates all applications across all tenants, including logically deleted rows, to the specified application-icon.png URL. The postcheck must return no rows."
+        },
+        {
+          "step": 46,
+          "file": "0046-oss-storage-foundation-mysql.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "O1b user-approved schema preparation only. Step 45 completed or explicitly skipped; recoverable schema/data backup; prechecks empty and existing attachment/dictionary schemas verified. Run precheck separately and stop on any anomaly. This is first-run DDL, not automatic replay: archive partial execution before repair. No bucket/Nacos mutation or speculative historical backfill. Code generation is performed by the user. New runtime remains gated until secret resolution, dictionary protection, SDK and real environment acceptance pass. Development-only foundation consolidation: service-scoped targets, tenant/config relations and format-policy columns formerly delivered as 0049 are included. User confirmed local 0049 already applied on 2026-10-06; never replay 0046-0048 against that upgraded database. Fresh environments execute consolidated 0046 then 0047/0048. Historical 0049 is archived outside this execution plan and must not run separately."
+        },
+        {
+          "step": 47,
+          "file": "0047-oss-purpose-dictionary-mysql.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "User-approved O1b preparation after 0046. Existing sys_dict/sys_dict_category columns must match documented baseline. Back up dictionary rows; reserved IDs and oss_purpose absent; every precheck empty. First-run inserts only, never overwrite existing display/status values. Runtime built-in dictionary protection across CRUD/import/category deletion remains an O3 gate, not evidence provided by these SQL inserts."
+        },
+        {
+          "step": 48,
+          "file": "0048-oss-upload-table-rename-mysql.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "0046 applied and its eight attachment columns verified; 0047 completed or explicitly skipped by audit record. Stop all attachment/upload/tenant cleanup writers and drain requests; archive schema/data backup and old/new row counts. Run SECTION 0 separately and require no anomalies. Rename only when both old tables exist and both target names are absent. Deploy the matching Java mappings in the same maintenance window. Do not replay 0046. Postchecks must return no rows; preserve row counts and historical locations. No backfill or OSS/Nacos mutation."
+        },
+        {
+          "step": 50,
+          "file": "0050-oss-option-dictionary-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "0048 completed or explicitly skipped by audit record; reserved dictionary IDs/categories and codes absent; every precheck is empty. First-run inserts only and never overwrite existing display/status values. Run before deploying the version that reads oss_client_type and oss_service_code; postchecks must return no rows."
+        },
+        {
+          "step": 51,
+          "file": "0051-oss-sealed-credential-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "0050 completed or explicitly skipped by audit record; sys_oss_sealed_credential is absent and every precheck is empty. First-run DDL only, never replay. Take a recoverable backup; the envelope remains protected by the runtime keyring and no plaintext credential is inserted."
+        },
+        {
+          "step": 52,
+          "file": "0052-tenant-interaction-frontend-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "0051 completed or explicitly skipped by audit record; tenant_interaction_frontend is absent and every precheck is empty. First-run DDL only, never replay. Take a recoverable backup. No binding rows are inserted; platform-admin binding edits and runtime resolution require the matching application version."
+        },
+        {
+          "step": 53,
+          "file": "0053-protection-mode-task-checkpoint-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "0052 completed or explicitly skipped by audit record. 0053 is the protection migration baseline: scripts before 0053 are historical and are not migrated, patched, or replayed. This step creates the empty mode-state and task-checkpoint tables only; it does not drop or read the pre-0053 checkpoint table. Repeat-safe structure checks for the two new tables must return no anomalies."
+        }
+      ]
+    },
+    {
+      "database": "kingbase",
+      "reservedSteps": [
+        {
+          "step": 11,
+          "reason": "MySQL-only duplicate-username data gate; Kingbase has no equivalent script."
+        },
+        {
+          "step": 39,
+          "reason": "MySQL-only Flow content-hash alignment gate; Kingbase has no equivalent script."
+        },
+        {
+          "step": 49,
+          "reason": "Historical OSS schema consolidation was archived after local execution; 0046-0048 deliver its retained semantics to fresh databases."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "file": "0001-spark-iam-integration-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Apollo baseline schema exists; take a recoverable backup and run the script's own prechecks."
+        },
+        {
+          "step": 2,
+          "file": "0002-spark-iam-integration-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 1 completed and all application/client prechecks return empty result sets."
+        },
+        {
+          "step": 3,
+          "file": "0003-social-application-capability-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-2 completed and every Section 0003 precheck returns an empty result set."
+        },
+        {
+          "step": 4,
+          "file": "0004-flow-management-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-3 completed; recoverable backup and destructive-rebuild maintenance window approved."
+        },
+        {
+          "step": 5,
+          "file": "0005-flow-management-default-data-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 4 completed and its structure prechecks return empty result sets."
+        },
+        {
+          "step": 6,
+          "file": "0006-iam-binhub-baseline-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 4-5 completed; pgcrypto restrictions and every Section precheck/postcheck are resolved."
+        },
+        {
+          "step": 7,
+          "file": "0007-binhub-username-normalization-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 6 Section 0014 postchecks are empty, BinHub login traffic is stopped, and an external backup is recoverable."
+        },
+        {
+          "step": 8,
+          "file": "0008-social-login-legacy-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 7 committed and new social/BinHub flow acceptance, no-traffic evidence, backup, and archival approval are complete."
+        },
+        {
+          "step": 9,
+          "file": "0009-protected-field-reveal-audit-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-8 completed."
+        },
+        {
+          "step": 10,
+          "file": "0010-operation-audit-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "The previous sys_operate_log table is backed up and confirmed to contain no retained business history."
+        },
+        {
+          "step": 12,
+          "file": "0012-self-service-registration-username-unique-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 10 completed and every username uniqueness precheck returns an empty result set."
+        },
+        {
+          "step": 13,
+          "file": "0013-tenant-login-policy-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 12 postchecks passed. Required for a database that applied legacy 0001; for a final-state 0001 database run idempotently as structure verification."
+        },
+        {
+          "step": 14,
+          "file": "0014-tenant-login-policy-initialize-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 13 structure postchecks are empty; run idempotently to initialize or verify every active tenant."
+        },
+        {
+          "step": 15,
+          "file": "0015-application-capability-kingbase.sql",
+          "executionClass": "DEFERRED_CLEANUP",
+          "gate": "Run only after Step 14, tenant-login cutover, no-old-read evidence over one release cycle, recoverable backup, restore rehearsal, and archived human approval."
+        },
+        {
+          "step": 16,
+          "file": "0016-tenant-auth-page-branding-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 14 completed. Create tenant auth page branding draft and immutable revision tables; all structure and pointer postchecks return empty result sets."
+        },
+        {
+          "step": 17,
+          "file": "0017-tenant-auth-page-assets-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 16 completed. Create only the tenant-scoped, same-origin auth-page asset table; all MIME, size and forbidden-renderer postchecks return empty result sets."
+        },
+        {
+          "step": 18,
+          "file": "0018-master-tenant-login-baseline-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 14 and 17 completed. Verify the sole active master tenant and persist its missing fail-closed login policy baseline without overwriting an existing administrator policy."
+        },
+        {
+          "step": 19,
+          "file": "0019-protected-field-migration-failure-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 18 completed. Create the protected-field migration failure ledger; structure postchecks return empty result sets and the table stores no exception detail."
+        },
+        {
+          "step": 20,
+          "file": "0020-authentication-passkey-cutover-kingbase.sql",
+          "executionClass": "MAINTENANCE_WINDOW",
+          "gate": "Run only with archived backup/restore evidence, all sys_user_mfa runtime references removed, new authentication deployment live, active interactions drained, and both script postchecks empty."
+        },
+        {
+          "step": 21,
+          "file": "0021-flow-2fa-task-alignment-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-20 completed or explicitly skipped by audit record; run only during a maintenance window because it rewrites platform default flow executions, edges and content hashes; both script prechecks and postchecks must be empty."
+        },
+        {
+          "step": 22,
+          "file": "0022-application-client-minimum-acr-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-21 completed or explicitly skipped by audit record; the client policy table exists and the minimum_acr_value column is absent or already present; both script prechecks and postchecks must be empty. Run before enabling minimum ACR in the admin console."
+        },
+        {
+          "step": 23,
+          "file": "0023-webauthn-verification-purpose-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-22 completed or explicitly skipped by audit record; sys_webauthn_challenge.purpose exists (0020 applied); the migration only updates the column comment, so it can run online before enabling WebAuthn as a second factor."
+        },
+        {
+          "step": 24,
+          "file": "0024-flow-group-definition-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-23 completed or explicitly skipped by audit record; platform and tenant flow execution tables exist (0004 applied); the script creates the explicit flow group tables idempotently and both prechecks and postchecks must be empty. Run before publishing any flow that declares groups."
+        },
+        {
+          "step": 25,
+          "file": "0025-flow-default-group-seed-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-24 completed or explicitly skipped by audit record; 0024 has created the explicit flow group tables and platform default definition 101 is at version 1 in either the task-level-conditional or the group-aligned state; both script prechecks and postchecks must be empty. Relocates the browser default additional-verification condition onto the secondary-verification group and rewrites the content hash."
+        },
+        {
+          "step": 26,
+          "file": "0026-application-client-acr-loa-map-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-25 completed or explicitly skipped by audit record; sys_application_client_policy exists and acr_loa_map is absent or already present; both script prechecks and postchecks must be empty. Run before enabling host-specific ACR URNs or minimum ACR on a client."
+        },
+        {
+          "step": 27,
+          "file": "0027-flow-browser-authentication-seed-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-26 completed or explicitly skipped by audit record; 0025 has aligned browser default definition 101 on the group seed hash. Adds the authentication node (id 1000) ahead of identity-verification so the execution chain inherits host-authenticated factor evidence, and rewrites the content hash. Mandatory post-step: invalidate the Flow resolution cache (a controlled maintenance job in the target Redis container; SCAN spark-iam:flow:* and verify zero remaining keys) before resuming traffic, otherwise running instances keep serving the previous definition for up to the version-cache TTL."
+        },
+        {
+          "step": 28,
+          "file": "0028-verification-policy-legacy-target-acr-cleanup-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-27 completed or explicitly skipped by audit record; 0020 has mapped target_acr and the code no longer recognizes the legacy alias urn:spark-iam:acr:pwd-otp. Rewrites those rows to urn:spark-iam:acr:mfa so ON_HIGH_ACR can trigger; both precheck and postcheck must be empty."
+        },
+        {
+          "step": 29,
+          "file": "0029-verification-policy-enrollment-guidance-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-28 completed or explicitly skipped by audit record; sys_application_verification_policy exists. Adds the nullable enrollment guidance message/url columns used when a policy requires verification but the subject has no usable credential; both precheck and postcheck must be empty."
+        },
+        {
+          "step": 30,
+          "file": "0030-webauthn-challenge-table-comment-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-29 completed or explicitly skipped by audit record; sys_webauthn_challenge exists (0020 applied). The migration only updates the table comment to Chinese, so it can run online."
+        },
+        {
+          "step": 31,
+          "file": "0031-tenant-login-policy-passkey-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-30 completed or explicitly skipped by audit record; tenant_login_policy exists (0013/0014 applied). Appends passkey to allowed_login_methods for active tenant policies and must run only after the tenant's application has spark-iam.passkey.clients.\"[tenant:client]\" configured in Nacos; the script's prechecks and postchecks must all be empty."
+        },
+        {
+          "step": 32,
+          "file": "0032-passkey-multi-credential-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-31 completed or explicitly skipped by audit record; sys_passkey_credential exists (0020 applied) and the multi-Passkey deployment is live. Drops the (tenant_id, user_handle) unique constraint because all credentials of one subject now share one stable user handle; the script's prechecks and postchecks must all be empty."
+        },
+        {
+          "step": 33,
+          "file": "0033-public-registration-user-type-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-32 completed or explicitly skipped by audit record; tenant_login_policy exists (0013/0014 applied). Adds registration_user_type (default system, non-master tenants may only use system), backfills master tenant policies to master, converts legacy self_registered users to master/system, and renames the self_registered_user default role to public_registration_user without changing role IDs. Must run before deploying the application version that reads the column; prechecks must be empty and postchecks must return no rows."
+        },
+        {
+          "step": 34,
+          "file": "0034-tenant-passkey-config-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-33 completed or explicitly skipped by audit record; tenant_info exists (0013/0014 applied). Adds tenant_passkey_config (one row per tenant, enabled defaults to 0, rp_id/origins seeded from the deployment trusted domain) and documents the Nacos spark-iam.passkey.clients retirement/import path. Non-destructive and safe to run while the previous application version is still live; the anomaly-marked prechecks and all postchecks must be clean, while the tenant inventory query that runs after the DDL is informational and is expected to list tenants that still need a row."
+        },
+        {
+          "step": 35,
+          "file": "0035-drop-application-client-site-domain-kingbase.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "Step 34 completed AND the new backend and frontend versions are fully released AND the rollback window has elapsed. Drops the unconsumed sys_application_client.site_domain column using DROP COLUMN IF EXISTS; rolling back to the previous version after this step fails on the missing column, so it may only run once the gate above is explicitly satisfied and archived. The script's prechecks must be recorded and postchecks must return no rows."
+        },
+        {
+          "step": 36,
+          "file": "0036-flow-edge-drop-action-kingbase.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "Step 35 completed or explicitly skipped by audit record; the stage-1 release is fully deployed so that neither backend nor frontend reads or writes the flow edge action column, and the one-off content hash recalculation (POST /admin/platform/auth-flows/content-hashes:recalculate with apply=true) has converged published/retired platform definitions in one call plus every tenant's custom definitions in that tenant's own context, with zero content hash mismatches in the runtime log. Drops the derived mirror columns sys_platform_flow_edge.action and tenant_flow_edge.action using DROP COLUMN IF EXISTS; rolling back to a stage-1-only version needs no column backfill, while rolling back before stage 1 also requires restoring the pre-stage-1 content_hash snapshot. Prechecks (views/triggers/generated columns referencing the column, action value review) must be recorded and the postcheck must return no rows."
+        },
+        {
+          "step": 37,
+          "file": "0037-flow-edge-waiting-directive-precheck-kingbase.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "Read-only release gate, no mutation and no schema change. Run before deploying the release that removes FlowOutcome.WAITING / FlowRouteDirective.WAIT_FOR_RESUME (spark-iam 98f54a1, apollo-user-center 545cf908e) in the target environment. Prechecks 2 and 3 must return no rows: any row with route_directive='WAIT_FOR_RESUME' makes DatabaseVersionedFlowCatalog and FlowResolutionCache throw IllegalArgumentException through FlowRouteDirective.valueOf at runtime, and any row with outcome='WAITING' is rejected by WAITING_NOT_SUPPORTED on the next draft save/publish. If rows exist, remediate per docs/migration/12-flow-waiting-outcome-retirement-runbook.md (re-publish through the product path so content_hash is recomputed; a raw SQL edit alone trips definitionHashMismatch) and archive the evidence, then rerun this script until it returns no rows. Does not change the 0034 -> 0035 -> 0036 execution order."
+        },
+        {
+          "step": 38,
+          "file": "0038-drop-application-endpoint-kingbase.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "Step 37 completed or explicitly skipped by audit record; the 'endpoint derivation' release is fully deployed and the rollback window has elapsed, so nothing reads or writes sys_application_endpoint. Bare DROP TABLE IF EXISTS of the derived copy of the app endpoint contract: no precheck, no postcheck, no rollback asset. Rolling back to the previous version after this step fails on the missing table, so it may only run once the gate above is explicitly satisfied and archived."
+        },
+        {
+          "step": 40,
+          "file": "0040-protected-field-index-key-version-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-38 completed or explicitly skipped by audit record; sys_protected_field_value exists (0006 applied). Adds the nullable N+1 recompute marker only; no data rows are rewritten. Safe to run while the version N application is live. The anomaly-marked precheck and postcheck must be empty. Before declaring the N+1 recompute complete, run the ENVELOPE historical migration for all protected fields with no open checkpoint. Every processed historical row must either have index_key_version set after a successful recompute, or retain its existing ciphertext and projection with a non-retryable KEY_MATERIAL_UNAVAILABLE isolation record. In the terminal key-loss branch, index_key_version may remain NULL only for rows covered by that isolation evidence; such rows are excluded from new-index exact-search equivalence and sample exact-search checks apply only to successfully recomputed rows."
+        },
+        {
+          "step": 41,
+          "file": "0041-audit-tenant-id-column-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Stop the old application release first; sys_iam_audit_record exists (0006 applied) and the column is either security_domain or tenant_id, never both. Renames security_domain to tenant_id and its domain_time index to tenant_time without rewriting data values. New application JSON uses tenantId only. The prechecks and postchecks must be empty; do not run while a release that still writes securityDomain is live."
+        },
+        {
+          "step": 42,
+          "file": "0042-backfill-application-token-policy-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-41 completed or explicitly skipped by audit record; sys_application_client and sys_application_token_policy exist (0003 applied). The project is not launched: confirm there is no application traffic or active client-config writer, then copy the still-effective legacy client TTL values into the per-app token-policy rows before first deployment. The new application contract removes legacy client TTL, and sys_application_token_policy is the single management contract. The script fails on duplicate active client rows, invalid legacy TTL, tenant mismatch, or explicit policy conflicts; it does not alter or drop the legacy columns. All anomaly-marked prechecks and postchecks must be empty."
+        },
+        {
+          "step": 43,
+          "file": "0043-passkey-credential-read-model-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Steps 1-42 completed or explicitly skipped by audit record; sys_passkey_credential exists (0020 applied). Adds nullable/empty-default registration metadata columns only; no data rows are rewritten and historical rows stay NULL or empty. Safe to run while the prior application release is live. The postcheck must pass. Deploy the read-model release after this step; never remove columns after that release has written them."
+        },
+        {
+          "step": 44,
+          "file": "0044-webauthn-ceremony-snapshot-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 43 completed; disable all WebAuthn entry points, drain challenges for at least 5 minutes, archive schema and recoverable backup; all prechecks empty; deploy new ceremony contract in the same maintenance window."
+        },
+        {
+          "step": 45,
+          "file": "0045-update-application-icon-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 44 completed or explicitly skipped by audit record; sys_application exists and original icon values are backed up. Updates all applications across all tenants, including logically deleted rows, to the specified application-icon.png URL. The postcheck must return no rows."
+        },
+        {
+          "step": 46,
+          "file": "0046-oss-storage-foundation-kingbase.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "O1b user-approved schema preparation only. Step 45 completed or explicitly skipped; recoverable schema/data backup; prechecks empty and existing attachment/dictionary schemas verified. Run precheck separately and stop on any anomaly. This is first-run DDL, not automatic replay: archive partial execution before repair. No bucket/Nacos mutation or speculative historical backfill. Code generation is performed by the user. New runtime remains gated until secret resolution, dictionary protection, SDK and real environment acceptance pass. Development-only foundation consolidation: service-scoped targets, tenant/config relations and format-policy columns formerly delivered as 0049 are included. User confirmed local 0049 already applied on 2026-10-06; never replay 0046-0048 against that upgraded database. Fresh environments execute consolidated 0046 then 0047/0048. Historical 0049 is archived outside this execution plan and must not run separately."
+        },
+        {
+          "step": 47,
+          "file": "0047-oss-purpose-dictionary-kingbase.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "User-approved O1b preparation after 0046. Existing sys_dict/sys_dict_category columns must match documented baseline. Back up dictionary rows; reserved IDs and oss_purpose absent; every precheck empty. First-run inserts only, never overwrite existing display/status values. Runtime built-in dictionary protection across CRUD/import/category deletion remains an O3 gate, not evidence provided by these SQL inserts."
+        },
+        {
+          "step": 48,
+          "file": "0048-oss-upload-table-rename-kingbase.sql",
+          "executionClass": "CONDITIONAL",
+          "gate": "0046 applied and its eight attachment columns verified; 0047 completed or explicitly skipped by audit record. Stop all attachment/upload/tenant cleanup writers and drain requests; archive schema/data backup and old/new row counts. Run SECTION 0 separately and require no anomalies. Rename only when both old tables exist and both target names are absent. Deploy the matching Java mappings in the same maintenance window. Do not replay 0046. Postchecks must return no rows; preserve row counts and historical locations. No backfill or OSS/Nacos mutation."
+        },
+        {
+          "step": 50,
+          "file": "0050-oss-option-dictionary-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "0048 completed or explicitly skipped by audit record; reserved dictionary IDs/categories and codes absent; every precheck is empty. First-run inserts only and never overwrite existing display/status values. Run before deploying the version that reads oss_client_type and oss_service_code; postchecks must return no rows."
+        },
+        {
+          "step": 51,
+          "file": "0051-oss-sealed-credential-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "0050 completed or explicitly skipped by audit record; sys_oss_sealed_credential is absent and every precheck is empty. First-run DDL only, never replay. Take a recoverable backup; the envelope remains protected by the runtime keyring and no plaintext credential is inserted."
+        },
+        {
+          "step": 52,
+          "file": "0052-tenant-interaction-frontend-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "0051 completed or explicitly skipped by audit record; tenant_interaction_frontend is absent and every precheck is empty. First-run DDL only, never replay. Take a recoverable backup. No binding rows are inserted; platform-admin binding edits and runtime resolution require the matching application version."
+        },
+        {
+          "step": 53,
+          "file": "0053-protection-mode-task-checkpoint-kingbase.sql",
+          "executionClass": "REQUIRED",
+          "gate": "0052 completed or explicitly skipped by audit record. 0053 is the protection migration baseline: scripts before 0053 are historical and are not migrated, patched, or replayed. This step creates the empty mode-state and task-checkpoint tables only; it does not drop or read the pre-0053 checkpoint table. Repeat-safe structure checks for the two new tables must return no anomalies."
+        }
+      ]
+    }
+  ]
+}

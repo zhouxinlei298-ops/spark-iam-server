@@ -1,0 +1,26 @@
+[
+  {
+    "type": "enterprise",
+    "code": "agency_unit_role",
+    "name": "代理机构",
+    "describe": "初始化角色",
+    "status": true,
+    "editStatus": false
+  },
+  {
+    "type": "enterprise",
+    "code": "trading_party_b_role",
+    "name": "交易乙方",
+    "describe": "初始化角色",
+    "status": true,
+    "editStatus": false
+  },
+  {
+    "type": "engineering_personnel",
+    "code": "engineering_personnel_role",
+    "name": "工程人员角色",
+    "describe": "初始化角色",
+    "status": true,
+    "editStatus": false
+  }
+]

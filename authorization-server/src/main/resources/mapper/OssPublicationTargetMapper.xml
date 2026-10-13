@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.apollo.oauth.administration.platform.infrastructure.mapper.OssPublicationTargetMapper">
+    <sql id="TargetColumns">
+        id,namespace_id,group_name,data_id,service_code,name,tenant_scope,enabled,revision,version,
+        last_allocated_version,last_verified_version,last_verified_digest,fencing_token,
+        lock_owner,locked_until,created_at,created_by,updated_at,updated_by
+    </sql>
+
+    <select id="findAllTargets" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+        SELECT
+        <include refid="TargetColumns"/>
+        FROM sys_oss_publication_target ORDER BY id
+    </select>
+    <insert id="insertManagedTarget">
+        INSERT INTO sys_oss_publication_target
+        (id,
+         namespace_id,
+         group_name,
+         data_id,
+         service_code,
+         name,
+         tenant_scope,
+         enabled, revision,
+         version,
+         last_allocated_version,
+         last_verified_version,
+         fencing_token,
+         created_at,
+         created_by)
+        VALUES (#{id}, #{namespaceId},
+                #{groupName}, #{dataId},
+                #{serviceCode}, #{name},
+                #{tenantScope}, #{enabled},
+                #{initialRevision},
+                #{initialVersion},
+                #{initialPublicationVersion},
+                #{initialPublicationVersion},
+                #{initialFencingToken}, #{createdAt},
+                #{actor});
+    </insert>
+    <select id="lockManagedTarget" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+        SELECT <include refid="TargetColumns"/>
+        FROM sys_oss_publication_target
+        WHERE id=#{targetId}
+        FOR UPDATE
+    </select>
+    <update id="updateManagedTarget">
+        UPDATE sys_oss_publication_target
+        SET namespace_id=#{namespaceId},
+            group_name=#{groupName},
+            data_id=#{dataId},
+            service_code=#{serviceCode},
+            name=#{name},
+            tenant_scope=#{tenantScope},
+            enabled=#{enabled},
+            revision=revision + 1,
+            version=version + 1,
+            updated_at=#{updatedAt},
+            updated_by=#{actor}
+        WHERE id=#{targetId}
+          AND version=#{version}
+    </update>
+    <select id="findEnabledTargets" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+        SELECT <include refid="TargetColumns"/>
+        FROM sys_oss_publication_target
+        WHERE enabled=#{enabled}
+        ORDER BY id
+    </select>
+    <select id="findDispatchableTargets" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+        SELECT <include refid="TargetColumns"/>
+        FROM sys_oss_publication_target
+        WHERE (enabled=#{enabled} OR last_allocated_version&gt;last_verified_version)
+          AND service_code IS NOT NULL
+        ORDER BY id
+    </select>
+    <select id="findEnabledTargetsByIds" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+        SELECT <include refid="TargetColumns"/>
+        FROM sys_oss_publication_target
+        WHERE enabled=#{enabled}
+        AND id IN
+        <foreach collection="targetIds" item="targetId" open="(" separator="," close=")">#{targetId}</foreach>
+        ORDER BY id
+    </select>
+    <select id="findTargetByIdentity" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+        SELECT
+        <include refid="TargetColumns"/>
+        FROM sys_oss_publication_target
+        WHERE namespace_id=#{namespaceId}
+        AND group_name=#{groupName}
+        AND data_id=#{dataId}
+        ORDER BY id
+    </select>
+    <select id="findTargetsForService" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+        SELECT <include refid="TargetColumns"/>
+        FROM sys_oss_publication_target
+        WHERE enabled=#{enabled} AND service_code=#{serviceCode}
+        ORDER BY id
+    </select>
+</mapper>

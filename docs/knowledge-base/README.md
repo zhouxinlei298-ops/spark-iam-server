@@ -1,0 +1,16 @@
+# 知识库
+
+知识库记录已验证且可长期复用的架构结论，回答“系统为什么这样设计、边界是什么、修改时必须遵守什么”。它不承载某次迁移的操作顺序、临时脚本或逐项验收过程。
+
+| 主题 | 入口 | 内容 |
+| --- | --- | --- |
+| 工程与运行基线 | [engineering-baseline.md](engineering-baseline.md) | 技术栈、构建与运行、Profile 与配置来源、Dubbo、进程入口、资源处理约定和既有代码组织模式 |
+| OAuth Server DDD 架构基线 | [架构基线](oauth-server-ddd/architecture-baseline.md) | 模块、子域、路由、会话、认证和依赖方向的浓缩结论 |
+| DDD 模块与子域 | [目标模块与限界上下文](oauth-server-ddd/01-target-module-boundaries.md) | 模块职责、限界上下文、表所有权和依赖约束 |
+| Spark IAM 授权交互 | [授权服务器交互模型](spark-iam-authorization-interactions.md) | 授权主体、授权方式、BFF、SSO、Bearer、扩展授权和流程图 |
+| 认证与 BFF | [认证交互、Bearer 与 BFF 边界](oauth-server-ddd/02-authentication-and-bff-boundaries.md) | OAuth Interaction、SSO、BFF Session、Bearer 和路由所有权 |
+| Administration 契约与故障语义 | [错误码与故障语义](oauth-server-ddd/06a-administration-error-codes.md) | 协议无关契约、错误分类、重试语义与 HTTP/Dubbo 一致性 |
+| 可编辑架构图 | [图表目录](diagrams/) | DDD 模块边界、授权与 BFF 交互图的 draw.io 源文件 |
+| 架构决策 | [ADR](oauth-server-ddd/adr/) | 已作出的架构取舍、约束和适用条件 |
+
+知识库只保留经过验证的模块边界、协议约束、设计原因、流程图和长期维护规则。已完成的阶段路线、切换材料与临时交付记录已移除；Git 历史仍保留其可追溯性。

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1130" viewBox="0 0 1800 1130" role="img" aria-labelledby="title desc">
+  <title id="title">标准社交登录直连流程</title>
+  <desc id="desc">用户在登录页选择租户身份源，直接跳转第三方授权，回调后解析绑定并完成门户登录或恢复可选的 OAuth continuation。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#465a6c"/>
+    </marker>
+    <style>
+      .lane { fill: #f7fafc; stroke: #cbd5e1; stroke-width: 2; rx: 16; }
+      .lane-title { font: 600 24px 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #243447; }
+      .node { stroke: #46627f; stroke-width: 2; rx: 12; }
+      .portal { fill: #e8f1fb; }
+      .service { fill: #eef7f1; }
+      .provider { fill: #fff6e3; }
+      .result { fill: #f4edfb; }
+      .decision { fill: #fffdf5; stroke: #8a6d2f; stroke-width: 2; }
+      .text { font: 500 20px 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #1f2937; text-anchor: middle; }
+      .small { font: 400 17px 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #40566b; text-anchor: middle; }
+      .edge { fill: none; stroke: #465a6c; stroke-width: 2.5; marker-end: url(#arrow); }
+      .dash { fill: none; stroke: #7c668f; stroke-width: 2.5; stroke-dasharray: 8 6; marker-end: url(#arrow); }
+      .label { font: 500 17px 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #40566b; }
+    </style>
+  </defs>
+
+  <rect width="1800" height="1130" fill="#ffffff"/>
+  <text x="900" y="46" style="font:600 30px 'PingFang SC','Microsoft YaHei',sans-serif;fill:#172b3a;text-anchor:middle">标准社交登录直连流程</text>
+  <text x="900" y="76" style="font:400 18px 'PingFang SC','Microsoft YaHei',sans-serif;fill:#536779;text-anchor:middle">OAuth 仅在存在下游授权请求时作为成功后的 continuation，不参与入口选择</text>
+
+  <rect class="lane" x="40" y="110" width="420" height="920"/>
+  <text class="lane-title" x="250" y="150" text-anchor="middle">apollo-user-web</text>
+  <rect class="node portal" x="90" y="205" width="320" height="82"/>
+  <text class="text" x="250" y="240">用户打开 /login</text>
+  <text class="small" x="250" y="267">门户登录页面</text>
+  <rect class="node portal" x="90" y="385" width="320" height="102"/>
+  <text class="text" x="250" y="424">动态展示社交源</text>
+  <text class="small" x="250" y="452">仅展示 publicId、名称、图标</text>
+  <rect class="node portal" x="90" y="575" width="320" height="102"/>
+  <text class="text" x="250" y="614">用户点击具体入口</text>
+  <text class="small" x="250" y="642">不拼接 state、tenant、回调地址</text>
+  <rect class="node result" x="90" y="800" width="320" height="102"/>
+  <text class="text" x="250" y="839">结果页交换 login_ticket</text>
+  <text class="small" x="250" y="867">完成门户登录或显示绑定/错误</text>
+
+  <rect class="lane" x="510" y="110" width="780" height="920"/>
+  <text class="lane-title" x="900" y="150" text-anchor="middle">apollo-user-center：标准社交登录服务</text>
+  <rect class="node service" x="580" y="205" width="300" height="102"/>
+  <text class="text" x="730" y="244">GET /social-login/entries</text>
+  <text class="small" x="730" y="272">可信上下文解析 tenant</text>
+  <path class="edge" d="M410 246 L580 246"/>
+
+  <rect class="node service" x="940" y="205" width="280" height="102"/>
+  <text class="text" x="1080" y="244">查询租户连接</text>
+  <text class="small" x="1080" y="272">连接、目录、密钥均有效</text>
+  <path class="edge" d="M880 256 L940 256"/>
+  <path class="edge" d="M730 307 L730 365 L410 365 L410 436"/>
+
+  <rect class="node service" x="580" y="555" width="320" height="112"/>
+  <text class="text" x="740" y="595">GET /social-login/{publicId}/authorize</text>
+  <text class="small" x="740" y="623">再次校验租户、入口模式、连接状态</text>
+  <path class="edge" d="M410 626 L580 626"/>
+
+  <rect class="node service" x="970" y="555" width="250" height="112"/>
+  <text class="text" x="1095" y="595">保存一次性 state</text>
+  <text class="small" x="1095" y="623">tenant、connection、目标页</text>
+  <path class="edge" d="M900 611 L970 611"/>
+
+  <rect class="node service" x="580" y="760" width="320" height="112"/>
+  <text class="text" x="740" y="800">GET /social-login/callback</text>
+  <text class="small" x="740" y="828">消费 state、换取 profile</text>
+  <rect class="decision" x="1010" y="764" width="170" height="104" transform="rotate(45 1095 816)"/>
+  <text class="text" x="1095" y="809">身份已绑定</text>
+  <text class="small" x="1095" y="836">且有效？</text>
+  <path class="edge" d="M900 816 L990 816"/>
+
+  <rect class="node result" x="580" y="930" width="320" height="72"/>
+  <text class="text" x="740" y="974">生成一次性 login_ticket</text>
+  <path class="edge" d="M1095 902 L1095 966 L900 966"/>
+  <path class="edge" d="M580 966 L410 852"/>
+  <path class="edge" d="M1095 902 L1095 918 L1080 918"/>
+  <text class="label" x="1120" y="930">否：绑定 / 注册 / 错误页</text>
+
+  <rect class="lane" x="1340" y="110" width="420" height="920"/>
+  <text class="lane-title" x="1550" y="150" text-anchor="middle">标准第三方身份源</text>
+  <rect class="node provider" x="1390" y="360" width="320" height="110"/>
+  <text class="text" x="1550" y="402">标准 JustAuth 供应商</text>
+  <text class="small" x="1550" y="430">授权页、用户同意、回调</text>
+  <path class="edge" d="M1220 611 L1390 415"/>
+  <path class="edge" d="M1390 460 L900 760"/>
+
+
+  <rect x="545" y="1055" width="710" height="46" rx="10" fill="#f4f7fa" stroke="#cbd5e1"/>
+  <text class="small" x="900" y="1085">安全要点：state 与 login_ticket 均为短时效、一次性；浏览器 URL 不携带 access token、密钥或上游 profile</text>
+</svg>

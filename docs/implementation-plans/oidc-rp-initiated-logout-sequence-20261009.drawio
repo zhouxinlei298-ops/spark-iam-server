@@ -1,0 +1,170 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="logout" name="管理端退出交互 · 简化版">
+    <mxGraphModel background="#F2EFE8" grid="0" tooltips="0" connect="0" arrows="0" fold="0" page="0" pageScale="1" pageWidth="1654" pageHeight="2100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="border" value="" vertex="1" parent="1" style="rounded=1;arcSize=3;fillColor=none;strokeColor=#B9B3AB;strokeWidth=1.5;pointerEvents=0;">
+          <mxGeometry as="geometry" x="20" y="20" width="1614" height="2060" />
+        </mxCell>
+        <mxCell id="title" value="管理端退出登录 · OIDC 简化版时序" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=32;fontStyle=1;fontColor=#1F1F1C;">
+          <mxGeometry as="geometry" x="60" y="40" width="1530" height="60" />
+        </mxCell>
+        <mxCell id="subtitle" value="当前实现 · 2026-10-09　｜　时间从上到下　｜　实线：请求 / 导航；虚线：响应" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=19;fontStyle=0;fontColor=#2D2B28;">
+          <mxGeometry as="geometry" x="60" y="110" width="1530" height="40" />
+        </mxCell>
+        <mxCell id="browser" value="用户 / 浏览器&#10;apollo-user-web" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=8;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontSize=21;fontStyle=1;">
+          <mxGeometry as="geometry" x="80" y="190" width="280" height="80" />
+        </mxCell>
+        <mxCell id="browser-lifeline" edge="1" parent="1" style="endArrow=none;strokeColor=#B9B3AB;strokeWidth=1.2;dashed=1;dashPattern=5 7;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="220" y="270" />
+            <mxPoint as="targetPoint" x="220" y="1680" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="bff" value="Apollo BFF（RP）&#10;管理端应用会话" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=8;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontSize=21;fontStyle=1;">
+          <mxGeometry as="geometry" x="480" y="190" width="280" height="80" />
+        </mxCell>
+        <mxCell id="bff-lifeline" edge="1" parent="1" style="endArrow=none;strokeColor=#B9B3AB;strokeWidth=1.2;dashed=1;dashPattern=5 7;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="620" y="270" />
+            <mxPoint as="targetPoint" x="620" y="1680" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="store" value="BFF 存储&#10;Session / 独立退出 state" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=8;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontSize=21;fontStyle=1;">
+          <mxGeometry as="geometry" x="880" y="190" width="280" height="80" />
+        </mxCell>
+        <mxCell id="store-lifeline" edge="1" parent="1" style="endArrow=none;strokeColor=#B9B3AB;strokeWidth=1.2;dashed=1;dashPattern=5 7;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="1020" y="270" />
+            <mxPoint as="targetPoint" x="1020" y="1680" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="provider" value="SparkIAM Provider（OP）&#10;认证中心 SSO" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=8;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontSize=21;fontStyle=1;">
+          <mxGeometry as="geometry" x="1280" y="190" width="280" height="80" />
+        </mxCell>
+        <mxCell id="provider-lifeline" edge="1" parent="1" style="endArrow=none;strokeColor=#B9B3AB;strokeWidth=1.2;dashed=1;dashPattern=5 7;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="1420" y="270" />
+            <mxPoint as="targetPoint" x="1420" y="1680" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="request-logout" value="" edge="1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="220" y="350" />
+            <mxPoint as="targetPoint" x="620" y="350" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="request-logout-label" value="① 用户点击退出&#10;POST /api/bff/logout-oidc" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=18;fontStyle=0;fontColor=#2D2B28;">
+          <mxGeometry as="geometry" x="230" y="290" width="380" height="50" />
+        </mxCell>
+        <mxCell id="validate" value="验证有效会话与 CSRF&#10;从受管注册构造退出地址" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=8;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontSize=18;fontStyle=0;">
+          <mxGeometry as="geometry" x="450" y="390" width="340" height="70" />
+        </mxCell>
+        <mxCell id="save-state" value="" edge="1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="620" y="540" />
+            <mxPoint as="targetPoint" x="1020" y="540" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="save-state-label" value="② 保存 state + 浏览器绑定&#10;有效期 5 分钟，不保存 Token" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=18;fontStyle=0;fontColor=#2D2B28;">
+          <mxGeometry as="geometry" x="630" y="480" width="380" height="50" />
+        </mxCell>
+        <mxCell id="delete-session" value="" edge="1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="620" y="650" />
+            <mxPoint as="targetPoint" x="1020" y="650" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="delete-session-label" value="③ 删除 BFF Session&#10;清理登录 Cookie（随响应发送）" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=18;fontStyle=0;fontColor=#2D2B28;">
+          <mxGeometry as="geometry" x="630" y="590" width="380" height="50" />
+        </mxCell>
+        <mxCell id="revoke-token" value="" edge="1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="620" y="770" />
+            <mxPoint as="targetPoint" x="1420" y="770" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="revoke-token-label" value="④ 调用标准 revocation endpoint，优先撤销 Refresh Token" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=18;fontStyle=0;fontColor=#2D2B28;">
+          <mxGeometry as="geometry" x="630" y="710" width="780" height="50" />
+        </mxCell>
+        <mxCell id="revocation-return" value="" edge="1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;dashed=1;dashPattern=6 6;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="1420" y="860" />
+            <mxPoint as="targetPoint" x="620" y="860" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="revocation-return-label" value="撤销异常只告警，本地会话保持已删除" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=18;fontStyle=0;fontColor=#2D2B28;">
+          <mxGeometry as="geometry" x="630" y="800" width="780" height="50" />
+        </mxCell>
+        <mxCell id="logout-response" value="" edge="1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;dashed=1;dashPattern=6 6;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="620" y="970" />
+            <mxPoint as="targetPoint" x="220" y="970" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="logout-response-label" value="⑤ 返回 {logoutUri}&#10;设置独立回调 Cookie" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=18;fontStyle=0;fontColor=#2D2B28;">
+          <mxGeometry as="geometry" x="230" y="910" width="380" height="50" />
+        </mxCell>
+        <mxCell id="end-session" value="" edge="1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="220" y="1090" />
+            <mxPoint as="targetPoint" x="1420" y="1090" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="end-session-label" value="⑥ 浏览器顶层导航 end-session endpoint&#10;client_id + post_logout_redirect_uri + state（无 hint）" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=18;fontStyle=0;fontColor=#2D2B28;">
+          <mxGeometry as="geometry" x="230" y="1030" width="1180" height="50" />
+        </mxCell>
+        <mxCell id="provider-confirm" value="校验 Client 与精确登记回调&#10;用户显式确认后处理 SSO 退出" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=8;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontSize=18;fontStyle=0;">
+          <mxGeometry as="geometry" x="1250" y="1130" width="340" height="80" />
+        </mxCell>
+        <mxCell id="provider-redirect" value="" edge="1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;dashed=1;dashPattern=6 6;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="1420" y="1300" />
+            <mxPoint as="targetPoint" x="220" y="1300" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="provider-redirect-label" value="⑦ 返回已登记退出回调，并携带原 state" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=18;fontStyle=0;fontColor=#2D2B28;">
+          <mxGeometry as="geometry" x="230" y="1240" width="1180" height="50" />
+        </mxCell>
+        <mxCell id="callback-request" value="" edge="1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="220" y="1400" />
+            <mxPoint as="targetPoint" x="620" y="1400" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="callback-request-label" value="⑧ GET /api/bff/logout-callback&#10;携带 state 与绑定 Cookie" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=18;fontStyle=0;fontColor=#2D2B28;">
+          <mxGeometry as="geometry" x="230" y="1340" width="380" height="50" />
+        </mxCell>
+        <mxCell id="consume-state" value="" edge="1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="620" y="1510" />
+            <mxPoint as="targetPoint" x="1020" y="1510" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="consume-state-label" value="⑨ 校验绑定、TTL 并原子消费&#10;不读取已删除的登录 Session" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=18;fontStyle=0;fontColor=#2D2B28;">
+          <mxGeometry as="geometry" x="630" y="1450" width="380" height="50" />
+        </mxCell>
+        <mxCell id="neutral-redirect" value="" edge="1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;dashed=1;dashPattern=6 6;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="620" y="1620" />
+            <mxPoint as="targetPoint" x="220" y="1620" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="neutral-redirect-label" value="⑩ 303 → 固定 /signed-out&#10;无有效关联也落到中立页" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=18;fontStyle=0;fontColor=#2D2B28;">
+          <mxGeometry as="geometry" x="230" y="1560" width="380" height="50" />
+        </mxCell>
+        <mxCell id="public-page" value="公开 /signed-out：固定中立文案，不查询退出结果、不初始化 Session、不自动登录；用户点击后才重新进入 /api/bff/login" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=8;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontSize=20;fontStyle=0;">
+          <mxGeometry as="geometry" x="80" y="1700" width="1480" height="80" />
+        </mxCell>
+        <mxCell id="failure-note" value="失败处理：退出配置缺失 → 本地退出并返回 /signed-out；state 保存失败 → 保留会话，前端可回退原本地退出。&#10;Provider 不可达、用户取消或导航中断 → 本地退出仍生效；state 缺失、过期、重放或浏览器不匹配 → 不关联成功状态。" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=8;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontSize=19;fontStyle=0;">
+          <mxGeometry as="geometry" x="80" y="1820" width="1480" height="100" />
+        </mxCell>
+        <mxCell id="compatibility" value="原 POST /bff/logout 已退役；本地清理统一由 logout-oidc 复用内部退出服务完成。&#10;退出页不报告远端成功，也不保证其他应用本地会话或其他设备退出。" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=19;fontStyle=0;fontColor=#2D2B28;">
+          <mxGeometry as="geometry" x="80" y="1960" width="1480" height="70" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
