@@ -1,20 +1,132 @@
 package org.apollo.oauth.protection.task.infrastructure.repository;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
+import org.apollo.oauth.protection.task.domain.model.ProtectionBulkTaskStatus;
+import org.apollo.oauth.protection.task.domain.repository.ProtectedFieldBulkTaskRepository;
 import org.apollo.oauth.protection.task.infrastructure.entity.ProtectedFieldBulkTask;
 import org.apollo.oauth.protection.task.infrastructure.mapper.ProtectedFieldBulkTaskMapper;
-import org.apollo.oauth.protection.task.domain.repository.ProtectedFieldBulkTaskRepository;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 
 /**
- * <p>
- * 受保护字段批量治理任务 仓储实现类
- * </p>
+ * 受保护字段批量治理任务仓储实现。
  *
  * @author zhouxinlei
- * @since 2026-10-13 16:59:10
+ * @since 2026-10-13
  */
 @Repository
-public class ProtectedFieldBulkTaskRepositoryImpl extends ServiceImpl<ProtectedFieldBulkTaskMapper, ProtectedFieldBulkTask> implements ProtectedFieldBulkTaskRepository {
+public class ProtectedFieldBulkTaskRepositoryImpl
+        extends ServiceImpl<ProtectedFieldBulkTaskMapper, ProtectedFieldBulkTask>
+        implements ProtectedFieldBulkTaskRepository {
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean createIfAbsent(ProtectedFieldBulkTask task) {
+        try {
+            return save(task);
+        } catch (DuplicateKeyException ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public ProtectedFieldBulkTask findByTaskId(String taskId) {
+        return getOne(new LambdaQueryWrapper<ProtectedFieldBulkTask>()
+                .eq(ProtectedFieldBulkTask::getTaskId, taskId));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean claim(String taskId, String ownerInstance, String lockToken, LocalDateTime leaseUntil) {
+        LocalDateTime now = LocalDateTime.now();
+        int affected = baseMapper.update(null, new LambdaUpdateWrapper<ProtectedFieldBulkTask>()
+                .eq(ProtectedFieldBulkTask::getTaskId, taskId)
+                .in(ProtectedFieldBulkTask::getStatus, claimableStatuses())
+                .and(wrapper -> wrapper.isNull(ProtectedFieldBulkTask::getLeaseUntil)
+                        .or().lt(ProtectedFieldBulkTask::getLeaseUntil, now))
+                .set(ProtectedFieldBulkTask::getStatus, ProtectionBulkTaskStatus.RUNNING.getCode())
+                .set(ProtectedFieldBulkTask::getOwnerInstance, ownerInstance)
+                .set(ProtectedFieldBulkTask::getLockToken, lockToken)
+                .set(ProtectedFieldBulkTask::getLeaseUntil, leaseUntil)
+                .set(ProtectedFieldBulkTask::getStartedAt, now)
+                .setSql("version = version + 1"));
+        return affected == 1;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean renewLease(String taskId, String ownerInstance, String lockToken, LocalDateTime leaseUntil) {
+        int affected = baseMapper.update(null, new LambdaUpdateWrapper<ProtectedFieldBulkTask>()
+                .eq(ProtectedFieldBulkTask::getTaskId, taskId)
+                .eq(ProtectedFieldBulkTask::getOwnerInstance, ownerInstance)
+                .eq(ProtectedFieldBulkTask::getLockToken, lockToken)
+                .gt(ProtectedFieldBulkTask::getLeaseUntil, LocalDateTime.now())
+                .set(ProtectedFieldBulkTask::getLeaseUntil, leaseUntil)
+                .setSql("version = version + 1"));
+        return affected == 1;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean releaseLease(String taskId, String ownerInstance, String lockToken, String status) {
+        int affected = baseMapper.update(null, new LambdaUpdateWrapper<ProtectedFieldBulkTask>()
+                .eq(ProtectedFieldBulkTask::getTaskId, taskId)
+                .eq(ProtectedFieldBulkTask::getOwnerInstance, ownerInstance)
+                .eq(ProtectedFieldBulkTask::getLockToken, lockToken)
+                .set(ProtectedFieldBulkTask::getStatus, status)
+                .set(ProtectedFieldBulkTask::getOwnerInstance, null)
+                .set(ProtectedFieldBulkTask::getLockToken, null)
+                .set(ProtectedFieldBulkTask::getLeaseUntil, LocalDateTime.now())
+                .setSql("version = version + 1"));
+        return affected == 1;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean updateStatus(String taskId, String expectedStatus, String targetStatus) {
+        int affected = baseMapper.update(null, new LambdaUpdateWrapper<ProtectedFieldBulkTask>()
+                .eq(ProtectedFieldBulkTask::getTaskId, taskId)
+                .eq(ProtectedFieldBulkTask::getStatus, expectedStatus)
+                .set(ProtectedFieldBulkTask::getStatus, targetStatus)
+                .setSql("version = version + 1"));
+        return affected == 1;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<ProtectedFieldBulkTask> listRecoverable(LocalDateTime now, int limit) {
+        int bounded = Math.max(1, Math.min(limit, 200));
+        return list(new LambdaQueryWrapper<ProtectedFieldBulkTask>()
+                .in(ProtectedFieldBulkTask::getStatus, claimableStatuses())
+                .and(wrapper -> wrapper.isNull(ProtectedFieldBulkTask::getLeaseUntil)
+                        .or().lt(ProtectedFieldBulkTask::getLeaseUntil, now))
+                .orderByAsc(ProtectedFieldBulkTask::getId)
+                .last("LIMIT " + bounded));
+    }
+
+    private List<String> claimableStatuses() {
+        return Arrays.asList(ProtectionBulkTaskStatus.PENDING.getCode(),
+                ProtectionBulkTaskStatus.PAUSED.getCode(),
+                ProtectionBulkTaskStatus.RUNNING.getCode());
+    }
 }

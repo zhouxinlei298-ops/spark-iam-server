@@ -1,20 +1,63 @@
 package org.apollo.oauth.protection.task.infrastructure.repository;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import java.util.List;
+import org.apollo.oauth.protection.task.domain.repository.ProtectedFieldBulkTaskFieldRepository;
 import org.apollo.oauth.protection.task.infrastructure.entity.ProtectedFieldBulkTaskField;
 import org.apollo.oauth.protection.task.infrastructure.mapper.ProtectedFieldBulkTaskFieldMapper;
-import org.apollo.oauth.protection.task.domain.repository.ProtectedFieldBulkTaskFieldRepository;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 
 /**
- * <p>
- * 受保护字段批量任务字段进度 仓储实现类
- * </p>
+ * 受保护字段批量任务字段进度仓储实现。
  *
  * @author zhouxinlei
- * @since 2026-10-13 16:59:10
+ * @since 2026-10-13
  */
 @Repository
-public class ProtectedFieldBulkTaskFieldRepositoryImpl extends ServiceImpl<ProtectedFieldBulkTaskFieldMapper, ProtectedFieldBulkTaskField> implements ProtectedFieldBulkTaskFieldRepository {
+public class ProtectedFieldBulkTaskFieldRepositoryImpl
+        extends ServiceImpl<ProtectedFieldBulkTaskFieldMapper, ProtectedFieldBulkTaskField>
+        implements ProtectedFieldBulkTaskFieldRepository {
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<ProtectedFieldBulkTaskField> listByTaskId(String taskId) {
+        return list(new LambdaQueryWrapper<ProtectedFieldBulkTaskField>()
+                .eq(ProtectedFieldBulkTaskField::getTaskId, taskId)
+                .orderByAsc(ProtectedFieldBulkTaskField::getId));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean insertIfAbsent(ProtectedFieldBulkTaskField field) {
+        try {
+            return save(field);
+        } catch (DuplicateKeyException ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean advanceCursor(String taskId, String ownerType, String fieldCode, int expectedVersion,
+                                 long cursorRecordId, String batchToken, boolean completed) {
+        int affected = baseMapper.update(null, new LambdaUpdateWrapper<ProtectedFieldBulkTaskField>()
+                .eq(ProtectedFieldBulkTaskField::getTaskId, taskId)
+                .eq(ProtectedFieldBulkTaskField::getOwnerType, ownerType)
+                .eq(ProtectedFieldBulkTaskField::getFieldCode, fieldCode)
+                .eq(ProtectedFieldBulkTaskField::getVersion, expectedVersion)
+                .set(ProtectedFieldBulkTaskField::getCursorRecordId, cursorRecordId)
+                .set(ProtectedFieldBulkTaskField::getBatchToken, batchToken)
+                .set(ProtectedFieldBulkTaskField::getCompleted, completed)
+                .set(ProtectedFieldBulkTaskField::getVersion, expectedVersion + 1));
+        return affected == 1;
+    }
 }
