@@ -6,7 +6,7 @@
 - 关联项目：`apollo-data-protection`
 - 目标模块：`data-protection-adapter`
 - 实施范围：`spark-iam-server` 内部 Maven 模块、业务保护调用收敛、保护专属持久化代码迁移、显式运行模式适配
-- 管理端能力：`apollo-user-web` 平台管理菜单支持一键加密、一键解密、任务状态查询、审计查看和受控保护开关
+- 管理端能力：`spark-user-web` 平台管理菜单支持一键加密、一键解密、任务状态查询、审计查看和受控保护开关
 
 ## 1. 方案结论
 
@@ -532,7 +532,7 @@ SQL 目录中的保护表 DDL 增加归属标注，便于审计时区分代码�
 
 ### 6.1 管理端运行状态模型
 
-运行模式不由启动配置固定，最终由 `apollo-user-web` 管理端统一管理。启动配置只承担三个作用：
+运行模式不由启动配置固定，最终由 `spark-user-web` 管理端统一管理。启动配置只承担三个作用：
 
 1. 状态表为空时初始化首个安全状态；
 2. 校验当前持久化状态所需的 Bean、Provider、Key 和表结构；
@@ -971,8 +971,8 @@ docs/implementation-plans/data-protection-adapter-baseline.md
 - `authorization-server` 提供管理端 HTTP API、权限校验、二次确认和任务编排；
 - 一键加密 / 解密采用“HTTP 创建任务 → 后台调度执行 → HTTP 查询任务状态”的异步模型；
 - 调度沿用现有 Spring `@Scheduled` 轮询，authorization-server 定义 `DataProtectionBulkTaskPoller`；不新增调度模块；该定时任务只使用数据库租约锁，不叠加 `LockTemplate`；
-- `authorization-server` 管理入口使用 `@OptLogRecord` 记录治理动作；`apollo-user-web` 暂时基于现有操作日志页面查询，不新增专用审计页面；
-- `apollo-user-web` 提供一键加密、一键解密和开关管理页面；
+- `authorization-server` 管理入口使用 `@OptLogRecord` 记录治理动作；`spark-user-web` 暂时基于现有操作日志页面查询，不新增专用审计页面；
+- `spark-user-web` 提供一键加密、一键解密和开关管理页面；
 - 实现 `ENABLED/DISABLED`、`PROTECTED/DIRECT/MIGRATION` 和数据状态三层模型；
 - 管理端确认切换后通过数据库 CAS 递增 `modeVersion`，多实例刷新本地快照；
 - 任务租约和状态 CAS 使用 `sys_protected_field_bulk_task` 的活动互斥键和乐观锁，不使用历史迁移 lock、failure、isolation 或 manual correction 表。
@@ -1151,7 +1151,7 @@ authorization-server/src/main/java/**/protection/infrastructure/repository/
 
 ## 12. 管理端治理与一键任务
 
-`apollo-user-web` 的“平台管理”下新增独立左侧菜单“数据保护”。前端路由建议为 `/platform/data-protection`，后端 Controller 统一挂在 `/admin/data-protection`。菜单和按钮权限继续走现有平台菜单 / 资源模型，不新增前端鉴权机制。
+`spark-user-web` 的“平台管理”下新增独立左侧菜单“数据保护”。前端路由建议为 `/platform/data-protection`，后端 Controller 统一挂在 `/admin/data-protection`。菜单和按钮权限继续走现有平台菜单 / 资源模型，不新增前端鉴权机制。
 
 - 一键加密：原始明文 / 历史明文批量转换为受保护数据；
 - 一键解密：受保护数据按授权范围批量还原为业务明文，并进入不脱敏、不索引、不走保护写入的 `DIRECT` 形态；
@@ -1163,7 +1163,7 @@ authorization-server/src/main/java/**/protection/infrastructure/repository/
 不允许前端直连 adapter，也不允许 adapter 变成管理服务：
 
 ```text
-apollo-user-web
+spark-user-web
     → authorization-server 管理端 HTTP API
     → DataProtectionAdminApplicationService
     → data-protection-adapter 治理端口
@@ -1174,7 +1174,7 @@ apollo-user-web
 
 | 层 | 职责 |
 |---|---|
-| `apollo-user-web` | 管理页面、二次确认、任务进度展示、审计列表展示；不判断保护模式，不接触密钥或明文结果 |
+| `spark-user-web` | 管理页面、二次确认、任务进度展示、审计列表展示；不判断保护模式，不接触密钥或明文结果 |
 | `authorization-server` | 管理员权限、租户范围、用途和原因校验、二次确认、HTTP/Dubbo 接口、业务扫描范围和结果响应 |
 | `data-protection-adapter` | 模式状态、批量加密/解密、任务进度与租约、失败事实、投影写入和治理审计存储 |
 | `apollo-data-protection-embedded` | 真正的加密、解密、索引、掩码、Provider 和 Key 能力 |
@@ -1419,7 +1419,7 @@ CANCELLED
 - Maven 模块边界由依赖检查或 ArchUnit 测试固定；
 - 没有将生产环境验证、发布和目标环境验收混同为本地构建结果。
 
-第 12 节的 `apollo-user-web` 管理端能力可以按环境分批上线，但持久化模式状态和运行时路由必须先在阶段 3 稳定。管理端一键能力上线前必须单独完成目标环境验收。
+第 12 节的 `spark-user-web` 管理端能力可以按环境分批上线，但持久化模式状态和运行时路由必须先在阶段 3 稳定。管理端一键能力上线前必须单独完成目标环境验收。
 
 ## 14. 决策收敛与实施验证
 

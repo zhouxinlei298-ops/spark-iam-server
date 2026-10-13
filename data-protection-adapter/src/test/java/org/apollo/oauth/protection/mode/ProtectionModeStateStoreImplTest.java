@@ -17,6 +17,7 @@ import org.apollo.oauth.protection.mode.domain.model.ProtectionDataState;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionFeatureStatus;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionModeInitializationCommand;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionModeSnapshot;
+import org.apollo.oauth.protection.mode.domain.model.ProtectionModeTransitionCommand;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionRuntimeMode;
 import org.apollo.oauth.protection.mode.infrastructure.entity.ProtectionModeState;
 import org.apollo.oauth.protection.mode.infrastructure.mapper.ProtectionModeStateMapper;
@@ -108,6 +109,26 @@ class ProtectionModeStateStoreImplTest {
         assertThat(initialized.getDataState()).isEqualTo(ProtectionDataState.PROTECTED);
         assertThat(initialized.getModeVersion()).isZero();
         assertThat(count()).isEqualTo(1);
+    }
+
+    @Test
+    void compareAndSwitchRejectsStaleModeVersion() {
+        ProtectionModeSnapshot initial = store.requireSnapshot();
+        assertThat(initial.getModeVersion()).isZero();
+
+        ProtectionModeSnapshot switched = store.compareAndSwitch(0L,
+                new ProtectionModeTransitionCommand(ProtectionFeatureStatus.ENABLED,
+                        ProtectionRuntimeMode.DIRECT, ProtectionDataState.PLAIN,
+                        "SWITCH_DIRECT", "local-rehearsal", "admin", "approver", "SWITCHED"));
+
+        assertThat(switched.getRuntimeMode()).isEqualTo(ProtectionRuntimeMode.DIRECT);
+        assertThat(switched.getModeVersion()).isEqualTo(1L);
+        assertThatThrownBy(() -> store.compareAndSwitch(0L,
+                new ProtectionModeTransitionCommand(ProtectionFeatureStatus.ENABLED,
+                        ProtectionRuntimeMode.PROTECTED, ProtectionDataState.PROTECTED,
+                        "SWITCH_PROTECTED", "stale", "admin", "approver", "SWITCHED")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("protection mode version conflict");
     }
 
     private long count() {

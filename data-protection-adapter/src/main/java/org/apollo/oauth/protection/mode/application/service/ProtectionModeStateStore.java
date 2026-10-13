@@ -2,6 +2,7 @@ package org.apollo.oauth.protection.mode.application.service;
 
 import org.apollo.oauth.protection.mode.domain.model.ProtectionModeInitializationCommand;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionModeSnapshot;
+import org.apollo.oauth.protection.mode.domain.model.ProtectionModeTransitionCommand;
 
 /**
  * 运行模式状态读取与显式初始化边界。
@@ -33,4 +34,13 @@ public interface ProtectionModeStateStore {
      * @return 初始化后或已有状态快照
      */
     ProtectionModeSnapshot initializeIfAbsent(ProtectionModeInitializationCommand command);
+
+    /**
+     * 按预期版本受控切换运行模式；版本冲突时 fail-closed。
+     *
+     * @param expectedVersion 预期模式版本
+     * @param command         切换命令
+     * @return 切换后的状态快照
+     */
+    ProtectionModeSnapshot compareAndSwitch(long expectedVersion, ProtectionModeTransitionCommand command);
 }

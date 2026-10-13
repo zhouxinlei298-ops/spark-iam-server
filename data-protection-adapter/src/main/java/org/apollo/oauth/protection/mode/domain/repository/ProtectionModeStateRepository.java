@@ -27,4 +27,13 @@ public interface ProtectionModeStateRepository {
      * @return true 表示写入成功，false 表示已存在
      */
     boolean insertIfAbsent(ProtectionModeState state);
+
+    /**
+     * 按模式版本 CAS 更新治理状态。
+     *
+     * @param expectedVersion 预期模式版本
+     * @param state           更新字段
+     * @return 更新成功时返回 true
+     */
+    boolean compareAndSwitch(long expectedVersion, ProtectionModeState state);
 }

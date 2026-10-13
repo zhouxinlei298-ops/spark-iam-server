@@ -6,6 +6,7 @@ import org.apollo.oauth.protection.mode.domain.model.ProtectionDataState;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionFeatureStatus;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionModeInitializationCommand;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionModeSnapshot;
+import org.apollo.oauth.protection.mode.domain.model.ProtectionModeTransitionCommand;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionRuntimeMode;
 import org.apollo.oauth.protection.mode.infrastructure.entity.ProtectionModeState;
 import org.apollo.oauth.protection.mode.domain.repository.ProtectionModeStateRepository;
@@ -97,6 +98,39 @@ public class ProtectionModeStateStoreImpl implements ProtectionModeStateStore {
                 ProtectionRuntimeMode.from(state.getRuntimeMode()),
                 ProtectionDataState.from(state.getDataState()),
                 state.getModeVersion() == null ? 0L : state.getModeVersion());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public ProtectionModeSnapshot compareAndSwitch(long expectedVersion,
+                                                   ProtectionModeTransitionCommand command) {
+        if (command == null || expectedVersion < 0L) {
+            throw new IllegalArgumentException("protection mode transition is invalid");
+        }
+        ProtectionModeState current = repository.get(GLOBAL_SCOPE_TYPE, GLOBAL_SCOPE_ID);
+        if (current == null || current.getModeVersion() == null
+                || current.getModeVersion().longValue() != expectedVersion) {
+            throw new IllegalStateException("protection mode version conflict");
+        }
+        ProtectionModeState change = new ProtectionModeState()
+                .setScopeType(GLOBAL_SCOPE_TYPE).setScopeId(GLOBAL_SCOPE_ID)
+                .setFeatureStatus(command.getFeatureStatus().name())
+                .setRuntimeMode(command.getRuntimeMode().name())
+                .setDataState(command.getDataState().name())
+                .setPreviousMode(current.getRuntimeMode())
+                .setTargetMode(command.getRuntimeMode().name())
+                .setLastOperationType(command.getOperationType())
+                .setReasonCode(command.getReasonCode())
+                .setOperatorId(command.getOperatorId())
+                .setApprovedBy(command.getApprovedBy())
+                .setSwitchedAt(LocalDateTime.now())
+                .setLastResultCode(command.getResultCode());
+        if (!repository.compareAndSwitch(expectedVersion, change)) {
+            throw new IllegalStateException("protection mode version conflict");
+        }
+        return requireSnapshot();
     }
 
     private ProtectionModeInitializationCommand initializationCommand() {
