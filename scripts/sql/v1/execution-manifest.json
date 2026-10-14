@@ -46,6 +46,12 @@
           "file": "0005-protection-organization-projection-cleanup-mysql.sql",
           "executionClass": "MANUAL",
           "gate": "MANUAL ONLY. Run only after organization data protection has been removed from code and PolicyBindings, no protection task is active, and sys_organization_attribute holds no 'adp:v1:' envelope (or its ciphertext and provider/keyVersion evidence has been retained). Deletes sys_protected_field_value rows with owner_type = 'ORGANIZATION' only; no business table, reveal audit, mode state, or bulk task change. Never register this step for automatic execution."
+        },
+        {
+          "step": 6,
+          "file": "0006-legacy-third-login-and-retry-backup-cleanup-mysql.sql",
+          "executionClass": "MANUAL",
+          "gate": "MANUAL ONLY. Run only after the legacy BinHub third-login snapshot chain and its runtime code consumers have been removed, and the ISO retry backup history is no longer required. Drops sys_third_login_user, sys_third_login_user_binding, and sys_pfi_iso_ws7_retry_backup only; no data migration, backup, or dual read. Never register this step for automatic execution."
         }
       ]
     }

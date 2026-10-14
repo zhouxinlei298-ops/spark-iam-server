@@ -17,8 +17,6 @@ import org.apollo.oauth.administration.api.organization.OrganizationGroupAdminis
 import org.apollo.oauth.administration.api.organization.OrganizationScopeAdministrationOperations;
 import org.apollo.oauth.administration.api.organization.StationAdministrationOperations;
 import org.apollo.oauth.administration.api.platform.PlatformAdministrationOperations;
-import org.apollo.oauth.administration.api.sociallogin.ThirdLoginApplicationOperations;
-import org.apollo.oauth.administration.api.sociallogin.ThirdLoginUserAdministrationOperations;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -225,20 +223,8 @@ public class AdministrationClientAutoConfiguration {
 
         @Bean
         @ConditionalOnMissingBean
-        ThirdLoginUserAdministrationOperations thirdLoginUserAdministrationOperations(HttpInvocationExecutor executor) {
-            return new HttpThirdLoginUserAdministrationOperations(executor);
-        }
-
-        @Bean
-        @ConditionalOnMissingBean
         TokenAdministrationOperations tokenAdministrationOperations(HttpInvocationExecutor executor) {
             return new HttpTokenAdministrationOperations(executor);
-        }
-
-        @Bean
-        @ConditionalOnMissingBean
-        ThirdLoginApplicationOperations thirdLoginApplicationOperations(HttpInvocationExecutor executor) {
-            return new HttpThirdLoginApplicationOperations(executor);
         }
 
         private static ClientHttpRequestFactory buildFactory(AdministrationTransportProperties properties) {

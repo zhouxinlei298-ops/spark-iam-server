@@ -59,7 +59,10 @@ mvn -pl authorization-server -am test \
 
 ## 存量租户清理的边界
 
-数据库有 6 张含 `tenant_id` 的表未进入当前删除注册表：`sys_application_scope`、`sys_application_scope_data`、`sys_organization_region`、`sys_third_login_user`、`sys_pfi_iso_ws7_retry_backup`、`sys_protected_field_value_ws7_pre_n1_backup`。
+数据库曾有 6 张含 `tenant_id` 的表未进入当前删除注册表。2026-10-14 收口：`sys_application_scope`、
+`sys_application_scope_data`、`sys_organization_region` 已加入删除注册表；`sys_third_login_user`
+（连同 `sys_third_login_user_binding`）与 `sys_pfi_iso_ws7_retry_backup` 已按废弃链路删除运行期代码并执行
+`v1/0006` 人工清理脚本；`sys_protected_field_value_ws7_pre_n1_backup` 此前已不存在。
 
 本次演练在创建前、创建后和删除后都检查了这 6 张表，均没有 `tenant-temp` 数据。该结果证明本次演练租户无残留，不能证明已有历史数据的租户注销会覆盖这些表。历史/兼容表与备份表的清理归属需要单独确认，未在本次修改中扩展删除范围。
 

@@ -28,22 +28,20 @@ class AdministrationApiRemoteBoundaryGuardTest {
             Pattern.compile("org\\.apollo\\.oauth\\.administration\\.api\\.[A-Za-z0-9_.*]+");
 
     /**
-     * 生产代码实测引用数（2026-09-27 校准；新增保护字段审计分页查询契约）。
+     * 生产代码实测引用数（2026-10-14 校准；三方登录快照链路废弃后移除其契约消费者）。
      */
-    private static final int NON_ADAPTER_MAIN_REFERENCE_BASELINE = 25;
+    private static final int NON_ADAPTER_MAIN_REFERENCE_BASELINE = 19;
 
     /**
-     * 测试代码实测引用数（2026-09-27 校准）；{@code interfaces} 层测试属于适配器测试，不在此列。
+     * 测试代码实测引用数（2026-10-14 校准）；{@code interfaces} 层测试属于适配器测试，不在此列。
      */
-    private static final int NON_ADAPTER_TEST_REFERENCE_BASELINE = 22;
+    private static final int NON_ADAPTER_TEST_REFERENCE_BASELINE = 21;
 
     private static final Set<String> REGISTERED_MAIN_CONSUMERS = unmodifiable(
             "org.apollo.oauth.administration.identity.infrastructure.adapter.ProtectedFieldMfaContactFacadeAdapter",
             "org.apollo.oauth.administration.protection.application.service.ProtectedFieldRevealApplicationService",
             "org.apollo.oauth.administration.protection.application.service.ProtectedFieldRevealAuditRecorder",
             "org.apollo.oauth.administration.protection.application.service.ProtectedFieldRevealAuditQueryService",
-            "org.apollo.oauth.administration.sociallogin.application.service.ThirdLoginServiceImpl",
-            "org.apollo.oauth.iam.federation.social.login.application.service.ThirdLoginService",
             "org.apollo.oauth.iam.federation.social.login.application.service.TokenUserInfoCompatibilityService",
             "org.apollo.oauth.iam.federation.social.login.application.service.TokenUserInfoCompatibilityServiceImpl");
 
@@ -52,7 +50,6 @@ class AdministrationApiRemoteBoundaryGuardTest {
             "org.apollo.oauth.administration.protection.application.service.ProtectedFieldRevealApplicationServiceTest",
             "org.apollo.oauth.administration.protection.application.service.ProtectedFieldRevealAuditQueryServiceTest",
             "org.apollo.oauth.administration.protection.ProtectedFieldEmbeddedBusinessE2ETest",
-            "org.apollo.oauth.administration.sociallogin.application.service.ThirdLoginServiceImplTest",
             "org.apollo.oauth.iam.federation.social.login.application.service.TokenUserInfoCompatibilityServiceImplTest");
 
     private static final String INTERFACES_SEGMENT = "/interfaces/";

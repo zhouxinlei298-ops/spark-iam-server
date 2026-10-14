@@ -22,15 +22,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  */
 class TenantScopedTableRegistryArchitectureTest {
 
-    private static final String RETIRED_BINHUB_TABLE = "sys_third_login_user";
-
     @Test
     void registryCoversEveryLiveEntityOwnedByATenant() {
         TenantScopedTableRegistry registry = new TenantScopedTableRegistry();
         Set<String> actualTables = tenantIdAnnotatedTables();
-        actualTables.remove(RETIRED_BINHUB_TABLE);
 
-        assertEquals(new TreeSet<>(registry.getTenantScopedTables()), actualTables);
+        // 注册表允许包含仍带 tenant_id 但暂无 Entity 的存量表；活实体表必须全部被覆盖。
+        assertFalse(actualTables.isEmpty());
+        Set<String> coveredLiveTables = new TreeSet<>(registry.getTenantScopedTables());
+        coveredLiveTables.retainAll(actualTables);
+        assertEquals(new TreeSet<>(actualTables), coveredLiveTables);
         assertFalse(registry.getTenantScopedTables().contains("sys_sms_record"));
         assertFalse(registry.getTenantScopedTables().contains("sys_work_order_template"));
         assertFalse(registry.getTenantScopedTables().contains("sys_work_order_template_field"));

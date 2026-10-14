@@ -22,8 +22,9 @@ scripts/sql/v1/
 | 0003 | `0003-protection-bulk-task-mysql.sql` | `REQUIRED` | 创建 `sys_protected_field_bulk_task`，保存任务状态、活动互斥键和租约 |
 | 0004 | `0004-protection-bulk-task-field-mysql.sql` | `REQUIRED` | 创建 `sys_protected_field_bulk_task_field`，保存字段进度、游标和批次令牌 |
 | 0005 | `0005-protection-organization-projection-cleanup-mysql.sql` | `MANUAL` | 组织数据保护下线后，删除 `sys_protected_field_value` 中 `owner_type = 'ORGANIZATION'` 的孤儿投影行 |
+| 0006 | `0006-legacy-third-login-and-retry-backup-cleanup-mysql.sql` | `MANUAL` | 人工确认三方登录快照链路已删除后，废弃 `sys_third_login_user`、`sys_third_login_user_binding` 与旧迁移重试备份表 `sys_pfi_iso_ws7_retry_backup` |
 
-`0002` 和 `0005` 是 `MANUAL` 步骤，不得自动执行，也不得由迁移工具批量执行。
+`0002`、`0005` 和 `0006` 是 `MANUAL` 步骤，不得自动执行，也不得由迁移工具批量执行。
 
 `0002` 是旧库遗留步骤，只对仍带历史迁移辅助表的数据库有意义；新建的 spark-iam-server 数据库上所有 `DROP` 都是空操作，
 不会创建、迁移或读取这些表。
@@ -38,6 +39,9 @@ scripts/sql/v1/
   `provider/keyVersion` 证据（投影行携带版本元数据）。
 
 `0005` 只删除 `sys_protected_field_value` 的 `ORGANIZATION` 投影行，不触碰业务表、明文揭示审计、模式状态表和任务表。
+
+`0006` 执行前必须由人工确认：三方登录快照与 ISO 重试备份在代码中已无消费者，且历史数据无需保留；
+该脚本只做 `DROP TABLE IF EXISTS`，不迁移、不备份、不双读。
 
 ## 执行规则
 

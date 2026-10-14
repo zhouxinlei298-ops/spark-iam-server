@@ -302,8 +302,6 @@ class PhaseZeroArchitectureBaselineTest {
                 "sys_station_group",
                 "sys_template",
                 "sys_template_field",
-                "sys_third_login_user",
-                "sys_third_login_user_binding",
                 "sys_user_attribute",
                 "sys_user_consent",
                 "sys_user_group",
