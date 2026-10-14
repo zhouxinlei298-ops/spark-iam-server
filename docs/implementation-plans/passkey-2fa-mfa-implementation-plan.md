@@ -1,5 +1,7 @@
 # Passkey 与附加验证接入实施计划
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 ## 文档信息
 
 | 项目 | 内容 |
@@ -33,9 +35,9 @@
 - 远程人脸、虹膜活体核验若由服务端验证，可作为业务扩展 `VerificationMethod`。
 - `ExtensionAuthorizationPasswordGrantHandler` 是存量 Token Endpoint 协议适配器，不是 Password 认证方法本身；Passkey 不因此默认新增扩展 Grant。
 
-![认证方法、附加验证与授权协议边界](diagrams/passkey-2fa-mfa-implementation.svg)
+![认证方法、附加验证与授权协议边界](../diagrams/passkey-2fa-mfa-implementation.svg)
 
-可编辑源文件：[draw.io 图表](diagrams/passkey-2fa-mfa-implementation.drawio)。
+可编辑源文件：[draw.io 图表](../diagrams/passkey-2fa-mfa-implementation.drawio)。
 
 架构决策见 [ADR-0012：认证方法、附加验证与 Yubico WebAuthn 边界](../knowledge-base/oauth-server-ddd/adr/0012-passkey-authenticator-yubico-boundary.md)。
 
@@ -857,6 +859,7 @@ urn:spark-iam:acr:passkey-user-verified
 ### 10.1 迁移脚本
 
 ```text
+# 已废弃的旧脚本集路径（仓库中已不存在），仅保留历史记录
 scripts/sql/spark-iam-migration/mysql/0020-authentication-passkey-cutover-mysql.sql
 scripts/sql/spark-iam-migration/kingbase/0020-authentication-passkey-cutover-kingbase.sql
 ```

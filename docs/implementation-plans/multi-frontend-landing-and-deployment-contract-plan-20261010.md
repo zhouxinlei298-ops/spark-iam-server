@@ -1,5 +1,7 @@
 # 多部署前端落点与部署级配置契约实施方案
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 ## 文档信息
 
 | 项目 | 内容 |
@@ -10,7 +12,7 @@
 | 本计划负责 | 部署级地址/issuer 契约（`apollo.deployment` 三属性）、由前端登记表与租户绑定决定的**页面落点**、Passkey 归属与域名约束、以及这些改动的分阶段实施与回滚 |
 | 本计划不负责 | 租户身份解析与租户一致性校验、租户认证页与管理端的请求边界与错误恢复、注册/找回事务闭环、**多租户多应用端到端验收**——均以[租户认证与管理端边界改造实施计划](tenant-auth-management-boundary-plan-20261007.md)为准（见 §1.4） |
 | 关联文档 | [租户认证与管理端边界实施计划](tenant-auth-management-boundary-plan-20261007.md)、[租户认证页品牌与样式定制设计](../architecture/application-capability-management/租户认证页品牌与样式定制设计.md)、[部署可信域统一与 Passkey RP 配置实施计划](passkey-rp-config-and-trusted-domain-plan.md)、[部署可信域 Runbook](../deploy/passkey-rp-config-and-trusted-domain-runbook-20260918.md) |
-| 关联图 | [交互页前端解析流程](../architecture/application-capability-management/diagrams/multi-frontend-interaction-page-routing.drawio)、[部署视图](multi-frontend-deployment-20261010.drawio) |
+| 关联图 | [交互页前端解析流程](../diagrams/multi-frontend-interaction-page-routing.drawio)、[部署视图](../diagrams/multi-frontend-deployment-20261010.drawio) |
 | 交付边界 | 本文档只定义部署级配置契约、前端登记与租户绑定模型、分阶段实施与验收；`platform-web` 仍属后续交付；不含租户自定义域名 |
 
 ## 0. 最终配置职责收敛决策（2026-10-10，已实施）
@@ -322,7 +324,7 @@ apollo:
 
 ### 4.2 租户绑定（DB，平台管理员）
 
-建议新增脚本 `0052-tenant-interaction-frontend-{kingbase,mysql}.sql`，并登记到 `scripts/sql/spark-iam-migration/execution-manifest.json`：
+建议新增脚本 `0052-tenant-interaction-frontend-{kingbase,mysql}.sql`，并登记到 `scripts/sql/spark-iam-migration/execution-manifest.json`：（旧脚本集已废弃）
 
 ```sql
 CREATE TABLE IF NOT EXISTS tenant_interaction_frontend (

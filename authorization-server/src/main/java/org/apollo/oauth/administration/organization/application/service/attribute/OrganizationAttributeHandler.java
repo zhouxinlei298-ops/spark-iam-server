@@ -4,17 +4,17 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import java.util.List;
 import java.util.function.Function;
 import org.apollo.oauth.administration.access.application.service.attribute.AbstractExtendedAttributeHandler;
-import org.apollo.oauth.administration.organization.application.service.OrganizationProtectedAttributeCoordinator;
-import org.apollo.oauth.administration.organization.application.service.OrganizationProtectedAttributeQueryService;
 import org.apollo.oauth.administration.organization.domain.repository.OrganizationAttributeRepository;
 import org.apollo.oauth.administration.organization.infrastructure.entity.OrganizationAttribute;
 import org.apollo.oauth.administration.shared.domain.model.attribute.ExtendedAttribute;
-import org.apollo.oauth.administration.shared.domain.model.common.AttributeCondition;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
  * 组织属性策略
+ *
+ * <p>组织动态属性的受保护读写能力已整体移除，本策略按普通 EAV 属性直接读写组织属性表；
+ * 扩展属性条件查询使用基类的通用实现。</p>
  *
  * @author zhouxinlei
  * @since 2026-07-20
@@ -24,12 +24,6 @@ public class OrganizationAttributeHandler extends AbstractExtendedAttributeHandl
 
     @Autowired
     private OrganizationAttributeRepository organizationAttributeRepository;
-
-    @Autowired
-    private OrganizationProtectedAttributeCoordinator protectedAttributeCoordinator;
-
-    @Autowired
-    private OrganizationProtectedAttributeQueryService protectedAttributeQueryService;
 
     /**
      * {@inheritDoc}
@@ -54,7 +48,7 @@ public class OrganizationAttributeHandler extends AbstractExtendedAttributeHandl
      */
     @Override
     public void saveAttribute(ExtendedAttribute extendedAttribute) {
-        protectedAttributeCoordinator.save(extendedAttribute);
+        organizationAttributeRepository.saveAttributeBatch(extendedAttribute);
     }
 
     /**
@@ -62,7 +56,7 @@ public class OrganizationAttributeHandler extends AbstractExtendedAttributeHandl
      */
     @Override
     public void deleteByOwnerId(Long ownerId) {
-        protectedAttributeCoordinator.deleteByOwnerId(ownerId);
+        organizationAttributeRepository.deleteAttributeByOwnerId(ownerId);
     }
 
     /**
@@ -70,7 +64,7 @@ public class OrganizationAttributeHandler extends AbstractExtendedAttributeHandl
      */
     @Override
     public void deletePhysicalByOwnerId(Long ownerId) {
-        protectedAttributeCoordinator.deletePhysicalByOwnerId(ownerId);
+        organizationAttributeRepository.deletePhysicalAttributeByOwnerId(ownerId);
     }
 
     /**
@@ -78,14 +72,6 @@ public class OrganizationAttributeHandler extends AbstractExtendedAttributeHandl
      */
     @Override
     public void deleteByOwnerIds(List<Long> ownerIds) {
-        protectedAttributeCoordinator.deleteByOwnerIds(ownerIds);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public List<Long> findOwnerIds(List<AttributeCondition> conditionList) {
-        return protectedAttributeQueryService.findOwnerIds(conditionList);
+        organizationAttributeRepository.deleteAttributeByOwnerIds(ownerIds);
     }
 }

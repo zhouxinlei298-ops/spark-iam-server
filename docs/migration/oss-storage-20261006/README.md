@@ -1,5 +1,7 @@
 # OSS O1 / O1b SQL与用户代码生成交接
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 2026-10-06。本文件交付结构与契约。**用户已确认0046表建好，并随后明确授权代理执行生成器（模块5，作者zhouxinlei）；Java持久层已生成，业务及SDK尚未实现**。代理未执行数据库迁移，0047执行状态未确认。本轮只允许OSS基础设施与现有附件链路，不实施审计归档、历史查询、源数据清理或归档菜单。
 
 ## 当前源码与证据
@@ -19,10 +21,10 @@
 
 正式编号为0046 / 0047，已经登记两库execution-manifest。执行顺序：0046结构 → 0047字典 → 用户代码生成 → 生成产物审查 → 业务实现及环境验收。manifest登记不表示授权执行。
 
-- [MySQL 0046](../../../scripts/sql/spark-iam-migration/mysql/0046-oss-storage-foundation-mysql.sql)
-- [Kingbase 0046](../../../scripts/sql/spark-iam-migration/kingbase/0046-oss-storage-foundation-kingbase.sql)
-- [MySQL 0047](../../../scripts/sql/spark-iam-migration/mysql/0047-oss-purpose-dictionary-mysql.sql)
-- [Kingbase 0047](../../../scripts/sql/spark-iam-migration/kingbase/0047-oss-purpose-dictionary-kingbase.sql)
+- MySQL 0046（旧脚本集已废弃）
+- Kingbase 0046（旧脚本集已废弃）
+- MySQL 0047（旧脚本集已废弃）
+- Kingbase 0047（旧脚本集已废弃）
 
 用户已确认表建好；本轮生成器成功读取本机MySQL `apollo_admin`元数据，不能将其视为其他部署环境；Kingbase采用已确认的业务schema（必须设置正确search_path）。不记录口令。MySQL要求5.7.8+；Kingbase采用PostgreSQL兼容模式，仍需真实实例验证。
 
@@ -80,8 +82,8 @@ Entity → `infrastructure.entity`；Mapper → `infrastructure.mapper`；Reposi
 
 目标物理表为`sys_oss_upload_session`、`sys_oss_upload_record`。Java类型及Mapper/Repository现已同步规范为`OssUploadSession`、`OssUploadRecord`，VO和缓存builder一并重命名；实体映射、租户清理登记和清缓存SQL同步改用目标名。schema-contract描述0048后的最终结构；0046是已建表的原始步骤，继续保留旧名及八列增量DDL，不能重放或改写为目标名后在已建库执行。生成清单保留真实生成历史，另记录后续映射调整。
 
-- [MySQL 0048](../../../scripts/sql/spark-iam-migration/mysql/0048-oss-upload-table-rename-mysql.sql)
-- [Kingbase 0048](../../../scripts/sql/spark-iam-migration/kingbase/0048-oss-upload-table-rename-kingbase.sql)
+- MySQL 0048（旧脚本集已废弃）
+- Kingbase 0048（旧脚本集已废弃）
 
 当前已建库：核对0046六表及附件八列后，只在授权维护窗口执行0048；0047按字典是否已初始化及其预检独立确认，不盲目重放。空白库按0046、0047、0048顺序建立最终结构。先停止普通上传、分片上传、后台任务及租户清理，排空请求并备份，单独运行0048 SECTION 0。旧名缺失、新名占用（包括新旧并存）、附件字段不全均停止；已完成改名也不能重复运行DDL。核对前后行数、结构、索引及历史位置不变，归档后验，再部署新映射。表索引名保持不变，不复制或回填文件记录。
 

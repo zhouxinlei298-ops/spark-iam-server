@@ -1,5 +1,7 @@
 # SparkIAM 产品化 ST2 安全审计基础设施实施记录
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 ## 状态
 
 基础设施代码与定向测试完成；本地 OAuth/OIDC HTTP 合同与兼容矩阵测试已补齐。受管签名密钥状态事件与 BFF 租户切换允许/拒绝审计 ingress 已接入；ST2、发布包 B 和 M1 均未完成。
@@ -14,7 +16,7 @@
 - 轮询器在 `spark-iam.security-audit.enabled=true` 时暴露低基数 Micrometer 指标：`pending` / `retry` / `processing` / `dead_letter` 为状态 gauge，`delivered` / `delivery_failed` / `dead_lettered` / `metrics_refresh_failed` 为 counter。指标不携带 eventId、event type、client 或错误消息标签；指标刷新失败保留旧快照并计数，不阻断投递。
 - 平台管理侧新增只读快照 API：`GET /admin/platform/security-audit-outbox/metrics`，仅在 `spark-iam.security-audit.enabled=true` 时装配。响应只包含 `pendingCount`、`processingCount`、`retryCount`、`sentCount`、`deadLetterCount` 和 `generatedAt`；查询不读取事件载荷，不返回 event ID、actor、correlation 或错误信息。
 - Apollo Web 平台管理菜单新增 `安全审计 Outbox` 页面，仅展示上述五个数据库状态计数、生成时间、DEAD_LETTER critical 提示和手动刷新；不展示审计内容，不提供重试、删除或修改入口。Prometheus 指标与告警路由仍是跨节点观测和告警的权威来源。
-- 新增 MySQL 与 KingbaseES DDL：`scripts/sql/spark-iam-migration/mysql/0006-iam-binhub-baseline-mysql.sql` 与 `scripts/sql/spark-iam-migration/kingbase/0006-iam-binhub-baseline-kingbase.sql`。
+- 新增 MySQL 与 KingbaseES DDL：`scripts/sql/spark-iam-migration/mysql/0006-iam-binhub-baseline-mysql.sql` 与 `scripts/sql/spark-iam-migration/kingbase/0006-iam-binhub-baseline-kingbase.sql`。（旧脚本集已废弃）
 - `spark-iam.security-audit.enabled` 默认关闭。仅在设为 `true` 且已执行 DDL 的部署中装配发布器、投递服务和轮询器。
 - `ApolloProtocolPolicyService` 已接入强制策略拒绝事件：影子模式不写可靠裁决审计；强制拒绝写入失败继续向上抛出，保持 fail-closed。
 - `ApolloSsoTenantIsolationFilter` 已接入跨域 SSO 撤销事件：仅在实际撤销身份时发布，记录可信客户端域、客户端和主体 opaque 引用；不记录 SSO Cookie 或会话 ID。

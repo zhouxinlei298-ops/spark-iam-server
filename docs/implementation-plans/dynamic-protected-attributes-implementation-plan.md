@@ -1,7 +1,7 @@
 # 动态属性数据保护实施计划
 
 - 日期：2026-08-16
-- 状态：**已实现、待启用核对（2026-09-23 核实回填）**——JSON 声明、目录解析、密文写入、掩码读取、精确查询与历史迁移组件均已落地；剩余 `idNumber` 字段口径澄清（见下）与 PolicyBinding 启用核对，安排见 [minimum-acr-and-protected-data-closure-plan.md](minimum-acr-and-protected-data-closure-plan.md) §4
+- 状态：**能力已整体移除（2026-10-14）**——组织相关数据保护按业务决策全部下线：`dynamic-protected-attributes.json` 与相关 PolicyBinding 已删除，`DynamicProtectedAttributeCatalog`、`OrganizationProtectedAttributeCoordinator`、`OrganizationProtectedAttributeQueryService`、`OrganizationProtectedAttributeReadMasker` 及组织属性受保护读写/揭示路径已移除，组织属性回落到普通 EAV 读写；本文件仅作为后续重新引入时的设计参考，重新引入必须重新评审目录、策略绑定、投影生命周期与验收口径
 - 适用系统：apollo-user-center
 - 首批范围：`ORGANIZATION` 动态属性
 - 前置约束：SDK 不感知业务动态属性物理编码；`SOCIAL_USER` 不纳入本计划

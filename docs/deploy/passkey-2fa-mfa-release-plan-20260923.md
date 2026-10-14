@@ -1,13 +1,15 @@
 # Passkey 与附加验证：发布文档（注意事项 + 实施步骤）
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 | 项目 | 内容 |
 | --- | --- |
 | 日期 | 2026-09-23 |
 | 状态 | 开发/测试环境：**配置已发布、SQL 待按清单执行、应用待发版**；生产：**待排期** |
 | 覆盖仓库 | `spark-iam`、`apollo-user-center`、`apollo-user-web` |
 | 覆盖环境 | 开发（`apollo-dev`）、测试（`apollo-test`），生产按同法但需单独门禁 |
-| 执行清单 | [real-env-0039-execution-checklist-20260923.md](real-env-0039-execution-checklist-20260923.md)（0019→0038 逐脚本 precheck/postcheck/回滚） |
-| 演练记录 | [dev-test-rehearsal-evidence-20260923.md](../implementation-plans/dev-test-rehearsal-evidence-20260923.md)、[dev-test-rehearsal-plan-20260923.md](../implementation-plans/dev-test-rehearsal-plan-20260923.md) |
+| 执行清单 | 原 `real-env-0039-execution-checklist-20260923.md`（0019→0038 逐脚本 precheck/postcheck/回滚）已随旧脚本目录废弃；本服务脚本改以 `scripts/sql/v1/execution-manifest.json` 为准 |
+| 演练记录 | 原 `dev-test-rehearsal-evidence-20260923.md`、`dev-test-rehearsal-plan-20260923.md` 属旧迁移期记录，已废弃 |
 | 阶段验收清单 | [passkey-2fa-mfa-rehearsal-checklist.md](passkey-2fa-mfa-rehearsal-checklist.md)（阶段 0–11） |
 | 门禁文档 | [passkey-2fa-mfa-release-and-rehearsal.md](passkey-2fa-mfa-release-and-rehearsal.md)、[passkey-rp-config-and-trusted-domain-plan.md](../implementation-plans/passkey-rp-config-and-trusted-domain-plan.md) |
 
@@ -25,7 +27,7 @@
 | `apollo-user-center` | `feat-passkey` `0f5c7bf7b`（修正提交 `8fab72f46`、`7a4f08b8d`、`5b99d2aed`） | `authorization-server` 可运行 jar（`apollo-user-center.jar`） | `mvn -o test -pl authorization-server`：1264 通过 / 1 跳过 |
 | `apollo-user-web` | `feat-passkey` `b77b9f0` | 前端静态资源（Vue 3 + Vite 构建） | `pnpm run type-check` 通过；`vitest` 29 文件 / 134 用例通过 |
 
-### 1.2 数据库脚本（MySQL，`scripts/sql/spark-iam-migration/mysql/`）
+### 1.2 数据库脚本（MySQL，`scripts/sql/spark-iam-migration/mysql/`）（旧脚本集已废弃）
 
 起点 0019；按序号执行，SHA-256 前 16 位供发布单归档：
 
@@ -127,7 +129,7 @@ Kingbase 版同名脚本：本轮**未执行、未验证**（无实例），不�
 | 多节点并发（challenge claim、恢复码并发、signCount 乐观锁、Flow session 重放） | **未验证**（单实例） |
 | 灰度与指标观察（阶段 7/10） | **未验证**（无灰度环境与监控接入） |
 | 回滚路径演练（阶段 10/11） | **未验证** |
-| Kingbase 双库执行 | **未验证**（无实例） |
+| Kingbase 重建 | 由 MySQL 结构一次性重建，不维护独立脚本（无实例，未验证） |
 | 演练库 Flow 摘要一致性直接取证 | **未验证**（离线重算工具无法指向目标库，见演练证据 §5.1） |
 
 ### 2.8 `oidc_missing_nonce`：BFF Redis 会话存储漏存 OIDC nonce（2026-09-23 定位并修复）
@@ -248,7 +250,7 @@ unzip -p /tmp/user-web-bff.jar \
 
 ### 阶段 C：维护窗口 SQL（T0，按序执行）
 
-逐脚本按[执行清单](real-env-0039-execution-checklist-20260923.md)执行：每步先看预检 → 执行 → 核对脚本内置 postcheck 为空。关键节点：
+逐脚本按执行清单执行（旧 0019→0038 清单已废弃，现以 `scripts/sql/v1/execution-manifest.json` 为唯一执行顺序）：每步先看预检 → 执行 → 核对脚本内置 postcheck 为空。关键节点：
 
 1. **冻结与排空**：停止新授权交互，等待或强制过期活跃 interaction / Flow session（旧 `mfaChallengeId` JSON 不得再被加载）。
 2. **`0020`（不可回滚）**：备份确认后执行；postcheck `pending_webauthn_challenge=0`、`invalid_verification_policy=0`；抽样核对 `sys_application_mfa` → `sys_application_verification_policy` 映射（`channel_priority` → `allowed_verification_methods`/`default_verification_method`）。
@@ -261,6 +263,8 @@ unzip -p /tmp/user-web-bff.jar \
 9. **`0039`（默认的摘要对齐路径）**：
 
    ```bash
+   # 注意：下面的 0039 脚本属已废弃的旧脚本集（0019–0039），仓库中已不存在，
+   # 仅保留为历史记录；新脚本口径见 scripts/sql/v1/execution-manifest.json。
    docker exec -i <mysql> mysql -uroot -p*** --default-character-set=utf8mb4 <db> \
      < scripts/sql/spark-iam-migration/mysql/0039-flow-content-hash-alignment-mysql.sql
    ```
@@ -304,6 +308,7 @@ DatabaseVersionedFlowCatalog : Flow definition content hash mismatch:
 **处置（默认路径：执行 `0039`）**：
 
 ```bash
+# 注意：0039 属已废弃的旧脚本集，仓库中已不存在，仅作历史记录。
 docker exec -i <mysql> mysql -uroot -p*** --default-character-set=utf8mb4 <db> \
   < scripts/sql/spark-iam-migration/mysql/0039-flow-content-hash-alignment-mysql.sql
 ```

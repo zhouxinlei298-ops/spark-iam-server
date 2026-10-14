@@ -1,5 +1,7 @@
 # 服务级多目标管理与验证（2026-10-07）
 
+> 说明：本文档记录服务独立拆分之前的 OSS 结构交付（旧脚本集 0046–0049 与双库方言），该脚本集与 Kingbase 方言脚本已废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建。
+
 ## 当前实现
 
 - 管理 API 登记固定服务身份、受控 namespace/group/DataId、ALL/SELECTED 租户范围与显式配置挂载。目标发布队列独立分配版本；管理发布不依赖 Center 自身消费开关。

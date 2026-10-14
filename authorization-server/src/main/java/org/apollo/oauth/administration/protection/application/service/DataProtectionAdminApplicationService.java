@@ -13,11 +13,13 @@ import org.apollo.oauth.administration.shared.application.port.CurrentTenantProv
 import org.apollo.oauth.protection.catalog.ProtectedEntityCatalog;
 import org.apollo.oauth.protection.catalog.ProtectedEntityDescriptor;
 import org.apollo.oauth.protection.mode.application.service.ProtectionModeStateStore;
+import org.apollo.oauth.protection.mode.application.service.ProtectionModeSwitchPrecheck;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionDataState;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionFeatureStatus;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionModeSnapshot;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionModeTransitionCommand;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionRuntimeMode;
+import org.apollo.oauth.protection.task.application.service.ProtectionBulkBusinessGateway;
 import org.apollo.oauth.protection.task.domain.model.ProtectionBulkOperationType;
 import org.apollo.oauth.protection.task.domain.model.ProtectionBulkTaskStatus;
 import org.apollo.oauth.protection.task.domain.repository.ProtectedFieldBulkTaskFieldRepository;
@@ -37,11 +39,14 @@ import org.springframework.stereotype.Service;
 public class DataProtectionAdminApplicationService {
 
     private static final String SCOPE_TYPE = "TENANT";
+    private static final String ACTIVE_SCOPE_KEY = "ACTIVE";
 
     private final ProtectionModeStateStore modeStateStore;
+    private final ProtectionModeSwitchPrecheck modeSwitchPrecheck;
     private final ProtectedFieldBulkTaskRepository taskRepository;
     private final ProtectedFieldBulkTaskFieldRepository fieldRepository;
     private final ProtectedEntityCatalog catalog;
+    private final ProtectionBulkBusinessGateway bulkBusinessGateway;
     private final AuthenticatedUserContext authenticatedUserContext;
     private final CurrentTenantProvider currentTenantProvider;
 
@@ -49,22 +54,28 @@ public class DataProtectionAdminApplicationService {
      * 创建管理端应用服务。
      *
      * @param modeStateStore          模式状态存储
+     * @param modeSwitchPrecheck      模式切换预检
      * @param taskRepository          任务仓储
      * @param fieldRepository         字段进度仓储
      * @param catalog                 保护目录
+     * @param bulkBusinessGateway     宿主业务行访问端口
      * @param authenticatedUserContext 认证用户上下文
      * @param currentTenantProvider    当前租户读取端口
      */
     public DataProtectionAdminApplicationService(ProtectionModeStateStore modeStateStore,
+                                                 ProtectionModeSwitchPrecheck modeSwitchPrecheck,
                                                  ProtectedFieldBulkTaskRepository taskRepository,
                                                  ProtectedFieldBulkTaskFieldRepository fieldRepository,
                                                  ProtectedEntityCatalog catalog,
+                                                 ProtectionBulkBusinessGateway bulkBusinessGateway,
                                                  AuthenticatedUserContext authenticatedUserContext,
                                                  CurrentTenantProvider currentTenantProvider) {
         this.modeStateStore = modeStateStore;
+        this.modeSwitchPrecheck = modeSwitchPrecheck;
         this.taskRepository = taskRepository;
         this.fieldRepository = fieldRepository;
         this.catalog = catalog;
+        this.bulkBusinessGateway = bulkBusinessGateway;
         this.authenticatedUserContext = authenticatedUserContext;
         this.currentTenantProvider = currentTenantProvider;
     }
@@ -92,16 +103,23 @@ public class DataProtectionAdminApplicationService {
         if (!OauthConstant.APP_ID_MASTER.equals(tenantId)) {
             throw new IllegalStateException("只有平台管理租户可以切换全局保护模式");
         }
+        ProtectionFeatureStatus featureStatus = ProtectionFeatureStatus.from(dto.getFeatureStatus());
+        ProtectionRuntimeMode runtimeMode = ProtectionRuntimeMode.from(dto.getRuntimeMode());
+        // 数据状态摘要只由服务端按任务事实推导，预检未通过时保持旧模式、不执行 CAS。
+        ProtectionDataState dataState = modeSwitchPrecheck.verify(dto.getTaskId(),
+                modeStateStore.requireSnapshot(), featureStatus, runtimeMode);
         ProtectionModeTransitionCommand command = new ProtectionModeTransitionCommand(
-                ProtectionFeatureStatus.from(dto.getFeatureStatus()),
-                ProtectionRuntimeMode.from(dto.getRuntimeMode()),
-                ProtectionDataState.from(dto.getDataState()),
+                featureStatus,
+                runtimeMode,
+                dataState,
                 required(dto.getOperationType(), "操作类型"),
                 required(dto.getReasonCode(), "原因码"),
                 authenticatedUserContext.requiredSubject(),
                 dto.getApprovedBy(),
                 "SWITCHED");
-        return toModeStatus(modeStateStore.compareAndSwitch(dto.getExpectedVersion(), command));
+        ProtectionModeSnapshot switched = modeStateStore.compareAndSwitch(dto.getExpectedVersion(), command);
+        completeConfirmedTask(dto.getTaskId());
+        return toModeStatus(switched);
     }
 
     /**
@@ -116,11 +134,12 @@ public class DataProtectionAdminApplicationService {
         }
         String tenantId = authenticatedUserContext.requiredTenantId();
         ProtectionBulkOperationType operationType = ProtectionBulkOperationType.fromCode(dto.getOperationType());
+        requireConvertibleCatalog();
         ProtectedFieldBulkTask task = new ProtectedFieldBulkTask()
                 .setTaskId(UUID.randomUUID().toString())
                 .setOperationType(operationType.getCode())
                 .setScopeType(SCOPE_TYPE).setScopeId(tenantId)
-                .setActiveScopeKey(tenantId)
+                .setActiveScopeKey(ACTIVE_SCOPE_KEY)
                 .setStatus(ProtectionBulkTaskStatus.PENDING.getCode())
                 .setOperatorId(authenticatedUserContext.requiredSubject())
                 .setReasonCode(required(dto.getReasonCode(), "原因码"))
@@ -131,6 +150,33 @@ public class DataProtectionAdminApplicationService {
         }
         bootstrapTaskFields(task.getTaskId(), operationType);
         return toTaskVO(task);
+    }
+
+    /**
+     * 校验当前目录中的全部保护主体类型都支持批量转换。
+     *
+     * <p>目录中存在宿主无法扫描或写回的主体类型时必须拒绝创建任务，而不是创建后在中途隔离字段，
+     * 避免留下半量转换数据。</p>
+     */
+    private void requireConvertibleCatalog() {
+        for (ProtectedEntityDescriptor descriptor : catalog.descriptors()) {
+            if (!bulkBusinessGateway.supports(descriptor.getOwnerType())) {
+                throw new IllegalStateException("存在未支持批量转换的保护主体类型：" + descriptor.getOwnerType());
+            }
+        }
+    }
+
+    private void completeConfirmedTask(String taskId) {
+        if (StringUtils.isBlank(taskId)) {
+            return;
+        }
+        if (!taskRepository.updateStatus(taskId.trim(), ProtectionBulkTaskStatus.READY_TO_SWITCH.getCode(),
+                ProtectionBulkTaskStatus.SWITCHING.getCode())) {
+            throw new IllegalStateException("任务状态已变化，无法完成切换确认");
+        }
+        if (!taskRepository.completeConfirmedTask(taskId.trim(), LocalDateTime.now())) {
+            throw new IllegalStateException("任务状态已变化，无法完成切换确认");
+        }
     }
 
     /**

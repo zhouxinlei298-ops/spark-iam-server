@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,7 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class SparkIamMigrationExecutionManifestContractTest {
 
-    private static final Set<String> DATABASES = new LinkedHashSet<>(Arrays.asList("mysql", "kingbase"));
+    /**
+     * 只维护 MySQL 一种方言；Kingbase 部署由 MySQL 结构一次性重建，不再保留迁移脚本。
+     */
+    private static final Set<String> DATABASES = new LinkedHashSet<>(Collections.singletonList("mysql"));
 
     /**
      * 校验 v1 清单、文件顺序和执行类别。
@@ -60,41 +64,45 @@ class SparkIamMigrationExecutionManifestContractTest {
                     .containsExactlyElementsOf(range(1, plan.steps.size()));
             assertThat(plan.classes)
                     .as("%s v1 execution classes", database)
-                    .containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED");
+                    .containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED", "MANUAL");
         }
     }
 
     /**
-     * 校验历史迁移目录已归档，v1 只有保护模式状态与人工清理两步。
+     * 校验历史迁移目录已归档，v1 只有保护状态、批量任务和两处人工清理步骤。
      */
     @Test
-    void v1StartsAfterLegacyHistoryPurgeAndKeepsCleanupManual() {
+    void v1KeepsOnlyMysqlAndManualStepsStayManual() {
         assertThat(Files.exists(projectRoot().resolve("scripts/sql/spark-iam-migration")))
-                .as("pre-v1 spark-iam-migration directory must be physically removed")
+                .as("legacy spark-iam-migration directory must be physically removed")
+                .isFalse();
+        assertThat(Files.exists(projectRoot().resolve("scripts/sql/v1/kingbase")))
+                .as("kingbase scripts are rebuilt from MySQL and must not be maintained")
                 .isFalse();
 
         Map<String, Plan> plans = readPlans(readJsonUnchecked(versionRoot().resolve("execution-manifest.json")));
-        for (String database : DATABASES) {
-            Plan plan = plans.get(database);
-            assertThat(plan.files.get(0)).isEqualTo("0001-protection-mode-state-" + database + ".sql");
-            assertThat(plan.files.get(1)).isEqualTo("0002-protection-history-cleanup-" + database + ".sql");
-            assertThat(plan.files.get(2)).isEqualTo("0003-protection-bulk-task-" + database + ".sql");
-            assertThat(plan.files.get(3)).isEqualTo("0004-protection-bulk-task-field-" + database + ".sql");
-            assertThat(plan.classes).containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED");
-        }
+        assertThat(plans.keySet()).containsExactly("mysql");
+        Plan plan = plans.get("mysql");
+        assertThat(plan.files).containsExactly(
+                "0001-protection-mode-state-mysql.sql",
+                "0002-protection-history-cleanup-mysql.sql",
+                "0003-protection-bulk-task-mysql.sql",
+                "0004-protection-bulk-task-field-mysql.sql",
+                "0005-protection-organization-projection-cleanup-mysql.sql");
+        assertThat(plan.classes).containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED", "MANUAL");
     }
 
     /**
      * 校验 README 指向 v1，并明确人工清理不得自动执行。
      */
     @Test
-    void readmeDocumentsV1AndManualCleanupBoundary() throws IOException {
+    void readmeDocumentsMysqlOnlyAndManualCleanupBoundary() throws IOException {
         String readme = new String(Files.readAllBytes(projectRoot().resolve("scripts/sql/README.md")),
                 StandardCharsets.UTF_8);
 
         assertThat(readme)
                 .contains("scripts/sql/v1")
-                .contains("v1 之前的迁移目录已清除")
+                .contains("只维护一种方言")
                 .contains("MANUAL")
                 .contains("不得自动执行");
     }

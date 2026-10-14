@@ -8,7 +8,7 @@
 | 版本 | 1.0 |
 | 日期 | 2026-09-12 |
 | 适用项目 | `spark-iam`、`apollo-user-center` |
-| 流程图 | [oauth-context-binding-consolidation.drawio](oauth-context-binding-consolidation.drawio)（可编辑源文件） |
+| 流程图 | [oauth-context-binding-consolidation.drawio](../diagrams/oauth-context-binding-consolidation.drawio)（可编辑源文件） |
 | 关联 ADR | [ADR-0011](../knowledge-base/oauth-server-ddd/adr/0011-spark-iam-tenant-boundary.md) |
 
 ## 1. 问题陈述
@@ -445,3 +445,24 @@ SparkIAM 相关模块测试；保持三仓 git diff --check 通过；不得声�
 | 9 扩展点验证 | 配置 `spark-iam.authorization-server.endpoints.additional[0]=/oauth/device` 并由宿主提供该端点 | 该路径进入协议端点范围并被安全链放行；未提供路由时 404（预期） |
 
 回填要求：每步记录命令、结果计数、失败样例与结论；未通过项保留在表中，不标注为已完成。
+
+### 12.6 后续加固：协议边界失败按端点契约渲染（2026-10-14）
+
+**触发**：`/oauth/authorize` 上出现 `NoClassDefFoundError: OAuthClientContextNotFoundException`
+（运行态 classpath 缺少该类，`catch` 无法链接），异常从协议边界过滤器逃逸，最终由宿主
+`DefaultExceptionHandler` 渲染为业务信封 `{code:500, "请求失败", errorCode:"B0001",
+errorMessage:"Filter execution threw an exception"}`——协议端点返回了宿主结构体。
+
+**根因分层**：运行态构件缺类是直接原因；**协议边界失败没有协议渲染**是独立缺口——解析/绑定失败发生在进入
+MVC 之前，`IamMvcFailureAdvice`（限定 `@IamWebEndpointContract` 控制器、且只处理 `Exception`）与端点自身的
+协议渲染都看不到它，容器/宿主错误链必然把 `Error`/`RuntimeException` 变成宿主信封。
+
+| 项 | 变更 | 落点与验证 |
+| --- | --- | --- |
+| 共享上下文解析 | 新增 `ProtocolEndpointFailureContextResolver`（`iam-web-core`，无 servlet 依赖）：按端点路径还原响应契约（authorize → `AUTHORIZATION`、token/introspection/revocation → `OAUTH2_PROTOCOL`、userinfo → `PROTECTED_RESOURCE`、logout/check_session → `OIDC_PROTOCOL`、`endpoints.additional` → `OAUTH2_PROTOCOL`），最长前缀匹配、与绑定范围同源 | `iam-web-core` 测试 7 例（契约映射、子路径、范围外为空、自定义/追加端点、空设置拒绝） |
+| 边界渲染 | 两条发行线 `OAuth2ContextAttributeFilter` 只守护**进入链之前**的失败：解析或绑定抛出即用 `IamProtocolFailureRenderer` 渲染端点契约并打 `REPORTED_REQUEST_ATTRIBUTE`，不再调用链；进入链之后的失败保持原样传播（`IOException`/`ServletException` 语义不变） | 两条发行线过滤器测试各 10 例（原 5 例保留：入链在上下文中执行、链上受检异常传播、一次绑定、bind/close 配平；新增：链内异常不被改写、解析失败 500 `server_error` 且不进端点、绑定失败同样渲染、token 契约 401 + 挑战、authorize 契约 400 无挑战） |
+| 装配 | 两条发行线 Web 自动配置把 `IamProtocolFailureRenderer` 与 `ProtocolEndpointFailureContextResolver` 注入过滤器 Bean（契约映射逻辑留在 `iam-web-core`，自动配置保持薄壳） | `mvn -o -pl iam-web-core,iam-spring-boot2-parent/iam-spring-web,iam-spring-boot2-parent/iam-spring-boot-autoconfigure -am test`（JDK 8）BUILD SUCCESS：`iam-web-core` 139、`iam-spring-web` 244、`iam-spring-boot-autoconfigure` 164，全 0 失败；`mvn -o -pl iam-spring-boot3-parent/iam-spring-web-jakarta,iam-spring-boot3-parent/iam-spring-boot3-autoconfigure -am test`（JDK 21）BUILD SUCCESS：`iam-spring-web-jakarta` 243、`iam-spring-boot3-autoconfigure` 130（含 `Boot2Boot3DuplicationBoundaryTest` 23 例），全 0 失败 |
+
+**未做/边界**：`IamResponsePolicyConsistencyVerifier` 未登记该过滤器（渲染器 Bean 本身即由唯一策略源派生，
+无第二份策略实例；宿主覆盖渲染器 Bean 时才会出现分歧）；边界渲染只覆盖解析与绑定，端点自身失败仍由既有
+渲染链负责。真实浏览器/多节点验收仍需在目标环境按 12.5 清单执行。

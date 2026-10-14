@@ -1,5 +1,7 @@
 # SparkIAM 与 Apollo Parity 执行清单
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 ## 状态
 
 Active。本文用于推进 SparkIAM 与 Apollo 集成 parity 证据。本文不把本地测试或 MockMvc 结果解释为目标环境发布完成。
@@ -111,7 +113,7 @@ P2-08 / P2-09 不在发布前重复补材料，但必须在测试环境 `0001-00
 
 ## 测试环境 0001-0018 迁移演练
 
-权威执行入口为 [`scripts/sql/README.md`](../../scripts/sql/README.md) 与 [`execution-manifest.json`](../../scripts/sql/spark-iam-migration/execution-manifest.json)。执行顺序以 manifest 的 `step` 为准，不能只按文件名排序或重放历史脚本。
+权威执行入口为 [`scripts/sql/README.md`](../../scripts/sql/README.md) 与 `execution-manifest.json`（旧脚本集已废弃）。执行顺序以 manifest 的 `step` 为准，不能只按文件名排序或重放历史脚本。
 
 | 数据库 | 演练范围 | 说明 |
 | --- | --- | --- |

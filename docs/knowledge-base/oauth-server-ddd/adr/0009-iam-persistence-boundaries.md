@@ -84,4 +84,4 @@
 
 - [ADR-0004：采用粗粒度一级业务模块](0004-coarse-business-modules.md)
 - [ADR-0007：统一 Authorization Server 模块](0007-unified-authorization-server-module.md)
-- 边界图：`docs/migration/diagrams/iam-persistence-boundaries.drawio`
+- 边界图：[`docs/implementation-plans/diagrams/iam-persistence-boundaries.drawio`](../../../diagrams/iam-persistence-boundaries.drawio)

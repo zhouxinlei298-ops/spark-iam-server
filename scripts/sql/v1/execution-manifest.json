@@ -4,11 +4,13 @@
   "policy": {
     "orderSource": "step",
     "filenameNumber": "execution-order",
-    "resumeRule": "Use the environment's applied-script audit record for v1 only. Scripts before v1 are archived and must not be replayed.",
+    "dialect": "mysql",
+    "resumeRule": "spark-iam-server owns a single MySQL script set; the environment's applied-script audit record is the only resume source.",
     "rules": [
       "Execute REQUIRED scripts in step order. Filename prefixes use the same semantic order.",
       "MANUAL entries are never run by the automatic migration process; they require explicit human confirmation and a separate audit record.",
-      "Run every precheck, mutation, and postcheck in file order. Stop on the first failed gate or non-empty precheck/postcheck."
+      "Run every precheck, mutation, and postcheck in file order. Stop on the first failed gate or non-empty precheck/postcheck.",
+      "Kingbase deployments are rebuilt from the MySQL schema in one shot; no second dialect is maintained here."
     ]
   },
   "plans": [
@@ -19,13 +21,13 @@
           "step": 1,
           "file": "0001-protection-mode-state-mysql.sql",
           "executionClass": "REQUIRED",
-          "gate": "Target database is on the archived pre-v1 schema. Create the empty sys_protected_field_mode_state table only; do not create, drop, or read historical migration tables. Repeat-safe structure checks must return no anomalies."
+          "gate": "Create the empty sys_protected_field_mode_state table only; no task row and no business scan. Repeat-safe structure checks must return no anomalies."
         },
         {
           "step": 2,
           "file": "0002-protection-history-cleanup-mysql.sql",
           "executionClass": "MANUAL",
-          "gate": "MANUAL ONLY. Run only after spark-iam-server confirms the historical migration tables have no runtime consumer and no protection task is active. Drops checkpoint, task checkpoint, failure, isolation, lock, and manual correction tables; no external-service dependency, data migration, backup, or dual read. Never register this step for automatic execution."
+          "gate": "MANUAL ONLY, legacy cleanup. Only relevant for a database that still carries pre-split historical migration tables; on a freshly built spark-iam-server database every DROP is a no-op. Never register this step for automatic execution."
         },
         {
           "step": 3,
@@ -38,35 +40,12 @@
           "file": "0004-protection-bulk-task-field-mysql.sql",
           "executionClass": "REQUIRED",
           "gate": "Step 3 completed. Creates the empty sys_protected_field_bulk_task_field table only; no task row, cursor, or business scan. Repeat-safe structure checks must return no anomalies."
-        }
-      ]
-    },
-    {
-      "database": "kingbase",
-      "steps": [
-        {
-          "step": 1,
-          "file": "0001-protection-mode-state-kingbase.sql",
-          "executionClass": "REQUIRED",
-          "gate": "Target database is on the archived pre-v1 schema. Create the empty sys_protected_field_mode_state table only; do not create, drop, or read historical migration tables. Repeat-safe structure checks must return no anomalies."
         },
         {
-          "step": 2,
-          "file": "0002-protection-history-cleanup-kingbase.sql",
+          "step": 5,
+          "file": "0005-protection-organization-projection-cleanup-mysql.sql",
           "executionClass": "MANUAL",
-          "gate": "MANUAL ONLY. Run only after spark-iam-server confirms the historical migration tables have no runtime consumer and no protection task is active. Drops checkpoint, task checkpoint, failure, isolation, lock, and manual correction tables; no external-service dependency, data migration, backup, or dual read. Never register this step for automatic execution."
-        },
-        {
-          "step": 3,
-          "file": "0003-protection-bulk-task-kingbase.sql",
-          "executionClass": "REQUIRED",
-          "gate": "Mode-state baseline is installed. Creates the empty sys_protected_field_bulk_task table only; no task row and no business scan. Repeat-safe structure checks must return no anomalies."
-        },
-        {
-          "step": 4,
-          "file": "0004-protection-bulk-task-field-kingbase.sql",
-          "executionClass": "REQUIRED",
-          "gate": "Step 3 completed. Creates the empty sys_protected_field_bulk_task_field table only; no task row, cursor, or business scan. Repeat-safe structure checks must return no anomalies."
+          "gate": "MANUAL ONLY. Run only after organization data protection has been removed from code and PolicyBindings, no protection task is active, and sys_organization_attribute holds no 'adp:v1:' envelope (or its ciphertext and provider/keyVersion evidence has been retained). Deletes sys_protected_field_value rows with owner_type = 'ORGANIZATION' only; no business table, reveal audit, mode state, or bulk task change. Never register this step for automatic execution."
         }
       ]
     }

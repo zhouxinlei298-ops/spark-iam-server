@@ -25,10 +25,18 @@
 ### 范围外
 
 - Apollo 准入签名；
+- AWS SigV4 验签与任何准入签名头处理；
 - `X-Apollo-Authorization` carrier；
 - 业务用户管理、注册、企业认证；
 - Discovery / JWKS 对第三方开放决策；
 - ES256 / 非对称签名。
+
+边界：
+
+- 签名验证在 `apollo-iam-server` 终止；
+- `spark-iam-server` 不依赖 `spark-signature`；
+- 转发进入 `spark-iam-server` 的请求不得包含 `X-Apollo-Authorization`、`X-Amz-*` 或 AWS4 scheme 等准入材料；
+- `spark-iam-server` 只处理 OAuth/OIDC 协议语义，如 `Authorization: Bearer` / `Basic`、form body、interaction 请求。
 
 ## 3. 关键决策
 
@@ -129,9 +137,10 @@ PAR 端点必须要求客户端认证：
 - interaction、Consent、MFA、Recovery 不回归；
 - Discovery 与错误契约保持原生；
 - 审计可区分签发、消费、过期、拒绝原因。
+- 下游断言：`spark-iam-server` 收到的请求不包含任何准入签名头。
 
 ## 9. 关联
 
 - [`spark-iam` PAR 与客户端协议能力计划](../../../spark-iam/docs/implementation-plans/par-and-client-protocol-capability-plan-20261013.md)
-- [`apollo-signature` OAuth carrier 计划](../../../apollo-signature/docs/implementation-plans/oauth-admission-signature-carrier-plan-20261013.md)
+- [`spark-signature` OAuth carrier 计划](../../../spark-signature/docs/implementation-plans/oauth-admission-signature-carrier-plan-20261013.md)
 

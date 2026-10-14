@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,11 +19,13 @@ import org.apollo.oauth.administration.shared.application.port.CurrentTenantProv
 import org.apollo.oauth.protection.catalog.ProtectedEntityCatalog;
 import org.apollo.oauth.protection.catalog.ProtectedEntityDescriptor;
 import org.apollo.oauth.protection.mode.application.service.ProtectionModeStateStore;
+import org.apollo.oauth.protection.mode.application.service.ProtectionModeSwitchPrecheck;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionDataState;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionFeatureStatus;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionModeSnapshot;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionModeTransitionCommand;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionRuntimeMode;
+import org.apollo.oauth.protection.task.application.service.ProtectionBulkBusinessGateway;
 import org.apollo.oauth.protection.task.domain.repository.ProtectedFieldBulkTaskFieldRepository;
 import org.apollo.oauth.protection.task.domain.repository.ProtectedFieldBulkTaskRepository;
 import org.apollo.oauth.protection.task.infrastructure.entity.ProtectedFieldBulkTask;
@@ -42,10 +45,12 @@ import org.mockito.ArgumentCaptor;
 class DataProtectionAdminApplicationServiceTest {
 
     private final ProtectionModeStateStore modeStateStore = mock(ProtectionModeStateStore.class);
+    private final ProtectionModeSwitchPrecheck modeSwitchPrecheck = mock(ProtectionModeSwitchPrecheck.class);
     private final ProtectedFieldBulkTaskRepository taskRepository = mock(ProtectedFieldBulkTaskRepository.class);
     private final ProtectedFieldBulkTaskFieldRepository fieldRepository =
             mock(ProtectedFieldBulkTaskFieldRepository.class);
     private final ProtectedEntityCatalog catalog = mock(ProtectedEntityCatalog.class);
+    private final ProtectionBulkBusinessGateway bulkBusinessGateway = mock(ProtectionBulkBusinessGateway.class);
     private final AuthenticatedUserContext authenticatedUserContext = mock(AuthenticatedUserContext.class);
     private final CurrentTenantProvider currentTenantProvider = mock(CurrentTenantProvider.class);
 
@@ -53,8 +58,8 @@ class DataProtectionAdminApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new DataProtectionAdminApplicationService(modeStateStore, taskRepository, fieldRepository,
-                catalog, authenticatedUserContext, currentTenantProvider);
+        service = new DataProtectionAdminApplicationService(modeStateStore, modeSwitchPrecheck, taskRepository,
+                fieldRepository, catalog, bulkBusinessGateway, authenticatedUserContext, currentTenantProvider);
     }
 
     @Test
@@ -62,6 +67,7 @@ class DataProtectionAdminApplicationServiceTest {
         when(authenticatedUserContext.requiredTenantId()).thenReturn("tenant-a");
         when(authenticatedUserContext.requiredSubject()).thenReturn("admin-subject");
         when(taskRepository.createIfAbsent(any(ProtectedFieldBulkTask.class))).thenReturn(true);
+        when(bulkBusinessGateway.supports("USER")).thenReturn(true);
         when(catalog.descriptors()).thenReturn(Collections.singletonList(new ProtectedEntityDescriptor(
                 "user", "USER", Collections.singletonList(new ProtectionDescriptor("user", "phoneNumber",
                 "USER", "PHONE", "USER_PROFILE_WRITE", "PHONE", "PHONE", "EXACT")))));
@@ -80,6 +86,22 @@ class DataProtectionAdminApplicationServiceTest {
     }
 
     @Test
+    void createTaskFailsClosedWhenCatalogOwnerTypeIsNotConvertible() {
+        when(authenticatedUserContext.requiredTenantId()).thenReturn("tenant-a");
+        when(authenticatedUserContext.requiredSubject()).thenReturn("admin-subject");
+        when(catalog.descriptors()).thenReturn(Collections.singletonList(new ProtectedEntityDescriptor(
+                "enterpriseAuth", "ENTERPRISE_AUTH", Collections.singletonList(new ProtectionDescriptor(
+                "enterpriseAuth", "applyUserPhone", "ENTERPRISE_AUTH", "APPLY_USER_PHONE",
+                "ENTERPRISE_AUTH_WRITE", "PHONE", "PHONE", "EXACT")))));
+        when(bulkBusinessGateway.supports("ENTERPRISE_AUTH")).thenReturn(false);
+
+        assertThatThrownBy(() -> service.createTask(new ProtectionTaskCreateDTO()
+                .setOperationType("ENCRYPT").setReasonCode("local-rehearsal")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("未支持批量转换");
+    }
+
+    @Test
     void createTaskFailsClosedWhenTenantHasActiveTask() {
         when(authenticatedUserContext.requiredTenantId()).thenReturn("tenant-a");
         when(authenticatedUserContext.requiredSubject()).thenReturn("admin-subject");
@@ -95,6 +117,12 @@ class DataProtectionAdminApplicationServiceTest {
     void switchModeUsesMasterTenantAndVersionCas() {
         when(currentTenantProvider.currentTenantId()).thenReturn("master");
         when(authenticatedUserContext.requiredSubject()).thenReturn("admin-subject");
+        when(modeStateStore.requireSnapshot()).thenReturn(new ProtectionModeSnapshot("GLOBAL", "GLOBAL",
+                ProtectionFeatureStatus.ENABLED, ProtectionRuntimeMode.DIRECT,
+                ProtectionDataState.PLAIN, 3L));
+        when(modeSwitchPrecheck.verify(isNull(), any(ProtectionModeSnapshot.class),
+                eq(ProtectionFeatureStatus.ENABLED), eq(ProtectionRuntimeMode.PROTECTED)))
+                .thenReturn(ProtectionDataState.PLAIN);
         ProtectionModeSnapshot switched = new ProtectionModeSnapshot("GLOBAL", "GLOBAL",
                 ProtectionFeatureStatus.ENABLED, ProtectionRuntimeMode.PROTECTED,
                 ProtectionDataState.PROTECTED, 4L);
@@ -102,7 +130,7 @@ class DataProtectionAdminApplicationServiceTest {
                 .thenReturn(switched);
 
         assertThat(service.switchMode(new ProtectionModeSwitchDTO().setExpectedVersion(3L)
-                .setFeatureStatus("ENABLED").setRuntimeMode("PROTECTED").setDataState("PROTECTED")
+                .setFeatureStatus("ENABLED").setRuntimeMode("PROTECTED")
                 .setOperationType("SWITCH_PROTECTED").setReasonCode("release")).getModeVersion())
                 .isEqualTo(4L);
         verify(modeStateStore).compareAndSwitch(eq(3L), any(ProtectionModeTransitionCommand.class));

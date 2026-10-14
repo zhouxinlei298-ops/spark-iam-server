@@ -1,11 +1,13 @@
 # 0049 服务级发布范围与附件格式交接
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 2026-10-06更新：用户已确认本地库0049执行完成，并要求在OSS尚未完成开发期间合并建库基线。代理未执行或独立核验迁移；代码生成已按本轮授权完成，多目标/格式策略尚未完成。0049结构已并入两库0046，0048仍负责最终表名调整；执行清单不再包含0049。已有本地库禁止重放0046～0048，也不再执行0049。
 
 ## 交付文件与执行边界
 
-- [MySQL合并0046](../../../scripts/sql/spark-iam-migration/mysql/0046-oss-storage-foundation-mysql.sql)
-- [Kingbase合并0046](../../../scripts/sql/spark-iam-migration/kingbase/0046-oss-storage-foundation-kingbase.sql)
+- MySQL合并0046（旧脚本集已废弃）
+- Kingbase合并0046（旧脚本集已废弃）
 - [结构交接契约](0049-schema-contract.json)：新增字段、类型、空值、默认值、中文注释及新表索引的机器可读清单。schema-contract.json现表达合并基线经0048改名后的最终结构；这是用户确认的本地状态，不是代理独立数据库后验。
 
 目标库：本次既有MySQL apollo_admin；其他环境必须确认实际业务库。Kingbase采用目标业务schema及PostgreSQL兼容模式，执行前核对current_schema()/search_path，不能默认public。MySQL 5.7.8+；JSON采用TEXT/String，在应用中严格校验，不依赖MySQL 5.7忽略的CHECK。引用完整性沿用0046的应用事务模式，不新增跨库外键；真实双库执行尚未验证。

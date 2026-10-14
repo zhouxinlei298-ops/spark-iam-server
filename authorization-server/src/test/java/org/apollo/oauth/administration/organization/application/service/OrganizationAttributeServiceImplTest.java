@@ -2,9 +2,7 @@ package org.apollo.oauth.administration.organization.application.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.oauth.administration.organization.application.model.OrganizationAttributeDTO;
-import org.apollo.oauth.administration.organization.application.service.OrganizationProtectedAttributeCoordinator;
 import org.apollo.oauth.administration.organization.domain.repository.OrganizationAttributeRepository;
-import org.apollo.oauth.administration.organization.domain.service.OrganizationProtectedAttributeReadMasker;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,13 +10,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
  * 组织属性服务实现测试。
+ *
+ * <p>组织动态属性的受保护读写能力已移除，本测试锁定普通 EAV 读写与删除语义。</p>
  *
  * @author zhouxinlei
  * @since 2026-08-16
@@ -28,47 +27,40 @@ class OrganizationAttributeServiceImplTest {
 
     @Mock
     private OrganizationAttributeRepository attributeRepository;
-    @Mock
-    private OrganizationProtectedAttributeCoordinator protectedAttributeCoordinator;
-    @Mock
-    private OrganizationProtectedAttributeReadMasker readMasker;
 
     private OrganizationAttributeServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new OrganizationAttributeServiceImpl(attributeRepository, protectedAttributeCoordinator,
-                readMasker);
+        service = new OrganizationAttributeServiceImpl(attributeRepository);
     }
 
     @Test
-    void pageRejectsProtectedFieldValueFilterBeforeSql() {
-        when(protectedAttributeCoordinator.isProtected("contactPhone")).thenReturn(true);
+    void pageReadsAttributesWithoutProtectionMasking() {
+        when(attributeRepository.page(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThatThrownBy(() -> service.page(new Page<>(), query()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Protected organization attribute value filtering is not supported");
-        verifyNoInteractions(attributeRepository, readMasker);
+        assertThat(service.page(new Page<>(), query())).isNotNull();
+
+        verify(attributeRepository).page(any(), any());
     }
 
     @Test
-    void listRejectsProtectedFieldValueFilterBeforeSql() {
-        when(protectedAttributeCoordinator.isProtected("contactPhone")).thenReturn(true);
+    void listReadsAttributesWithoutProtectionMasking() {
+        when(attributeRepository.list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class)))
+                .thenReturn(java.util.Collections.emptyList());
 
-        assertThatThrownBy(() -> service.list(query()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Protected organization attribute value filtering is not supported");
-        verifyNoInteractions(attributeRepository, readMasker);
+        assertThat(service.list(query())).isEmpty();
+
+        verify(attributeRepository).list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
     }
 
     @Test
-    void deleteDelegatesToProtectedCoordinator() {
-        when(protectedAttributeCoordinator.deleteAttribute(20L)).thenReturn(true);
+    void deleteRemovesBusinessRowOnly() {
+        when(attributeRepository.removeById(20L)).thenReturn(true);
 
         assertThat(service.deleteById(20L)).isTrue();
 
-        verify(protectedAttributeCoordinator).deleteAttribute(20L);
-        verifyNoInteractions(attributeRepository, readMasker);
+        verify(attributeRepository).removeById(20L);
     }
 
     private OrganizationAttributeDTO query() {

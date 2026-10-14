@@ -44,7 +44,7 @@
 - `iam-social-login`、`iam-social-login-justauth`：登录协调器和 JustAuth 适配器。
 
 已有的标准社交登录迁移方案仍然有效，本方案是其上层的统一架构和后续扩展路线，详见
-`docs/migration/10-social-login-redesign-plan.md`。
+`docs/implementation-plans/social-login-redesign-plan.md`。
 
 ### 1.3 实施边界
 
@@ -85,9 +85,9 @@ Keycloak 的管理页卡片是启动时加载的 Provider Factory 能力目录�
 
 ### 2.1 目标架构图
 
-![Identity Provider 平台架构与直接登录流程](diagrams/identity-provider-platform.svg)
+![Identity Provider 平台架构与直接登录流程](../diagrams/identity-provider-platform.svg)
 
-可编辑源文件见[draw.io 图表](diagrams/identity-provider-platform.drawio)。
+可编辑源文件见[draw.io 图表](../diagrams/identity-provider-platform.drawio)。
 
 ### 2.2 运行时职责
 
@@ -334,7 +334,7 @@ SAML 不复用 OAuth2 的 `code`、`tokenUrl`、PKCE 或 UserInfo 逻辑。
 
 ### 6.1 直接门户登录
 
-![直接门户社交登录流程](diagrams/identity-provider-platform.svg)
+![直接门户社交登录流程](../diagrams/identity-provider-platform.svg)
 
 ### 6.2 OAuth interaction 登录
 

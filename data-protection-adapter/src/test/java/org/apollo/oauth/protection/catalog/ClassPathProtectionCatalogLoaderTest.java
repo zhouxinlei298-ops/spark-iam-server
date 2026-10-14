@@ -15,14 +15,14 @@ import org.junit.jupiter.api.Test;
 class ClassPathProtectionCatalogLoaderTest {
 
     @Test
-    void loadsAndMergesStaticAndDynamicDescriptors() {
+    void loadsStaticDescriptorsFromClasspathCatalog() {
         ProtectedEntityCatalog catalog = new ClassPathProtectionCatalogLoader(
                 new DataProtectionAdapterProperties()).load();
 
         assertThat(catalog.descriptors()).extracting(ProtectedEntityDescriptor::getEntityName)
-                .containsExactly("user", "socialUser", "organization");
+                .containsExactly("user", "socialUser");
         assertThat(catalog.descriptors()).extracting(descriptor -> descriptor.getDescriptors().size())
-                .containsExactly(1, 1, 1);
-        assertThat(catalog.contains("organization")).isTrue();
+                .containsExactly(1, 1);
+        assertThat(catalog.contains("organization")).isFalse();
     }
 }

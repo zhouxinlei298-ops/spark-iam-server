@@ -1,5 +1,7 @@
 # Passkey 与附加验证：执行步骤清单（演练 + 维护窗口）
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 ## 使用说明
 
 | 项目 | 内容 |
@@ -57,8 +59,8 @@
 
 ## 阶段 4：执行 DDL（窗口内，不可逆项最后执行）
 
-- [ ] 4.1 `R2` 执行 `scripts/sql/spark-iam-migration/mysql/0020-authentication-passkey-cutover-mysql.sql`，记录时间与输出。
-- [ ] 4.2 `R2` 执行 `scripts/sql/spark-iam-migration/kingbase/0020-authentication-passkey-cutover-kingbase.sql`（按该库工具要求单事务执行）。
+- [ ] 4.1 `R2` 执行 `scripts/sql/spark-iam-migration/mysql/0020-authentication-passkey-cutover-mysql.sql`，记录时间与输出。（旧脚本集已废弃）
+- [ ] 4.2 `R2` 执行 `scripts/sql/spark-iam-migration/kingbase/0020-authentication-passkey-cutover-kingbase.sql`（按该库工具要求单事务执行）。（旧脚本集已废弃）
 - [ ] 4.3 `R2` 校验脚本内置 postcheck 两条结果均为 `0`：`pending_webauthn_challenge`、`invalid_verification_policy`。
 - [ ] 4.4 `R2` 二次确认备份完成后，允许脚本执行 `DROP TABLE sys_user_mfa`（该动作不可回滚）。
 - [ ] 4.5 `R2` 抽样核对策略映射：`channel_priority` → `allowed_verification_methods` + `default_verification_method`；`target_acr` → `urn:spark-iam:acr:pwd-otp`；`remember_device = 0`。
@@ -210,7 +212,7 @@
 
 ## 演练状态回填（2026-09-23，演练 R5）
 
-证据文档：[dev-test-rehearsal-evidence-20260923.md](../implementation-plans/dev-test-rehearsal-evidence-20260923.md)。本轮在 `127.0.0.1:3340` 演练库 + 本地运行期完成阶段 0/1/2/4 与阶段 5.3、阶段 6 的**可本地验证子集**；需要部署流水线、影子环境、Kingbase 实例、多节点或真机的阶段标记为未验证，**本轮不给 Go 结论**。
+证据文档：原 `dev-test-rehearsal-evidence-20260923.md` 属旧迁移期交付记录，已随旧脚本目录一并废弃。本轮在 `127.0.0.1:3340` 演练库 + 本地运行期完成阶段 0/1/2/4 与阶段 5.3、阶段 6 的**可本地验证子集**；需要部署流水线、影子环境、目标国产库实例、多节点或真机的阶段标记为未验证，**本轮不给 Go 结论**。
 
 | 阶段 | 状态 | 证据 / 未验证说明 |
 | --- | --- | --- |

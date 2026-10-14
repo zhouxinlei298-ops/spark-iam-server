@@ -10,7 +10,7 @@
 | Spark IAM 授权交互 | [授权服务器交互模型](spark-iam-authorization-interactions.md) | 授权主体、授权方式、BFF、SSO、Bearer、扩展授权和流程图 |
 | 认证与 BFF | [认证交互、Bearer 与 BFF 边界](oauth-server-ddd/02-authentication-and-bff-boundaries.md) | OAuth Interaction、SSO、BFF Session、Bearer 和路由所有权 |
 | Administration 契约与故障语义 | [错误码与故障语义](oauth-server-ddd/06a-administration-error-codes.md) | 协议无关契约、错误分类、重试语义与 HTTP/Dubbo 一致性 |
-| 可编辑架构图 | [图表目录](diagrams/) | DDD 模块边界、授权与 BFF 交互图的 draw.io 源文件 |
+| 可编辑架构图 | [图表目录](../diagrams/README.md) | 全仓库统一图表目录：DDD 模块边界、授权与 BFF 交互等 draw.io 源文件 |
 | 架构决策 | [ADR](oauth-server-ddd/adr/) | 已作出的架构取舍、约束和适用条件 |
 
 知识库只保留经过验证的模块边界、协议约束、设计原因、流程图和长期维护规则。已完成的阶段路线、切换材料与临时交付记录已移除；Git 历史仍保留其可追溯性。

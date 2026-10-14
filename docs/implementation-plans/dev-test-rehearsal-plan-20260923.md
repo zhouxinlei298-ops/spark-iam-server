@@ -1,5 +1,7 @@
 # 开发测试环境部署与真机演练实施计划
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 - 日期：2026-09-23
 - 状态：**已执行（R0–R4、R7 仓库侧完成；R5 部分、R6 未验证、R8 已回填）**
 - 覆盖仓库：`apollo-user-center`、`spark-iam`、`apollo-user-web`
@@ -11,7 +13,7 @@
   - [passkey-2fa-mfa-rehearsal-checklist.md](../deploy/passkey-2fa-mfa-rehearsal-checklist.md)：演练步骤清单（阶段 0–11）
   - [passkey-rp-config-and-trusted-domain-plan.md](passkey-rp-config-and-trusted-domain-plan.md)：RP 配置门禁
   - [dev-test-rehearsal-evidence-20260923.md](dev-test-rehearsal-evidence-20260923.md)：**本轮执行证据（R0–R8 实际命令与输出摘要）**
-  - [real-env-0039-execution-checklist-20260923.md](../deploy/real-env-0039-execution-checklist-20260923.md)：**真实环境 0019 → 0038 执行清单（人工执行）**
+  - `docs/deploy/real-env-0039-execution-checklist-20260923.md`（真实环境 0019 → 0038 人工执行清单）——**已废弃**，旧脚本目录不再存在；新脚本口径见 `scripts/sql/v1/execution-manifest.json`
   - [passkey-2fa-mfa-release-plan-20260923.md](../deploy/passkey-2fa-mfa-release-plan-20260923.md)：**发布文档（注意事项 + 分阶段实施步骤 + 验收标准）**
 
 > 执行口径修正（2026-09-23）：R3「从原始转储重导干净基线后一次性执行 0001–0038」按字面**不可行**——原始转储本身即 0019 状态基线，重放 0001/0003/0009/0012 会因既有结构报错。实际执行为「干净 0019 基线 + 修正后的 0020–0038 一次性回归」，证据见证据文档 §3.2。
@@ -34,11 +36,12 @@
 迁移脚本目录：
 
 ```
+# 以下为已废弃的旧脚本目录（仓库中已不存在，仅作历史记录）
 apollo-user-center/scripts/sql/spark-iam-migration/mysql/    （0001–0038）
 apollo-user-center/scripts/sql/spark-iam-migration/kingbase/ （0001–0038）
 ```
 
-演练完成后修正的 SQL 写回上述目录，最终由人工在真实开发/测试环境执行。
+演练完成后修正的 SQL 原写回上述目录；该目录已废弃，新脚本一律进入 `scripts/sql/v1/` 并登记 `scripts/sql/v1/execution-manifest.json`。
 
 ### 1.1 本地 Nacos 镜像基线
 
@@ -147,7 +150,7 @@ WHERE table_schema = 'apollo_test_admin'
 - precheck → 执行 → postcheck，每步记录。
 - 失败时：分析 → 修正脚本 → 回滚到该步之前 → 重试。
 - **0020 不可回滚**：失败时恢复备份表 → 修正脚本 → 重导基线到 0019 → 重试。
-- 修正写回 `scripts/sql/spark-iam-migration/mysql/`，同步检查 Kingbase。
+- 修正写回 `scripts/sql/spark-iam-migration/mysql/`，同步检查 Kingbase。（旧脚本集已废弃）
 - 修正记录格式：原始错误 → 分析 → 修改内容 → 重试结果。
 
 #### `apollo_test_admin`

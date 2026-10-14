@@ -66,28 +66,4 @@ public final class ProtectedFieldCode {
      * 企业基本户账号。
      */
     public static final String ENTERPRISE_SUBJECT_OPEN_BANK_ACCOUNT = "OPEN_BANK_ACCOUNT";
-
-    // ===== ORGANIZATION 动态属性 =====
-    /**
-     * 组织联系电话保护字段编码；物理属性编码仍是 contactPhone。
-     */
-    public static final String ORGANIZATION_CONTACT_PHONE = "ORGANIZATION_CONTACT_PHONE";
-    /**
-     * 组织证件号保护字段编码；物理属性编码仍是 idNumber。
-     *
-     * <p>2026-09-23 决策：ORGANIZATION 当前生效范围为联系电话、收款账号、开户行联号
-     * 三个字段；自然人证件号语义不做。该常量仅保留给历史数据迁移识别与隔离旧值，
-     * 不登记新的 PolicyBinding，也不作为新增写入入口的合法保护字段。</p>
-     */
-    public static final String ORGANIZATION_ID_NUMBER = "ORGANIZATION_ID_NUMBER";
-    /**
-     * 组织收款账号保护字段编码；物理属性编码仍是 beneficiaryAccountNumber。
-     */
-    public static final String ORGANIZATION_BENEFICIARY_ACCOUNT_NUMBER =
-            "ORGANIZATION_BENEFICIARY_ACCOUNT_NUMBER";
-    /**
-     * 组织开户行联号保护字段编码；物理属性编码仍是 beneficiaryOpeningBankNumber。
-     */
-    public static final String ORGANIZATION_BENEFICIARY_OPENING_BANK_NUMBER =
-            "ORGANIZATION_BENEFICIARY_OPENING_BANK_NUMBER";
 }

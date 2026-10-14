@@ -124,6 +124,84 @@ public class ProtectedFieldBulkTaskRepositoryImpl
                 .last("LIMIT " + bounded));
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean hasActiveTask(String excludeTaskId) {
+        LambdaQueryWrapper<ProtectedFieldBulkTask> wrapper = new LambdaQueryWrapper<ProtectedFieldBulkTask>()
+                .isNotNull(ProtectedFieldBulkTask::getActiveScopeKey);
+        if (excludeTaskId != null && !excludeTaskId.trim().isEmpty()) {
+            wrapper.ne(ProtectedFieldBulkTask::getTaskId, excludeTaskId.trim());
+        }
+        return count(wrapper) > 0;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public ProtectedFieldBulkTask findLatestTask() {
+        return getOne(new LambdaQueryWrapper<ProtectedFieldBulkTask>()
+                .orderByDesc(ProtectedFieldBulkTask::getId)
+                .last("LIMIT 1"));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean updateSummary(String taskId, long totalCount, long successCount, long failureCount,
+                                 long isolationCount, LocalDateTime finishedAt) {
+        int affected = baseMapper.update(null, new LambdaUpdateWrapper<ProtectedFieldBulkTask>()
+                .eq(ProtectedFieldBulkTask::getTaskId, taskId)
+                .set(ProtectedFieldBulkTask::getTotalCount, totalCount)
+                .set(ProtectedFieldBulkTask::getSuccessCount, successCount)
+                .set(ProtectedFieldBulkTask::getFailureCount, failureCount)
+                .set(ProtectedFieldBulkTask::getIsolationCount, isolationCount)
+                .set(ProtectedFieldBulkTask::getFinishedAt, finishedAt)
+                .setSql("version = version + 1"));
+        return affected == 1;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean terminate(String taskId, String ownerInstance, String lockToken, String status,
+                             LocalDateTime finishedAt) {
+        int affected = baseMapper.update(null, new LambdaUpdateWrapper<ProtectedFieldBulkTask>()
+                .eq(ProtectedFieldBulkTask::getTaskId, taskId)
+                .eq(ProtectedFieldBulkTask::getOwnerInstance, ownerInstance)
+                .eq(ProtectedFieldBulkTask::getLockToken, lockToken)
+                .set(ProtectedFieldBulkTask::getStatus, status)
+                .set(ProtectedFieldBulkTask::getOwnerInstance, null)
+                .set(ProtectedFieldBulkTask::getLockToken, null)
+                .set(ProtectedFieldBulkTask::getLeaseUntil, finishedAt)
+                .set(ProtectedFieldBulkTask::getFinishedAt, finishedAt)
+                .set(ProtectedFieldBulkTask::getActiveScopeKey, null)
+                .setSql("version = version + 1"));
+        return affected == 1;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean completeConfirmedTask(String taskId, LocalDateTime finishedAt) {
+        int affected = baseMapper.update(null, new LambdaUpdateWrapper<ProtectedFieldBulkTask>()
+                .eq(ProtectedFieldBulkTask::getTaskId, taskId)
+                .eq(ProtectedFieldBulkTask::getStatus, ProtectionBulkTaskStatus.SWITCHING.getCode())
+                .set(ProtectedFieldBulkTask::getStatus, ProtectionBulkTaskStatus.COMPLETED.getCode())
+                .set(ProtectedFieldBulkTask::getOwnerInstance, null)
+                .set(ProtectedFieldBulkTask::getLockToken, null)
+                .set(ProtectedFieldBulkTask::getLeaseUntil, finishedAt)
+                .set(ProtectedFieldBulkTask::getFinishedAt, finishedAt)
+                .set(ProtectedFieldBulkTask::getActiveScopeKey, null)
+                .setSql("version = version + 1"));
+        return affected == 1;
+    }
+
     private List<String> claimableStatuses() {
         return Arrays.asList(ProtectionBulkTaskStatus.PENDING.getCode(),
                 ProtectionBulkTaskStatus.PAUSED.getCode(),

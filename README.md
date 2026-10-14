@@ -14,7 +14,7 @@
 - **认证与授权**：SparkIAM（OAuth2 / OIDC 协议、Token、SSO、MFA）· JustAuth（社交身份源适配）
 - **数据层**：MyBatis Plus · MapStruct（Bean 映射，与 Lombok 集成）· sparkzxl-cache-starter（缓存抽象）
 - **缓存 / 会话**：Redis
-- **数据库**：MySQL；同时兼容 KingbaseES / PostgreSQL（迁移脚本含 `-pg` 变体）
+- **数据库**：MySQL（脚本只维护一种方言）；KingbaseES / PostgreSQL 部署由 MySQL 结构一次性重建，不维护独立脚本
 - **构建**：Maven（私有 Nexus 仓库 `t.cngongbao.com:10003`）
 
 ## 模块结构
@@ -31,7 +31,7 @@
 
 - **JDK** 1.8
 - **Maven**（需能访问私有 Nexus `t.cngongbao.com:10003`，构建前确保内网 / VPN 可达）
-- **依赖中间件**：Nacos、Redis、MySQL（或 KingbaseES / PostgreSQL）
+- **依赖中间件**：Nacos、Redis、MySQL（KingbaseES / PostgreSQL 由 MySQL 结构重建）
 
 ## 快速开始
 
@@ -82,12 +82,10 @@ cd authorization-server && mvn clean package -Plocalization
 
 - **Apollo 专属配置命名空间**：授权服务器、社交登录与 IAM 可观测性分别使用 `apollo.authorization-server.*`、`apollo.social-login.*`、`apollo.iam-observability.*`。旧 `oauth-server.*`、`social-login.*`、`iam-observability.*` 键不再兼容读取，必须在发布前通过 Nacos 一次性迁移并删除旧键。
 
-## 数据库迁移
+## 数据库脚本
 
-迁移与业务脚本位于 `docs/`：
-
-- `docs/migration/` —— schema 变更（含 `-pg` 国产库变体）、数据迁移、校验脚本、Nacos 配置变更说明
-- `scripts/sql/` —— 业务 SQL
+`scripts/sql/v1/` 是本服务唯一的数据库脚本目录，只维护 MySQL 方言，并与 `execution-manifest.json` 一一对应；
+`REQUIRED` 脚本按 step 顺序执行，`MANUAL` 脚本必须人工确认后单独执行并留存执行记录。
 
 ## 构建 / 部署
 
@@ -98,9 +96,9 @@ cd authorization-server && mvn clean package -Plocalization
 ## 文档
 
 - 给 AI 助手的开发指南：[AGENTS.md](AGENTS.md)
-- [文档知识库](docs/README.md)：架构、迁移与业务 SQL 的统一入口
+- [文档知识库](docs/README.md)：架构、实施方案与数据库脚本的统一入口
 - [OAuth Server DDD 架构知识库](docs/knowledge-base/oauth-server-ddd/README.md)：OAuth/OIDC、BFF、会话、管理 API、模块边界和 ADR 的权威参考
-- 数据库迁移脚本：`docs/migration/`、`scripts/sql/`
+- 数据库脚本：`scripts/sql/`
 - 开源协议：`LICENSE`
 
 ## 关联项目

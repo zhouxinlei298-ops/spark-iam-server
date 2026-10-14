@@ -15,9 +15,7 @@ import org.apollo.oauth.administration.organization.application.model.Organizati
 import org.apollo.oauth.administration.organization.application.model.OrganizationAttributeUpdateDTO;
 import org.apollo.oauth.administration.organization.application.model.OrganizationAttributeVO;
 import org.apollo.oauth.administration.organization.application.service.OrganizationAttributeService;
-import org.apollo.oauth.administration.organization.application.service.OrganizationProtectedAttributeCoordinator;
 import org.apollo.oauth.administration.organization.domain.repository.OrganizationAttributeRepository;
-import org.apollo.oauth.administration.organization.domain.service.OrganizationProtectedAttributeReadMasker;
 import org.apollo.oauth.administration.organization.infrastructure.entity.OrganizationAttribute;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -38,8 +36,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class OrganizationAttributeServiceImpl implements OrganizationAttributeService {
 
     private final OrganizationAttributeRepository organizationAttributeRepository;
-    private final OrganizationProtectedAttributeCoordinator protectedAttributeCoordinator;
-    private final OrganizationProtectedAttributeReadMasker protectedAttributeReadMasker;
 
     /**
      * 分页条件查询
@@ -57,7 +53,6 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
         QueryWrapper<OrganizationAttribute> queryWrapper = new QueryWrapper<>(organizationAttribute);
         buildPageQueryWrapper(organizationAttribute, queryWrapper);
         Page<OrganizationAttribute> organizationAttributePage = organizationAttributeRepository.page(page, queryWrapper);
-        organizationAttributePage.setRecords(protectedAttributeReadMasker.mask(organizationAttributePage.getRecords()));
         return enhancePageResult(convertOrganizationAttributeVoPage(organizationAttributePage));
     }
 
@@ -69,7 +64,6 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
      * @since 2023-08-29
      */
     private void queryPageCheck(OrganizationAttributeDTO organizationAttributeDto) {
-        rejectProtectedValueQuery(organizationAttributeDto);
     }
 
     /**
@@ -137,7 +131,6 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
         QueryWrapper<OrganizationAttribute> queryWrapper = new QueryWrapper<>(organizationAttribute);
         buildListQueryWrapper(organizationAttribute, queryWrapper);
         List<OrganizationAttribute> organizationAttributeList = organizationAttributeRepository.list(queryWrapper);
-        organizationAttributeList = protectedAttributeReadMasker.mask(organizationAttributeList);
         List<OrganizationAttributeVO> organizationAttributeVoList = convertOrganizationAttributeVoList(organizationAttributeList);
         return enhanceListResult(organizationAttributeVoList);
     }
@@ -150,19 +143,6 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
      * @since 2023-08-29
      */
     private void queryListCheck(OrganizationAttributeDTO organizationAttributeDto) {
-        rejectProtectedValueQuery(organizationAttributeDto);
-    }
-
-    /**
-     * 直接属性接口不允许用 field_value 过滤受保护动态字段；调用方必须走扩展属性 EQ 查询，
-     * 由保护索引服务生成 eq_idx 后查询投影。
-     */
-    private void rejectProtectedValueQuery(OrganizationAttributeDTO organizationAttributeDto) {
-        if (organizationAttributeDto != null && StringUtils.isNotBlank(organizationAttributeDto.getFieldValue())
-                && protectedAttributeCoordinator.isProtected(organizationAttributeDto.getFieldCode())) {
-            throw new IllegalArgumentException(
-                    "Protected organization attribute value filtering is not supported");
-        }
     }
 
     /**
@@ -226,9 +206,6 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     @Override
     public OrganizationAttributeVO getById(Long id) {
         OrganizationAttribute organizationAttribute = organizationAttributeRepository.getById(id);
-        organizationAttribute = protectedAttributeReadMasker.mask(
-                        organizationAttribute == null ? Collections.emptyList() : Collections.singletonList(organizationAttribute))
-                .stream().findFirst().orElse(null);
         OrganizationAttributeVO organizationAttributeVo = convertOrganizationAttributeVo(organizationAttribute);
         return enhanceResult(organizationAttributeVo);
     }
@@ -270,12 +247,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     public boolean save(OrganizationAttributeSaveDTO organizationAttributeSaveDto) {
         saveCheck(organizationAttributeSaveDto);
         OrganizationAttribute organizationAttribute = convertOrganizationAttributeSaveModel(organizationAttributeSaveDto);
-        organizationAttribute = protectedAttributeCoordinator.prepareSave(organizationAttribute);
-        boolean saved = organizationAttributeRepository.save(organizationAttribute);
-        if (!saved && protectedAttributeCoordinator.isProtected(organizationAttribute.getFieldCode())) {
-            throw new IllegalStateException("organization protected attribute business row was rejected");
-        }
-        return saved;
+        return organizationAttributeRepository.save(organizationAttribute);
     }
 
     /**
@@ -314,12 +286,9 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     public boolean updateById(OrganizationAttributeUpdateDTO organizationAttributeUpdateDto) {
         updateCheck(organizationAttributeUpdateDto);
         OrganizationAttribute organizationAttribute = convertUpdateOrganizationAttributeModel(organizationAttributeUpdateDto);
-        OrganizationProtectedAttributeCoordinator.DirectUpdate directUpdate =
-                protectedAttributeCoordinator.prepareUpdate(organizationAttribute);
-        organizationAttribute = directUpdate.getAttribute();
         LambdaUpdateWrapper<OrganizationAttribute> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(organizationAttribute, lambdaUpdateWrapper);
-        if (directUpdate.isUpdateFieldValue() && organizationAttribute.getFieldValue() != null) {
+        if (organizationAttribute.getFieldValue() != null) {
             lambdaUpdateWrapper.set(OrganizationAttribute::getFieldValue, organizationAttribute.getFieldValue());
         }
         if (organizationAttribute.getOrganizationId() != null) {
@@ -331,14 +300,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
         if (organizationAttribute.getFieldName() != null) {
             lambdaUpdateWrapper.set(OrganizationAttribute::getFieldName, organizationAttribute.getFieldName());
         }
-        if (directUpdate.isProtectedUpdate() && directUpdate.getExpectedFieldValue() != null) {
-            lambdaUpdateWrapper.eq(OrganizationAttribute::getFieldValue, directUpdate.getExpectedFieldValue());
-        }
-        boolean updated = organizationAttributeRepository.update(null, lambdaUpdateWrapper);
-        if (!updated && directUpdate.isProtectedUpdate() && directUpdate.isUpdateFieldValue()) {
-            throw new IllegalStateException("organization protected attribute business row was changed concurrently");
-        }
-        return updated;
+        return organizationAttributeRepository.update(null, lambdaUpdateWrapper);
     }
 
     /**
@@ -389,6 +351,6 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        return protectedAttributeCoordinator.deleteAttribute(id);
+        return id != null && organizationAttributeRepository.removeById(id);
     }
 }

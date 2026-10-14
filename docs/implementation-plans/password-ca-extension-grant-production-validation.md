@@ -1,5 +1,7 @@
 # 密码/CA 扩展授权生产验收计划
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 > **代码实施状态：✅ 已完成（2026-07-21）**<br>
 > **当前计划状态：🚧 生产验收待执行**
 > **范围决策：** 本阶段仅实现密码与 CA 登录。SMS 登录不接入：`iam-oauth2-client` 不再提供或注册 `SmsAuthorizationFlow`，`apollo-user-center` 不实现 SMS 扩展 Grant、验证码认证端口或 `/oauth/sms/login`。现有短信发送、MFA、注册和找回密码功能保持原有职责。
@@ -15,9 +17,9 @@ SMS 不是当前业务登录需求。本阶段不为未来需求预建登录端�
 
 ## 2. 当前链路
 
-![密码与 CA 扩展授权](../knowledge-base/diagrams/password-ca-extension-grant-flow.svg)
+![密码与 CA 扩展授权](../diagrams/password-ca-extension-grant-flow.svg)
 
-可编辑源文件见[draw.io 图表](../knowledge-base/diagrams/password-ca-extension-grant-flow.drawio)。
+可编辑源文件见[draw.io 图表](../diagrams/password-ca-extension-grant-flow.drawio)。
 
 | 登录方式 | 扩展 `grant_type` | 授权服务器处理器 | BFF 请求类型 |
 | --- | --- | --- | --- |
@@ -66,8 +68,8 @@ SMS 不是当前业务登录需求。本阶段不为未来需求预建登录端�
 
 可信 BFF client 必须是机密客户端，使用 `client_secret_basic` 或 `client_secret_post`，并在注册属性中设置唯一 `tenant_id`。授权 Grant 白名单只允许其实际需要的 `extension_password` 和/或 `ca`。
 
-- MySQL 脚本：[0002-spark-iam-integration-mysql.sql](../../scripts/sql/spark-iam-migration/mysql/0002-spark-iam-integration-mysql.sql)（应用类型迁移与受信客户端白名单合并执行）
-- KingbaseES/PostgreSQL 脚本：[0002-spark-iam-integration-kingbase.sql](../../scripts/sql/spark-iam-migration/kingbase/0002-spark-iam-integration-kingbase.sql)（应用类型迁移与受信客户端白名单合并执行）
+- MySQL 脚本：0002-spark-iam-integration-mysql.sql（旧脚本集已废弃）（应用类型迁移与受信客户端白名单合并执行）
+- KingbaseES/PostgreSQL 脚本：0002-spark-iam-integration-kingbase.sql（旧脚本集已废弃）（应用类型迁移与受信客户端白名单合并执行）
 
 脚本执行前须核对 client、tenant 和应用的唯一对应关系；不得为公共客户端或浏览器客户端增加这两个 Grant。
 

@@ -1,5 +1,7 @@
 # O1交接验证记录
 
+> 说明：本文档记录服务独立拆分之前的 OSS 结构交付（旧脚本集 0046–0049 与双库方言），该脚本集与 Kingbase 方言脚本已废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建。
+
 2026-10-06；当前仅SQL/文档交接，未实施SDK或业务代码。
 
 | 证据层级 | 操作 | 结果及边界 |

@@ -1,0 +1,41 @@
+# 图表目录（docs 下唯一图表位置）
+
+本目录是 spark-iam-server 文档中**所有流程图、架构图、时序图、对比图与泳道图**的唯一存放位置。
+图表一律提供可编辑的 `.drawio` 源文件；需要直接预览时同目录放同名 `.svg` 或 `.png`（不改文件名前缀）。
+
+约定：
+
+- 新增或调整图表只放本目录，不再散落到 `docs/architecture/`、`docs/knowledge-base/`、`docs/implementation-plans/` 等子目录；
+- 图表按“一张图一组同名文件”组织（`<name>.drawio` + 可选 `<name>.svg` / `<name>.png`）；
+- 图表内容遵循文档语言，并标识系统边界、模块职责与关键数据/控制流；
+- 正文引用使用相对路径，例如从 `docs/implementation-plans/` 引用 `../diagrams/<name>.drawio`。
+
+## 架构与边界
+
+| 图表 | 内容 |
+| --- | --- |
+| [ddd-and-module-boundaries](ddd-and-module-boundaries.drawio) | `authorization-server` 子域、`user-web-bff`、`integrations/administration-api` 与 `shared-kernel` 的长期边界 |
+| [iam-persistence-boundaries](iam-persistence-boundaries.drawio) | IAM 持久化边界（配合 ADR-0009 阅读） |
+| [authorization-and-bff-flow](authorization-and-bff-flow.drawio) | 浏览器、BFF、Authorization Server 与 Administration Resource API 的授权码、Bearer 与退出语义 |
+| [bff-resource-api-flow](bff-resource-api-flow.drawio) | BFF Cookie/CSRF、下游 Bearer、外部 Bearer 客户端与 BFF Logout 边界 |
+| [identity-provider-platform](identity-provider-platform.drawio) · [身份供应商平台目标架构](身份供应商平台目标架构.drawio) · [供应商配置到登录闭环](供应商配置到登录闭环.drawio) | 身份供应商平台的目标架构与配置到登录的闭环 |
+| [图1-应用能力管理整体架构](图1-应用能力管理整体架构.drawio) | 应用能力管理整体架构 |
+| [oauth-scope-three-tier-model](oauth-scope-three-tier-model.drawio) · [protocol-claim-mapper-two-layer-spi](protocol-claim-mapper-two-layer-spi.drawio) · [registered-client-capability-expansion](registered-client-capability-expansion.drawio) | Scope 三层模型、Claim Mapper 双层 SPI 与客户端能力扩展 |
+| [data-protection-architecture](data-protection-architecture.drawio) · [data-protection-service](data-protection-service.drawio) · [data-protection-extensibility](data-protection-extensibility.drawio) | 数据保护适配的架构、服务边界与扩展点 |
+
+## 流程与交互
+
+| 图表 | 内容 |
+| --- | --- |
+| [self-service-registration-flow](self-service-registration-flow.drawio) | 自助注册流程 |
+| [flow-resolution-and-lifecycle](flow-resolution-and-lifecycle.drawio) | Flow 解析与生命周期 |
+| [password-ca-extension-grant-flow](password-ca-extension-grant-flow.drawio) | 受信机密客户端、扩展 Grant、凭证验证与 Token/UserInfo 交互 |
+| [passkey-2fa-mfa-implementation](passkey-2fa-mfa-implementation.drawio) | Passkey 与附加验证的实现结构 |
+| [mfa-strategy-and-scope-acr-model](mfa-strategy-and-scope-acr-model.drawio) | MFA 策略与 Scope/ACR 模型 |
+| [social-login-data-model](social-login-data-model.drawio) · [social-login-direct-flow](social-login-direct-flow.svg) | 社交登录数据模型与直连流程 |
+| [oauth-context-binding-consolidation](oauth-context-binding-consolidation.drawio) | OAuth 上下文绑定收敛 |
+| [oidc-rp-initiated-logout-sequence-20261009](oidc-rp-initiated-logout-sequence-20261009.drawio) | OIDC RP-Initiated Logout 时序 |
+| [tenant-auth-management-boundary-20261007](tenant-auth-management-boundary-20261007.drawio) · [tenant-auth-interaction-recovery-sequence-20261007](tenant-auth-interaction-recovery-sequence-20261007.drawio) | 租户认证与管理端边界、失效交互恢复时序 |
+| [multi-frontend-deployment-20261010](multi-frontend-deployment-20261010.drawio) · [multi-frontend-interaction-page-routing](multi-frontend-interaction-page-routing.drawio) | 多前端部署视图与交互页路由解析 |
+| [oss-storage-audit-archive-20261006](oss-storage-audit-archive-20261006.drawio) | OSS 存储与审计归档 |
+| [frontend-application-detail-layout](frontend-application-detail-layout.drawio) | 前端应用详情页布局 |

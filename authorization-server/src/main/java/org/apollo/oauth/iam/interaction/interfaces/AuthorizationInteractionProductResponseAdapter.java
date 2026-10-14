@@ -29,11 +29,7 @@ public class AuthorizationInteractionProductResponseAdapter {
      *
      */
     public AuthorizationInteractionProductResponseAdapter() {
-        this(new IamResponseWriter());
-    }
-
-    AuthorizationInteractionProductResponseAdapter(IamResponseWriter responseWriter) {
-        this.responseWriter = responseWriter;
+        this.responseWriter = new IamResponseWriter();
     }
 
     /**

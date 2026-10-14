@@ -12,6 +12,8 @@ import com.github.sparkzxl.iam.social.provider.SocialLoginProviderRepository;
 import com.github.sparkzxl.iam.spring.boot.autoconfigure.social.IamSocialLoginAutoConfiguration;
 import com.github.sparkzxl.iam.spring.boot.autoconfigure.social.IamSocialLoginRouteAutoConfiguration;
 import java.util.Optional;
+
+import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
 import org.apollo.oauth.administration.shared.contract.application.TenantLoginPolicyQuery;
 import org.apollo.oauth.iam.authentication.infrastructure.security.ApolloUserDetailsService;
 import org.apollo.oauth.iam.federation.social.login.application.service.ApolloSocialInteractionService;

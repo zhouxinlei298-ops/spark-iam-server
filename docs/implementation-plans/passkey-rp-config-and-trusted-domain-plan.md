@@ -1,5 +1,7 @@
 # 部署可信域统一与 Passkey RP 配置落库实施计划
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 ## 文档信息
 
 | 项目 | 内容 |
@@ -188,7 +190,7 @@
 - 新增接口：`/admin/platform/client-config-drift/scan`、`/plan`、`/apply`（见 3.6），仅平台管理员可调用。
 - 变更接口：`/admin/platform/tenant-login-policy/current` 新增只读字段 `passkeyRpEnabled`、`passkeyRpId`、`passkeyRpOrigins`。
 - 部署配置变更：`web-issuer` 成为唯一主域声明；新增 `apollo.trusted-domains.*`；`spark-iam.passkey.clients` 退役；`spark-iam.passkey.max-credentials` 保留。
-- 迁移脚本：`0034`（增量：新表、Nacos 导入、非破坏项）与 `0035`（删除 `site_domain` 列）各出 MySQL/Kingbase 两份，均登记 `scripts/sql/spark-iam-migration/execution-manifest.json` 与 `scripts/sql/README.md`。
+- 迁移脚本：`0034`（增量：新表、Nacos 导入、非破坏项）与 `0035`（删除 `site_domain` 列）各出 MySQL/Kingbase 两份，均登记 `scripts/sql/spark-iam-migration/execution-manifest.json` 与 `scripts/sql/README.md`。（旧脚本集已废弃）
 
 ## 5. 发布顺序、灰度与回滚
 

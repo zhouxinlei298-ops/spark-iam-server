@@ -1,8 +1,7 @@
-# SparkIAM 数据迁移脚本
+# spark-iam-server 数据库脚本
 
-`scripts/sql/v1/` 是当前唯一有效的迁移版本目录。`v1 之前的迁移目录已清除`：
-`scripts/sql/spark-iam-migration` 及其 `0001`–`0053` 脚本和依赖它们的 SQL 契约测试已移出
-仓库；新环境不得从旧目录开始迁移，也不能重放旧脚本。
+`scripts/sql/v1/` 是 spark-iam-server 的数据库脚本目录，只维护一种方言：**MySQL**。
+Kingbase 部署不维护独立脚本，由 MySQL 结构一次性重建；不保留旧仓库的迁移目录、旧脚本或重放路径。
 
 ## 目录结构
 
@@ -10,31 +9,39 @@
 scripts/sql/v1/
   execution-manifest.json
   mysql/
-  kingbase/
 ```
 
-文件名前缀与 manifest `step` 使用同一套执行序号，MySQL 与 Kingbase 保持编号一致。
+文件名前缀与 manifest `step` 使用同一套执行序号。
 
 ## v1 脚本
 
 | 执行序 | 文件 | 类型 | 内容 |
 |---:|---|---|---|
-| 0001 | `0001-protection-mode-state-{mysql\|kingbase}.sql` | `REQUIRED` | 创建 `sys_protected_field_mode_state`；不创建、删除或读取历史迁移表 |
-| 0002 | `0002-protection-history-cleanup-{mysql\|kingbase}.sql` | `MANUAL` | 人工确认历史迁移表无运行期消费者后，删除历史迁移辅助表 |
-| 0003 | `0003-protection-bulk-task-{mysql\|kingbase}.sql` | `REQUIRED` | 创建 `sys_protected_field_bulk_task`，保存任务状态、活动互斥键和租约 |
-| 0004 | `0004-protection-bulk-task-field-{mysql\|kingbase}.sql` | `REQUIRED` | 创建 `sys_protected_field_bulk_task_field`，保存字段进度、游标和批次令牌 |
+| 0001 | `0001-protection-mode-state-mysql.sql` | `REQUIRED` | 创建 `sys_protected_field_mode_state` |
+| 0002 | `0002-protection-history-cleanup-mysql.sql` | `MANUAL` | 旧库遗留步骤：仅用于仍带历史迁移辅助表的库；新建库为空操作 |
+| 0003 | `0003-protection-bulk-task-mysql.sql` | `REQUIRED` | 创建 `sys_protected_field_bulk_task`，保存任务状态、活动互斥键和租约 |
+| 0004 | `0004-protection-bulk-task-field-mysql.sql` | `REQUIRED` | 创建 `sys_protected_field_bulk_task_field`，保存字段进度、游标和批次令牌 |
+| 0005 | `0005-protection-organization-projection-cleanup-mysql.sql` | `MANUAL` | 组织数据保护下线后，删除 `sys_protected_field_value` 中 `owner_type = 'ORGANIZATION'` 的孤儿投影行 |
 
-`0002` 是 `MANUAL` 步骤，不得自动执行，也不得由迁移工具批量执行。执行前必须由人工确认：
+`0002` 和 `0005` 是 `MANUAL` 步骤，不得自动执行，也不得由迁移工具批量执行。
 
-- 历史迁移表没有运行期消费者；
-- `spark-iam-server` 没有活动保护任务；
-- 历史迁移表没有剩余消费者，且确认无需保留数据。
+`0002` 是旧库遗留步骤，只对仍带历史迁移辅助表的数据库有意义；新建的 spark-iam-server 数据库上所有 `DROP` 都是空操作，
+不会创建、迁移或读取这些表。
 
 `0002` 只做结构清理，不迁移、不备份、不保留双读。
+
+`0005` 执行前必须由人工确认：
+
+- 组织数据保护已从代码与 PolicyBinding 中移除，且没有活动保护任务；
+- 非 `master` 租户组织数据按既定决策清空，或已确认保留不影响清理；
+- `sys_organization_attribute.field_value` 中没有 `adp:v1:` 信封；若存在，必须先完成明文回写，或留存密文与
+  `provider/keyVersion` 证据（投影行携带版本元数据）。
+
+`0005` 只删除 `sys_protected_field_value` 的 `ORGANIZATION` 投影行，不触碰业务表、明文揭示审计、模式状态表和任务表。
 
 ## 执行规则
 
 - 执行顺序以 [`v1/execution-manifest.json`](v1/execution-manifest.json) 为准。
 - 只执行 `REQUIRED` 步骤；`MANUAL` 步骤必须单独人工执行并留存执行记录。
 - 每个文件中的预检、变更和后验必须按顺序完成；任一预检或后验非空时立即停止。
-- 新增 SQL 必须放入 `v1/{mysql|kingbase}` 并同步登记 manifest；契约测试会校验文件与清单完全一致。
+- 新增 SQL 必须放入 `v1/mysql` 并同步登记 manifest；契约测试会校验文件与清单完全一致。

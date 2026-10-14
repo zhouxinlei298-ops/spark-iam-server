@@ -9,7 +9,6 @@
 | --- | --- |
 | 运行期密钥本地演练、开发/测试收敛与生产首次上线 | [Security Crypto 上线步骤](security-crypto-rollout-20261007.md) |
 | **发起一次发布 / 看发布注意事项与实施步骤** | [Passkey 与附加验证发布文档（注意事项 + 实施步骤）](passkey-2fa-mfa-release-plan-20260923.md) |
-| 执行数据库迁移 0019 → 0039（逐脚本 precheck/postcheck/回滚） | [真实环境 0019→0039 执行清单](real-env-0039-execution-checklist-20260923.md) |
 | 看发布门禁、核心回归场景与回滚矩阵 | [Passkey 与附加验证：维护窗口发布、演练与验收门禁](passkey-2fa-mfa-release-and-rehearsal.md) |
 | 按阶段 0–11 逐项演练/执行并留证 | [执行步骤清单（演练 + 维护窗口）](passkey-2fa-mfa-rehearsal-checklist.md) |
 | 配置部署可信域与 Passkey RP（含 Nacos 变更） | [部署可信域统一与 Passkey RP 配置发布 Runbook](passkey-rp-config-and-trusted-domain-runbook-20260918.md) |

@@ -1,5 +1,7 @@
 # SparkIAM ST2 安全审计证据核对表（2026-08-16）
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 ## 状态
 
 Active。本文用于区分本地代码/测试证据、一次性真实数据库语义验证和尚未完成的目标环境发布证据。本文不把本地测试通过解释为 ST2、发布包 B 或 M1 完成。
@@ -61,8 +63,8 @@ Active。本文用于区分本地代码/测试证据、一次性真实数据库�
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `scripts/sql/spark-iam-migration/mysql/0006-iam-binhub-baseline-mysql.sql` | `580a51dc3a5e6300e44c697a0345b30fe18cea1b92a3fe432eaa46ccad21dc0c` |
-| `scripts/sql/spark-iam-migration/kingbase/0006-iam-binhub-baseline-kingbase.sql` | `53bddb91804c9dc00ba58deadc183e3b319b2334f760b0e6f87b49d739683ea9` |
+| `scripts/sql/spark-iam-migration/mysql/0006-iam-binhub-baseline-mysql.sql` | `580a51dc3a5e6300e44c697a0345b30fe18cea1b92a3fe432eaa46ccad21dc0c` |（旧脚本集已废弃）
+| `scripts/sql/spark-iam-migration/kingbase/0006-iam-binhub-baseline-kingbase.sql` | `53bddb91804c9dc00ba58deadc183e3b319b2334f760b0e6f87b49d739683ea9` |（旧脚本集已废弃）
 
 ST2 一次性数据库验证脚本曾用于本地 E2 取证，后续已从仓库移除，不保留路径与校验值。
 

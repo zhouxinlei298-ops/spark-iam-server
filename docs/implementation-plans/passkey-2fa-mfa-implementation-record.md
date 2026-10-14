@@ -1,5 +1,7 @@
 # Passkey 与附加验证实施记录
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 ## 2026-09-11
 
 ### Phase 0：盘点与决策
@@ -648,7 +650,7 @@ pnpm type-check && npx vitest run src/utils/oauth-interaction.spec.ts src/utils/
   `AuthorizationInteractionControllerContextBindingTest` 9 项（含"验证未完成不建会话"与"交互完成才建会话"）、
   `ApolloApplicationVerificationAssurancePolicyTest` 10 项、`SsoSessionEffectTest` 12 项。
 - Apollo 全量 `authorization-server` 曾出现 1 项失败：`SparkIamMigrationExecutionManifestContractTest` 期望
-  `scripts/sql/spark-iam-migration/{mysql,kingbase}` 与 `execution-manifest.json` 一致，而 HEAD 的清单已登记
+  `scripts/sql/spark-iam-migration/{mysql,kingbase}` 与 `execution-manifest.json` 一致，而 HEAD 的清单已登记（旧脚本集已废弃）
   `0030-webauthn-challenge-table-comment-{mysql,kingbase}.sql`（并在 `scripts/sql/README.md` 摘要中出现），
   但两个 SQL 文件缺失。已按清单既有意图补齐两个脚本（只统一 `sys_webauthn_challenge` 表注释为
   `WebAuthn挑战记录`，含预检 / 后验 / 可审计查询，可在线执行且重复执行幂等），并在本地 MySQL 实际执行两次验证；

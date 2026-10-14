@@ -1,12 +1,14 @@
 # 部署可信域统一与 Passkey RP 配置落库：发布、灰度与回滚 Runbook
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 ## 文档信息
 
 | 项目 | 内容 |
 | --- | --- |
 | 文档状态 | 待执行（需 Nacos 写权限与维护窗口） |
 | 关联计划 | [passkey-rp-config-and-trusted-domain-plan.md](../implementation-plans/passkey-rp-config-and-trusted-domain-plan.md)（含第 8 章实施记录） |
-| 迁移登记 | [`scripts/sql/spark-iam-migration/execution-manifest.json`](../../scripts/sql/spark-iam-migration/execution-manifest.json)（step 34 = `REQUIRED`，step 35 = `CONDITIONAL`） |
+| 迁移登记 | 旧 `scripts/sql/spark-iam-migration/execution-manifest.json` 已废弃；本服务脚本以 [`scripts/sql/v1/execution-manifest.json`](../../scripts/sql/v1/execution-manifest.json) 为准 |
 | 落地提交 | `apollo-user-center` `feat-passkey` @ 后端提交「部署可信域统一与 Passkey RP 配置落库」；`apollo-user-web` `feat-passkey` @ 前端提交「新增 Passkey RP 配置与配置漂移体检入口」 |
 | 适用项目 | `apollo-user-center`、`apollo-user-web`（`spark-iam` 只读核对） |
 
@@ -210,7 +212,7 @@ ORDER BY i.tenant_id;
 | 项 | 内容 |
 | --- | --- |
 | 环境与时间 | 本地环境 MySQL `apollo_admin`（容器 `mysql_web`，MySQL 8.4.11）；2026-09-18 17:07:07 |
-| 执行 | `docker exec -i mysql_web sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --batch apollo_admin' < scripts/sql/spark-iam-migration/mysql/0035-drop-application-client-site-domain-mysql.sql` |
+| 执行 | `docker exec -i mysql_web sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --batch apollo_admin' < scripts/sql/spark-iam-migration/mysql/0035-drop-application-client-site-domain-mysql.sql` |（旧脚本集已废弃）
 | 预检 | 预检 1 空；预检 2：`site_domain_column_present=1`，分布 28 行集群 http + 1 行 `master` loopback |
 | 后验 | 无 `POSTCHECK_FAILED`；`information_schema` 命中 `site_domain=0`；表 25 列完好、未删除行 29 |
 | 应用侧 | 新构建（8701，pid 47063）`/oauth/authorize` → 302 租户登录页；日志 `Unknown column 'site_domain'` 命中 0 |

@@ -27,8 +27,8 @@ import org.springframework.stereotype.Service;
  * <ul>
  *   <li>出口 A：{@code 303} → 原 Client <b>已登记</b>的回调地址，附原 {@code state}、标准错误码
  *   {@code temporarily_unavailable} 与一次性 {@code recovery_token}；</li>
- *   <li>出口 B：{@code 303} → 宿主受控异常页 {@code /auth/error?error=invalid_interaction&tenant=…}
- *   （路径由登记项 {@code error-path} 决定，默认 {@code /auth/error}）。</li>
+ *   <li>出口 B：{@code 303} → 宿主受控异常页 {@code <默认前端 origin><error-path>?error=invalid_interaction&tenant=…}
+ *   （地址只来自部署登记配置 {@code apollo.interaction-frontends.frontends[].error-path}，未声明时 {@code /auth/error}）。</li>
  * </ul>
  *
  * <p>公开协议面只用标准错误码：{@code interaction_expired} 之类的扩展码不进公开错误码表。目标地址只取自
@@ -52,8 +52,6 @@ public class AuthorizationInteractionRecoveryApplicationService {
      * 出口 A 使用的标准授权错误码（RFC 6749 §4.1.2.1）。
      */
     public static final String ERROR_TEMPORARILY_UNAVAILABLE = OAuth2ErrorCodes.TEMPORARILY_UNAVAILABLE;
-
-    private static final String FALLBACK_ERROR_PAGE = "/auth/error?error=" + ERROR_INVALID_INTERACTION;
 
     private final AuthorizationInteractionRecoveryService recoveryService;
     private final InteractionFrontendRegistry frontendRegistry;
@@ -126,19 +124,38 @@ public class AuthorizationInteractionRecoveryApplicationService {
     /**
      * 构造出口 B：受控异常页地址。
      *
+     * <p>落地地址完全由部署配置决定：默认前端登记项声明的
+     * {@code apollo.interaction-frontends.frontends[].error-path}（未声明时为 {@code /auth/error}）拼在该登记项
+     * origin 之下。非法路径在启动期 fail-closed，因此这里不再保留硬编码兜底路径——兜底一旦写死，配置改了
+     * 异常页也会把用户送到部署之外或不存在的地址。</p>
+     *
+     * <p>租户只用于页面展示：恢复记录不可读（例如存储故障）时按"租户未知"降级，异常页仍是配置声明的绝对地址，
+     * 不把用户暴露给框架错误页或协议 JSON。</p>
+     *
      * @param interactionId 交互标识
-     * @return 受控异常页地址；登记表无法给出绝对地址时退回相对路径
+     * @return 受控异常页绝对地址
      */
     private String controlledErrorPage(String interactionId) {
-        String tenant = recoveryService.findRecord(interactionId)
-                .map(InteractionRecoveryRecord::tenantId)
-                .orElse(null);
+        return frontendRegistry.errorUrl(ERROR_INVALID_INTERACTION, tenantOf(interactionId)).toString();
+    }
+
+    /**
+     * 读取交互所属租户（仅用于异常页展示）。
+     *
+     * @param interactionId 交互标识
+     * @return 租户标识；恢复记录不存在或不可读时为空
+     */
+    private String tenantOf(String interactionId) {
         try {
-            return frontendRegistry.errorUrl(ERROR_INVALID_INTERACTION, tenant).toString();
+            return recoveryService.findRecord(interactionId)
+                    .map(InteractionRecoveryRecord::tenantId)
+                    .orElse(null);
         } catch (RuntimeException exception) {
-            log.error("failed to build controlled error page for interaction recovery: errorType={}",
-                    exception.getClass().getSimpleName());
-            return FALLBACK_ERROR_PAGE;
+            log.error("failed to read interaction recovery record; using controlled error page without tenant: "
+                            + "interactionRef={}, errorType={}",
+                    InteractionRecoveryTokens.reference(interactionId), exception.getClass().getSimpleName(),
+                    exception);
+            return null;
         }
     }
 }

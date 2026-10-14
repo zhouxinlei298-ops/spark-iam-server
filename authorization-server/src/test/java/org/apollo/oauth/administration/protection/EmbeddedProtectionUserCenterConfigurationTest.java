@@ -1,6 +1,5 @@
 package org.apollo.oauth.administration.protection;
 
-import org.apollo.oauth.administration.protection.infrastructure.config.DynamicProtectedAttributeCatalogConfiguration;
 import org.apollo.protection.api.spi.KeyResolver;
 import org.apollo.protection.embedded.audit.LoggingOperationAuditWriter;
 import org.apollo.protection.embedded.client.EmbeddedDataProtectionClient;
@@ -36,12 +35,11 @@ class EmbeddedProtectionUserCenterConfigurationTest {
                     "protection.embedded.policy.location=classpath:protection/protection-policy.json")
             .withBean(TestKeyResolver.class)
             .withConfiguration(AutoConfigurations.of(StandardProviderAutoConfiguration.class,
-                    DynamicProtectedAttributeCatalogConfiguration.class,
                     DataProtectionAutoConfiguration.class,
                     EmbeddedProtectionAutoConfiguration.class));
 
     @Test
-    void registersEmbeddedPipelineAfterAllThirteenDescriptorsPassStartupGates() {
+    void registersEmbeddedPipelineAfterAllRegisteredDescriptorsPassStartupGates() {
         runner.run(context -> {
             assertThat(context).hasNotFailed();
             assertThat(context).hasSingleBean(EmbeddedStartupValidator.class);

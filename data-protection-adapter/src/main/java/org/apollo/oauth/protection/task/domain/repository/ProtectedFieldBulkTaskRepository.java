@@ -80,4 +80,55 @@ public interface ProtectedFieldBulkTaskRepository extends IService<ProtectedFiel
      * @return 可恢复任务
      */
     List<ProtectedFieldBulkTask> listRecoverable(LocalDateTime now, int limit);
+
+    /**
+     * 判断是否存在仍占用活动互斥键的任务。
+     *
+     * @param excludeTaskId 需要排除的任务 ID，允许为空
+     * @return 存在其他活动任务时返回 true
+     */
+    boolean hasActiveTask(String excludeTaskId);
+
+    /**
+     * 查询最近一次创建的治理任务，用于推导切换范围内的数据状态摘要。
+     *
+     * @return 最近创建的任务，不存在时返回 null
+     */
+    ProtectedFieldBulkTask findLatestTask();
+
+    /**
+     * 按明细事实修正任务汇总计数。
+     *
+     * @param taskId         任务 ID
+     * @param totalCount     总数
+     * @param successCount   成功数
+     * @param failureCount   失败数
+     * @param isolationCount 隔离数
+     * @param finishedAt     结束时间，未结束时为空
+     * @return 更新成功时返回 true
+     */
+    boolean updateSummary(String taskId, long totalCount, long successCount, long failureCount,
+                          long isolationCount, LocalDateTime finishedAt);
+
+    /**
+     * 持有者结束任务；终态同时释放活动互斥键。
+     *
+     * @param taskId        任务 ID
+     * @param ownerInstance 执行实例
+     * @param lockToken     租约令牌
+     * @param status        目标状态
+     * @param finishedAt    结束时间
+     * @return 结束成功时返回 true
+     */
+    boolean terminate(String taskId, String ownerInstance, String lockToken, String status,
+                      LocalDateTime finishedAt);
+
+    /**
+     * 结束已确认切换的任务；要求当前状态为 {@code SWITCHING}，成功后释放活动互斥键。
+     *
+     * @param taskId     任务 ID
+     * @param finishedAt 结束时间
+     * @return 结束成功时返回 true
+     */
+    boolean completeConfirmedTask(String taskId, LocalDateTime finishedAt);
 }

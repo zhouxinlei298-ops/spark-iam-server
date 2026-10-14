@@ -1,5 +1,7 @@
 # 0035 删列门禁单：`sys_application_client.site_domain`
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 ## 文档信息
 
 | 项目 | 内容 |
@@ -57,7 +59,7 @@
 | --- | --- |
 | 执行环境 | 本地环境 MySQL `apollo_admin`（容器 `mysql_web`）；**MySQL 8.4.11** |
 | 执行时间 | 2026-09-18 17:07:07（Asia/Shanghai）；执行人：用户授权、Codex 执行 |
-| 执行命令 | `docker exec -i mysql_web sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --batch apollo_admin' < scripts/sql/spark-iam-migration/mysql/0035-drop-application-client-site-domain-mysql.sql` |
+| 执行命令 | `docker exec -i mysql_web sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --batch apollo_admin' < scripts/sql/spark-iam-migration/mysql/0035-drop-application-client-site-domain-mysql.sql` |（旧脚本集已废弃）
 | 预检结果 | 预检 1（表存在）为空；预检 2 记录：`site_domain_column_present column_count=1`，取值分布 `http://apollo-user-web.apollo-test.svc.cluster.local` 28 行、`http://localhost:3000` 1 行 |
 | 后验结果 | 后验返回空（无 `POSTCHECK_FAILED`）；复核 `site_domain_col=0`（`information_schema.columns` 命中 0）；表结构其余完好：25 列（原 26）、`redirect_uri`/`grant_types`/`is_delete` 均在、未删除行仍 29 |
 | 应用侧确认 | 新构建（8701，pid 47063）读取客户端的授权流程：`GET /oauth/authorize?...` → 302 `http://localhost:3000/tenant/master/auth/login?interaction_id=…&csrf_token=…`；`grep -c "Unknown column 'site_domain'" /tmp/apollo-user-center-8701.log` → `0` |

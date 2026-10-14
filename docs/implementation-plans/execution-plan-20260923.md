@@ -59,7 +59,7 @@
 
 ### 2.1 执行状态回填（2026-09-23，演练 R0–R8）
 
-证据文档：[dev-test-rehearsal-evidence-20260923.md](dev-test-rehearsal-evidence-20260923.md)；真实环境执行清单：[real-env-0039-execution-checklist-20260923.md](../deploy/real-env-0039-execution-checklist-20260923.md)。
+证据文档：[dev-test-rehearsal-evidence-20260923.md](dev-test-rehearsal-evidence-20260923.md)；真实环境执行清单原为 `docs/deploy/real-env-0039-execution-checklist-20260923.md`，该旧脚本执行清单已废弃，现以 `scripts/sql/v1/execution-manifest.json` 为准。
 
 | # | 状态 | 结果与证据 |
 | --- | --- | --- |

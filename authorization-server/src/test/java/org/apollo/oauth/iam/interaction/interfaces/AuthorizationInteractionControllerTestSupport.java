@@ -4,6 +4,8 @@ import com.github.sparkzxl.iam.core.observability.IamObservabilityEventListener;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.stream.Stream;
+
+import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
 import org.apollo.oauth.iam.federation.social.login.application.service.ApolloSocialInteractionService;
 import org.apollo.oauth.iam.interaction.application.service.AuthorizationInteractionService;
 import org.apollo.oauth.iam.interaction.application.service.InteractionContextRunner;

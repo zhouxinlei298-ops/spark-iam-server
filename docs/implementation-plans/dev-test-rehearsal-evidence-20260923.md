@@ -1,5 +1,7 @@
 # 开发测试演练证据（R0–R8 执行记录）
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 - 日期：2026-09-23
 - 执行依据：[dev-test-rehearsal-plan-20260923.md](dev-test-rehearsal-plan-20260923.md)
 - 演练库实例：`127.0.0.1:3340`（容器 `mysql57`，MySQL 5.7.44），仅演练用，可自由回滚
@@ -117,7 +119,7 @@ ERROR 1109 (42S02) at line 43: Unknown table 'view_table_usage' in information_s
 
 **修改**
 
-`scripts/sql/spark-iam-migration/mysql/0036-flow-edge-drop-action-mysql.sql` 预检 2 的视图引用检查改为 MySQL 5.7 兼容写法，并在注释中记录原因与"偏保守匹配"取舍：
+`scripts/sql/spark-iam-migration/mysql/0036-flow-edge-drop-action-mysql.sql` 预检 2 的视图引用检查改为 MySQL 5.7 兼容写法，并在注释中记录原因与"偏保守匹配"取舍：（旧脚本集已废弃）
 
 ```sql
 SELECT 'PRECHECK_FAILED' AS anomaly,
@@ -313,9 +315,9 @@ test：删库重导后同样一次性通过，同为 **106 张表**、postcheck 
 
 ## R7 SQL 修正定稿与真实环境交接
 
-1. 修正脚本已写回 `scripts/sql/spark-iam-migration/mysql/0036-flow-edge-drop-action-mysql.sql`（§2.3）。
+1. 修正脚本已写回 `scripts/sql/spark-iam-migration/mysql/0036-flow-edge-drop-action-mysql.sql`（§2.3）。（旧脚本集已废弃）
 2. Kingbase 侧核查：`kingbase/0036-flow-edge-drop-action-kingbase.sql` 使用同一 `view_table_usage` 视图，但该视图在 PostgreSQL/Kingbase 原生存在，**无需同步修改**；其余 0020–0038 的 Kingbase 版未在本轮接触。
-3. 真实开发/测试环境执行清单见 [real-env-0039-execution-checklist-20260923.md](../deploy/real-env-0039-execution-checklist-20260923.md)。
+3. 真实环境执行清单原为 `docs/deploy/real-env-0039-execution-checklist-20260923.md`，该旧脚本执行清单已废弃；本服务脚本执行顺序以 `scripts/sql/v1/execution-manifest.json` 为准。
 4. 真实环境 SQL 由人工执行，不在本任务范围。
 
 **2026-09-23 补充（0039）**：开发环境执行 0020–0038 后出现

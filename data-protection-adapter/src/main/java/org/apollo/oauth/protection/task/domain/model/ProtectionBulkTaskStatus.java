@@ -33,6 +33,10 @@ public enum ProtectionBulkTaskStatus {
      */
     READY_TO_SWITCH("READY_TO_SWITCH", "待切换"),
     /**
+     * 切换中；只有已确认运行模式 CAS 的任务才能进入该状态。
+     */
+    SWITCHING("SWITCHING", "切换中"),
+    /**
      * 已完成。
      */
     COMPLETED("COMPLETED", "已完成"),

@@ -1,5 +1,7 @@
 # Passkey 管理读模型迁移方案（已确认；本地 MySQL DDL 已执行，local/dev/test 数据已清理）
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 日期：2026-10-05
 
 ## 结论

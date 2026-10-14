@@ -1,5 +1,7 @@
 # 框架供应商类型扩展与并行实施
 
+> 说明：本文档记录服务独立拆分之前的 OSS 结构交付（旧脚本集 0046–0049 与双库方言），该脚本集与 Kingbase 方言脚本已废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建。
+
 2026-10-07。框架改动分别落在Sparkzxl OSS core及Phoenix OSS starter，不修改消费者供应商定义或Center管理选项。
 
 ## 框架扩展

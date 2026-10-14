@@ -3,7 +3,6 @@ package org.apollo.oauth.administration.protection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import org.apollo.oauth.administration.protection.domain.model.DynamicProtectedAttributeCatalog;
 import org.apollo.protection.embedded.policy.FilePolicySource;
 import org.apollo.protection.embedded.policy.ProtectionPolicyDocument;
 import org.apollo.protection.sdk.descriptor.ProtectionDescriptor;
@@ -32,7 +31,7 @@ class EmbeddedProtectionPolicyAlignmentTest {
         assertThat(policy.getKeyVersions()).hasSize(1);
         assertThat(policy.getProfiles()).hasSize(4);
         assertThat(policy.getValidationRules()).hasSize(4);
-        assertThat(policy.getBindings()).hasSize(50);
+        assertThat(policy.getBindings()).hasSize(39);
 
         assertThat(policy.getProfiles())
                 .allSatisfy(profile -> {
@@ -48,15 +47,9 @@ class EmbeddedProtectionPolicyAlignmentTest {
         ProtectionPolicyDocument policy = new FilePolicySource(new DefaultResourceLoader(),
                 "classpath:protection/protection-policy.json", null, false).load();
         JsonProtectionDescriptorLoader staticLoader = new JsonProtectionDescriptorLoader();
-        DynamicProtectedAttributeCatalog dynamicCatalog =
-                DynamicProtectedAttributeCatalog.fromResource(staticLoader);
 
         Set<String> descriptorIdentities = new LinkedHashSet<>();
         for (ProtectionDescriptor descriptor : staticLoader.load()) {
-            descriptorIdentities.add(descriptor.getEntityName() + ':' + descriptor.getFieldName()
-                    + ':' + descriptor.getPurpose());
-        }
-        for (ProtectionDescriptor descriptor : dynamicCatalog.load()) {
             descriptorIdentities.add(descriptor.getEntityName() + ':' + descriptor.getFieldName()
                     + ':' + descriptor.getPurpose());
         }
@@ -70,8 +63,8 @@ class EmbeddedProtectionPolicyAlignmentTest {
             }
         });
 
-        assertThat(descriptorIdentities).hasSize(13);
-        assertThat(writeBindingIdentities).hasSize(13);
+        assertThat(descriptorIdentities).hasSize(10);
+        assertThat(writeBindingIdentities).hasSize(10);
         assertThat(descriptorIdentities).isEqualTo(writeBindingIdentities);
     }
 }

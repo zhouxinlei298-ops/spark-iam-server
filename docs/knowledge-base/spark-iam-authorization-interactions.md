@@ -4,10 +4,10 @@
 
 可编辑图表：
 
-- [DDD 与模块边界](diagrams/ddd-and-module-boundaries.drawio)
-- [授权与 BFF 交互](diagrams/authorization-and-bff-flow.drawio)
-- [BFF 资源访问与退出](diagrams/bff-resource-api-flow.drawio)
-- [密码与 CA 扩展授权](diagrams/password-ca-extension-grant-flow.drawio)
+- [DDD 与模块边界](../diagrams/ddd-and-module-boundaries.drawio)
+- [授权与 BFF 交互](../diagrams/authorization-and-bff-flow.drawio)
+- [BFF 资源访问与退出](../diagrams/bff-resource-api-flow.drawio)
+- [密码与 CA 扩展授权](../diagrams/password-ca-extension-grant-flow.drawio)
 
 ## 1. 主体与职责
 
@@ -18,7 +18,7 @@
 | `user-web-bff` | OIDC Client Flow、BFF Cookie/Session、CSRF、服务端 Token 保存、`/bff/admin/**` Bearer 转发 | 复用 `SPARK_IAM_SSO`、把 Token 返回浏览器、读取管理面持久化实现 |
 | Administration Resource API | `/admin/**` Bearer 鉴权与资源权限判断 | 根据 Cookie 降级为 BFF 或 SSO 认证 |
 
-![DDD 与模块边界](diagrams/ddd-and-module-boundaries.svg)
+![DDD 与模块边界](../diagrams/ddd-and-module-boundaries.svg)
 
 模块与子域的 DDD 边界见[架构基线](oauth-server-ddd/architecture-baseline.md)和[目标模块与限界上下文](oauth-server-ddd/01-target-module-boundaries.md)。
 
@@ -26,7 +26,7 @@
 
 `apollo-user-web` 的浏览器登录使用 Authorization Code + PKCE `S256`。BFF 是机密 OIDC Client，Token 只保存在 BFF Session；浏览器只获得 `__Host-apollo-bff` Cookie 和 CSRF Token。
 
-![授权与 BFF 交互](diagrams/authorization-and-bff-flow.svg)
+![授权与 BFF 交互](../diagrams/authorization-and-bff-flow.svg)
 
 `state`、`nonce`、PKCE verifier、Token、Client Secret、授权码和用户凭证不得写入 URL、普通业务响应或日志。SSO Cookie `SPARK_IAM_SSO` 与 BFF Cookie 不共享状态、Redis Key 或 Logout 语义。
 
@@ -34,7 +34,7 @@
 
 `/bff/admin/**` 仅接受 BFF Cookie 与 CSRF；BFF 从服务端 Session 中读取 Access Token，再向 `/admin/**` 注入 Bearer。`/admin/**` 只按 Bearer 判断，忽略任何 Cookie。
 
-![BFF 管理 API 访问与退出](diagrams/bff-resource-api-flow.svg)
+![BFF 管理 API 访问与退出](../diagrams/bff-resource-api-flow.svg)
 
 当前模块化单体中，`BffTokenRevocation` 与 `BffUserIdentityLoader` 由 `authorization-server` 的进程内宿主适配；BFF 仅依赖端口。若将来独立部署，再以标准撤销端点和最小主体 Snapshot 远程契约替换该适配，但这不是当前架构基线的交付项。
 
@@ -42,7 +42,7 @@
 
 密码和 CA 不使用已移除的标准 `password` grant，也不通过 Dubbo 登录兼容层。受信机密客户端向标准 Token 端点请求命名扩展授权：`extension_password` 或 `ca`。
 
-![密码与 CA 扩展授权](diagrams/password-ca-extension-grant-flow.svg)
+![密码与 CA 扩展授权](../diagrams/password-ca-extension-grant-flow.svg)
 
 租户只从已认证 `RegisteredClient.attributes.tenant_id` 推导，调用方不得传递可信 `tenant_id`。SMS 仅用于 MFA、注册、找回密码与验证码发送，不构成登录 Grant。详细约束见[ADR-0008](oauth-server-ddd/adr/0008-extension-grant-authentication.md)。
 

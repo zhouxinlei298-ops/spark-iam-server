@@ -38,9 +38,9 @@
 8. `apollo-auth-server` 等 YAML-only 客户端继续在本地 YAML 中配置 Flow 和依赖；`apollo-user-center` 的社交登录 Provider/Secret 可由 YAML/Nacos 提供，但 Flow 编排由服务端动态管理。
 9. 本次迭代不兼容现有 Flow 表数据：直接清理 `sys_auth_flow_definition`、`sys_auth_flow_execution` 及失效绑定，并以新版初始化 SQL 重建。
 
-![默认 Flow 与租户自定义 Flow：管理、解析与生命周期](diagrams/flow-resolution-and-lifecycle.svg)
+![默认 Flow 与租户自定义 Flow：管理、解析与生命周期](../diagrams/flow-resolution-and-lifecycle.svg)
 
-可编辑源文件见 [draw.io 图表](diagrams/flow-resolution-and-lifecycle.drawio)。
+可编辑源文件见 [draw.io 图表](../diagrams/flow-resolution-and-lifecycle.drawio)。
 
 ## 2. 范围与非目标
 

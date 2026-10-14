@@ -24,10 +24,7 @@ import org.apollo.oauth.administration.organization.infrastructure.entity.Organi
 import org.apollo.oauth.administration.organization.infrastructure.mapper.OrganizationAttributeMapper;
 import org.apollo.oauth.administration.organization.infrastructure.mapper.OrganizationMapper;
 import org.apollo.oauth.administration.organization.infrastructure.mapper.OrganizationScopeMapper;
-import org.apollo.oauth.administration.protection.domain.model.ProtectionOwnerType;
 import org.apollo.oauth.administration.shared.infrastructure.cache.OrganizationCacheKeyBuilder;
-import org.apollo.protection.sdk.context.TenantResolver;
-import org.apollo.protection.sdk.projection.ProtectedFieldValueStore;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -46,8 +43,6 @@ public class OrganizationRepositoryImpl extends SuperCacheServiceImpl<Organizati
     private final OrganizationAttributeMapper organizationAttributeMapper;
     private final OrganizationScopeMapper organizationScopeMapper;
     private final UserRoleRelationMapper userRoleRelationMapper;
-    private final ProtectedFieldValueStore protectedFieldValueStore;
-    private final TenantResolver tenantResolver;
 
     /**
      * {@inheritDoc}
@@ -123,11 +118,6 @@ public class OrganizationRepositoryImpl extends SuperCacheServiceImpl<Organizati
             organizationAttributeMapper.delete(new LambdaQueryWrapper<OrganizationAttribute>()
                     .in(OrganizationAttribute::getOrganizationId, organizationIdList));
             organizationScopeMapper.deleteByOrganizationIds(organizationIdList);
-            String tenantId = requiredTenantId();
-            for (Long organizationId : organizationIdList) {
-                protectedFieldValueStore.delete(tenantId, ProtectionOwnerType.ORGANIZATION.getCode(),
-                        organizationId, null);
-            }
         }
     }
 
@@ -147,13 +137,5 @@ public class OrganizationRepositoryImpl extends SuperCacheServiceImpl<Organizati
     @Override
     protected CacheKeyBuilder cacheKeyBuilder() {
         return new OrganizationCacheKeyBuilder();
-    }
-
-    private String requiredTenantId() {
-        String tenantId = tenantResolver.getTenantId();
-        if (StringUtils.isBlank(tenantId)) {
-            throw new IllegalStateException("organization projection deletion requires a tenant context");
-        }
-        return tenantId;
     }
 }

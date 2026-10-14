@@ -34,14 +34,4 @@ public class ExtendedAttributeField implements Serializable {
     @ApiModelProperty("属性值")
     private String fieldValue;
 
-    /**
-     * 请求是否显式提交该字段；受保护动态属性缺失时不更新，不参与默认值推断。
-     */
-    private Boolean requestPresent;
-
-    /**
-     * 空请求值是否被模板默认值回填；受保护动态属性禁止携带该标记写入。
-     */
-    private Boolean defaultValueApplied;
-
 }

@@ -3,6 +3,8 @@ package org.apollo.oauth.iam.protocol.infrastructure.security;
 import com.github.sparkzxl.iam.core.context.OauthContext;
 import com.github.sparkzxl.iam.core.context.OauthContextHolder;
 import com.github.sparkzxl.iam.core.context.OauthContextManager;
+import com.github.sparkzxl.iam.core.context.OauthContextResolver;
+import com.github.sparkzxl.iam.core.exception.IamFailureClassifier;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2Grant;
 import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
@@ -11,6 +13,9 @@ import com.github.sparkzxl.iam.server.policy.ProtocolPolicyChain;
 import com.github.sparkzxl.iam.server.policy.ProtocolPolicyDecision;
 import com.github.sparkzxl.iam.server.routing.AuthorizationEndpointRoute;
 import com.github.sparkzxl.iam.server.token.InMemoryAuthorizationService;
+import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRenderer;
+import com.github.sparkzxl.iam.spring.web.failure.ProtocolEndpointFailureContextResolver;
+import com.github.sparkzxl.iam.spring.web.server.configuration.AuthorizationServerEndpointSettings;
 import com.github.sparkzxl.iam.spring.web.server.configuration.AuthorizationServerIssuerResolver;
 import com.github.sparkzxl.iam.spring.web.server.configuration.AuthorizationServerUriBuilder;
 import com.github.sparkzxl.iam.spring.web.server.configuration.AuthorizationServerWebSettings;
@@ -27,6 +32,7 @@ import com.github.sparkzxl.iam.spring.web.server.mvc.OAuth2AuthorizationEndpoint
 import java.util.Collections;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
+import javax.servlet.http.HttpServletRequest;
 import org.apollo.oauth.administration.shared.contract.application.ApolloClientSpecification;
 import org.apollo.oauth.administration.shared.contract.application.RegisteredClientSnapshot;
 import org.apollo.oauth.iam.protocol.infrastructure.policy.ApolloProtocolPolicyProperties;
@@ -98,20 +104,54 @@ class ApolloAuthorizeHttpContractIntegrationTest {
     }
 
     @Test
-    void conflictingTypedTenantIdStopsAuthorizeFilterBeforeController() {
-        OAuth2ContextAttributeFilter filter = new OAuth2ContextAttributeFilter(
-                new OauthContextManager(new ApolloOauthContextBinder()), request -> Optional.of(
+    void conflictingTypedTenantIdStopsAuthorizeFilterBeforeController() throws Exception {
+        OAuth2ContextAttributeFilter filter = boundaryFilter(request -> Optional.of(
                 OauthContext.of(CLIENT_ID, OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
                         .withAttribute("tenantId", TENANT_ID)
                         .withTenantId(com.github.sparkzxl.iam.core.context.TenantId.of("tenant-b"))));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth/authorize");
+        MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicBoolean controllerReached = new AtomicBoolean();
 
-        assertThrows(IllegalArgumentException.class, () -> filter.doFilter(request, new MockHttpServletResponse(),
-                (servletRequest, servletResponse) -> controllerReached.set(true)));
+        filter.doFilter(request, response, (servletRequest, servletResponse) -> controllerReached.set(true));
 
         assertFalse(controllerReached.get());
+        // 绑定冲突发生在进入 MVC 之前，由边界按授权端点契约渲染；异常逃逸会被容器包装成
+        // ServletException，最终落到宿主业务信封（code/success/errorCode），标准客户端无法解析。
+        assertEquals(500, response.getStatus());
+        assertTrue(response.getContentAsString().contains("server_error"));
+        assertFalse(response.getContentAsString().contains("errorCode"));
         assertNull(OauthContextHolder.current().orElse(null));
+    }
+
+    /**
+     * 事故回归：宿主客户端上下文查询在类链接期失败（NoClassDefFoundError）时，边界必须按授权端点
+     * 契约渲染协议错误，而不是让异常逃逸成容器 500 / 宿主业务信封。
+     */
+    @Test
+    void clientContextLinkageFailureRendersAuthorizeProtocolContract() throws Exception {
+        OAuth2ContextAttributeFilter filter = boundaryFilter(request -> {
+            throw new NoClassDefFoundError(
+                    "org/apollo/oauth/administration/shared/contract/application/OAuthClientContextNotFoundException");
+        });
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth/authorize");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean controllerReached = new AtomicBoolean();
+
+        filter.doFilter(request, response, (servletRequest, servletResponse) -> controllerReached.set(true));
+
+        assertFalse(controllerReached.get());
+        assertEquals(500, response.getStatus());
+        assertTrue(response.getContentAsString().contains("server_error"));
+        assertFalse(response.getContentAsString().contains("success"));
+        assertFalse(response.getContentAsString().contains("errorCode"));
+    }
+
+    private static OAuth2ContextAttributeFilter boundaryFilter(
+            OauthContextResolver<HttpServletRequest> resolver) {
+        return new OAuth2ContextAttributeFilter(new OauthContextManager(new ApolloOauthContextBinder()), resolver,
+                new IamProtocolFailureRenderer(IamFailureClassifier.standard(), IamResponsePolicies.standard(), null),
+                new ProtocolEndpointFailureContextResolver(AuthorizationServerEndpointSettings.defaults()));
     }
 
     private Fixture fixture(boolean enabled, boolean shadowEnabled) {

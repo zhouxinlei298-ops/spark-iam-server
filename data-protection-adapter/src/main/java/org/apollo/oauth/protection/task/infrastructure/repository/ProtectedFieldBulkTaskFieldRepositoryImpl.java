@@ -60,4 +60,28 @@ public class ProtectedFieldBulkTaskFieldRepositoryImpl
                 .set(ProtectedFieldBulkTaskField::getVersion, expectedVersion + 1));
         return affected == 1;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean updateProgress(String taskId, String ownerType, String fieldCode, int expectedVersion,
+                                  long cursorRecordId, String batchToken, boolean completed, String dataState,
+                                  long processedCount, long successCount, long failureCount, long isolationCount) {
+        int affected = baseMapper.update(null, new LambdaUpdateWrapper<ProtectedFieldBulkTaskField>()
+                .eq(ProtectedFieldBulkTaskField::getTaskId, taskId)
+                .eq(ProtectedFieldBulkTaskField::getOwnerType, ownerType)
+                .eq(ProtectedFieldBulkTaskField::getFieldCode, fieldCode)
+                .eq(ProtectedFieldBulkTaskField::getVersion, expectedVersion)
+                .set(ProtectedFieldBulkTaskField::getCursorRecordId, cursorRecordId)
+                .set(ProtectedFieldBulkTaskField::getBatchToken, batchToken)
+                .set(ProtectedFieldBulkTaskField::getCompleted, completed)
+                .set(ProtectedFieldBulkTaskField::getDataState, dataState)
+                .set(ProtectedFieldBulkTaskField::getProcessedCount, processedCount)
+                .set(ProtectedFieldBulkTaskField::getSuccessCount, successCount)
+                .set(ProtectedFieldBulkTaskField::getFailureCount, failureCount)
+                .set(ProtectedFieldBulkTaskField::getIsolationCount, isolationCount)
+                .set(ProtectedFieldBulkTaskField::getVersion, expectedVersion + 1));
+        return affected == 1;
+    }
 }

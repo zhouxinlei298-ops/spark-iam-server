@@ -145,6 +145,7 @@ class PhaseZeroArchitectureBaselineTest {
                 "/admin/application/resource",
                 "/admin/api/v1",
                 "/admin/area",
+                "/admin/data-protection",
                 "/admin/datasource-config",
                 "/admin/dict",
                 "/admin/dict_category",

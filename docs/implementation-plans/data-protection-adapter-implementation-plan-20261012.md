@@ -8,6 +8,8 @@
 - 实施范围：`spark-iam-server` 内部 Maven 模块、业务保护调用收敛、保护专属持久化代码迁移、显式运行模式适配
 - 管理端能力：`spark-user-web` 平台管理菜单支持一键加密、一键解密、任务状态查询、审计查看和受控保护开关
 
+> 变更记录（2026-10-14）：组织相关数据保护已按业务决策整体移除。`protection/dynamic-protected-attributes.json`、`ORGANIZATION_*` PolicyBinding、动态属性目录与组织属性受保护读写/精确查询/遮蔽/揭示路径全部删除，组织属性回落普通 EAV 读写；adapter 的保护目录只保留 `protection/protected-fields.json`。本文件中 3.4「动态属性 JSON」与阶段 5 的动态属性部分仅作历史参考，重新引入需重新评审。
+
 ## 1. 方案结论
 
 `spark-iam-server` 当前已经使用 `EmbeddedDataProtectionClient`，本计划不重新实现 Embedded，也不改变 `apollo-auth` 的业务调用协议。

@@ -1,5 +1,7 @@
 # data-protection-adapter 阶段 0 基线盘点
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 - 盘点日期：2026-10-13
 - 分支：`feat-2.0`
 - 适用项目：`spark-iam-server`（本文最初在拆分前的工作区盘点，拆分后继续作为阶段 0 基线）

@@ -1,10 +1,9 @@
 -- v1/0001 创建保护运行模式治理状态。
 -- 表所有权：data-protection-adapter
--- 统一执行：spark-iam-server/scripts/sql/spark-iam-migration/mysql
+-- 统一执行：spark-iam-server/scripts/sql/v1/mysql
 -- 最终部署：authorization-server Spring Boot Jar
--- 目标库已执行到 0052；本文件只创建运行模式状态表。
--- 历史迁移辅助表保留到一键解密完成并验收后，再由后续受控迁移清理。
--- 0053 以前的 SQL 不重放、不补迁移；运行期不再访问历史迁移表，也不保留双读。
+-- 本文件只创建运行模式状态表，不创建、删除或读取其他保护表。
+-- 本服务为独立新服务：不重放、不兼容旧仓库脚本；历史迁移辅助表由 0002（MANUAL）按需清理。
 
 -- SECTION 1 结构变更。
 CREATE TABLE IF NOT EXISTS sys_protected_field_mode_state (

@@ -15,8 +15,8 @@ import org.springframework.stereotype.Component;
 /**
  * spark-iam-server 静态保护实体注册表。
  *
- * <p>动态组织属性由 {@code DynamicProtectedAttributeCatalog} 管理，不注册到 SDK
- * 反射扫描器，因此这里只登记可被 scanner 直接反射的实体。</p>
+ * <p>这里只登记可被 SDK 反射扫描器直接反射的静态业务实体；组织动态属性的受保护读写能力
+ * 已整体移除，不再注册动态属性实体。</p>
  *
  * @author zhouxinlei
  * @version 1.0.0

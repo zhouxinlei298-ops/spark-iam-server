@@ -20,7 +20,8 @@
 
 这是一个以 **OAuth 2.0/2.1 授权服务器与 OpenID Connect Provider** 为核心、遵循
 **领域驱动设计 (DDD)** 架构的 **多模块 Maven 项目**。语言与编译基线为 Java 8，Spring Boot 2.7.9，
-数据库为 MySQL / KingbaseES；完整技术栈见[工程与运行基线](docs/knowledge-base/engineering-baseline.md#技术栈)。
+数据库为 MySQL（脚本只维护一种方言）；KingbaseES / PostgreSQL 部署由 MySQL 结构一次性重建，不维护独立脚本。
+完整技术栈见[工程与运行基线](docs/knowledge-base/engineering-baseline.md#技术栈)。
 
 最小验证命令：
 
@@ -226,6 +227,7 @@ MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId(
 - 涉及架构图、流程图、时序图、对比图、泳道图或将设计说明可视化的任务，必须使用 `anthropic-diagram` 技能。
 - 图表必须输出可编辑的 `.drawio` 源文件；用户需要直接预览时，同时提供 SVG 或 PNG。
 - 图表内容遵循用户使用的语言，并清晰标识系统边界、模块职责和关键数据/控制流。
+- **所有图表统一放在 `docs/diagrams/`**，不再散落到 `docs/architecture/`、`docs/knowledge-base/`、`docs/implementation-plans/` 等子目录；一组同名文件（`.drawio` + 可选 `.svg`/`.png`）视为一张图，目录索引见 `docs/diagrams/README.md`。
 
 ## 细节索引
 
@@ -239,7 +241,7 @@ MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId(
 | 认证交互、Bearer 与 BFF 边界 | [02-authentication-and-bff-boundaries.md](docs/knowledge-base/oauth-server-ddd/02-authentication-and-bff-boundaries.md) |
 | Administration 错误码与故障语义 | [06a-administration-error-codes.md](docs/knowledge-base/oauth-server-ddd/06a-administration-error-codes.md) |
 | 架构决策记录（ADR） | [oauth-server-ddd/adr/](docs/knowledge-base/oauth-server-ddd/adr/) |
-| 数据库迁移、校验与业务 SQL | [docs/migration/](docs/migration/)、[scripts/sql/](scripts/sql) |
+| 数据库脚本、执行清单与校验 | [scripts/sql/](scripts/sql) |
 | 尚未完成的上线、迁移、灰度与回滚方案 | [docs/implementation-plans/](docs/implementation-plans/) |
 | **发布与部署（发布单、执行清单、门禁与回滚）** | [docs/deploy/](docs/deploy/README.md) |
 | 知识库索引 | [docs/knowledge-base/README.md](docs/knowledge-base/README.md) |

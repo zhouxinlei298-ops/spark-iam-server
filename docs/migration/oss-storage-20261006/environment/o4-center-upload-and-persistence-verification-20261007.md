@@ -1,5 +1,7 @@
 # O4 Center上传链路与持久层修正（2026-10-07）
 
+> 说明：本文档记录服务独立拆分之前的 OSS 结构交付（旧脚本集 0046–0049 与双库方言），该脚本集与 Kingbase 方言脚本已废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建。
+
 本轮完成Center受控附件链路的一段实现，O4整体仍未完成。供应商clientType保持框架当前内置实现，扩展契约仅作为已批准的后续框架计划。
 
 ## 当前实现

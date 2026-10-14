@@ -16,13 +16,11 @@ import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.oauth.administration.organization.domain.repository.OrganizationAttributeRepository;
-import org.apollo.oauth.administration.organization.domain.service.OrganizationProtectedAttributeReadMasker;
 import org.apollo.oauth.administration.organization.infrastructure.entity.OrganizationAttribute;
 import org.apollo.oauth.administration.organization.infrastructure.mapper.OrganizationAttributeMapper;
 import org.apollo.oauth.administration.shared.domain.constant.EchoConstant;
 import org.apollo.oauth.administration.shared.domain.model.attribute.ExtendedAttribute;
 import org.apollo.oauth.administration.shared.domain.model.attribute.ExtendedAttributeField;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -36,18 +34,6 @@ import org.springframework.stereotype.Repository;
 @Repository(value = EchoConstant.ORGANIZATION_ATTRIBUTE_BEAN_NAME)
 public class OrganizationAttributeRepositoryImpl extends ServiceImpl<OrganizationAttributeMapper, OrganizationAttribute>
         implements OrganizationAttributeRepository, LoadService {
-
-    private final OrganizationProtectedAttributeReadMasker protectedAttributeReadMasker;
-
-    /**
-     * OrganizationAttributeRepositoryImpl构造器。
-     *
-     * @param protectedAttributeReadMasker 保护属性读取Masker参数
-     */
-    @Autowired
-    public OrganizationAttributeRepositoryImpl(OrganizationProtectedAttributeReadMasker protectedAttributeReadMasker) {
-        this.protectedAttributeReadMasker = protectedAttributeReadMasker;
-    }
 
     /**
      * {@inheritDoc}
@@ -119,7 +105,6 @@ public class OrganizationAttributeRepositoryImpl extends ServiceImpl<Organizatio
         LambdaQueryWrapper<OrganizationAttribute> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.in(OrganizationAttribute::getOrganizationId, ownerIds);
         List<OrganizationAttribute> attributeList = baseMapper.selectList(queryWrapper);
-        attributeList = protectedAttributeReadMasker.maskComplete(attributeList);
         Map<Long, List<OrganizationAttribute>> productFieldListMap = attributeList.stream().collect(Collectors
                 .groupingBy(OrganizationAttribute::getOrganizationId));
         for (Map.Entry<Long, List<OrganizationAttribute>> entry : productFieldListMap.entrySet()) {

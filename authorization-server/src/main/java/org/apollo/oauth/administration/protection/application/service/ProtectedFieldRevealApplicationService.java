@@ -1,6 +1,5 @@
 package org.apollo.oauth.administration.protection.application.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.github.sparkzxl.core.base.result.R;
 import java.beans.Introspector;
 import java.beans.PropertyDescriptor;
@@ -24,12 +23,7 @@ import org.apollo.oauth.administration.identity.domain.repository.UserRepository
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseAuthRepository;
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseRepository;
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseSubjectRepository;
-import org.apollo.oauth.administration.organization.domain.repository.OrganizationAttributeRepository;
-import org.apollo.oauth.administration.organization.domain.repository.OrganizationRepository;
-import org.apollo.oauth.administration.organization.infrastructure.entity.OrganizationAttribute;
 import org.apollo.oauth.administration.protection.application.service.ProtectionDescriptorRegistry;
-import org.apollo.oauth.administration.protection.domain.model.DynamicProtectedAttributeCatalog;
-import org.apollo.oauth.administration.protection.domain.model.DynamicProtectedAttributeMapping;
 import org.apollo.oauth.administration.protection.domain.model.ProtectionOwnerType;
 import org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository;
 import org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFieldValue;
@@ -65,9 +59,6 @@ public class ProtectedFieldRevealApplicationService {
     private final EnterpriseRepository enterpriseRepository;
     private final EnterpriseAuthRepository enterpriseAuthRepository;
     private final EnterpriseSubjectRepository enterpriseSubjectRepository;
-    private final OrganizationRepository organizationRepository;
-    private final OrganizationAttributeRepository organizationAttributeRepository;
-    private final DynamicProtectedAttributeCatalog dynamicAttributeCatalog;
     private final ProtectedFieldRevealAuditRecorder auditRecorder;
     private final DataProtectionClient dataProtectionClient;
     private final String applicationId;
@@ -82,9 +73,6 @@ public class ProtectedFieldRevealApplicationService {
      * @param enterpriseRepository            企业Repository参数
      * @param enterpriseAuthRepository        企业认证Repository参数
      * @param enterpriseSubjectRepository     企业主体Repository参数
-     * @param organizationRepository          组织Repository参数
-     * @param organizationAttributeRepository 组织属性Repository参数
-     * @param dynamicAttributeCatalog         dynamic属性Catalog参数
      * @param auditRecorder                   审计Recorder参数
      * @param dataProtectionClient            数据Protection客户端参数
      * @param applicationId                   应用ID
@@ -96,9 +84,6 @@ public class ProtectedFieldRevealApplicationService {
                                                   EnterpriseRepository enterpriseRepository,
                                                   EnterpriseAuthRepository enterpriseAuthRepository,
                                                   EnterpriseSubjectRepository enterpriseSubjectRepository,
-                                                  OrganizationRepository organizationRepository,
-                                                  OrganizationAttributeRepository organizationAttributeRepository,
-                                                  DynamicProtectedAttributeCatalog dynamicAttributeCatalog,
                                                   ProtectedFieldRevealAuditRecorder auditRecorder,
                                                   DataProtectionClient dataProtectionClient,
                                                   @Value("${spring.application.name:spark-iam-server}") String applicationId,
@@ -109,9 +94,6 @@ public class ProtectedFieldRevealApplicationService {
         this.enterpriseRepository = enterpriseRepository;
         this.enterpriseAuthRepository = enterpriseAuthRepository;
         this.enterpriseSubjectRepository = enterpriseSubjectRepository;
-        this.organizationRepository = organizationRepository;
-        this.organizationAttributeRepository = organizationAttributeRepository;
-        this.dynamicAttributeCatalog = dynamicAttributeCatalog;
         this.auditRecorder = auditRecorder;
         this.dataProtectionClient = dataProtectionClient;
         this.applicationId = applicationId;
@@ -154,12 +136,11 @@ public class ProtectedFieldRevealApplicationService {
         List<ProtectedFieldValue> projections = projectionRepository.list(command.getTenantId(), command.getOwnerType(), ownerIds);
         Map<String, ProtectedFieldValue> projectionByKey = projections.stream().collect(Collectors.toMap(
                 value -> key(value.getOwnerId(), value.getFieldCode()), value -> value, (left, right) -> left));
-        Map<String, String> organizationValues = organizationValues(command.getOwnerType(), ownerIds, fieldCodes);
 
         for (String fieldCode : fieldCodes) {
             for (Long ownerId : ownerIds) {
                 ProtectedFieldValue projection = projectionByKey.get(key(ownerId, fieldCode));
-                String ciphertext = ciphertext(command.getOwnerType(), fieldCode, owners.get(ownerId), ownerId, organizationValues);
+                String ciphertext = ciphertext(command.getOwnerType(), fieldCode, owners.get(ownerId));
                 if (projection == null || StringUtils.isBlank(projection.getMaskedValue()) || StringUtils.isBlank(projection.getEqIdx())
                         || !StringUtils.startsWith(ciphertext, ENVELOPE_PREFIX)) {
                     return rejected(command, ProtectedFieldRevealErrorCode.PROJECTION_MISSING);
@@ -178,7 +159,7 @@ public class ProtectedFieldRevealApplicationService {
                 List<BatchTransformItem> items = new ArrayList<>();
                 for (Long ownerId : ownerIds) {
                     items.add(BatchTransformItem.builder().recordId(String.valueOf(ownerId))
-                            .value(ciphertext(command.getOwnerType(), fieldCode, owners.get(ownerId), ownerId, organizationValues))
+                            .value(ciphertext(command.getOwnerType(), fieldCode, owners.get(ownerId)))
                             .idempotencyKey(command.getCorrelationId() + ":" + fieldCode + ":" + ownerId).build());
                 }
                 BatchTransformCommand batchTransformCommand = BatchTransformCommand.builder()
@@ -250,8 +231,7 @@ public class ProtectedFieldRevealApplicationService {
         if (ProtectionOwnerType.ENTERPRISE_AUTH.getCode().equals(ownerType)) {
             return "APPLY_USER_PHONE".equals(fieldCode);
         }
-        return ProtectionOwnerType.ORGANIZATION.getCode().equals(ownerType)
-                && "ORGANIZATION_CONTACT_PHONE".equals(fieldCode);
+        return false;
     }
 
     private Map<Long, Object> owners(String ownerType, Collection<Long> ids) {
@@ -264,8 +244,6 @@ public class ProtectedFieldRevealApplicationService {
             values = enterpriseAuthRepository.listByIds(ids);
         } else if (ProtectionOwnerType.ENTERPRISE_SUBJECT.getCode().equals(ownerType)) {
             values = enterpriseSubjectRepository.listByIds(ids);
-        } else if (ProtectionOwnerType.ORGANIZATION.getCode().equals(ownerType)) {
-            values = organizationRepository.listByIds(ids);
         } else {
             return Collections.emptyMap();
         }
@@ -279,26 +257,7 @@ public class ProtectedFieldRevealApplicationService {
         return result;
     }
 
-    private Map<String, String> organizationValues(String ownerType, Collection<Long> ownerIds, Collection<String> fieldCodes) {
-        if (!ProtectionOwnerType.ORGANIZATION.getCode().equals(ownerType)) return Collections.emptyMap();
-        Set<String> physicalCodes = new HashSet<>();
-        for (String fieldCode : fieldCodes) {
-            DynamicProtectedAttributeMapping mapping = dynamicAttributeCatalog.findByProtectionCode(ownerType, fieldCode);
-            if (mapping == null) return Collections.emptyMap();
-            physicalCodes.add(mapping.getPhysicalFieldCode());
-        }
-        List<OrganizationAttribute> attributes = organizationAttributeRepository.list(new LambdaQueryWrapper<OrganizationAttribute>()
-                .in(OrganizationAttribute::getOrganizationId, ownerIds).in(OrganizationAttribute::getFieldCode, physicalCodes));
-        Map<String, String> values = new HashMap<>();
-        for (OrganizationAttribute attribute : attributes) {
-            DynamicProtectedAttributeMapping mapping = dynamicAttributeCatalog.findByPhysicalCode(ownerType, attribute.getFieldCode());
-            if (mapping != null) values.put(key(attribute.getOrganizationId(), mapping.getFieldCode()), attribute.getFieldValue());
-        }
-        return values;
-    }
-
-    private String ciphertext(String ownerType, String fieldCode, Object owner, Long ownerId, Map<String, String> organizationValues) {
-        if (ProtectionOwnerType.ORGANIZATION.getCode().equals(ownerType)) return organizationValues.get(key(ownerId, fieldCode));
+    private String ciphertext(String ownerType, String fieldCode, Object owner) {
         return property(owner, descriptorRegistry.get(ownerType, fieldCode).getFieldName());
     }
 

@@ -7,6 +7,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.apollo.oauth.iam.federation.social.login.application.service.ApolloSocialInteractionService;
 import org.apollo.oauth.iam.federation.social.login.domain.model.SocialInteractionCallbackResult;
+import org.apollo.oauth.iam.federation.social.login.domain.repository.SocialInteractionStateIndex;
 import org.apollo.oauth.iam.interaction.application.exception.AuthorizationInteractionException;
 import org.apollo.oauth.iam.interaction.application.service.AuthorizationInteractionService;
 import org.apollo.oauth.iam.interaction.application.service.InteractionContextRunner;
@@ -45,7 +46,7 @@ public class AuthorizationInteractionController {
 
     private final AuthorizationInteractionService interactionService;
     private final ApolloSocialInteractionService socialInteractionService;
-    private final org.apollo.oauth.iam.federation.social.login.domain.repository.SocialInteractionStateIndex stateIndex;
+    private final SocialInteractionStateIndex stateIndex;
     private final SsoSessionEffect ssoSessionEffect;
     private final AuthorizationInteractionProductResponseAdapter productResponseAdapter;
     private final InteractionContextRunner interactionContextRunner;
@@ -62,8 +63,7 @@ public class AuthorizationInteractionController {
      */
     public AuthorizationInteractionController(AuthorizationInteractionService interactionService,
                                               ObjectProvider<ApolloSocialInteractionService> socialInteractionServiceProvider,
-                                              ObjectProvider<org.apollo.oauth.iam.federation.social.login.domain.repository.SocialInteractionStateIndex>
-                                                      stateIndexProvider,
+                                              ObjectProvider<SocialInteractionStateIndex> stateIndexProvider,
                                               SsoSessionEffect ssoSessionEffect,
                                               AuthorizationInteractionProductResponseAdapter productResponseAdapter,
                                               InteractionContextRunner interactionContextRunner) {
@@ -77,7 +77,7 @@ public class AuthorizationInteractionController {
 
     /**
      * 获取交互。
-     *
+     *Ò
      * @param interactionId 交互ID
      * @return 处理结果
      */

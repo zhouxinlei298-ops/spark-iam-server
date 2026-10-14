@@ -1,6 +1,8 @@
 package org.apollo.oauth.administration.organization.application.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -294,8 +296,9 @@ public class WorkspaceServiceImpl implements WorkspaceService {
      * @author zhouxinlei
      * @since 2026-07-20
      */
-    private static class LoginTrendAccumulator {
+    private static class LoginTrendAccumulator implements Serializable {
 
+        private static final long serialVersionUID = -7812176701822701251L;
         private final LocalDate date;
         private long totalCount;
         private long successCount;

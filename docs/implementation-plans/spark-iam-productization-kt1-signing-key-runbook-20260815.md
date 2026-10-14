@@ -1,5 +1,7 @@
 # SparkIAM KT1 Apollo 受管签名密钥运维 Runbook
 
+> 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
+
 ## 状态
 
 Active。本文描述 Apollo User Center 受管签名密钥的最小生产闭环操作流程；真实 MySQL / KingbaseES 迁移、多节点轮换演练和平台 RBAC 端到端证据尚未完成，不能在证据补齐前宣称生产验收通过。
@@ -44,8 +46,8 @@ Active。本文描述 Apollo User Center 受管签名密钥的最小生产闭环
 
 按目标数据库只选择一组脚本执行一次；脚本内先执行审计 Outbox（Section 0012），再执行签名密钥元数据表（Section 0013）：
 
-- MySQL：`scripts/sql/spark-iam-migration/mysql/0006-iam-binhub-baseline-mysql.sql`
-- KingbaseES：`scripts/sql/spark-iam-migration/kingbase/0006-iam-binhub-baseline-kingbase.sql`
+- MySQL：`scripts/sql/spark-iam-migration/mysql/0006-iam-binhub-baseline-mysql.sql`（旧脚本集已废弃）
+- KingbaseES：`scripts/sql/spark-iam-migration/kingbase/0006-iam-binhub-baseline-kingbase.sql`（旧脚本集已废弃）
 
 执行后记录脚本 SHA-256、执行时间、数据库版本、执行账号和回滚决策。至少验证：
 

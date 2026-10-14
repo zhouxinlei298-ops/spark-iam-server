@@ -13,10 +13,7 @@ import org.apollo.oauth.administration.identity.infrastructure.entity.User;
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseAuthRepository;
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseRepository;
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseSubjectRepository;
-import org.apollo.oauth.administration.organization.domain.repository.OrganizationAttributeRepository;
-import org.apollo.oauth.administration.organization.domain.repository.OrganizationRepository;
 import org.apollo.oauth.administration.protection.application.service.ProtectionDescriptorRegistry;
-import org.apollo.oauth.administration.protection.domain.model.DynamicProtectedAttributeCatalog;
 import org.apollo.oauth.administration.protection.domain.model.ProtectionOwnerType;
 import org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository;
 import org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFieldValue;
@@ -70,12 +67,6 @@ class ProtectedFieldRevealApplicationServiceTest {
     @Mock
     private EnterpriseSubjectRepository enterpriseSubjectRepository;
     @Mock
-    private OrganizationRepository organizationRepository;
-    @Mock
-    private OrganizationAttributeRepository organizationAttributeRepository;
-    @Mock
-    private DynamicProtectedAttributeCatalog dynamicAttributeCatalog;
-    @Mock
     private ProtectedFieldRevealAuditRecorder auditRecorder;
     @Mock
     private DataProtectionClient dataProtectionClient;
@@ -85,8 +76,8 @@ class ProtectedFieldRevealApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new ProtectedFieldRevealApplicationService(descriptorRegistry, projectionRepository, userRepository,
-                enterpriseRepository, enterpriseAuthRepository, enterpriseSubjectRepository, organizationRepository,
-                organizationAttributeRepository, dynamicAttributeCatalog, auditRecorder, dataProtectionClient,
+                enterpriseRepository, enterpriseAuthRepository, enterpriseSubjectRepository, auditRecorder,
+                dataProtectionClient,
                 "apollo-user-center", new RequestContextCurrentTenantProvider());
     }
 
