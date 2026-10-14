@@ -2,7 +2,7 @@
 
 > Spark 统一认证服务 —— 后端服务（Spring Boot + Dubbo 的多模块 Maven 项目，遵循 DDD）
 
-`spark-iam-server` 是独立部署的统一认证平台**后端**，对外提供 OAuth2/OIDC 认证、社交登录、MFA（基于 JAP），以及用户 / 角色 / 企业 / 系统管理等能力；同时通过 Dubbo 暴露 RPC 服务供内部微服务调用。配套前端管理后台为 [`apollo-user-web`](../apollo-user-web)（Vue 3 + Arco Design）。
+`spark-iam-server` 是独立部署的统一认证平台**后端**，对外提供 OAuth2/OIDC 认证、社交登录、MFA（基于 JAP），以及用户 / 角色 / 企业 / 系统管理等能力；同时通过 Dubbo 暴露 RPC 服务供内部微服务调用。配套前端管理后台为 [`spark-user-web`](../spark-user-web)（Vue 3 + Arco Design）。
 
 > 本项目从 `apollo-user-center` 拆分而来，现独立为 `spark-iam-server`（Maven groupId `org.apollo`）；更早的项目名为 `phoenix-user-center`。
 
@@ -22,7 +22,7 @@
 | 模块 | 说明 |
 |------|------|
 | `authorization-server` | **主应用**：OAuth2/OIDC 授权服务器与 OIDC Provider，承载认证交互、SSO、MFA、身份联邦运行时及管理面 |
-| `user-web-bff` | 面向 `apollo-user-web` 的 BFF 运行时，管理应用 Session 与 OIDC Client Flow |
+| `user-web-bff` | 面向 `spark-user-web` 的 BFF 运行时，管理应用 Session 与 OIDC Client Flow |
 | `integrations` | User Center SDK：`administration-api` 管理面稳定协议无关契约，Administration HTTP/Dubbo Client 和 Spring Boot Starter |
 | `shared-kernel` | 跨模块稳定值对象与常量 |
 | `code-generator` | MyBatis Plus + FreeMarker 代码生成器（实体 / Mapper / Service） |
@@ -103,4 +103,4 @@ cd authorization-server && mvn clean package -Plocalization
 
 ## 关联项目
 
-- 前端管理后台：[`apollo-user-web`](../apollo-user-web) —— Vue 3 + Arco Design，开发时把 `/api` 代理到本服务（端口 8701）。
+- 前端管理后台：[`spark-user-web`](../spark-user-web) —— Vue 3 + Arco Design，开发时把 `/api` 代理到本服务（端口 8701）。

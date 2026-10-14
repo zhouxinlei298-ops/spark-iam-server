@@ -79,10 +79,10 @@ class ApolloWebBffAuthenticationFilterTest {
         MockHttpServletRequest request = apiRequest("GET", "/bff/admin/users");
         request.setCookies(bffCookie(SESSION_ID));
         MockHttpServletResponse response = new MockHttpServletResponse();
-        BffSession expired = new BffSession(SESSION_ID, identity("sub-1"), "apollo-user-web", "csrf-token", "old-access",
+        BffSession expired = new BffSession(SESSION_ID, identity("sub-1"), "spark-user-web", "csrf-token", "old-access",
                 "refresh", "Bearer", Instant.now().minusSeconds(1), Collections.emptySet(),
                 Instant.now().plusSeconds(60), null);
-        BffSession refreshed = new BffSession(SESSION_ID, identity("sub-1"), "apollo-user-web", "csrf-token", "new-access",
+        BffSession refreshed = new BffSession(SESSION_ID, identity("sub-1"), "spark-user-web", "csrf-token", "new-access",
                 "new-refresh", "Bearer", Instant.now().plusSeconds(60), Collections.emptySet(),
                 Instant.now().plusSeconds(60), null);
         when(sessionStore.findSession(SESSION_ID)).thenReturn(Optional.of(expired));
@@ -103,7 +103,7 @@ class ApolloWebBffAuthenticationFilterTest {
         MockHttpServletRequest request = apiRequest("GET", "/bff/admin/users");
         request.setCookies(bffCookie(SESSION_ID));
         MockHttpServletResponse response = new MockHttpServletResponse();
-        BffSession expired = new BffSession(SESSION_ID, identity("sub-1"), "apollo-user-web", "csrf-token", "old-access",
+        BffSession expired = new BffSession(SESSION_ID, identity("sub-1"), "spark-user-web", "csrf-token", "old-access",
                 "refresh", "Bearer", Instant.now().minusSeconds(1), Collections.emptySet(),
                 Instant.now().plusSeconds(60), null);
         when(sessionStore.findSession(SESSION_ID)).thenReturn(Optional.of(expired));
@@ -246,7 +246,7 @@ class ApolloWebBffAuthenticationFilterTest {
     }
 
     private BffSession session(String subject, String csrfToken) {
-        return new BffSession(SESSION_ID, identity(subject), "apollo-user-web", csrfToken, "access", "refresh",
+        return new BffSession(SESSION_ID, identity(subject), "spark-user-web", csrfToken, "access", "refresh",
                 "Bearer", Instant.now().plusSeconds(60), Collections.emptySet(),
                 Instant.now().plusSeconds(60), null);
     }

@@ -30,7 +30,7 @@
 
 本机授权服务日志固定写入 [logs/apollo-user-center.log](/Users/zhouxinlei/IdeaProjects/apollo-user-project/apollo-user-center/logs/apollo-user-center.log)。本地演练前先确认该文件可写；启动、浏览器交互和 fail-closed 分支的证据都应从这里核对。
 
-部署主域当前由 `apollo.deployment.browser-origin` 声明，`apollo.deployment.issuer` 必须与其同 scheme/host/port；issuer path 是授权服务上下文，支持 `/api` 或同一域名下按 path 代理的 `/api/<service>`。开发/测试的浏览器主域仍为 `apollo-user-web.apollo-*.svc.cluster.local`；业务租户 Passkey 需求保留，但入口只允许出现在 `apollo-user-web`，`tenant_passkey_config` 是租户 Passkey origin 的唯一业务来源，不在 Nacos 重复声明。多前端落点登记使用 `apollo.interaction-frontends.*`，租户绑定存放在 `tenant_interaction_frontend`。
+部署主域当前由 `apollo.deployment.browser-origin` 声明，`apollo.deployment.issuer` 必须与其同 scheme/host/port；issuer path 是授权服务上下文，支持 `/api` 或同一域名下按 path 代理的 `/api/<service>`。开发/测试的浏览器主域仍为 `spark-user-web.apollo-*.svc.cluster.local`；业务租户 Passkey 需求保留，但入口只允许出现在 `spark-user-web`，`tenant_passkey_config` 是租户 Passkey origin 的唯一业务来源，不在 Nacos 重复声明。多前端落点登记使用 `apollo.interaction-frontends.*`，租户绑定存放在 `tenant_interaction_frontend`。
 
 ## 约定
 
@@ -97,10 +97,10 @@ apollo:
 不可信 origin 或非法状态一律 fail-closed。操作契约见
 [multi-frontend-landing-and-deployment-contract-plan-20261010](../implementation-plans/multi-frontend-landing-and-deployment-contract-plan-20261010.md)。
 
-`spark-iam.bff.enabled=true` 时，`authorization-server` 会在启动阶段从 `app-id=apollo-user-web`
+`spark-iam.bff.enabled=true` 时，`authorization-server` 会在启动阶段从 `app-id=spark-user-web`
 登记项派生 master BFF 客户端回调，并幂等写入 `sys_application_client`：
 `${origin}/api/bff/callback` 与 `${origin}/api/bff/logout-callback`。默认前端不是
-`apollo-user-web`、登记项不可用、master 客户端行不唯一或写库失败都会阻断启动；不再需要环境专用
+`spark-user-web`、登记项不可用、master 客户端行不唯一或写库失败都会阻断启动；不再需要环境专用
 `master-bff-client-uri-mysql.sql`。
 
 **BFF 同进程出站调用超时（写死，无配置项）**：管理面代理（`/bff/admin/**`）与令牌撤销（`/oauth/revoke`）
@@ -113,7 +113,7 @@ apollo:
 
 `temp/apollo-user-iam.yaml` 是候选内容，并已于 2026-10-11 完整同步到本机 Nacos；目标环境仍需按发布流程发布。`apollo.deployment` 是唯一部署级安全边界：`browser-origin` 是默认浏览器前端 origin，`issuer` 是同源 canonical OAuth/OIDC issuer，`internal-base-uri` 只供服务端回环拨号；SSO 硬上限也位于该组，SparkIAM 同名配置仅通过 `${apollo.deployment...}` 派生。地址缺失、跨域、非回环或越界租户会话策略 fail-closed。
 
-交互前端登记应覆盖实际路由形态：默认 `apollo-user-web` 可使用 `base-path: /tenant/{tenant}`，也可使用不含占位符的 `/auth-center` 或根路径 `/`；`pages.path` 可分别登记 `/auth/login`、`/oauth/login`、`/auth/consent` 等真实路径。`ACTIVE` 才可解析，`DRAIN` 回退默认前端；未登记、未发布、不支持页面或非法 origin 一律拒绝。第二前端必须是显式登记的公开 HTTPS origin，并通过租户绑定选择；未绑定租户继续使用默认前端。部署契约不维护第二份可信域、HTTP redirect 主机或 OAuth client 域名名单。
+交互前端登记应覆盖实际路由形态：默认 `spark-user-web` 可使用 `base-path: /tenant/{tenant}`，也可使用不含占位符的 `/auth-center` 或根路径 `/`；`pages.path` 可分别登记 `/auth/login`、`/oauth/login`、`/auth/consent` 等真实路径。`ACTIVE` 才可解析，`DRAIN` 回退默认前端；未登记、未发布、不支持页面或非法 origin 一律拒绝。第二前端必须是显式登记的公开 HTTPS origin，并通过租户绑定选择；未绑定租户继续使用默认前端。部署契约不维护第二份可信域、HTTP redirect 主机或 OAuth client 域名名单。
 
 ## 交互页落点失败与受控 OAuth 异常页
 
@@ -138,7 +138,7 @@ apollo:
 租户页走 `/tenant/:tenant/auth/**`（登录、注册、找回、Consent、验证、退出确认）。异常页必须能在**租户未知**时渲染，
 因此刻意不带租户段，租户只作为查询参数用于展示。
 
-**前端契约要求**：默认前端必须提供所声明的异常页路径（不参与鉴权、不读取交互凭据）。`apollo-user-web` 已实现 `/auth/error`，
+**前端契约要求**：默认前端必须提供所声明的异常页路径（不参与鉴权、不读取交互凭据）。`spark-user-web` 已实现 `/auth/error`，
 按分类渲染标题、说明、处理措施与「返回应用 / 复制排查信息」；`platform-web` 接入时可声明自己的 `error-path`，但一旦某前端被
 用作异常页承载方（默认前端，或调用方显式指定），该前端就必须实现对应路径。
 

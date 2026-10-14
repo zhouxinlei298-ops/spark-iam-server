@@ -533,7 +533,7 @@ mvn -o clean test -pl authorization-server
 - 未处理 task 异常与 `VerificationTask` begin 失败对外统一为标准 `server_error`，描述不包含异常类型、tenant 状态或堆栈信息。
 - Apollo 保留 `AuthorizationInteractionServiceImpl` 与 `ApolloPasswordAuthenticationMethodHandler` 的显式 try/catch / 原始异常日志：预期密码错误仍返回 `invalid_credentials`，基础设施异常不再伪装成密码错误。
 - TOTP / 短信 / 恢复码的预期校验失败统一返回 `verification_code_invalid`；验证服务内部密钥缺失等基础设施失败保留 `server_error`，前端对两类错误分别显示“验证码错误”和“验证服务暂不可用”。
-- `apollo-user-web` 对 `verification_code_invalid` 显示“验证码校验失败，请重新输入或更换验证方式”，对 `server_error` / `temporarily_unavailable` 显示“验证服务暂时不可用，请稍后重试”，不再把服务端失败暴露为无法识别的原始错误。
+- `spark-user-web` 对 `verification_code_invalid` 显示“验证码校验失败，请重新输入或更换验证方式”，对 `server_error` / `temporarily_unavailable` 显示“验证服务暂时不可用，请稍后重试”，不再把服务端失败暴露为无法识别的原始错误。
 - 本地 8701 必须以 `--spark-iam.verification.encryption-key`（或等效且确实进入进程环境的 `SPARK_IAM_VERIFICATION_ENCRYPTION_KEY`）启动；缺失时 TOTP 解密返回 `server_error`，不会泄露密钥配置细节。
 
 #### 验证
@@ -680,7 +680,7 @@ pnpm type-check && npx vitest run src/utils/oauth-interaction.spec.ts src/utils/
 
 - 前端 dev server 需重启后才生效：`config/vite.config.dev.ts` 的 `server.watch.ignored` 只保留
   `!**/packages/ui-components/src/**` 一条否定规则，等价于不监听应用自身 `src/**`，因此改完
-  `apollo-user-web` 页面后必须重启 `pnpm dev`，否则浏览器拿到的是旧编译结果（本次首次演练即命中该问题）。
+  `spark-user-web` 页面后必须重启 `pnpm dev`，否则浏览器拿到的是旧编译结果（本次首次演练即命中该问题）。
   重启后的 dev server 会执行 `vite-plugin-eslint`，暴露了首版绑定页代码的两处 lint 错误
   （`no-void`、`no-use-before-define`），已改为先定义 `renderEnrollmentQrCode` 再由 `applyInteraction` await 调用。
 - 演练账号为临时账号（`master` 租户、无 TOTP 凭据，演练后已删除），全程在 Chrome 中点击：
@@ -828,7 +828,7 @@ pnpm type-check && npx vitest run src/utils/oauth-interaction.spec.ts src/utils/
 - 内容：
   1. 扫描 `user-web-bff` 主源码里的具体 `/admin/**` 字面量（如 `/admin/personal/info`、
      `/admin/tenant/getByTenantId`），逐个断言授权服务器存在对应路由；
-  2. 扫描前端自服务模块（`apollo-user-web/src/api/{user,passkeys,verification-credentials}.ts`）
+  2. 扫描前端自服务模块（`spark-user-web/src/api/{user,passkeys,verification-credentials}.ts`）
      的管理面路径字面量，同样断言存在（前端仓库不在同一工作区时按 JUnit assumption 跳过）；
   3. 断言身份级自服务控制器仍位于 `/admin/personal` 前缀下（拦截器的"忽略所选租户"规则与 BFF 会话装配都依赖它）。
 - 匹配规则：路由里的 `{id}` 与前端模板 `${id}` 统一按通配段处理；类基础路径与方法路径都会被采集。

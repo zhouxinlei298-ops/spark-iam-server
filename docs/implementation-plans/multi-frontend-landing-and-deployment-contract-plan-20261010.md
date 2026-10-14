@@ -8,7 +8,7 @@
 | --- | --- |
 | 文档状态 | Implemented-in-repo；2026-10-10 已完成后端契约、默认前端登记与临时管理台编码；2026-10-11 修订 Passkey 与管理台落点决策（见 §0、§10.1），并完成 `local` 激活演练（证据见 §13：落点分支、受控异常页、Passkey 注册、协议错误状态码）；`platform-web` 与多域部署验收仍未执行 |
 | 日期 | 2026-10-10；2026-10-11 修订 |
-| 适用系统 | `apollo-user-center`（`authorization-server`、`user-web-bff`、`shared-kernel`）、`apollo-user-web`、`platform-web`（后续统一前端） |
+| 适用系统 | `apollo-user-center`（`authorization-server`、`user-web-bff`、`shared-kernel`）、`spark-user-web`、`platform-web`（后续统一前端） |
 | 本计划负责 | 部署级地址/issuer 契约（`apollo.deployment` 三属性）、由前端登记表与租户绑定决定的**页面落点**、Passkey 归属与域名约束、以及这些改动的分阶段实施与回滚 |
 | 本计划不负责 | 租户身份解析与租户一致性校验、租户认证页与管理端的请求边界与错误恢复、注册/找回事务闭环、**多租户多应用端到端验收**——均以[租户认证与管理端边界改造实施计划](tenant-auth-management-boundary-plan-20261007.md)为准（见 §1.4） |
 | 关联文档 | [租户认证与管理端边界实施计划](tenant-auth-management-boundary-plan-20261007.md)、[租户认证页品牌与样式定制设计](../architecture/application-capability-management/租户认证页品牌与样式定制设计.md)、[部署可信域统一与 Passkey RP 配置实施计划](passkey-rp-config-and-trusted-domain-plan.md)、[部署可信域 Runbook](../deploy/passkey-rp-config-and-trusted-domain-runbook-20260918.md) |
@@ -19,7 +19,7 @@
 
 本节是用户最终确认的实施依据，取代本文此前关于额外可信域后缀、HTTP redirect 主机白名单及其 Passkey 复用的描述。正文旧口径已按本节清理；本节与后文冲突时以本节为准。
 
-2026-10-11 补充决策：业务租户确实需要 Passkey，但 Passkey 入口与 ceremony 只能出现在 `apollo-user-web` 统一认证前端；`platform-web` 不提供 Passkey，管理台也不迁移到 `platform-web`。该决策取代本文此前“业务租户长期不需要 Passkey”和“管理台是否迁移”的未决口径。
+2026-10-11 补充决策：业务租户确实需要 Passkey，但 Passkey 入口与 ceremony 只能出现在 `spark-user-web` 统一认证前端；`platform-web` 不提供 Passkey，管理台也不迁移到 `platform-web`。该决策取代本文此前“业务租户长期不需要 Passkey”和“管理台是否迁移”的未决口径。
 
 ### 0.1 配置与事实来源
 
@@ -35,9 +35,9 @@ apollo:
         max-idle-timeout-ceiling: 24h
         max-lifetime-ceiling: 24h
   interaction-frontends:
-    default-app-id: apollo-user-web
+    default-app-id: spark-user-web
     frontends:
-      - app-id: apollo-user-web
+      - app-id: spark-user-web
         origin: ${apollo.deployment.browser-origin}
         base-path: /tenant/{tenant}
         contract-version: v1
@@ -82,7 +82,7 @@ apollo:
 ### 1.1 目标
 
 1. 部署级地址与 issuer 契约收敛为 `apollo.deployment` 三个属性：`browser-origin`、`internal-base-uri`、`issuer`；删除 `web-issuer`、`server-issuer`、`server-internal-base-uri` 三个部署变量。
-2. 支持多租户的认证交互页由不同前端项目承载：`apollo-user-web` 与 `platform-web` 共存，重定向目标由服务端登记 + 租户绑定决定，浏览器参数永不参与。
+2. 支持多租户的认证交互页由不同前端项目承载：`spark-user-web` 与 `platform-web` 共存，重定向目标由服务端登记 + 租户绑定决定，浏览器参数永不参与。
 3. 前端可切换而不触碰 issuer、协议链路、BFF 会话与 Passkey 信任链。
 4. 把现有约定升级为结构约束：启动期校验失败即阻断，运行期不一致即拒绝。
 
@@ -92,14 +92,14 @@ apollo:
 - 不改 BFF 会话与 `/bff/**` 对外契约；公开访问前缀跟随部署级授权服务上下文（见边界计划）。
 - 不引入租户自定义域名（涉及 Issuer、Cookie、TLS、反代边界，需独立 ADR）。
 - 不开放任意 HTML/CSS/JS 或外部认证页（品牌设计已明确 `TEMPLATE_PACKAGE`/`EXTERNAL_PAGE` 为长期预留）。
-- 本文档不修改 `apollo-user-web`/`platform-web` 代码，只定义其必须实现的契约。
+- 本文档不修改 `spark-user-web`/`platform-web` 代码，只定义其必须实现的契约。
 - **不处理[边界计划](tenant-auth-management-boundary-plan-20261007.md)自身的功能**：租户身份解析与一致性校验、租户认证页与管理端的请求边界与路由矩阵、注册/找回事务闭环、失效交互恢复、多租户多应用验收，一律只引用不重述、不改造。
 
 ### 1.3 术语
 
 | 术语 | 含义 |
 | --- | --- |
-| 部署前端 | 一个可承载交互页的前端项目实例，以 `app-id` 标识（如 `apollo-user-web`、`platform-web`） |
+| 部署前端 | 一个可承载交互页的前端项目实例，以 `app-id` 标识（如 `spark-user-web`、`platform-web`） |
 | 前端登记表 | 部署级（Nacos）声明 `appId → origin / basePath / 契约版本 / 页面集合 / 状态` |
 | 租户绑定 | 租户 → 前端 `app-id`（DB，平台管理员维护，带发布版本） |
 | 交互页契约 v1 | **形状约定**：页面类型集合、每页前端路径、同源反代前缀、契约版本；接口语义与租户一致性校验不在本计划定义（见边界计划） |
@@ -111,7 +111,7 @@ apollo:
 | --- | --- |
 | 页面**落点**：某租户的认证交互页由哪个前端工程承载 | **本计划**（前端登记表 + 租户绑定 + 解析顺序） |
 | 部署级地址与 issuer 契约（`apollo.deployment` 三属性） | **本计划** |
-| Passkey 归属（仅 `apollo-user-web` 前端）、域名/`rp_id` 约束与准入检查 | **本计划** |
+| Passkey 归属（仅 `spark-user-web` 前端）、域名/`rp_id` 约束与准入检查 | **本计划** |
 | 租户身份解析：租户由可信 client 反查，路径租户只作定位与校验 | [边界计划](tenant-auth-management-boundary-plan-20261007.md) §5.2（本计划不重新定义） |
 | 租户认证页与管理端的请求边界、路由矩阵（`/api/bff/**` vs `/oauth/interactions/**`） | 边界计划 §4.3、§5.1 |
 | 注册/找回事务闭环、MFA/Consent 回归、失效交互恢复 | 边界计划 §5.3–§5.5 |
@@ -256,9 +256,9 @@ spark-iam:
 apollo:
   interaction-frontends:
     # 默认前端：未绑定租户的落点；其 origin 必须等于 apollo.deployment.browser-origin。
-    default-app-id: apollo-user-web
+    default-app-id: spark-user-web
     frontends:
-      - app-id: apollo-user-web
+      - app-id: spark-user-web
         origin: ${apollo.deployment.browser-origin}
         base-path: /tenant/{tenant}
         contract-version: v1
@@ -307,10 +307,10 @@ apollo:
 **2026-10-11 补充（异常页路径去写死）**：受控异常页路径从解析逻辑中的硬编码 `/oauth/error` 改为**登记项字段**
 `error-path`（默认 `/auth/error`）。异常页默认仍由默认前端承载（与租户绑定无关），因此"异常页只在某个前端存在"不会把用户送到
 不存在的地址；调用方已知用户所在前端时可用 `InteractionFrontendRegistry#errorUrl(appId, errorCode, tenant)` 指定承载前端
-（未登记或 `DRAIN` 回退默认前端）。一旦某前端被用作承载方，该前端必须实现对应路径：`apollo-user-web` 已实现 `/auth/error`，
+（未登记或 `DRAIN` 回退默认前端）。一旦某前端被用作承载方，该前端必须实现对应路径：`spark-user-web` 已实现 `/auth/error`，
 `platform-web` 接入时按本字段声明并实现。运营细节见 [../deploy/README.md](../deploy/README.md)。
 
-**2026-10-11 补充（无租户公共页命名统一）**：无租户公共页统一走 `/auth/**`——受控异常页 `apollo-user-web` 路由由
+**2026-10-11 补充（无租户公共页命名统一）**：无租户公共页统一走 `/auth/**`——受控异常页 `spark-user-web` 路由由
 `/oauth/error` 改为 **`/auth/error`**，顶层退出确认兜底页由 `/oauth/logout-confirm` 改为 **`/auth/logout-confirm`**
 （租户确认页仍是 `/tenant/:tenant/auth/logout-confirm`，由登记项 `pages[logout-confirm].path` 决定；无可信 client 时框架使用内置内联确认页）。
 租户认证页保持 `/tenant/{tenant}/auth/**` 不变。异常页刻意不带租户段：租户未知（未登记 client、绑定未发布、交互记录已过期）时仍必须能渲染。
@@ -399,7 +399,7 @@ CREATE TABLE IF NOT EXISTS tenant_interaction_frontend (
 ### 5.2 接口与同源反代
 
 - 每个前端 origin 必须把 `/api`、`/oauth`、`/public` 反代到同一授权服务器，保持浏览器同源，避免改动 CORS、`SameSite` 与 CSRF 语义。**这是落点模型对前端的唯一接口层要求。**
-- **管理台专属接口不在新前端契约内**：`platform-web` 不承载管理台，不放行也不使用 `/bff/**`、`/admin/**`（含 `GET /admin/personal/verification-credentials/capabilities` 等主体级能力查询）。这些接口属 `apollo-user-web` 管理面，是否反代按前缀精确收窄，不作为新前端的能力依据。
+- **管理台专属接口不在新前端契约内**：`platform-web` 不承载管理台，不放行也不使用 `/bff/**`、`/admin/**`（含 `GET /admin/personal/verification-credentials/capabilities` 等主体级能力查询）。这些接口属 `spark-user-web` 管理面，是否反代按前缀精确收窄，不作为新前端的能力依据。
 - 各接口的路径、语义、请求矩阵与租户一致性规则以[边界计划](tenant-auth-management-boundary-plan-20261007.md) §5.1–§5.2 为准；品牌投影字段以[品牌与样式定制设计](../architecture/application-capability-management/租户认证页品牌与样式定制设计.md)为准。本计划只登记"该前端实现同一套契约版本"，不重述清单。
 
 ### 5.3 契约版本与形状级测试
@@ -426,15 +426,15 @@ CREATE TABLE IF NOT EXISTS tenant_interaction_frontend (
 | 落点登记 | 使用 `browser-origin` 或其子域 origin | 显式登记公开 HTTPS origin |
 | 部署与回滚 | 两个 SPA 共用一个 origin/nginx，按前缀分流；回滚耦合在同一入口 | 独立域名、证书、发布与回滚，隔离更强 |
 | 浏览器安全边界 | 共享 origin：localStorage/sessionStorage 与 Service Worker scope 共享，XSS 横向面更大 | 独立 origin，存储与权限边界天然隔离 |
-| dev/test 落地 | 低：现有单主机名 + nginx location 分流即可 | 需要额外主机名解析与证书（当前是 `apollo-user-web.apollo-dev.svc.cluster.local` 这类单一 svc 主机名） |
+| dev/test 落地 | 低：现有单主机名 + nginx location 分流即可 | 需要额外主机名解析与证书（当前是 `spark-user-web.apollo-dev.svc.cluster.local` 这类单一 svc 主机名） |
 
-本节结论已在 2026-10-10 被实际情况推翻并取代：两个前端分开发版、域名不一致，因此按 §6.3 采用**多 origin 形态**。本节表格保留为差异与影响依据，其中"Passkey 需要上提 `rpId`"一项因 §6.3 第 5 条（Passkey 仅由 `apollo-user-web` 前端提供）而不适用于当前范围。
+本节结论已在 2026-10-10 被实际情况推翻并取代：两个前端分开发版、域名不一致，因此按 §6.3 采用**多 origin 形态**。本节表格保留为差异与影响依据，其中"Passkey 需要上提 `rpId`"一项因 §6.3 第 5 条（Passkey 仅由 `spark-user-web` 前端提供）而不适用于当前范围。
 
 #### 6.2 什么时候确实需要子域
 
 子域不是"更高级的形态"，只在以下刚性需求出现时才选；其余情况路径前缀更省：
 
-1. **独立交付与故障域**：`platform-web` 由不同团队/仓库/流水线交付，需要独立发布、独立回滚、独立限流，且不能与 `apollo-user-web` 共享同一个 nginx 入口（路径前缀下一次错误 location 会同时影响两个前端）。
+1. **独立交付与故障域**：`platform-web` 由不同团队/仓库/流水线交付，需要独立发布、独立回滚、独立限流，且不能与 `spark-user-web` 共享同一个 nginx 入口（路径前缀下一次错误 location 会同时影响两个前端）。
 2. **独立域名与网络策略**：需要独立证书、独立 WAF/CDN、独立安全组或独立备案主体；或不同品牌要求对外域名不同。
 3. **安全边界不同级**：一个前端面向大量外部用户且内容复杂，另一个是高权限管理台，需要浏览器存储、Service Worker scope、CSP 策略彼此隔离（独立 origin 才做得到）。
 4. **终态就是独立域名**：如果 `platform-web` 会长期以自己的域名存在（而不是接替现有域名），那么一开始就上子域，避免"先路径前缀、后拆子域"的二次迁移。
@@ -448,28 +448,28 @@ CREATE TABLE IF NOT EXISTS tenant_interaction_frontend (
 
 反之，若 `platform-web` 只是同一域名下的另一个 SPA、由同一流水线交付、终态仍是同一域名，则路径前缀形态在共存期与终态都不需要动 Passkey、SSO 与 BFF cookie。
 
-三个判定问题：① `platform-web` 是否会被外部用户以独立域名直接访问？② 是否必须与 `apollo-user-web` 独立发布/独立回滚？③ 终态是否保留独立域名？三问皆"否"选路径前缀；任一为"是"选子域，并按上述三项提前处理。本项目按②③命中（分开发版、域名不一致），已选多 origin（§6.3）。
+三个判定问题：① `platform-web` 是否会被外部用户以独立域名直接访问？② 是否必须与 `spark-user-web` 独立发布/独立回滚？③ 终态是否保留独立域名？三问皆"否"选路径前缀；任一为"是"选子域，并按上述三项提前处理。本项目按②③命中（分开发版、域名不一致），已选多 origin（§6.3）。
 
 #### 6.3 已定形态：两个前端分开发版、域名不一致（多 origin）
 
-2026-10-10 确认：`apollo-user-web` 与 `platform-web` 分开发版且域名不一致，因此采用**多 origin 形态**（登记表每项一个 origin），并接受以下约束：
+2026-10-10 确认：`spark-user-web` 与 `platform-web` 分开发版且域名不一致，因此采用**多 origin 形态**（登记表每项一个 origin），并接受以下约束：
 
 1. `apollo.deployment.browser-origin` 只保留一个值：给"管理台/BFF 所在的前端"（决策 5 要求管理台落点恒等于该 origin）。issuer 是同 origin 下的授权服务上下文（例如 `${browser-origin}/api/authorization-server`），BFF 回调与 `post-logout-redirect-uri` 挂在该上下文之后；另一个前端以自己的 origin 出现在登记表中。
 2. 第二个前端的公开 HTTPS origin 必须显式登记；未登记、形状非法或非 HTTPS 时落点解析 fail-closed。部署契约不再维护额外可信域后缀。
 3. 每个前端各自负责把授权服务公开上下文（issuer path）、`/oauth`、`/public` 反代到同一授权服务器；issuer 仍需与 `${browser-origin}` 同源（`dynamic-issuer=false`，Host 不影响 `iss`）。
 4. SSO 会话按域独立：cookie 无 `Domain`、按 host 存储，用户在不同域的前端之间会被要求各自登录。同注册域时可通过"SSO cookie 支持 Domain"的框架变更共享（SSO cookie 名不带 `__Host-` 前缀，具备可行性）；**不同注册域无法共享，属接受项**。
-5. **Passkey 只由 `apollo-user-web` 前端提供**，服务对象包含 `master` 租户和确有 Passkey 配置的业务租户；`platform-web` 永不提供 Passkey 登录或 Passkey 附加验证。该事实**不由多前端模型表达**：登记表不声明能力缺口。`tenant_passkey_config` 的 origin 只能指向 `apollo-user-web` 域（`rp_id` 默认取 `browser-origin` 的 host，`origins` 默认取 `browser-origin`），**不上提 `rpId`、不重绑既有凭据、不向 `origins` 追加平台域**。业务租户被绑定到 `platform-web` 的页面不会有 Passkey 入口；需要使用 Passkey 时必须进入 `apollo-user-web` 统一认证前端，这是产品边界而不是故障。
+5. **Passkey 只由 `spark-user-web` 前端提供**，服务对象包含 `master` 租户和确有 Passkey 配置的业务租户；`platform-web` 永不提供 Passkey 登录或 Passkey 附加验证。该事实**不由多前端模型表达**：登记表不声明能力缺口。`tenant_passkey_config` 的 origin 只能指向 `spark-user-web` 域（`rp_id` 默认取 `browser-origin` 的 host，`origins` 默认取 `browser-origin`），**不上提 `rpId`、不重绑既有凭据、不向 `origins` 追加平台域**。业务租户被绑定到 `platform-web` 的页面不会有 Passkey 入口；需要使用 Passkey 时必须进入 `spark-user-web` 统一认证前端，这是产品边界而不是故障。
 6. 能力与前端无关：解析器与登记表都不参与认证方式计算（登录方式由 `tenant_login_policy` 决定；主体级附加验证能力查询属管理台接口，见 §5.2）。本计划不定义、不转发、不校验能力，也不纳入能力口径讨论。
-7. 租户映射：`master` 租户（管理台 BFF 客户端）绑定 `apollo-user-web`；业务租户的业务统一登录可绑定 `platform-web`。需要 Passkey 的业务租户仍以 `apollo-user-web` 作为唯一 Passkey 认证前端；绑定粒度保持租户级，无需 client 级覆盖。
-8. 绑定操作的人工前置检查（写入发布 Runbook）：绑定到 `platform-web` 前必须确认该绑定页面无需承载 Passkey；已启用 Passkey 的业务租户在该前端看不到入口，应引导到 `apollo-user-web` 完成 Passkey。服务端不做自动拦截，也不引入能力声明字段。
+7. 租户映射：`master` 租户（管理台 BFF 客户端）绑定 `spark-user-web`；业务租户的业务统一登录可绑定 `platform-web`。需要 Passkey 的业务租户仍以 `spark-user-web` 作为唯一 Passkey 认证前端；绑定粒度保持租户级，无需 client 级覆盖。
+8. 绑定操作的人工前置检查（写入发布 Runbook）：绑定到 `platform-web` 前必须确认该绑定页面无需承载 Passkey；已启用 Passkey 的业务租户在该前端看不到入口，应引导到 `spark-user-web` 完成 Passkey。服务端不做自动拦截，也不引入能力声明字段。
 
 #### 6.4 Passkey 支持边界与域名拓扑
 
-结论：**业务租户需要 Passkey；`apollo-user-web` 是唯一提供 Passkey 登录和 Passkey 附加验证的前端；`platform-web` 不提供 Passkey。** 多前端登记表继续保持能力无关，`tenant_passkey_config.origins` 仍是租户 Passkey 可用 origin 的唯一业务来源。
+结论：**业务租户需要 Passkey；`spark-user-web` 是唯一提供 Passkey 登录和 Passkey 附加验证的前端；`platform-web` 不提供 Passkey。** 多前端登记表继续保持能力无关，`tenant_passkey_config.origins` 仍是租户 Passkey 可用 origin 的唯一业务来源。
 
-业务租户启用 Passkey 时，`tenant_passkey_config` 的 `rp_id` 与 `origins` 只能表达 `apollo-user-web` 的浏览器 origin；不得为 `platform-web` 追加 origin，也不得为跨前端共用而上提 `rp_id`。业务租户被业务页面绑定到 `platform-web` 时，该页面没有 Passkey 入口；需要注册、登录或附加验证时，用户必须进入 `apollo-user-web` 统一认证前端。这是预期产品边界，不是解析失败。
+业务租户启用 Passkey 时，`tenant_passkey_config` 的 `rp_id` 与 `origins` 只能表达 `spark-user-web` 的浏览器 origin；不得为 `platform-web` 追加 origin，也不得为跨前端共用而上提 `rp_id`。业务租户被业务页面绑定到 `platform-web` 时，该页面没有 Passkey 入口；需要注册、登录或附加验证时，用户必须进入 `spark-user-web` 统一认证前端。这是预期产品边界，不是解析失败。
 
-管理台终态继续留在 `apollo-user-web` / `browser-origin`，不迁移到 `platform-web`。因此不存在“先迁移管理台，再重绑 Passkey”的阶段；Passkey 与管理台共用同一浏览器 origin，是最小凭据重绑面。
+管理台终态继续留在 `spark-user-web` / `browser-origin`，不迁移到 `platform-web`。因此不存在“先迁移管理台，再重绑 Passkey”的阶段；Passkey 与管理台共用同一浏览器 origin，是最小凭据重绑面。
 
 
 ## 7. 分阶段实施
@@ -477,11 +477,11 @@ CREATE TABLE IF NOT EXISTS tenant_interaction_frontend (
 | 阶段 | 改动 | 验证 | 门禁 | 回滚 |
 | --- | --- | --- | --- | --- |
 | M0 配置契约收敛 | 引入 `ApolloDeploymentProperties` + `DeploymentContract` + 校验器；BFF 消费点改注入契约并删除两个 URI 字段；YAML 全量改引用；删除废弃配置（见 §8.1） | 单测：契约构造/校验；本地启动；启动日志确认 issuer 与 Discovery 一致 | 启动校验全绿；本地登录冒烟 | 回滚 Nacos 版本 + 重启（不涉 DB） |
-| M1 前端登记表上线 | 新增 `apollo.interaction-frontends`，仅登记 `apollo-user-web`，无租户绑定 | 单测：解析顺序与 fail-closed 分支；本地登录/Consent/失败分支 | 行为与今天逐项一致（回归清单） | 删除配置项 + 重启 |
+| M1 前端登记表上线 | 新增 `apollo.interaction-frontends`，仅登记 `spark-user-web`，无租户绑定 | 单测：解析顺序与 fail-closed 分支；本地登录/Consent/失败分支 | 行为与今天逐项一致（回归清单） | 删除配置项 + 重启 |
 | M2 `platform-web` 对接契约 v1 + 管理界面 | 显式登记第二个公开 HTTPS origin（**不新增**可信域后缀，**不改** `tenant_passkey_config`）；前端实现路由 + 接口 + 同源反代（含授权服务上下文代理）；共享契约测试通过；先登记为 `DRAIN`；管理台提供登记表只读页与租户绑定编辑页（平台管理员） | 契约测试；手工访问 `DRAIN` 前端不影响解析；管理界面读写与审计 | 契约测试全绿；解析仍走默认前端；绑定写入有审计 | 移除登记项、隐藏管理入口 |
-| M3 业务租户试点绑定 | 用管理界面绑定内部/试点业务租户（`master` 租户保持 `apollo-user-web`）；观测落点解析失败计数与告警 | 试点租户页面落到目标前端并能完成登录提交；确认 `platform-web` 页面无 Passkey 入口；需要 Passkey 的业务租户在 `apollo-user-web` 验证 ceremony（业务回归按边界计划） | 观测窗口内无落点 fail-closed 告警；Passkey 前端边界符合产品预期 | 通过管理界面改回未绑定（`default-app-id`） |
-| M4 业务租户全量切换 | 业务租户全量绑定 `platform-web`；`apollo-user-web` 继续承载管理台、`master` 租户和唯一 Passkey 前端；更新部署文档与 runbook | 全租户抽检落点正确、无错配；抽检启用 Passkey 的业务租户只能在 `apollo-user-web` 完成 ceremony | 无落点 fail-closed 告警；无租户落在错误前端；Passkey 入口无跨前端泄漏 | 绑定回退到 `default-app-id` |
-| M5 管理台终态守护 | **不迁移**：管理台、默认前端和唯一 Passkey 前端继续留在 `apollo-user-web` / `browser-origin`；禁止为 `platform-web` 追加 Passkey origin 或上提 `rp_id` | 变更评审检查 `browser-origin`、默认登记项、`tenant_passkey_config.origins` 三者关系 | 任何拆分迁移提案必须另立方案并重新评审 Passkey 凭据与安全边界 | 不适用 |
+| M3 业务租户试点绑定 | 用管理界面绑定内部/试点业务租户（`master` 租户保持 `spark-user-web`）；观测落点解析失败计数与告警 | 试点租户页面落到目标前端并能完成登录提交；确认 `platform-web` 页面无 Passkey 入口；需要 Passkey 的业务租户在 `spark-user-web` 验证 ceremony（业务回归按边界计划） | 观测窗口内无落点 fail-closed 告警；Passkey 前端边界符合产品预期 | 通过管理界面改回未绑定（`default-app-id`） |
+| M4 业务租户全量切换 | 业务租户全量绑定 `platform-web`；`spark-user-web` 继续承载管理台、`master` 租户和唯一 Passkey 前端；更新部署文档与 runbook | 全租户抽检落点正确、无错配；抽检启用 Passkey 的业务租户只能在 `spark-user-web` 完成 ceremony | 无落点 fail-closed 告警；无租户落在错误前端；Passkey 入口无跨前端泄漏 | 绑定回退到 `default-app-id` |
+| M5 管理台终态守护 | **不迁移**：管理台、默认前端和唯一 Passkey 前端继续留在 `spark-user-web` / `browser-origin`；禁止为 `platform-web` 追加 Passkey origin 或上提 `rp_id` | 变更评审检查 `browser-origin`、默认登记项、`tenant_passkey_config.origins` 三者关系 | 任何拆分迁移提案必须另立方案并重新评审 Passkey 凭据与安全边界 | 不适用 |
 
 ### 本轮收敛结论（2026-10-10）
 
@@ -495,7 +495,7 @@ CREATE TABLE IF NOT EXISTS tenant_interaction_frontend (
 | --- | --- |
 | M0 | 已在 `shared-kernel`、`user-web-bff`、`authorization-server` 内实现 `DeploymentContract`、Spring 装配与启动校验；废弃地址键只保留在启动器拒绝清单与历史文档中。已完成模块测试/编译；本机 Nacos 配置已同步，等待 `local` 激活后的启动与浏览器验收。 |
 | M1 | 部署级 `apollo.interaction-frontends` 已支持 `pages: [{ type, path }]`；`temp/apollo-user-iam.yaml` 已完整同步到本机 Nacos，等待 `local` 演练回填证据。 |
-| M2 | `platform-web` 未创建；但 `tenant_interaction_frontend`、管理 API、审计/乐观锁与 `apollo-user-web` 临时管理页已完成，便于先维护默认前端与后续绑定。 |
+| M2 | `platform-web` 未创建；但 `tenant_interaction_frontend`、管理 API、审计/乐观锁与 `spark-user-web` 临时管理页已完成，便于先维护默认前端与后续绑定。 |
 | 页面契约 | URL 按 `origin + base-path({tenant} 可选模板) + pages[type].path` 拼装；`type` 先精确映射 `InteractionPage`，`path` 按前端实际路由声明，可为 `/auth/login` 或 `/oauth/login`。 |
 | 外部依赖 | 本机 Nacos 与本地 0052 已同步；授权服务日志路径为 `logs/apollo-user-center.log`；`bootstrap-local.yml` 未激活演练。目标环境 Nacos、真实多实例缓存、多域反代、`platform-web` 路由/代理、端到端登录/注册/找回/Consent 均未验证。 |
 | 本轮配置收敛 | `sso.hard-limits` 已进入 `apollo.deployment` 统一模型；额外 `trusted-domains` 与旧 `apollo.trusted-domains` 前缀删除。候选 YAML 与部署文档已补充多前端示例和逐属性契约。 |
@@ -525,7 +525,7 @@ CREATE TABLE IF NOT EXISTS tenant_interaction_frontend (
 ### 8.4 文档与前端
 
 - 更新：`docs/deploy/README.md`、发布单命名对应的新发布单；历史部署可信域 Runbook 只保留为历史记录。
-- 前端：`apollo-user-web` 的 `VITE_APP_TRUSTED_HTTP_REDIRECT_HOSTS` 标注为前端自身额外限制；管理台新增前端登记表只读页与租户绑定编辑页（平台管理员，含发布版本与审计）；`platform-web` 按契约 v1 实现并接入灰度。
+- 前端：`spark-user-web` 的 `VITE_APP_TRUSTED_HTTP_REDIRECT_HOSTS` 标注为前端自身额外限制；管理台新增前端登记表只读页与租户绑定编辑页（平台管理员，含发布版本与审计）；`platform-web` 按契约 v1 实现并接入灰度。
 
 ## 9. 验收与证据边界（仅覆盖本计划范围）
 
@@ -557,17 +557,17 @@ CREATE TABLE IF NOT EXISTS tenant_interaction_frontend (
 | `challenge-ttl` 层语义 | 按建议执行：以实测确认 `spark-iam.webauthn.challenge-ttl`（handler 层）与 `spark-iam.passkey.challenge-ttl`（策略层）的生效范围，并在配置注释与文档中标注层语义 |
 | 管理界面 | **属于本期交付**：登记表只读展示 + 租户绑定平台管理员编辑（含发布版本与审计） |
 | 部署形态 | **多 origin（两个前端分开发版、域名不一致）**：登记表每项一个 origin；`browser-origin` 归管理台/BFF 所在前端；第二个域须显式加入可信后缀；SSO 会话按域独立 |
-| Passkey 归属 | **业务租户需要 Passkey，但仅 `apollo-user-web` 统一认证前端提供**；`platform-web` 的业务统一登录不提供 Passkey 登录与 Passkey 附加验证。Passkey 不跨域，`tenant_passkey_config` 只表达 `apollo-user-web` origin，既有凭据无需重绑 |
+| Passkey 归属 | **业务租户需要 Passkey，但仅 `spark-user-web` 统一认证前端提供**；`platform-web` 的业务统一登录不提供 Passkey 登录与 Passkey 附加验证。Passkey 不跨域，`tenant_passkey_config` 只表达 `spark-user-web` origin，既有凭据无需重绑 |
 | 配置分组与命名 | 保持 `apollo.deployment` 表达唯一部署地址事实，`apollo.interaction-frontends` 表达可多行的交互前端登记；代码概念继续用 `Frontend`，不改成更宽泛的 `External`，避免把第三方系统、外部 IdP 或任意外链混入交互页落点模型 |
 | 能力所有权与前端边界 | **多前端模型不表达能力**：认证方式对页面是运行期输入（随交互载荷与租户策略投影下发，见边界计划）；主体级能力查询属管理台接口。"`platform-web` 不做 Passkey"由产品边界和配置纪律承担，不进入模型；前端登记表无需能力字段（详见 §6.4） |
 
-| 前端与租户对应 | `master` 租户（管理台 BFF 客户端）→ `apollo-user-web`；业务租户的业务统一登录可绑定 `platform-web`；业务租户的 Passkey 只能通过 `apollo-user-web` 完成。由租户级绑定表达，无需 client 级覆盖 |
+| 前端与租户对应 | `master` 租户（管理台 BFF 客户端）→ `spark-user-web`；业务租户的业务统一登录可绑定 `platform-web`；业务租户的 Passkey 只能通过 `spark-user-web` 完成。由租户级绑定表达，无需 client 级覆盖 |
 | 新前端接口面 | `platform-web` 只依赖租户认证页接口（反代 `/api`、`/oauth`、`/public`）；**不放行、不使用管理台专属接口**（`/bff/**`、`/admin/**`，含主体级能力查询 `/admin/personal/verification-credentials/capabilities`）。因此服务端能力口径与该前端无关，本计划不纳入该项讨论 |
 
 ### 10.2 已关闭的历史未决项（2026-10-11）
 
-1. 业务租户是否需要 Passkey：需要。但 `apollo-user-web` 是唯一 Passkey 前端，`tenant_passkey_config` 只登记该前端 origin；`platform-web` 不追加 Passkey origin，也不上提 `rp_id`。
-2. 管理台是否随终态迁到 `platform-web`：不迁移。管理台继续使用 `apollo.deployment.browser-origin` 指向的 `apollo-user-web`，不保留迁移阶段或兼容双落点。
+1. 业务租户是否需要 Passkey：需要。但 `spark-user-web` 是唯一 Passkey 前端，`tenant_passkey_config` 只登记该前端 origin；`platform-web` 不追加 Passkey origin，也不上提 `rp_id`。
+2. 管理台是否随终态迁到 `platform-web`：不迁移。管理台继续使用 `apollo.deployment.browser-origin` 指向的 `spark-user-web`，不保留迁移阶段或兼容双落点。
 
 ### 10.3 已识别风险
 
@@ -609,7 +609,7 @@ CREATE TABLE IF NOT EXISTS tenant_interaction_frontend (
 
 ## 13. `local` 激活演练记录（2026-10-11）
 
-环境：`authorization-server` local profile（JDK 8，额外环境变量仅 `APOLLO_SECURITY_KEY_DIR`，Nacos namespace `998b79c4-8597-47ac-851b-b459f2428ad6`）+ `apollo-user-web` Vite dev server（3000）；日志 `logs/apollo-user-center.log`。启动后 `ApolloDeploymentContractValidator` 输出
+环境：`authorization-server` local profile（JDK 8，额外环境变量仅 `APOLLO_SECURITY_KEY_DIR`，Nacos namespace `998b79c4-8597-47ac-851b-b459f2428ad6`）+ `spark-user-web` Vite dev server（3000）；日志 `logs/apollo-user-center.log`。启动后 `ApolloDeploymentContractValidator` 输出
 `deployment contract verified: browserOrigin=http://localhost:3000, issuer=http://localhost:3000/api, internalBaseUri=http://127.0.0.1:8701`，且**无** `InteractionPageResolverStartupValidator` WARN（宿主已提供解析器）。
 
 ### 13.1 落点分支矩阵

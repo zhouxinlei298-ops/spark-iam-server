@@ -17,7 +17,7 @@
     <mxCell id="u" value="浏览器" style="rounded=1;whiteSpace=wrap;arcSize=50;fillColor=#F8E9E1;strokeColor=#D88966;strokeWidth=1.8;fontColor=#D88966;fontSize=20;fontStyle=1;" vertex="1" parent="g_path">
       <mxGeometry x="40" y="90" width="190" height="70" as="geometry"/>
     </mxCell>
-    <mxCell id="web_a" value="apollo-user-web&#10;（默认前端，origin = browser-origin）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="g_path">
+    <mxCell id="web_a" value="spark-user-web&#10;（默认前端，origin = browser-origin）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="g_path">
       <mxGeometry x="280" y="85" width="240" height="80" as="geometry"/>
     </mxCell>
     <mxCell id="web_b" value="platform-web&#10;（登记项：DRAIN / 灰度）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EFECE6;strokeColor=#B4AEA6;strokeWidth=1.8;fontColor=#7A756E;fontSize=18;" vertex="1" parent="g_path">
@@ -71,7 +71,7 @@
     <mxCell id="s1" value="issuer 与 BFF 回调不随前端切换而变：&#10;apollo.deployment 三属性保持不变" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#EEF3F7;strokeColor=#B7C9D8;strokeWidth=1.5;fontColor=#44515C;fontSize=16;align=left;spacingLeft=10;" vertex="1" parent="g_soft">
       <mxGeometry x="30" y="70" width="450" height="90" as="geometry"/>
     </mxCell>
-    <mxCell id="s2" value="Passkey 只属 apollo-user-web：业务租户可按租户配置启用；&#10;tenant_passkey_config 是唯一 origin 契约；platform-web 不提供 Passkey" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.5;fontColor=#2D2B28;fontSize=16;align=left;spacingLeft=10;" vertex="1" parent="g_soft">
+    <mxCell id="s2" value="Passkey 只属 spark-user-web：业务租户可按租户配置启用；&#10;tenant_passkey_config 是唯一 origin 契约；platform-web 不提供 Passkey" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.5;fontColor=#2D2B28;fontSize=16;align=left;spacingLeft=10;" vertex="1" parent="g_soft">
       <mxGeometry x="510" y="65" width="460" height="100" as="geometry"/>
     </mxCell>
     <mxCell id="s3" value="SSO cookie / CORS / CSRF 依赖每个前端 origin&#10;的同源反代；新增前端必须自带 /api 代理" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#EEF3F7;strokeColor=#B7C9D8;strokeWidth=1.5;fontColor=#44515C;fontSize=16;align=left;spacingLeft=10;" vertex="1" parent="g_soft">

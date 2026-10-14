@@ -33,7 +33,7 @@ SMS 当前仅用于 MFA、注册、找回密码和验证码发送，并不存在
 
 ### B. Authorization Code + PKCE
 
-拒绝作为当前独立前端的直接替代。它仍是浏览器和公共客户端的正确方案，但无法表达当前无重定向的密码/CA 交互；`apollo-user-web` 继续使用该方案。
+拒绝作为当前独立前端的直接替代。它仍是浏览器和公共客户端的正确方案，但无法表达当前无重定向的密码/CA 交互；`spark-user-web` 继续使用该方案。
 
 ### C. 保留 Dubbo 兼容 Facade
 
@@ -67,7 +67,7 @@ SMS 当前仅用于 MFA、注册、找回密码和验证码发送，并不存在
 
 ### 不改变的事项
 
-- `apollo-user-web` 使用 Authorization Code + PKCE。
+- `spark-user-web` 使用 Authorization Code + PKCE。
 - MFA、短信发送、注册、找回密码和其数据模型保持原有行为。
 - `AccessTokenData`、`LoginUserInfo` 及现有密码/CA BFF 前端请求响应契约保持不变。
 

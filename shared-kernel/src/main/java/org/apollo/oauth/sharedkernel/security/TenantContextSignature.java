@@ -11,7 +11,7 @@ public final class TenantContextSignature {
     public static final String TIMESTAMP_HEADER = "X-Apollo-Bff-Tenant-Timestamp";
     public static final String SIGNATURE_HEADER = "X-Apollo-Bff-Tenant-Signature";
     public static final String SOURCE_HEADER = "X-Apollo-Bff-Source";
-    public static final String APOLLO_USER_WEB_ADMIN_SOURCE = "apollo-user-web-admin";
+    public static final String APOLLO_USER_WEB_ADMIN_SOURCE = "spark-user-web-admin";
 
     private TenantContextSignature() {
     }

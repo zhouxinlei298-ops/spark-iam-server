@@ -47,7 +47,7 @@
 
 | 领域 | 字段与本地模型 | 当前写入来源与接口 | 当前查询/回显接口 | 人工确认事项 |
 | --- | --- | --- | --- | --- |
-| user-center | 用户 `phoneNumber`、`email` | 前端 `POST /admin/user/save`、`POST /admin/user/update`；个人资料为 `POST /admin/user/basic-info/update`；忘记密码为 `POST /admin/user/forgotPassword`。前端定义在 `apollo-user-web/src/api/user.ts`。 | `POST /admin/user/page`、`POST /admin/user/list`、`GET /admin/user/getById`。 | 前端编辑页只能展示 safe value；手机号检索继续走 user-center 的 exact-search-token，不把掩码值作为查询条件回写。 |
+| user-center | 用户 `phoneNumber`、`email` | 前端 `POST /admin/user/save`、`POST /admin/user/update`；个人资料为 `POST /admin/user/basic-info/update`；忘记密码为 `POST /admin/user/forgotPassword`。前端定义在 `spark-user-web/src/api/user.ts`。 | `POST /admin/user/page`、`POST /admin/user/list`、`GET /admin/user/getById`。 | 前端编辑页只能展示 safe value；手机号检索继续走 user-center 的 exact-search-token，不把掩码值作为查询条件回写。 |
 | dataflow 预警 | `MessageWarningUser.phone_number` | **已改造**：`POST /message-warning-config/submit` 不再接收 `phoneNumber`，按 `userId` 调用 auth-sdk 批量 Reveal 后写入服务端手机号快照；`/message-warning-user/save|update` 同样不信任调用方手机号。 | `POST /message-warning-config/page`、`POST /message-warning-config/list`、`GET /message-warning-config/getDetailById`；底层用户管理接口也提供 `/message-warning-config-user/page|list|getById`。 | 本轮业务确认允许明文手机号快照落入业务表、无需额外加密；必须保持普通查询掩码、禁止日志输出，并确认历史快照保留期。 |
 | dataflow 代理人员、保证金账户 | 证件号、账户号、联系人信息 | 前端直接传入。 | 对应业务详情、分页和导出接口。 | 未接入 auth-sdk，本任务不处理。 |
 | quota / purchase 合同、保证金 | 证件号、账户号、联系人信息 | 前端直接传入或业务回填。 | 对应业务详情、分页和导出接口。 | 未接入 auth-sdk，本任务暂不处理。 |

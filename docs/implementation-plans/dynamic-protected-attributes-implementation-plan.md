@@ -558,7 +558,7 @@ EQ 查询不触碰 field_value
 ### M5：历史数据迁移
 
 迁移不使用定时任务。运维人员通过 `POST /admin/protection/historical-migration/execute`
-显式触发一个受锁保护的迁移周期，并在 `apollo-user-web` 运维中心页面查看聚合结果。
+显式触发一个受锁保护的迁移周期，并在 `spark-user-web` 运维中心页面查看聚合结果。
 
 扩展：
 

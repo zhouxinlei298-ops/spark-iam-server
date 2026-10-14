@@ -130,7 +130,7 @@ P2-08 / P2-09 不在发布前重复补材料，但必须在测试环境 `0001-00
 6. `0008` 需要 BinHub 新链路验收、无流量证据、备份和归档审批；`0010` 需确认旧表已备份且无有效历史数据。
 7. MySQL 只有在 `0012` 预检存在重复时执行 `0011`，且先完成外部可恢复备份与保留行人工确认；执行后重跑 `0012` 全部预检。
 8. `0013` / `0014` 补建并初始化存量租户登录策略；`0016` / `0017` 创建租户认证页品牌与受控资产表；`0018` 依赖 `0014` 与 `0017` 后验，并确认唯一活跃 master 租户。
-9. 迁移完成后无需再执行环境专属 `environment/master-bff-client-uri-mysql.sql`；`authorization-server` 启动时按 `apollo-user-web` 登记项自动对账 master BFF 的登录与退出回调。
+9. 迁移完成后无需再执行环境专属 `environment/master-bff-client-uri-mysql.sql`；`authorization-server` 启动时按 `spark-user-web` 登记项自动对账 master BFF 的登录与退出回调。
 
 关闭标准：MySQL / KingbaseES 各自 manifest 中可执行步骤全部通过；条件或 deferred 步骤有明确 Passed、Not-applicable 或 Deferred 结论；脚本 SHA、执行台账、备份编号、后验结果、缓存清理 / 重启记录和环境 SQL 变更单已归档，且证据不含任何敏感凭据。
 

@@ -68,8 +68,8 @@ class AuthorizationInteractionRecoveryControllerTest {
         pages.put(InteractionPage.LOGIN, "/auth/login");
         return new InteractionFrontendRegistry(
                 new DeploymentContract(BROWSER_ORIGIN, "http://127.0.0.1:8701", BROWSER_ORIGIN + "/api"),
-                "apollo-user-web",
-                Collections.singletonList(new InteractionFrontendRegistry.Frontend("apollo-user-web",
+                "spark-user-web",
+                Collections.singletonList(new InteractionFrontendRegistry.Frontend("spark-user-web",
                         URI.create(BROWSER_ORIGIN), "/tenant/{tenant}", "v1", pages, errorPath, true)));
     }
 

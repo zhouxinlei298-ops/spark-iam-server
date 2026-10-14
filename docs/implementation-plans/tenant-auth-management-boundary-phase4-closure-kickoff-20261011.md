@@ -22,7 +22,7 @@
 
 ### 2. §11.4-3 边界断言可执行化
 
-- 新增 `apollo-user-web/scripts/check-oauth-boundary.mjs`，与既有 `check:*` 脚本风格一致：
+- 新增 `spark-user-web/scripts/check-oauth-boundary.mjs`，与既有 `check:*` 脚本风格一致：
   - 静态断言：租户认证页与认证请求层（`src/views/oauth/**`、`src/utils/oauth-interaction.ts`、租户认证路由模块）不得 `import` `@/api/bff*`、不得引用管理端 Store / `bff-session` 工具；
   - 网络断言：认证页发起的请求不出现 `/api/bff/**`。
 - 接入 `package.json` 的 `lint:check` 链。

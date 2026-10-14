@@ -48,9 +48,9 @@ public final class DeploymentContractTestSupport {
      * @return 前端登记表
      */
     public static InteractionFrontendRegistry registry(DeploymentContract deploymentContract) {
-        return new InteractionFrontendRegistry(deploymentContract, "apollo-user-web",
+        return new InteractionFrontendRegistry(deploymentContract, "spark-user-web",
                 Collections.singletonList(new InteractionFrontendRegistry.Frontend(
-                        "apollo-user-web", deploymentContract.browserOrigin(), "/tenant/{tenant}", "v1",
+                        "spark-user-web", deploymentContract.browserOrigin(), "/tenant/{tenant}", "v1",
                         pagePaths(), true)));
     }
 

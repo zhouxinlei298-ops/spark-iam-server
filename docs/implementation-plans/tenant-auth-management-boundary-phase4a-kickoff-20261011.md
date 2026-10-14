@@ -18,7 +18,7 @@
 1. **spark-iam**：按 C1–C6 实现失效分类、恢复记录（`recoveryToken` 哈希 + 预算字段）、原子一次性消费、终态联动写入、TTL 配置与执行（零容忍，以 Redis 键过期为准）、观测事件与审计 outbox；Boot2 / Boot3 双线同步；补并发、TTL 组合与序列化往返测试。
 2. **authorization-server**：实现 `GET /oauth/interactions/{id}/recovery` 只读提示端点（303 出口 A/B、无副作用）；授权端点消费 `recovery_token` 并标记 `recovery_attempt`；公开协议面只用标准码，不可恢复出口复用受控异常页（登记项 `error-path`，2026-10-11 起为 `/auth/error`）。
 3. **user-web-bff**：`/bff/callback` 对可恢复失败的有限重试（最多一次、预算跨新 attempt 延续、原子记录）；在 BFF 侧做 `recovery-ttl ≤ state-ttl` 启动校验；超预算跳受控页面，不进入循环。
-4. **apollo-user-web**：失败分支区分"可恢复 / 不可恢复"，仅可恢复时顶层导航到恢复端点；不判断 master、不自行选 Client、不直接调 `/bff/login`。
+4. **spark-user-web**：失败分支区分"可恢复 / 不可恢复"，仅可恢复时顶层导航到恢复端点；不判断 master、不自行选 Client、不直接调 `/bff/login`。
 5. **验收**：按边界计划 §7 恢复相关四行与 ADR-0004 §22.5 逐条实测（并发、TTL 组合、提示接口无副作用、`recovery_token` 单次消费、策略重评估）。
 
 ## 本次任务的环境与边界

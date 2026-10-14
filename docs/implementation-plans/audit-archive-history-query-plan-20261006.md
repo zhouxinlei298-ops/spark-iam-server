@@ -2,7 +2,7 @@
 
 - 日期：2026-10-06
 - 状态：后置待启动；只有[OSS独立实施计划](oss-storage-file-upload-plan-20261006.md)完成验收后才开启本任务。
-- 仓库：apollo-user-center、apollo-user-web；消费已完成的OSS SDK能力，不重复实施配置与上传基础设施。
+- 仓库：apollo-user-center、spark-user-web；消费已完成的OSS SDK能力，不重复实施配置与上传基础设施。
 - 决策：MySQL近期数据 + 现有OSS归档文件 + 后台文件扫描；不引入ClickHouse等中间件。
 - 用户亲自执行代码生成；先交付完整中文表/字段注释的建表SQL及生成清单。
 
@@ -10,7 +10,7 @@
 
 OSS计划O6完成并满足其第10节后启动A0。门禁未通过时，不实现归档表/任务/历史查询页面，不启用归档或源清理；本文件只保留后续设计。先验收固定clientId、不可变操作快照、真实私有桶与权限、配置刷新、原位置读取和现有大小文件兼容。
 
-本任务新增归档清单、可靠归档/清理、异步历史查询及结果导出；apollo-user-web审计中心单独新增“审计归档管理”和“历史审计查询”菜单。平台OSS配置继续归属平台管理。
+本任务新增归档清单、可靠归档/清理、异步历史查询及结果导出；spark-user-web审计中心单独新增“审计归档管理”和“历史审计查询”菜单。平台OSS配置继续归属平台管理。
 
 ## 2. 数据模型与用户生成交接
 
@@ -89,7 +89,7 @@ A1先交付SQL、索引约束、生成包路径/范围及冲突清单；A1b由�
 
 具体 HTTP 方法与请求模型在 A1 冻结；读取 GET，创建 POST，更新 PUT/PATCH，下载专门 GET；副作用不放 GET。分页有稳定排序和最大页大小；异步请求返回任务标识与状态查询地址。协议错误与业务错误模型保持现有边界；类级路由以测试锁定。
 
-### 6.1 apollo-user-web 菜单与页面归属
+### 6.1 spark-user-web 菜单与页面归属
 
 沿用现有 `src/router/modules/audit-center.ts` 的审计中心路由与 `menu.audit_center` 名称，在其下新增独立 **“审计归档管理”** 菜单。建议路由 `/audit-center/audit-archive-management`，在实施时依现有命名与菜单来源冻结。文件 OSS 配置仍放“平台管理”，归档内容不放入存储配置页面。
 
@@ -140,7 +140,7 @@ mvn -pl authorization-server -am test
 mvn -pl authorization-server -am package
 
 
-# 前端：在 apollo-user-web，按 package.json 核对命令
+# 前端：在 spark-user-web，按 package.json 核对命令
 pnpm type-check
 pnpm build
 ```

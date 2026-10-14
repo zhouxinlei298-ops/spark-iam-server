@@ -140,7 +140,7 @@ class BffRecoveryRetryTest {
     }
 
     private BffService service() {
-        when(registrationRepository.findByRegistrationId("apollo-user-web"))
+        when(registrationRepository.findByRegistrationId("spark-user-web"))
                 .thenReturn(Optional.of(registration()));
         OidcAuthorizationRequestService authorizationRequestService = new OidcAuthorizationRequestService(
                 new OAuth2AuthorizationRequestFactory(sessionStore, new PkceGenerator()),
@@ -152,7 +152,7 @@ class BffRecoveryRetryTest {
     }
 
     private static OidcClientRegistration registration() {
-        OAuth2ClientRegistration oauth2 = OAuth2ClientRegistration.builder("apollo-user-web")
+        OAuth2ClientRegistration oauth2 = OAuth2ClientRegistration.builder("spark-user-web")
                 .clientId("bff-client")
                 .clientSecret("secret")
                 .authorizationEndpoint(URI.create("https://issuer.example.test/oauth/authorize"))
@@ -168,7 +168,7 @@ class BffRecoveryRetryTest {
     private static BffProperties properties() {
         BffProperties properties = new BffProperties();
         properties.setEnabled(true);
-        properties.setRegistrationId("apollo-user-web");
+        properties.setRegistrationId("spark-user-web");
         properties.setStateTtl(Duration.ofMinutes(5));
         return properties;
     }

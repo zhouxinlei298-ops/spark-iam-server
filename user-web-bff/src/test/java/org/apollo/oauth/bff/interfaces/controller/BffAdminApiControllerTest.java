@@ -195,7 +195,7 @@ class BffAdminApiControllerTest {
     }
 
     private BffSession session() {
-        return new BffSession("session-1", identity(), "apollo-user-web", "csrf", "access-token",
+        return new BffSession("session-1", identity(), "spark-user-web", "csrf", "access-token",
                 "refresh-token", "Bearer", Instant.now().plusSeconds(60), Collections.emptySet(),
                 Instant.now().plusSeconds(60), null);
     }

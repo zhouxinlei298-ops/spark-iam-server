@@ -6,7 +6,7 @@ Proposed
 
 ## Context
 
-授权服务器 SSO 表示用户在认证中心的登录状态；BFF Session 表示 `apollo-user-web` 持有服务端 Token
+授权服务器 SSO 表示用户在认证中心的登录状态；BFF Session 表示 `spark-user-web` 持有服务端 Token
 的应用会话。两者的所有者、生命周期、Logout 和攻击面不同。复用 Cookie 或 Session ID 会导致应用
 退出破坏全局 SSO，并阻碍 BFF 独立部署。
 

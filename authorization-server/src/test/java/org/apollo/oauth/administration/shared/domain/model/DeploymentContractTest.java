@@ -53,9 +53,9 @@ class DeploymentContractTest {
         java.util.Map<InteractionPage, String> pages = new java.util.LinkedHashMap<>();
         pages.put(InteractionPage.LOGIN, "/login");
         InteractionFrontendRegistry registry = new InteractionFrontendRegistry(
-                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "apollo-user-web",
+                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "spark-user-web",
                 java.util.Arrays.asList(new InteractionFrontendRegistry.Frontend(
-                        "apollo-user-web", java.net.URI.create(BROWSER_ORIGIN), "/tenant/{tenant}", "v1",
+                        "spark-user-web", java.net.URI.create(BROWSER_ORIGIN), "/tenant/{tenant}", "v1",
                         pages, true), new InteractionFrontendRegistry.Frontend(
                         "platform-web", new java.net.URI("https://platform.example.net"), "/auth/{tenant}", "v1",
                         pages, true)));

@@ -80,7 +80,7 @@ SMS 不是当前业务登录需求。本阶段不为未来需求预建登录端�
 3. BFF 与客户端 SDK 不得接受或转发 `tenant_id`；租户只由注册客户端属性派生。
 4. CA Subject、Issuer、序列号及有效期必须完整验证，不能只信任前端传入的显示字段。
 5. CA 主认证成功后只向 Flow 传递身份快照及认证保障声明；`ca` 不接受 `mfa_code` 或 `interaction_reference`，因此没有浏览器/Token MFA 恢复旁路。
-6. 扩展 Grant 不替代浏览器的 Authorization Code + PKCE；`apollo-user-web` 继续使用 OIDC 授权码流程。
+6. 扩展 Grant 不替代浏览器的 Authorization Code + PKCE；`spark-user-web` 继续使用 OIDC 授权码流程。
 7. SMS 若将来重新评估，必须是新的受控登录设计，不能恢复已删除的 `sms` Grant 或复用 MFA 验证码作为登录凭据。
 
 ## 7. 验证与退出条件

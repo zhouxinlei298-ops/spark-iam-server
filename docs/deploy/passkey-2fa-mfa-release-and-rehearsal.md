@@ -9,7 +9,7 @@
 | 关联记录 | [passkey-2fa-mfa-implementation-record.md](../implementation-plans/passkey-2fa-mfa-implementation-record.md) |
 | 执行清单 | [passkey-2fa-mfa-rehearsal-checklist.md](passkey-2fa-mfa-rehearsal-checklist.md) |
 | 关联 ADR | [ADR-0012](../knowledge-base/oauth-server-ddd/adr/0012-passkey-authenticator-yubico-boundary.md) |
-| 适用项目 | `spark-iam`、`apollo-user-center`、`apollo-user-web` |
+| 适用项目 | `spark-iam`、`apollo-user-center`、`spark-user-web` |
 
 本文档只描述可执行步骤与判定标准。未在目标环境执行前，不得声称迁移、灰度、回滚或真实设备验收已完成。
 

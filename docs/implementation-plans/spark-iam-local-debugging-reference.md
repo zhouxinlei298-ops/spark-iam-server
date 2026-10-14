@@ -2,7 +2,7 @@
 
 > 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
 
-本文记录 SparkIAM OAuth/OIDC 迁移在本地联调和历史数据刷新时出现过的实际故障、根因和固定处理方式。它适用于 `apollo-user-web`（默认 `http://localhost:3000`）与 `authorization-server`（默认 `http://localhost:8701`）分离运行的场景。
+本文记录 SparkIAM OAuth/OIDC 迁移在本地联调和历史数据刷新时出现过的实际故障、根因和固定处理方式。它适用于 `spark-user-web`（默认 `http://localhost:3000`）与 `authorization-server`（默认 `http://localhost:8701`）分离运行的场景。
 
 ## 1. 本地配置基线
 
@@ -63,7 +63,7 @@ WHERE a.app_id = 'master';
 
 不应手工猜测 INSERT 的完整列集。先备份后使用 `0002-spark-iam-integration-mysql.sql`（旧脚本集已废弃）（PostgreSQL/KingbaseES 使用 `0002-spark-iam-integration-kingbase.sql`（旧脚本集已废弃））的 dry-run 查询和事务更新；仅 `apollo-auth-server` 可使用 `extension_password` 与 `ca` 扩展授权。
 协议字段迁移后无需再执行环境专用 SQL 刷新 master URI。`authorization-server` 启动时会从
-`apollo.interaction-frontends` 的 `app-id=apollo-user-web` 登记项自动对账
+`apollo.interaction-frontends` 的 `app-id=spark-user-web` 登记项自动对账
 `/api/bff/callback` 与 `/api/bff/logout-callback`；不要重放 `0002`，也不要把这两个地址重新变成手工配置事实。
 
 ## 3. `invalid_client` 与客户端缺失

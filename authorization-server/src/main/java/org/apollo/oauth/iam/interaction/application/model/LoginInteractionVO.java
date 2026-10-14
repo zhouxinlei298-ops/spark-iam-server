@@ -14,7 +14,7 @@ import org.apollo.oauth.iam.federation.social.login.application.model.SocialLogi
  *
  * <p>职责：把一次授权交互在当前步骤上需要的展示信息一次性收敛成一个只读模型，供前端登录页、
  * 附加验证页与授权确认页直接渲染。字段由应用层 {@code AuthorizationInteractionServiceImpl#getInteraction}
- * 组装，经 {@code GET /oauth/interaction/{interactionId}} 以 {@code no-store} 下发给 apollo-user-web，
+ * 组装，经 {@code GET /oauth/interaction/{interactionId}} 以 {@code no-store} 下发给 spark-user-web，
  * 前端按 {@link #expectedAction} 选择要渲染的页面。</p>
  *
  * <p>边界：本模型只承载"服务端已经裁决、且可以给浏览器看"的数据——公开挑战参数、脱敏投递目标

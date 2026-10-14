@@ -28,14 +28,14 @@ class InteractionFrontendRegistryTest {
     @Test
     void controlledErrorPagePathIsConfigurablePerFrontend() {
         // 默认路径：登记项未声明 error-path 时仍指向默认前端的 /auth/error（无租户公共页族）。
-        InteractionFrontendRegistry registry = registry(frontend("apollo-user-web", "/tenant/{tenant}", true));
+        InteractionFrontendRegistry registry = registry(frontend("spark-user-web", "/tenant/{tenant}", true));
         assertEquals(URI.create(BROWSER_ORIGIN + "/auth/error?error=invalid_interaction&tenant=tenant-a"),
                 registry.errorUrl("invalid_interaction", "tenant-a"));
 
         // 自定义路径：异常页只在某个前端存在时，按该前端声明的路径生成地址。
         InteractionFrontendRegistry custom = new InteractionFrontendRegistry(
-                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "apollo-user-web",
-                Collections.singletonList(new InteractionFrontendRegistry.Frontend("apollo-user-web",
+                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "spark-user-web",
+                Collections.singletonList(new InteractionFrontendRegistry.Frontend("spark-user-web",
                         URI.create(BROWSER_ORIGIN), "/tenant/{tenant}", "v1", pages(),
                         "/auth-center/error", true)));
         assertEquals(URI.create(BROWSER_ORIGIN + "/auth-center/error?error=invalid_interaction"),
@@ -43,8 +43,8 @@ class InteractionFrontendRegistryTest {
 
         // 指定承载前端：已知用户所在前端时落在该前端上；未登记或 DRAIN 时回退默认前端。
         InteractionFrontendRegistry multi = new InteractionFrontendRegistry(
-                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "apollo-user-web",
-                Arrays.asList(new InteractionFrontendRegistry.Frontend("apollo-user-web",
+                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "spark-user-web",
+                Arrays.asList(new InteractionFrontendRegistry.Frontend("spark-user-web",
                                 URI.create(BROWSER_ORIGIN), "/tenant/{tenant}", "v1", pages(), true),
                         new InteractionFrontendRegistry.Frontend("platform-web",
                                 URI.create("https://platform.example.com"), "/{tenant}", "v1", pages(),
@@ -58,28 +58,28 @@ class InteractionFrontendRegistryTest {
     @Test
     void invalidErrorPathFailsClosed() {
         assertThrows(IllegalArgumentException.class, () -> registry(new InteractionFrontendRegistry.Frontend(
-                "apollo-user-web", URI.create(BROWSER_ORIGIN), "/tenant/{tenant}", "v1", pages(),
+                "spark-user-web", URI.create(BROWSER_ORIGIN), "/tenant/{tenant}", "v1", pages(),
                 "oauth/error", true)));
         assertThrows(IllegalArgumentException.class, () -> registry(new InteractionFrontendRegistry.Frontend(
-                "apollo-user-web", URI.create(BROWSER_ORIGIN), "/tenant/{tenant}", "v1", pages(),
+                "spark-user-web", URI.create(BROWSER_ORIGIN), "/tenant/{tenant}", "v1", pages(),
                 "/oauth/error?debug=1", true)));
     }
 
     @Test
     void defaultFrontendMustBeActiveAndEqualBrowserOrigin() {
         assertThrows(IllegalArgumentException.class, () -> registry(
-                new InteractionFrontendRegistry.Frontend("apollo-user-web", URI.create(BROWSER_ORIGIN),
+                new InteractionFrontendRegistry.Frontend("spark-user-web", URI.create(BROWSER_ORIGIN),
                         "/tenant/{tenant}", "v1", pages(), false)));
         assertThrows(IllegalArgumentException.class, () -> registry(
-                new InteractionFrontendRegistry.Frontend("apollo-user-web", URI.create("https://other.example.com"),
+                new InteractionFrontendRegistry.Frontend("spark-user-web", URI.create("https://other.example.com"),
                         "/tenant/{tenant}", "v1", pages(), true)));
     }
 
     @Test
     void intranetHttpFrontendOriginIsAccepted() {
         InteractionFrontendRegistry intranet = new InteractionFrontendRegistry(
-                DeploymentContractTestSupport.contract("http://iam.intranet.example.net"), "apollo-user-web",
-                Collections.singletonList(new InteractionFrontendRegistry.Frontend("apollo-user-web",
+                DeploymentContractTestSupport.contract("http://iam.intranet.example.net"), "spark-user-web",
+                Collections.singletonList(new InteractionFrontendRegistry.Frontend("spark-user-web",
                         URI.create("http://iam.intranet.example.net"), "/tenant/{tenant}", "v1", pages(), true)));
         assertEquals(URI.create("http://iam.intranet.example.net/tenant/tenant-a/auth/login"),
                 intranet.pageUrl(null, "tenant-a", InteractionPage.LOGIN));
@@ -88,29 +88,29 @@ class InteractionFrontendRegistryTest {
     @Test
     void duplicateKeysAndMalformedEntriesFailClosed() {
         assertThrows(IllegalArgumentException.class, () -> new InteractionFrontendRegistry(
-                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "apollo-user-web",
-                Collections.singletonList(new InteractionFrontendRegistry.Frontend("apollo-user-web",
+                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "spark-user-web",
+                Collections.singletonList(new InteractionFrontendRegistry.Frontend("spark-user-web",
                         URI.create("iam.intranet.example.net"), "/tenant/{tenant}", "v1", pages(), true))));
         assertThrows(IllegalArgumentException.class, () -> new InteractionFrontendRegistry(
-                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "apollo-user-web",
-                Arrays.asList(frontend("apollo-user-web", "/tenant/{tenant}", true),
-                        frontend("apollo-user-web", "/tenant/{tenant}", true))));
+                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "spark-user-web",
+                Arrays.asList(frontend("spark-user-web", "/tenant/{tenant}", true),
+                        frontend("spark-user-web", "/tenant/{tenant}", true))));
         assertThrows(IllegalArgumentException.class, () -> new InteractionFrontendRegistry(
-                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "apollo-user-web",
-                Collections.singletonList(frontend("apollo-user-web", "/auth-center/", true))));
+                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "spark-user-web",
+                Collections.singletonList(frontend("spark-user-web", "/auth-center/", true))));
         assertThrows(IllegalArgumentException.class, () -> new InteractionFrontendRegistry(
-                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "apollo-user-web",
-                Collections.singletonList(frontend("apollo-user-web", "/auth-center/{tenant}/{tenant}", true))));
+                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "spark-user-web",
+                Collections.singletonList(frontend("spark-user-web", "/auth-center/{tenant}/{tenant}", true))));
         assertThrows(IllegalArgumentException.class, () -> new InteractionFrontendRegistry(
-                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "apollo-user-web",
-                Collections.singletonList(frontend("apollo-user-web", "/{tenant}/{tenant}", true))));
+                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "spark-user-web",
+                Collections.singletonList(frontend("spark-user-web", "/{tenant}/{tenant}", true))));
         assertThrows(IllegalArgumentException.class, () -> new InteractionFrontendRegistry(
-                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "apollo-user-web",
-                Collections.singletonList(new InteractionFrontendRegistry.Frontend("apollo-user-web",
+                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "spark-user-web",
+                Collections.singletonList(new InteractionFrontendRegistry.Frontend("spark-user-web",
                         URI.create(BROWSER_ORIGIN), "/tenant/{tenant}", "v2", pages(), true))));
         assertThrows(IllegalArgumentException.class, () -> new InteractionFrontendRegistry(
-                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "apollo-user-web",
-                Collections.singletonList(new InteractionFrontendRegistry.Frontend("apollo-user-web",
+                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "spark-user-web",
+                Collections.singletonList(new InteractionFrontendRegistry.Frontend("spark-user-web",
                         URI.create(BROWSER_ORIGIN), "/tenant/{tenant}", "v1",
                         pagePaths("/oauth//login"), true))));
     }
@@ -121,11 +121,11 @@ class InteractionFrontendRegistryTest {
         URI expected = URI.create(BROWSER_ORIGIN + "/tenant/tenant-a/auth/login");
 
         assertEquals(expected, registry.pageUrl(null, "tenant-a", InteractionPage.LOGIN));
-        assertEquals(expected, registry.pageUrl(binding("tenant-a", "apollo-user-web",
+        assertEquals(expected, registry.pageUrl(binding("tenant-a", "spark-user-web",
                 TenantFrontendBindingStatus.DISABLED), "tenant-a", InteractionPage.LOGIN));
 
         DeploymentContract platformContract = DeploymentContractTestSupport.contract(BROWSER_ORIGIN);
-        InteractionFrontendRegistry draining = new InteractionFrontendRegistry(platformContract, "apollo-user-web",
+        InteractionFrontendRegistry draining = new InteractionFrontendRegistry(platformContract, "spark-user-web",
                 Arrays.asList(defaultFrontend(), frontend("platform-web",
                         "https://platform.frontends.example.com", "/auth/{tenant}", false)));
         assertEquals(expected, draining.pageUrl(binding("tenant-a", "platform-web",
@@ -137,24 +137,24 @@ class InteractionFrontendRegistryTest {
         InteractionFrontendRegistry registry = registry(defaultFrontend());
 
         assertThrows(IllegalStateException.class, () -> registry.pageUrl(
-                binding("tenant-a", "apollo-user-web", TenantFrontendBindingStatus.DRAFT),
+                binding("tenant-a", "spark-user-web", TenantFrontendBindingStatus.DRAFT),
                 "tenant-a", InteractionPage.LOGIN));
         assertThrows(IllegalStateException.class, () -> registry.pageUrl(
                 binding("tenant-a", "ghost", TenantFrontendBindingStatus.PUBLISHED),
                 "tenant-a", InteractionPage.LOGIN));
         InteractionFrontendRegistry limited = registry(
-                new InteractionFrontendRegistry.Frontend("apollo-user-web", URI.create(BROWSER_ORIGIN),
+                new InteractionFrontendRegistry.Frontend("spark-user-web", URI.create(BROWSER_ORIGIN),
                         "/tenant/{tenant}",
                         "v1", pagePathsFor(InteractionPage.LOGIN), true));
         assertThrows(IllegalStateException.class, () -> limited.pageUrl(
-                binding("tenant-a", "apollo-user-web", TenantFrontendBindingStatus.PUBLISHED),
+                binding("tenant-a", "spark-user-web", TenantFrontendBindingStatus.PUBLISHED),
                 "tenant-a", InteractionPage.REGISTER));
     }
 
     @Test
     void optionalTenantPathTemplatesBuildControlledUrls() {
         DeploymentContract contract = DeploymentContractTestSupport.contract(BROWSER_ORIGIN);
-        InteractionFrontendRegistry registry = new InteractionFrontendRegistry(contract, "apollo-user-web",
+        InteractionFrontendRegistry registry = new InteractionFrontendRegistry(contract, "spark-user-web",
                 Arrays.asList(defaultFrontend(), frontend("platform-web",
                         "https://platform.frontends.example.com", "/auth-center", true)));
 
@@ -168,7 +168,7 @@ class InteractionFrontendRegistryTest {
     @Test
     void rootBasePathDoesNotAppendTenantSegment() {
         InteractionFrontendRegistry registry = registry(
-                new InteractionFrontendRegistry.Frontend("apollo-user-web", URI.create(BROWSER_ORIGIN),
+                new InteractionFrontendRegistry.Frontend("spark-user-web", URI.create(BROWSER_ORIGIN),
                         "/", "v1", pages(), true));
 
         assertEquals(URI.create(BROWSER_ORIGIN + "/auth/login"),
@@ -184,7 +184,7 @@ class InteractionFrontendRegistryTest {
         InteractionFrontendRegistry.Frontend frontend = new InteractionFrontendRegistry.Frontend(
                 "platform-web", URI.create("https://platform.frontends.example.com"), "/auth/{tenant}", "v1",
                 paths, true);
-        InteractionFrontendRegistry registry = new InteractionFrontendRegistry(contract, "apollo-user-web",
+        InteractionFrontendRegistry registry = new InteractionFrontendRegistry(contract, "spark-user-web",
                 Arrays.asList(defaultFrontend(), frontend));
 
         assertEquals(URI.create(
@@ -201,19 +201,19 @@ class InteractionFrontendRegistryTest {
     void registryLookupIsReadOnlyAndKeySensitive() {
         InteractionFrontendRegistry registry = registry(defaultFrontend());
 
-        assertTrue(registry.contains("apollo-user-web"));
+        assertTrue(registry.contains("spark-user-web"));
         assertFalse(registry.contains("Ghost"));
         assertEquals(Optional.empty(), registry.find("missing"));
-        assertEquals("apollo-user-web", registry.defaultAppId());
+        assertEquals("spark-user-web", registry.defaultAppId());
     }
 
     private static InteractionFrontendRegistry registry(InteractionFrontendRegistry.Frontend frontend) {
         return new InteractionFrontendRegistry(DeploymentContractTestSupport.contract(BROWSER_ORIGIN),
-                "apollo-user-web", Collections.singletonList(frontend));
+                "spark-user-web", Collections.singletonList(frontend));
     }
 
     private static InteractionFrontendRegistry.Frontend defaultFrontend() {
-        return frontend("apollo-user-web", "/tenant/{tenant}", true);
+        return frontend("spark-user-web", "/tenant/{tenant}", true);
     }
 
     private static InteractionFrontendRegistry.Frontend frontend(String appId, String basePath, boolean active) {

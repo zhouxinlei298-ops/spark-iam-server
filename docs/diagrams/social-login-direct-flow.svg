@@ -27,7 +27,7 @@
   <text x="900" y="76" style="font:400 18px 'PingFang SC','Microsoft YaHei',sans-serif;fill:#536779;text-anchor:middle">OAuth 仅在存在下游授权请求时作为成功后的 continuation，不参与入口选择</text>
 
   <rect class="lane" x="40" y="110" width="420" height="920"/>
-  <text class="lane-title" x="250" y="150" text-anchor="middle">apollo-user-web</text>
+  <text class="lane-title" x="250" y="150" text-anchor="middle">spark-user-web</text>
   <rect class="node portal" x="90" y="205" width="320" height="82"/>
   <text class="text" x="250" y="240">用户打开 /login</text>
   <text class="small" x="250" y="267">门户登录页面</text>

@@ -87,7 +87,7 @@ class ClientConfigDriftApplicationServiceTest {
 
     @Test
     void nonLoopbackHttpRedirectIsBlockedWithoutRewrite() {
-        stubClient("http://apollo-user-web.apollo-test.svc.cluster.local/api/bff/callback", null);
+        stubClient("http://spark-user-web.apollo-test.svc.cluster.local/api/bff/callback", null);
         when(admissionValidator.rejectionReason(any(Application.class), any(ApplicationClient.class)))
                 .thenReturn(Optional.of("redirect URI must be an absolute URI without a fragment"));
 
@@ -144,7 +144,7 @@ class ClientConfigDriftApplicationServiceTest {
 
     @Test
     void applyRejectsAMismatchedFingerprint() {
-        stubClient("http://apollo-user-web.apollo-test.svc.cluster.local/api/bff/callback", null);
+        stubClient("http://spark-user-web.apollo-test.svc.cluster.local/api/bff/callback", null);
         when(admissionValidator.rejectionReason(any(Application.class), any(ApplicationClient.class)))
                 .thenReturn(Optional.of("redirect URI must be an absolute URI without a fragment"));
 

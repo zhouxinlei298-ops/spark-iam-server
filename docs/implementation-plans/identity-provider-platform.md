@@ -11,7 +11,7 @@
 | 文档状态 | Proposed，评审通过后进入实施 |
 | 版本 | 1.0 |
 | 日期 | 2026-07-20 |
-| 适用系统 | `apollo-user-center`、`apollo-user-web`、`spark-iam` |
+| 适用系统 | `apollo-user-center`、`spark-user-web`、`spark-iam` |
 | 目标能力 | 提供类似 Keycloak Identity Provider 的可配置、可扩展外部身份源 |
 | 首选协议 | OAuth 2.0、OpenID Connect |
 | 后续协议 | SAML 2.0 |
@@ -417,7 +417,7 @@ SAML 不复用 OAuth2 的 `code`、`tokenUrl`、PKCE 或 UserInfo 逻辑。
 4. **身份绑定**：显示供应商、昵称、脱敏 subject、绑定时间和状态。
 5. **审计中心**：显示操作者、配置、操作、结果和时间，不显示密钥或 token。
 
-当前 `apollo-user-web` 的 pageconfig CRUD 可以作为过渡实现；Definition schema 稳定后再替换为动态表单组件。前端不能决定 tenant、provider、state、return URL 或 callback URL。
+当前 `spark-user-web` 的 pageconfig CRUD 可以作为过渡实现；Definition schema 稳定后再替换为动态表单组件。前端不能决定 tenant、provider、state、return URL 或 callback URL。
 
 ## 8. 配置生命周期
 
@@ -533,10 +533,10 @@ DRAFT
 
 前端：
 
-- `apollo-user-web/src/api`：Definition、provider config、binding、audit API。
-- `apollo-user-web/src/views/identity-source-management/social-login`：动态目录和配置页面。
-- `apollo-user-web/src/views/oauth/login`：只消费服务端返回的 provider entries。
-- `apollo-user-web/src/views/social-login-result`：只消费一次性 ticket。
+- `spark-user-web/src/api`：Definition、provider config、binding、audit API。
+- `spark-user-web/src/views/identity-source-management/social-login`：动态目录和配置页面。
+- `spark-user-web/src/views/oauth/login`：只消费服务端返回的 provider entries。
+- `spark-user-web/src/views/social-login-result`：只消费一次性 ticket。
 
 数据库与运维：
 

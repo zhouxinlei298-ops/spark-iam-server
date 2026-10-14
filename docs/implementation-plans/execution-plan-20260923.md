@@ -2,7 +2,7 @@
 
 - 日期：2026-09-23
 - 来源：本日评审结论（决策人 admin）与随后的一致性核实
-- 覆盖仓库：`apollo-user-center`、`apollo-user-web`、`apollo-data-protection`、`spark-iam`
+- 覆盖仓库：`apollo-user-center`、`spark-user-web`、`apollo-data-protection`、`spark-iam`
 - 定位：**执行视图**——把本次评审的全部结论与在办任务按执行窗口与依赖编排为可执行清单
 - 配套文档：
   - [minimum-acr-and-protected-data-closure-plan.md](minimum-acr-and-protected-data-closure-plan.md)：工作流 A/B/C 的详细步骤（`minimum_acr` 灰度、SDK 计划收口、动态属性收口）
@@ -27,13 +27,13 @@
 | I-8 | 演练清单 USB 口径 | `docs/deploy/passkey-2fa-mfa-rehearsal-checklist.md` 阶段 9 的 USB 验收项标注本期跳过，与 T-26 一致 | 清单与决策一致 | 文档，小 |
 | I-9 | `ORGANIZATION_ID_NUMBER` 常量处置 | 核对引用面后清理，或登记为预留并在注释说明排除原因 | 无悬空常量或已注明 | 后端，小 |
 
-> 前端工作（I-1、I-5、I-6）动手前注意：`apollo-user-web` 工作树当前可能停在 `workflow-bpmnjs` 分支，实施前先 `git checkout feat-passkey`（本地该分支领先 origin 12 个提交）。
+> 前端工作（I-1、I-5、I-6）动手前注意：`spark-user-web` 工作树当前可能停在 `workflow-bpmnjs` 分支，实施前先 `git checkout feat-passkey`（本地该分支领先 origin 12 个提交）。
 
 ### 1.1 执行状态回填（2026-09-23）
 
 | # | 状态 | 结果与证据 |
 | --- | --- | --- |
-| I-1 | **已完成** | `apollo-user-web` 在恢复码一次性响应结果上提供客户端下载；不新增服务端端点、不重新生成明文。`recovery-code-file.spec.ts` 4 个用例通过，`pnpm type-check` 通过。浏览器点击下载为未验证项 |
+| I-1 | **已完成** | `spark-user-web` 在恢复码一次性响应结果上提供客户端下载；不新增服务端端点、不重新生成明文。`recovery-code-file.spec.ts` 4 个用例通过，`pnpm type-check` 通过。浏览器点击下载为未验证项 |
 | I-2 | **已完成** | Apollo 侧 scope 级 `min_acr`、可信设备跳过契约、快照与适配器已删除；可信设备管理/撤销保留。运行时符号检索清零，`PhaseZeroArchitectureBaselineTest` 与相关定向测试合计 29 个用例通过 |
 | I-3 | **已完成** | 结论见 spark-iam `docs/security/jackson-2-13-5-polymorphic-path-review-2026-09-23.md`。存在内部/受限多态入口；未发现 7 条告警对应的外部 HTTP 直达路径，本次不覆写版本。Apollo 宽松 Redis 多态序列化登记为独立加固项 |
 | I-4 | **已完成（本次选择项）** | 新增 `SecurityActivityAuditPublisher` 并接入 TOTP/SMS 绑定确认、凭据禁用、恢复码生成/撤销；复用 SparkIAM 审计事件模型与 Security Audit Outbox，事件正文使用 HMAC 引用且不含敏感原文。发布器只保留 `ObjectProvider` 单一构造，定向测试 31 个用例通过。真实数据库检索、Redis 投递和浏览器链路未验证 |
@@ -154,7 +154,7 @@
 - **部署可信域**：`DeploymentTrustedDomains` 主域（`web-issuer`）为唯一权威来源；`apollo.authorization-server.issuer`、SparkIAM web issuer、`plain-http-hosts` 派生值均纳入启动一致性校验（`ApolloDeploymentTrustedDomainValidator`）。
 - **http 例外**：`allowedPlainHttpRedirectHosts()` 只放行 loopback 与显式例外名单；https redirect_uri 保持放行。
 - **内网回环基址**：`server-internal-base-uri: http://127.0.0.1:${server.port}` 供服务端调用，不参与可信域校验、不出现在对外元数据。
-- **现状证据**：库中已存在集群内网形态的 `redirect_uri`（如 `http://apollo-user-web.apollo-test.svc.cluster.local/api/bff/callback`），即内网访问形态已在用。
+- **现状证据**：库中已存在集群内网形态的 `redirect_uri`（如 `http://spark-user-web.apollo-test.svc.cluster.local/api/bff/callback`），即内网访问形态已在用。
 
 ### 8.2 受约束影响的能力
 

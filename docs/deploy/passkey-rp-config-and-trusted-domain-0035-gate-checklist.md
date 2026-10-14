@@ -20,7 +20,7 @@
 | --- | --- | --- | --- | --- |
 | A1 | 后端新版本已发布到**全部**实例，无旧版本残留 | 逐实例：`curl -s -o /dev/null -w '%{http_code}\n' http://<host>:8701/actuator/health`，并核对各实例启动日志的发布版本/时间：`grep -m1 'Started UserCenterApplication' <每实例日志>` | | |
 | A2 | 前端新版本已发布，产物与发布单一致 | 产物 SHA-256 与发布单比对：`shasum -a 256 <发布产物>`；确认无旧静态资源在服务 | | |
-| A3 | 代码侧已确认不再读写 `site_domain` | `grep -rn --color=never "siteDomain\|site_domain" authorization-server/src/main/java user-web-bff/src/main` → 期望仅 `RegisteredClientSnapshotAssembler` 的注释与 `.siteDomain(null)`；`grep -rn --color=never "siteDomain" apollo-user-web/src` → 期望无命中 | | |
+| A3 | 代码侧已确认不再读写 `site_domain` | `grep -rn --color=never "siteDomain\|site_domain" authorization-server/src/main/java user-web-bff/src/main` → 期望仅 `RegisteredClientSnapshotAssembler` 的注释与 `.siteDomain(null)`；`grep -rn --color=never "siteDomain" spark-user-web/src` → 期望无命中 | | |
 | A4 | `0034` 已在本环境执行并记账 | `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tenant_passkey_config';` → 期望 `1`；manifest step 34 已标记完成 | | |
 | A5 | 目标环境实际使用的 spark-iam 版本中 `RegisteredClient.siteDomain` 无消费方 | 源码：`grep -rn --color=never "siteDomain" <spark-iam 检出目录> --include=*.java` → 期望仅 `RegisteredClient` 与单测；已安装件：对 `iam-*.jar` 检索 `getSiteDomain` → 期望无调用方（方法见 Runbook §2.1-②） | | |
 | A6 | 回滚资产可用（0035 之后唯一回退手段） | 数据库可恢复备份的路径 + SHA-256 + 至少一次恢复演练记录；上一版发布包可获取 | | |
@@ -60,7 +60,7 @@
 | 执行环境 | 本地环境 MySQL `apollo_admin`（容器 `mysql_web`）；**MySQL 8.4.11** |
 | 执行时间 | 2026-09-18 17:07:07（Asia/Shanghai）；执行人：用户授权、Codex 执行 |
 | 执行命令 | `docker exec -i mysql_web sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --batch apollo_admin' < scripts/sql/spark-iam-migration/mysql/0035-drop-application-client-site-domain-mysql.sql` |（旧脚本集已废弃）
-| 预检结果 | 预检 1（表存在）为空；预检 2 记录：`site_domain_column_present column_count=1`，取值分布 `http://apollo-user-web.apollo-test.svc.cluster.local` 28 行、`http://localhost:3000` 1 行 |
+| 预检结果 | 预检 1（表存在）为空；预检 2 记录：`site_domain_column_present column_count=1`，取值分布 `http://spark-user-web.apollo-test.svc.cluster.local` 28 行、`http://localhost:3000` 1 行 |
 | 后验结果 | 后验返回空（无 `POSTCHECK_FAILED`）；复核 `site_domain_col=0`（`information_schema.columns` 命中 0）；表结构其余完好：25 列（原 26）、`redirect_uri`/`grant_types`/`is_delete` 均在、未删除行仍 29 |
 | 应用侧确认 | 新构建（8701，pid 47063）读取客户端的授权流程：`GET /oauth/authorize?...` → 302 `http://localhost:3000/tenant/master/auth/login?interaction_id=…&csrf_token=…`；`grep -c "Unknown column 'site_domain'" /tmp/apollo-user-center-8701.log` → `0` |
 | 归档 | 执行输出 `/tmp/0035-exec-20260918-170707.log`；执行前快照 `/tmp/0035-predrop-structure-20260918-170707.sql`（3659 B，sha256 `aff7b54a69b1e8079a050d2f595f13ea690e2e1adc15f241648eaa5af16f8e62`）、`/tmp/0035-predrop-values-20260918-170707.txt`（29 行，sha256 `bb689f171314e73945b57893a65ffb5340e757d6497667827173b250b7139ee8`）；专用回滚脚本已于 2026-10-11 废弃并移除 |
@@ -99,7 +99,7 @@
 | --- | --- | --- |
 | A1 | **2026-09-18 16:59 完成版本对齐**：`mvn -o -pl authorization-server package -DskipTests` 重建 jar（原 jar 在 16:49 被清理），以该 jar 重启 8701（pid 47063，日志 `/tmp/apollo-user-center-8701.log`），启动日志含 `deployment trusted domain verified: primaryHost=localhost` 与 `Started UserCenterApplication in 27.954 s` | 通过（单实例；多实例环境需逐实例核对） |
 | A2 | 3000 端口为 **Vite dev server**（非发布产物）→ 本环境不适用；等价证据：`pnpm build`（含 `vue-tsc`）成功 | **不适用**（开发环境）；正式发布需产物 SHA 与发布单比对 |
-| A3 | 后端 `grep -rn "siteDomain\|site_domain" authorization-server/src/main/java user-web-bff/src/main` → 仅 `RegisteredClientSnapshotAssembler` 的注释与 `.siteDomain(null)`（2 行）；前端本次清理后 `grep -rn "siteDomain" apollo-user-web/src` → **0 命中**（原 `views/oauth/authorize/types.ts` 的未使用类型字段已删） | 通过 |
+| A3 | 后端 `grep -rn "siteDomain\|site_domain" authorization-server/src/main/java user-web-bff/src/main` → 仅 `RegisteredClientSnapshotAssembler` 的注释与 `.siteDomain(null)`（2 行）；前端本次清理后 `grep -rn "siteDomain" spark-user-web/src` → **0 命中**（原 `views/oauth/authorize/types.ts` 的未使用类型字段已删） | 通过 |
 | A4 | `SELECT COUNT(*) FROM information_schema.tables ... 'tenant_passkey_config'` → `1`；`execution-manifest.json` step 34 已记账（`REQUIRED`，本环境已执行，异常标记 0、重放幂等） | 通过 |
 | A5 | 本环境依赖 spark-iam `feat-passkey` @ `99c60bc`：源码中 `siteDomain` 仅 `RegisteredClient`（字段/赋值/builder）与单测；6 个已安装 `iam-*` jar 字节码中 `getSiteDomain` 调用方 **0**（Runbook §2.1-②） | 通过（绑定该版本；升级 spark-iam 后需重跑） |
 | A6 | 执行前快照：`/tmp/0035-structure-20260918-163334.sql`（sha256 `aff7b54a69b1e8079a050d2f595f13ea690e2e1adc15f241648eaa5af16f8e62`，3659B）、`/tmp/0035-values-20260918-163334.txt`（29 行，sha256 `bb689f171314e73945b57893a65ffb5340e757d6497667827173b250b7139ee8`）；专用回滚脚本已废弃 | 通过（仅保留历史证据；恢复依赖正式环境可恢复备份） |
@@ -109,7 +109,7 @@
 | B4 | **用户于 2026-09-18 在对话中签字确认：本次发布不回滚**（0035 之后无法回滚旧版本） | **已签字（用户确认）**；正式发布单仍需签名与工号留痕 |
 | B5 | **用户确认（2026-09-18）：按最新本地环境口径填写** —— 回滚/取证资产以 A6 最新快照（2026-09-18 16:33）为准；该时点晚于本环境最后一次数据库结构性变更（0034 执行） | 通过（用户确认） |
 | C1 | 预检 1（表存在）为空 | 通过 |
-| C2 | 预检 2：`site_domain` 列存在，类型 `varchar(255) NOT NULL COMMENT '网站域名'`；取值分布：`http://apollo-user-web.apollo-test.svc.cluster.local` 28 行、`http://localhost:3000` 1 行 | 通过（已归档） |
+| C2 | 预检 2：`site_domain` 列存在，类型 `varchar(255) NOT NULL COMMENT '网站域名'`；取值分布：`http://spark-user-web.apollo-test.svc.cluster.local` 28 行、`http://localhost:3000` 1 行 | 通过（已归档） |
 | C3 | **用户于 2026-09-18 在对话中签字确认：进入发布冻结**（其后不再做结构性变更；执行 0035 期间不再并行迁移/脚本） | **已签字（用户确认）**；正式发布单仍需签名与工号留痕 |
 | E | 0035 尚未执行（`site_domain` 列仍在，后验语句当前应返回“列仍存在”） | 留空 |
 

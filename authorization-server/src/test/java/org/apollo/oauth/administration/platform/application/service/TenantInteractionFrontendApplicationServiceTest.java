@@ -58,7 +58,7 @@ class TenantInteractionFrontendApplicationServiceTest {
     @Test
     void registryViewExposesDeploymentConfigurationWithoutCapabilityFields() {
         assertThat(service.registry()).singleElement().satisfies(item -> {
-            assertEquals("apollo-user-web", item.getAppId());
+            assertEquals("spark-user-web", item.getAppId());
             assertEquals("https://console.example.com", item.getOrigin().toString());
             assertEquals("/tenant/{tenant}", item.getBasePath());
             assertEquals("v1", item.getContractVersion());
@@ -92,7 +92,7 @@ class TenantInteractionFrontendApplicationServiceTest {
         verify(repository).save(captor.capture());
         assertThat(captor.getValue()).satisfies(row -> {
             assertEquals(TENANT, row.getTenantId());
-            assertEquals("apollo-user-web", row.getFrontendAppId());
+            assertEquals("spark-user-web", row.getFrontendAppId());
             assertEquals("PUBLISHED", row.getStatus());
             assertEquals(1, row.getPublishedVersion());
             assertEquals(0, row.getVersion());
@@ -135,7 +135,7 @@ class TenantInteractionFrontendApplicationServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> service.save(command("ghost", "PUBLISHED", null)));
         assertThrows(IllegalArgumentException.class,
-                () -> service.save(command("apollo-user-web", "ON", null)));
+                () -> service.save(command("spark-user-web", "ON", null)));
     }
 
     private void stubTenant() {
@@ -151,12 +151,12 @@ class TenantInteractionFrontendApplicationServiceTest {
 
     private static TenantInteractionFrontend existing(String status, Integer publishedVersion, Integer version) {
         return new TenantInteractionFrontend().setId(1L).setTenantId(TENANT)
-                .setFrontendAppId("apollo-user-web").setStatus(status)
+                .setFrontendAppId("spark-user-web").setStatus(status)
                 .setPublishedVersion(publishedVersion).setVersion(version);
     }
 
     private static TenantInteractionFrontendSaveCommand command(Integer version) {
-        return command("apollo-user-web", "PUBLISHED", version);
+        return command("spark-user-web", "PUBLISHED", version);
     }
 
     private static TenantInteractionFrontendSaveCommand command(String frontendAppId, String status, Integer version) {

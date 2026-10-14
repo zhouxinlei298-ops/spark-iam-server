@@ -73,7 +73,7 @@ java -jar authorization-server/target/apollo-user-center.jar --spring.profiles.a
 5. 启动前端代理并核对 `.env.development` 指向本地后端：
 
 ```bash
-cd ../apollo-user-web
+cd ../spark-user-web
 pnpm dev --host 127.0.0.1 --port 3000 --strictPort
 ```
 

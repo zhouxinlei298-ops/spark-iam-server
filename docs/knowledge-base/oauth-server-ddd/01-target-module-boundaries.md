@@ -283,7 +283,7 @@ context 绑定、稳定契约模型、通用密钥/摘要工具等无状态基�
 
 授权服务器禁止：
 
-- 保存 BFF Session 或定义 `apollo-user-web` 私有应用会话。
+- 保存 BFF Session 或定义 `spark-user-web` 私有应用会话。
 - 新增对 Administration Mapper、Entity 或 Repository 的引用；需要 Administration 数据时走
   `administration.shared.contract` 的 Query/Snapshot 契约（跨进程客户端走 `administration-api`）。
   存量直读是**已登记债务**，由 `StageOneArchitectureGuardTest` 以「白名单消费者 + 引用数只减不增」

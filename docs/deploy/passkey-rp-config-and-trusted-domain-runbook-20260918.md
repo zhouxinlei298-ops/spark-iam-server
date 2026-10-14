@@ -9,8 +9,8 @@
 | 文档状态 | 待执行（需 Nacos 写权限与维护窗口） |
 | 关联计划 | [passkey-rp-config-and-trusted-domain-plan.md](../implementation-plans/passkey-rp-config-and-trusted-domain-plan.md)（含第 8 章实施记录） |
 | 迁移登记 | 旧 `scripts/sql/spark-iam-migration/execution-manifest.json` 已废弃；本服务脚本以 [`scripts/sql/v1/execution-manifest.json`](../../scripts/sql/v1/execution-manifest.json) 为准 |
-| 落地提交 | `apollo-user-center` `feat-passkey` @ 后端提交「部署可信域统一与 Passkey RP 配置落库」；`apollo-user-web` `feat-passkey` @ 前端提交「新增 Passkey RP 配置与配置漂移体检入口」 |
-| 适用项目 | `apollo-user-center`、`apollo-user-web`（`spark-iam` 只读核对） |
+| 落地提交 | `apollo-user-center` `feat-passkey` @ 后端提交「部署可信域统一与 Passkey RP 配置落库」；`spark-user-web` `feat-passkey` @ 前端提交「新增 Passkey RP 配置与配置漂移体检入口」 |
+| 适用项目 | `apollo-user-center`、`spark-user-web`（`spark-iam` 只读核对） |
 
 > **2026-10-10 契约更新**：部署地址与可信域现由 `apollo.deployment.browser-origin`、
 > `apollo.deployment.issuer`、`apollo.deployment.internal-base-uri` 和 `DeploymentContract` 统一约束；
@@ -54,7 +54,7 @@
 
 | 复核项 | 结论 | 证据 | 局限 |
 | --- | --- | --- | --- |
-| ① grants 与回调取值 | 通过 | 未删除 client 29 行：28 行为 `refresh_token extension_password extension_ca`（回调全为 `http://apollo-user-web.apollo-test.svc.cluster.local/api/bff/callback`、`logout_redirect_uri` 全 NULL），1 行为 `authorization_code refresh_token`（`master:master`，回调 `http://localhost:3000/api/bff/callback`，logout `http://localhost:3000/`） | 本机 MySQL 为 8.4.11；0034/0035 的 MySQL 语法按 5.7.8+ 编写，只依赖 `information_schema` 与 `PREPARE`，两版均可执行 |
+| ① grants 与回调取值 | 通过 | 未删除 client 29 行：28 行为 `refresh_token extension_password extension_ca`（回调全为 `http://spark-user-web.apollo-test.svc.cluster.local/api/bff/callback`、`logout_redirect_uri` 全 NULL），1 行为 `authorization_code refresh_token`（`master:master`，回调 `http://localhost:3000/api/bff/callback`，logout `http://localhost:3000/`） | 本机 MySQL 为 8.4.11；0034/0035 的 MySQL 语法按 5.7.8+ 编写，只依赖 `information_schema` 与 `PREPARE`，两版均可执行 |
 | ② `RegisteredClient.siteDomain` 无消费方 | 通过 | 源码只出现在 `iam-authorization-server/.../RegisteredClient.java`（字段 `73`、赋值 `237`、builder 字段 `361`、builder setter `457-458`）与 `RegisteredClientTest.java:40`；在 6 个已安装 `iam-*` 模块字节码中，`siteDomain` 仅出现在 `RegisteredClient` 与 `RegisteredClient$Builder`，`getSiteDomain` 调用方为 0 | 结论绑定在当前环境使用的源码与已安装 jar 版本；若升级/替换 spark-iam 版本，需在其上重新核对后方可执行 0035 |
 | ③ issuer 实值 | 通过 | `web-issuer: http://localhost:3000`；`server-issuer: ${web-issuer}/api`；`server-internal-base-uri: http://127.0.0.1:${server.port}`；`apollo.authorization-server.issuer: ${server-issuer}`；`spark-iam.authorization-server.issuer: ${server-issuer}` → 三者同 host（localhost），默认 `enforce-at-startup=true` 不会阻断启动 | 绑定当前 namespace 的取值；换 namespace/环境需确认同样的同源派生关系 |
 

@@ -1,8 +1,8 @@
 # 租户认证与管理端边界改造实施计划
 
 日期：2026-10-07
-状态：待实施（其中“失效交互不得回退管理端 BFF 登录”的前端防护已在 `apollo-user-web` 落地）。2026-10-11 与[多部署前端落点与部署级配置契约实施方案](multi-frontend-landing-and-deployment-contract-plan-20261010.md)完成对齐，并补入本轮决策与缺口清单，见 §11。2026-10-11 第二轮回填：Phase 4 放开 `prompt=consent`（§6）、边界断言可执行化（§11.4.1）、§5.1 / §5.2 / §5.5 / §11.4 口径收敛；**仍未提交 / 未发布 / 未做目标环境验收**。
-范围：`apollo-user-center` 授权交互与 `user-web-bff` 边界、`apollo-user-web` 管理端与租户认证页请求边界
+状态：待实施（其中“失效交互不得回退管理端 BFF 登录”的前端防护已在 `spark-user-web` 落地）。2026-10-11 与[多部署前端落点与部署级配置契约实施方案](multi-frontend-landing-and-deployment-contract-plan-20261010.md)完成对齐，并补入本轮决策与缺口清单，见 §11。2026-10-11 第二轮回填：Phase 4 放开 `prompt=consent`（§6）、边界断言可执行化（§11.4.1）、§5.1 / §5.2 / §5.5 / §11.4 口径收敛；**仍未提交 / 未发布 / 未做目标环境验收**。
+范围：`apollo-user-center` 授权交互与 `user-web-bff` 边界、`spark-user-web` 管理端与租户认证页请求边界
 不含范围：**页面落点（某租户的认证交互页由哪个前端工程承载）与部署级地址/issuer 契约**由 [多部署前端落点与部署级配置契约实施方案](multi-frontend-landing-and-deployment-contract-plan-20261010.md) 负责；本计划的请求矩阵、租户一致性规则与多租户多应用验收在该方案下保持不变（两者从"同工程两模块"变为"两个前端工程"时边界更强，规则不变）。
 图表：[租户认证与管理端边界图](../diagrams/tenant-auth-management-boundary-20261007.drawio)、[交互与失效恢复时序图](../diagrams/tenant-auth-interaction-recovery-sequence-20261007.drawio)
 
@@ -25,7 +25,7 @@
 
 ## 1. 背景与问题
 
-`apollo-user-web` 将同时承担两类产品角色：
+`spark-user-web` 将同时承担两类产品角色：
 
 1. `apollo-user-center` 的管理端，配置租户、应用、认证、注册、授权和平台策略。
 2. 统一认证中心的交互前端，向各租户应用提供登录、注册、找回密码、MFA、Consent 等页面。
@@ -94,7 +94,7 @@
 | 统一受控 OAuth 异常页 | `/auth/error`（**无租户段**，租户只作查询参数展示） | 不请求任何接口；只按 `error` 分类渲染文案与处理措施 | 公共 / 匿名页；落点解析失败与恢复出口 B 的落点，租户未知时仍必须可渲染 |
 | 认证中心退出确认页 | `/tenant/{tenant}/auth/logout-confirm` | 只用页面 URL 中的一次性确认凭据推进，不读取管理端会话 | 租户认证交互运行时的一部分，与管理端退出（`/bff/logout-oidc`）分开 |
 
-因此，`apollo-user-web` 可以复用无安全语义的输入框、按钮、布局和错误展示组件；但登录、注册、找回密码、MFA、Consent 的页面容器、路由入口、状态初始化和错误恢复不能与管理端共用。当前 `LoginForm` 中基于 `masterTenant` 的前端特殊分支需要收敛：
+因此，`spark-user-web` 可以复用无安全语义的输入框、按钮、布局和错误展示组件；但登录、注册、找回密码、MFA、Consent 的页面容器、路由入口、状态初始化和错误恢复不能与管理端共用。当前 `LoginForm` 中基于 `masterTenant` 的前端特殊分支需要收敛：
 
 - 协议、请求和恢复逻辑不得出现 `masterTenant` 条件。
 - master 的品牌或布局差异应由服务端交互视图 / 租户页面配置提供，或隔离为纯展示 preset；当前 `master-auth-form` 这类前端类名分支不得继续参与安全编排。
@@ -124,7 +124,7 @@
 
 > 2026-10-11 回填：`/auth/error`（出口 B 受控异常页）与 `/tenant/{tenant}/auth/logout-confirm`（认证中心退出确认页）
 > 是新增的两类公共认证页——它们不是管理端表面，不得走 `/bff/**`。两者的静态与网络断言已可执行化：
-> `apollo-user-web/scripts/check-oauth-boundary.mjs`（接入 `lint:check`）与 `src/views/oauth/oauth-boundary.spec.ts`。
+> `spark-user-web/scripts/check-oauth-boundary.mjs`（接入 `lint:check`）与 `src/views/oauth/oauth-boundary.spec.ts`。
 
 - 本次不改外部代理前缀、后端 Controller 路由或 Client 回调登记；前端 API 使用 `/bff/**`，由现有请求层叠加 `/api` 前缀。
 
@@ -242,7 +242,7 @@ PKCE verifier 始终由原 Client / BFF 保存，授权服务器不保存或复�
 
 ### Phase 2：租户认证请求模块隔离
 
-- 在 `apollo-user-web` 中拆分管理端请求模块与认证交互请求模块。
+- 在 `spark-user-web` 中拆分管理端请求模块与认证交互请求模块。
 - 认证交互模块不读取管理端 Store、不注入管理租户、不触发 BFF 401 恢复；全局请求钩子中的管理 URL 改写函数使用 `toManagementApiUrl` 命名，只允许改写 `/admin/**`，且 BFF CSRF 只注入 `/bff/**` 管理路由。
 - 将租户认证页面容器与管理端恢复页面拆开；仅复用纯展示组件。
 - 删除登录、注册、找回密码、MFA、Consent 编排中的 `masterTenant` 安全分支，master 差异改为服务端策略或展示 preset。
@@ -418,7 +418,7 @@ ACR 下限（`minimum_acr`）在复用路径上的回归、目标环境验收与
 | 层 | 证据 | 边界 |
 | --- | --- | --- |
 | 静态 | `scripts/check-oauth-boundary.mjs`：认证面 22 个文件，管理端 import 0 处、`/bff/**` 请求目标 0 处；已接入 `lint:check` | 只覆盖认证面清单（目录改名即失败，不会静默失效） |
-| 单测 | `mvn -pl user-web-bff -am test`：162 项全绿（含 `BffPromptPolicyTest`、`BffControllerTest`、`BffServiceTest`）；`apollo-user-web`：vitest 175 项全绿、`pnpm type-check` 与 `lint:check` 通过（仅 2 处既有 prettier warning，无新增 error） | 未跑 `authorization-server` 全量反应堆（本次改动仅 `user-web-bff`，模块编译与启动已在运行时验证） |
+| 单测 | `mvn -pl user-web-bff -am test`：162 项全绿（含 `BffPromptPolicyTest`、`BffControllerTest`、`BffServiceTest`）；`spark-user-web`：vitest 175 项全绿、`pnpm type-check` 与 `lint:check` 通过（仅 2 处既有 prettier warning，无新增 error） | 未跑 `authorization-server` 全量反应堆（本次改动仅 `user-web-bff`，模块编译与启动已在运行时验证） |
 | 真实浏览器 | 管理端登录页 → 本地账号密码登录 → BFF 回调 → 管理端首页；`prompt=consent` 交互落到 `/tenant/master/auth/consent`（同意 / 取消两条路径都已在浏览器点过） | 目标环境浏览器与跨前端（`platform-web`）维度未做 |
 | 真实存储 | MySQL 表：`tenant_info`、`sys_application`、`sys_application_client`、`sys_user_consent`、`sys_users`；Redis 键：`spark_authorization:oauth:interaction:<id>`、`spark_authorization:oauth:consent:<base64 tenant>:<base64 principal>`、`spark_authorization:oauth_scope_flag:*` | 只读核对与授权记录重建；**未改目标环境** |
 | 部署代理 | **未做**（属目标环境：Nacos、Client 登记、反代 / Cookie 域、证书） | 保持未勾选 |
@@ -478,7 +478,7 @@ docker exec redis_web sh -c 'redis-cli -a "$REDIS_PASSWORD" -n 4 --scan --patter
 mvn -pl authorization-server -am test
 mvn -pl user-web-bff -am test
 
-# apollo-user-web
+# spark-user-web
 pnpm type-check
 pnpm build
 ```
@@ -530,7 +530,7 @@ pnpm build
 
 1. **`/auth/error` 纳入请求矩阵与页面拆分表**：它是公共、匿名、非管理端页面，落点方案要求每个登记前端都实现，且不得引用 BFF 会话工具与管理端 Store。**2026-10-11 已落地**：§5.1 请求矩阵与 §5.2 页面拆分表已补 `/auth/error` 与 `/tenant/{tenant}/auth/logout-confirm`，并由边界门禁断言。
 2. **两类「失效」必须区分**：①落点解析失败（绑定未发布 / 前端未登记 / 映射缺失 → `temporarily_unavailable`，配置类，不进入自动恢复）；②交互失效（超时 / 已消费 → `invalid_interaction`，会话类，Phase 4A 的目标场景）。
-3. **「同工程两模块」表述已过时**：租户认证页与后续 `platform-web` 是两个前端工程，契约由登记表 + `contract-version` 约束；租户认证运行时必须**前端无关**——管理端恒由 `apollo-user-web` 承载，其它租户由 `tenant_interaction_frontend` 绑定决定走哪个前端。
+3. **「同工程两模块」表述已过时**：租户认证页与后续 `platform-web` 是两个前端工程，契约由登记表 + `contract-version` 约束；租户认证运行时必须**前端无关**——管理端恒由 `spark-user-web` 承载，其它租户由 `tenant_interaction_frontend` 绑定决定走哪个前端。
 4. **Phase 5 不需要两个前端**：`platform-web` 是纯渲染前端，租户与应用在创建 `interaction_id` 时已由服务端确定，因此"≥2 租户 × ≥2 应用"在单前端上即可验收，阻塞项是**测试数据**（应用可共享）而非第二个前端。
 5. **Phase 4 需放开 `prompt=consent`**：原先 `BffController` / `BffAuthenticationApplicationService` 仅允许 `prompt=login`，其余值 400，导致 Consent 与拒绝授权场景无法受控触发。**2026-10-11 已落地**：白名单收敛为 `{login, consent}`，其余取值仍 fail-closed，复用同一条受控登录事务（§6 Phase 4 进度）。
 
@@ -543,7 +543,7 @@ pnpm build
 | 恢复重试预算的存储与仲裁 | **复用已有机制，不新建预算存储**：预算字段并入恢复记录本身（框架侧，随记录一次性消费与 TTL 到期），因此对 BFF 与第三方 Client 都成立——Client 只负责按返回结果重新发起，不自行计数；仲裁由恢复记录的一次性原子消费承担；多标签竞争失败方走安全降级页 |
 | `masterTenant` 分支的替代落点 | 展示差异由**服务端交互视图 + 租户策略 / 品牌配置投影**提供，不以租户身份参与前端安全编排；不新增 JSON 配置文件（避免第二事实来源）；`isMasterTenant` 仅可作为纯展示 preset，并由测试禁止其进入安全编排 |
 | 目标环境准备 | 不写死在本文档：每次环境发布前单独确认 Nacos、Client 登记、反代 / Cookie 域与证书 |
-| 多前端承载 | 管理端恒用 `apollo-user-web`；业务租户经 `tenant_interaction_frontend` 绑定决定承载前端，`platform-web` 只渲染、无管理职责 |
+| 多前端承载 | 管理端恒用 `spark-user-web`；业务租户经 `tenant_interaction_frontend` 绑定决定承载前端，`platform-web` 只渲染、无管理职责 |
 
 ### 11.4 前置条件状态（2026-10-11 重排：已完成 / 仍待补齐）
 
@@ -554,7 +554,7 @@ pnpm build
 | 框架能力清单（`spark-iam/docs/21-interaction-lifecycle-and-recovery-capabilities.md`） | **C1–C6 已实现**（两条发行线）：分类、恢复记录、原子一次性消费、终态联动写入、TTL、观测与审计 outbox；实现落点与 Redis 键见该文 §21.8，配置键 `spark-iam.authorization-server.web.interaction-recovery-ttl`（未配置即不启用恢复） |
 | 错误契约 ADR（`spark-iam/docs/adr/0004-interaction-recovery-error-contract.md`） | **Accepted（2026-10-11）且已实现**：公开面只用标准码（可恢复超时 → `temporarily_unavailable`，语义借用并已声明）；**两段式**恢复——`GET /oauth/interactions/{id}/recovery` 只读提示（顶层导航、303、无副作用），消费发生在原 Client 校验 state 后携带一次性 `recovery_token` 的重启请求上；分类不可由宿主替换；BFF 链路最多自动重启一次。实现期澄清与本地验证矩阵见 §22.6 |
 | TTL 契约与采纳取值 | 启动期由 `BffRecoveryTtlContractValidator` 按**三条关系** fail-closed 校验（`recovery ≤ state`、`state > interaction`、`interaction + recovery ≤ state`）；本地采纳 `interaction-ttl=2m` / `interaction-recovery-ttl=3m` / `bff.state-ttl=10m`（§6 Phase 4A） |
-| 边界断言可执行化 | **2026-10-11 完成**：`apollo-user-web/scripts/check-oauth-boundary.mjs`（静态 import 断言 + 静态请求目标断言 + 可选真实浏览器 `/api/bff/**` 网络断言，已接入 `lint:check`）与 `src/views/oauth/oauth-boundary.spec.ts`（登录 / Consent / 附加验证与 MFA 绑定 / 注册 / 找回密码页面 + 租户认证路由模块逐项断言） |
+| 边界断言可执行化 | **2026-10-11 完成**：`spark-user-web/scripts/check-oauth-boundary.mjs`（静态 import 断言 + 静态请求目标断言 + 可选真实浏览器 `/api/bff/**` 网络断言，已接入 `lint:check`）与 `src/views/oauth/oauth-boundary.spec.ts`（登录 / Consent / 附加验证与 MFA 绑定 / 注册 / 找回密码页面 + 租户认证路由模块逐项断言） |
 | Phase 4 `prompt=consent` | **2026-10-11 完成**：白名单 `{login, consent}`，其余 fail-closed，复用同一受控登录事务（§6 Phase 4） |
 
 #### 11.4.2 仍待补齐

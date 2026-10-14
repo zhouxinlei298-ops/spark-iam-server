@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
  * master BFF 客户端回调地址启动对账器。
  * </p>
  *
- * <p>{@code apollo-user-web} 固定承载 {@code user-web-bff}，浏览器回调恒为
+ * <p>{@code spark-user-web} 固定承载 {@code user-web-bff}，浏览器回调恒为
  * {@code /api/bff/callback} 与 {@code /api/bff/logout-callback}。本组件在启动完成后把该登记项
  * 的 origin 写回 master OAuth 客户端，避免环境专用 SQL 与部署契约产生双份事实来源。</p>
  *
@@ -31,7 +31,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(prefix = "spark-iam.bff", name = "enabled", havingValue = "true")
 public class MasterBffClientUriReconciler implements ApplicationRunner {
 
-    private static final String BFF_FRONTEND_APP_ID = "apollo-user-web";
+    private static final String BFF_FRONTEND_APP_ID = "spark-user-web";
     private static final String BFF_CALLBACK_PATH = "/api/bff/callback";
     private static final String BFF_LOGOUT_CALLBACK_PATH = "/api/bff/logout-callback";
     private static final long BOOTSTRAP_UPDATED_BY = 0L;

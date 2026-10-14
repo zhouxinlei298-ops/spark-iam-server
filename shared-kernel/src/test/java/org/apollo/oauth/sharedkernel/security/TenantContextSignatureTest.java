@@ -16,6 +16,6 @@ class TenantContextSignatureTest {
         assertEquals("X-Apollo-Bff-Source", TenantContextSignature.SOURCE_HEADER);
         assertEquals("X-Apollo-Bff-Tenant-Timestamp", TenantContextSignature.TIMESTAMP_HEADER);
         assertEquals("X-Apollo-Bff-Tenant-Signature", TenantContextSignature.SIGNATURE_HEADER);
-        assertEquals("apollo-user-web-admin", TenantContextSignature.APOLLO_USER_WEB_ADMIN_SOURCE);
+        assertEquals("spark-user-web-admin", TenantContextSignature.APOLLO_USER_WEB_ADMIN_SOURCE);
     }
 }

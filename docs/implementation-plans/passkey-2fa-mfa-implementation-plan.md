@@ -9,7 +9,7 @@
 | 文档状态 | Proposed；设计输入，尚未实施 |
 | 版本 | 2.0 |
 | 日期 | 2026-09-10 |
-| 适用项目 | `spark-iam`、`apollo-user-center`、`apollo-user-web` |
+| 适用项目 | `spark-iam`、`apollo-user-center`、`spark-user-web` |
 | 核心目标 | 以协议无关的认证方法子系统统一 Password、Passkey、Social；已建立主体后的 2FA/MFA 使用独立附加验证模型 |
 | WebAuthn 选型 | Yubico `java-webauthn-server`，隔离在 SparkIAM `iam-webauthn` |
 | 关键边界 | `AuthenticationMethod` 仅表示能建立或重新确认主体的 `PASSWORD` / `PASSKEY` / `SOCIAL`；TOTP、SMS OTP、恢复码属于 `VerificationMethod` |
@@ -80,7 +80,7 @@
 - `iam-authentication` 不得依赖 OAuth Grant、FlowEngine、Spring Web、Yubico 或 Apollo 类型。
 - Yubico 类型不得泄漏到 `iam-authentication`、Flow Task、HTTP contract 或 Apollo 代码。
 - Apollo 拥有租户、应用、用户、凭据、短信、TOTP 加密存储、审计与业务策略。
-- `apollo-user-web` 只做受控交互渲染与 WebAuthn API 调用，不做协议校验或认证决策。
+- `spark-user-web` 只做受控交互渲染与 WebAuthn API 调用，不做协议校验或认证决策。
 - 安全依赖失败、未知认证器类型、重复注册、无效 RP 配置必须 fail-closed。
 
 ## 4. 概念模型

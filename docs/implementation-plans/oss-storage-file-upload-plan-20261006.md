@@ -8,7 +8,7 @@
 
 - 日期：2026-10-06
 - 状态：实施中；O0本地基线检查及O1 SQL/契约交接稿已交付，O1b已按用户后续授权运行生成器并完成持久层产物合并。SDK/业务实现与环境验收尚未完成。
-- 仓库：`sparkzxl-framework/sparkzxl-oss`、`apollo-user-center`、`apollo-user-web`；联动 `work/phoenix-framework/phoenix-oss-starter`、`apollo-file`、`apollo-dataflow`，逐仓库验证。
+- 仓库：`sparkzxl-framework/sparkzxl-oss`、`apollo-user-center`、`spark-user-web`；联动 `work/phoenix-framework/phoenix-oss-starter`、`apollo-file`、`apollo-dataflow`，逐仓库验证。
 - 源码检查基线：Apollo `feat-passkey` / `245223e9e`；Framework `feature-2.0.1` / `59252455`。执行前重新核对并保留无关变更。
 - 后置任务：[审计归档与历史查询](audit-archive-history-query-plan-20261006.md)。本计划不实施其表、任务或审计中心菜单。
 
@@ -105,7 +105,7 @@ MD5秒传读取DB仍可能受MyBatis租户插件保护，不能凭服务代码�
 
 - SDK负责通用配置解析、不可变快照、显式目标API、客户端代际及资源租约、对象与分片操作；不依赖SparkIAM或Apollo业务枚举。
 - Apollo平台管理负责用途、字典保护、配置凭据、租户绑定、上传会话、附件记录、授权与状态恢复。
-- apollo-user-web平台管理增加文件存储配置；复用并适配现有小文件/分片组件，协议变更联动调用方。
+- spark-user-web平台管理增加文件存储配置；复用并适配现有小文件/分片组件，协议变更联动调用方。
 - 后续审计任务消费已验收SDK能力；不在本阶段建立归档业务。
 
 ## 4. 用途枚举与数据字典
@@ -327,7 +327,7 @@ mvn -pl authorization-server -am package
 mvn -pl sparkzxl-oss/sparkzxl-oss-core,sparkzxl-oss/sparkzxl-oss-executor-minio-starter,sparkzxl-oss/sparkzxl-oss-executor-rustfs-starter -am test
 # SDK 验证后如需供 Apollo 本地联调，按明确授权安装更新快照；不发布远端
 
-# 前端：在 apollo-user-web，按 package.json 核对命令
+# 前端：在 spark-user-web，按 package.json 核对命令
 pnpm type-check
 pnpm build
 ```

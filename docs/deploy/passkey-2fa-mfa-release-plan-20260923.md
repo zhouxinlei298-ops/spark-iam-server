@@ -6,7 +6,7 @@
 | --- | --- |
 | 日期 | 2026-09-23 |
 | 状态 | 开发/测试环境：**配置已发布、SQL 待按清单执行、应用待发版**；生产：**待排期** |
-| 覆盖仓库 | `spark-iam`、`apollo-user-center`、`apollo-user-web` |
+| 覆盖仓库 | `spark-iam`、`apollo-user-center`、`spark-user-web` |
 | 覆盖环境 | 开发（`apollo-dev`）、测试（`apollo-test`），生产按同法但需单独门禁 |
 | 执行清单 | 原 `real-env-0039-execution-checklist-20260923.md`（0019→0038 逐脚本 precheck/postcheck/回滚）已随旧脚本目录废弃；本服务脚本改以 `scripts/sql/v1/execution-manifest.json` 为准 |
 | 演练记录 | 原 `dev-test-rehearsal-evidence-20260923.md`、`dev-test-rehearsal-plan-20260923.md` 属旧迁移期记录，已废弃 |
@@ -25,7 +25,7 @@
 | --- | --- | --- | --- |
 | `spark-iam` | `feat-passkey` `f8558b1`（台账回填 `b81cd2c`） | Authorization Server / Authentication / WebAuthn / Flow 等模块 | `mvn -o install -DskipTests` BUILD SUCCESS |
 | `apollo-user-center` | `feat-passkey` `0f5c7bf7b`（修正提交 `8fab72f46`、`7a4f08b8d`、`5b99d2aed`） | `authorization-server` 可运行 jar（`apollo-user-center.jar`） | `mvn -o test -pl authorization-server`：1264 通过 / 1 跳过 |
-| `apollo-user-web` | `feat-passkey` `b77b9f0` | 前端静态资源（Vue 3 + Vite 构建） | `pnpm run type-check` 通过；`vitest` 29 文件 / 134 用例通过 |
+| `spark-user-web` | `feat-passkey` `b77b9f0` | 前端静态资源（Vue 3 + Vite 构建） | `pnpm run type-check` 通过；`vitest` 29 文件 / 134 用例通过 |
 
 ### 1.2 数据库脚本（MySQL，`scripts/sql/spark-iam-migration/mysql/`）（旧脚本集已废弃）
 
@@ -92,7 +92,7 @@ Kingbase 版同名脚本：本轮**未执行、未验证**（无实例），不�
 
 ### 2.3 配置类
 
-1. **RP 基线 = `apollo.deployment.browser-origin`**：开发 `apollo-user-web.apollo-dev.svc.cluster.local`，测试 `apollo-user-web.apollo-test.svc.cluster.local`；`origins` 为精确 origin（无 path/query/fragment），内部 HTTP 域可保持 Cookie 非 Secure。不要为单个环境另立主机名。
+1. **RP 基线 = `apollo.deployment.browser-origin`**：开发 `spark-user-web.apollo-dev.svc.cluster.local`，测试 `spark-user-web.apollo-test.svc.cluster.local`；`origins` 为精确 origin（无 path/query/fragment），内部 HTTP 域可保持 Cookie 非 Secure。不要为单个环境另立主机名。
 2. **`tenant_passkey_config` 必须导入租户行**（模板与自检 SQL 见执行清单 0034 段），否则 Passkey fail-closed。
 3. **`spark-iam.passkey.clients` 已退役**：Nacos 中不得再出现该段；`0031` 脚本注释仍引用它，属文档漂移，以本条为准。
 4. **密钥一致是有意选择**：dev/test/local 共用同一把 `verification.encryption-key`，任一环境的 TOTP secret 密文在另一环境可解。若后续要求环境隔离，需单独立项轮换并重加密。
@@ -232,7 +232,7 @@ unzip -p /tmp/user-web-bff.jar \
 | # | 责任人 | 步骤 | 校验 |
 | --- | --- | --- | --- |
 | A-1 | R3 | `cd spark-iam && export JAVA_HOME=$(/usr/libexec/java_home -v 1.8) && mvn -o install -DskipTests`；`cd apollo-user-center && mvn -o test -pl authorization-server` | 构建 SUCCESS；测试 1264 通过（允许既有 golden vector 失败并标注） |
-| A-2 | R4 | `cd apollo-user-web && git checkout feat-passkey && pnpm install && pnpm run type-check && pnpm exec vitest run` | 类型检查通过；vitest 全绿 |
+| A-2 | R4 | `cd spark-user-web && git checkout feat-passkey && pnpm install && pnpm run type-check && pnpm exec vitest run` | 类型检查通过；vitest 全绿 |
 | A-3 | R2 | 目标库全量可恢复备份（MySQL、Kingbase 各一份）+ 恢复性验证 | 备份路径/校验值/时间归档 |
 | A-4 | R3 | 确认起点：`sys_protected_field_migration_failure` 存在；`sys_passkey_credential` / `sys_application_verification_policy` / `tenant_passkey_config` 不存在 | 与 §1.2 起点一致 |
 | A-5 | R2 | 归档 `sys_application_mfa` 快照表，记录 `sys_user_mfa` 行数 | 快照行数与源表一致 |
@@ -364,7 +364,7 @@ java -jar authorization-server/target/apollo-user-center.jar \
 
 ### 阶段 D：应用发布（T0，SQL 之后同批）
 
-1. 同批发布 `spark-iam` 构件 + `apollo-user-center` 后端 + `apollo-user-web` 前端，禁止只发一侧。
+1. 同批发布 `spark-iam` 构件 + `apollo-user-center` 后端 + `spark-user-web` 前端，禁止只发一侧。
 2. 启动检查：日志出现 `deployment trusted domain verified: primaryHost=<主域>`、端口监听、`Started UserCenterApplication`；无 `Flow definition content hash mismatch`；TOTP 绑定不报密钥缺失。
 3. 健康检查：`GET /actuator/health` = `UP`（`db`/`redis`/`nacosConfig`/`nacosDiscovery` 均 UP）。
 4. 记录发布版本、实例数、启动时间。

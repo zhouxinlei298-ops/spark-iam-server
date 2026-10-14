@@ -9,7 +9,7 @@
 | 文档状态 | Implemented（2026-09-18 已按本计划实施，实施记录见第 8 章） |
 | 版本 | 1.0 |
 | 日期 | 2026-09-17 |
-| 适用项目 | `apollo-user-center`、`apollo-user-web`（`spark-iam` 仅只读核对） |
+| 适用项目 | `apollo-user-center`、`spark-user-web`（`spark-iam` 仅只读核对） |
 | 核心目标 | 部署域只保留一处权威声明；Passkey RP 配置落库为租户级一行并以数据库为唯一来源；清除 `site_domain` 与准入校验中的无效字段依赖 |
 | 关键边界 | 白名单只统一来源、不收紧判定（https redirect_uri 保持放行）；RP 的 `rp_id`/`origins` 由部署常量派生，租户侧只读；`site_domain` 直接删列而非停写观察 |
 | 迁移策略 | `0034` 增量脚本 → 后端与前端全量发版 → `0035` 删列脚本；Nacos `spark-iam.passkey.clients` 退役 |
@@ -23,7 +23,7 @@
 | --- | --- |
 | `sys_application_client` 未删除行 | 29 行，分布在 15 个租户，`app_type` 全部为 `server` |
 | 授权方式分布 | 28 行为 `refresh_token extension_password extension_ca`；1 行（`master:master`）为 `authorization_code refresh_token` |
-| `redirect_uri` 取值 | 28 行为 `http://apollo-user-web.apollo-test.svc.cluster.local/api/bff/callback`，1 行为 `http://localhost:3000/api/bff/callback`；无任何 https 值 |
+| `redirect_uri` 取值 | 28 行为 `http://spark-user-web.apollo-test.svc.cluster.local/api/bff/callback`，1 行为 `http://localhost:3000/api/bff/callback`；无任何 https 值 |
 | `site_domain` 取值 | 与 `redirect_uri` 同源的两组值；`logout_redirect_uri` 仅 master 行有值 |
 | `sys_application_endpoint.issuer` | `http://localhost:8080`（13 行）、`http://localhost:8081`（16 行） |
 | Nacos `web-issuer` | `http://localhost:3000`，`server-issuer = ${web-issuer}/api` |

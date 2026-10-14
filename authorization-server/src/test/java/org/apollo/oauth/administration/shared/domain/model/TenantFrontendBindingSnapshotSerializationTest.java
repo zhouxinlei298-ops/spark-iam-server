@@ -22,7 +22,7 @@ class TenantFrontendBindingSnapshotSerializationTest {
 
     @Test
     void roundTripsThroughRedisJsonSerializer() {
-        TenantFrontendBindingSnapshot snapshot = new TenantFrontendBindingSnapshot("tenant-a", "apollo-user-web",
+        TenantFrontendBindingSnapshot snapshot = new TenantFrontendBindingSnapshot("tenant-a", "spark-user-web",
                 TenantFrontendBindingStatus.PUBLISHED, 2, 4);
 
         TenantFrontendBindingSnapshot restored =
@@ -30,7 +30,7 @@ class TenantFrontendBindingSnapshotSerializationTest {
 
         assertNotNull(restored);
         assertEquals("tenant-a", restored.getTenantId());
-        assertEquals("apollo-user-web", restored.getFrontendAppId());
+        assertEquals("spark-user-web", restored.getFrontendAppId());
         assertEquals(TenantFrontendBindingStatus.PUBLISHED, restored.getStatus());
         assertEquals(2, restored.getPublishedVersion());
         assertEquals(4, restored.getVersion());

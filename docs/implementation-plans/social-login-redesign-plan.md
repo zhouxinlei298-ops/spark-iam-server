@@ -217,7 +217,7 @@ secret。
 
 ### 标准社交登录
 
-1. `apollo-user-web/src/views/login` 调用 `GET /social-login/entries`；用户中心通过可信的登录域名、
+1. `spark-user-web/src/views/login` 调用 `GET /social-login/entries`；用户中心通过可信的登录域名、
    已选择的租户上下文或服务端门户配置解析租户，返回启用配置的 `public_id`、展示名称、图标和入口模式。
 2. 用户点击入口，浏览器直接访问 `GET /social-login/{publicId}/authorize`；服务端校验配置归属租户和
    入口状态，创建随机 state，并保存 `tenantId + providerConfigId + returnTarget + optionalContinuation`。
@@ -276,7 +276,7 @@ BinHub。除 BinHub 侧调用契约外，`sys_third_login_user` 相关通用查�
 
 ## 前端改造范围
 
-社交登录重构不是单纯替换后端表和接口。`apollo-user-web/src/views/login` 是标准社交登录的主入口：
+社交登录重构不是单纯替换后端表和接口。`spark-user-web/src/views/login` 是标准社交登录的主入口：
 它动态读取租户可用身份源，用户点击后直接开始第三方授权；OAuth 登录交互页只在下游 OAuth 授权
 需要 continuation 时承接恢复。后台的“社会化身份源”和“单点登录 SSO”则直接暴露旧表模型、明文密钥
 和任意 endpoint 配置，必须退役或替换。
@@ -298,7 +298,7 @@ OAuth continuation 场景中复用同一组件或跳转到主登录页。
 
 ### 管理后台页面
 
-在 `apollo-user-web` 新增独立一级“社交登录管理”菜单组，替换新流程入口；“身份源管理”保留现有“社会化身份源”只读灰度页面；
+在 `spark-user-web` 新增独立一级“社交登录管理”菜单组，替换新流程入口；“身份源管理”保留现有“社会化身份源”只读灰度页面；
 不在“应用管理”下新增入口。社交配置直接表达租户身份源与入口策略，避免恢复旧三步向导的耦合模型：
 
 | 页面/页签 | 读写资源 | 表单字段与动作 |
@@ -334,7 +334,7 @@ API 模块和菜单权限。
 
 ### 用户中心管理 API 边界
 
-新接口由 `apollo-user-center/authorization-server` 提供，`apollo-user-web` 是唯一的业务管理前端；它们与
+新接口由 `apollo-user-center/authorization-server` 提供，`spark-user-web` 是唯一的业务管理前端；它们与
 旧 `/admin/social_identity_source`、`/admin/social_sso_config` 并行一个灰度周期后替换。新接口采用
 资源 URI，供应商配置以不可复用的 `public_id` 作为外部标识：
 
@@ -451,7 +451,7 @@ endpoint。BinHub 历史身份不迁入新 `sys_social_user`；14 迁移先将 `
 
 - **2026-07-18：阶段 6 门户入口、绑定查询、直连流程编排与解绑已实现。** `SocialLoginEntryService` 与 `GET /social-login/entries` 仅返回启用配置的 `{publicId, displayName, icon, entryMode}`，租户取自可信请求上下文、空租户返回空。`SocialUserBindingQueryService` 与 `GET /admin/social-user-bindings/page` 返回脱敏绑定行（subject 仅显示后4位），剔除 ciphertext/snapshot/additional/HMAC。`ApolloSocialLoginService` 编排直连链路 `authorize → callback → ticket exchange`：一次性 state（高熵、服务端生成、Redis GETDEL 原子消费）绑定租户与供应商配置，回调把 `callback → outcome → AUTHENTICATED 持久化` 委托给 spark-iam `SocialLoginCoordinator`（上游 token 持久化与资料快照走协议层统一入口），Apollo 层只保留 state/租户一致性/不透明 ticket/一次性令牌签发；跨租户主体、state 重放、配置禁用、协议层异常均 fail-closed，浏览器只见 ticket 不见 token/profile。`SocialUserBindingAdminService` 与 `DELETE /admin/social-user-bindings/{id}` 按租户上下文与 id 解绑，校验用户至少保留一种登录方式（密码或其它有效绑定）并写 UNBIND 审计。`JustAuthSourceAllowlist` 与 `SocialProviderServiceImpl` 校验供应商目录 `adapter_source` 必须命中服务端 JustAuth source（内置枚举 getName 或已注册自定义 source），拒绝实现类名/包名/任意端点 URL；`adapter_type` 必须为 justauth。社交登录全量共 76 项测试通过。前端动态入口、供应商配置详情补 `secretVersion/secretUpdatedAt`、管理后台菜单组仍待阶段 6 后续推进。
 
-- **2026-07-19：阶段 6 门户与管理页面已收尾。** `SocialProviderConfigVO` 的详情在不返回密钥或密钥引用的前提下补齐 `secretVersion` 与 `secretUpdatedAt`：仅复用既有密钥写入审计记录推导状态，未新增 `SocialProviderSecretAudit` 代码。门户登录页删除钉钉、码云硬编码，改为调用 `GET /social-login/entries` 动态渲染入口，并通过服务端返回的直接授权地址跳转；新增 `social-login-result` 页面只凭一次性 ticket 调用 `POST /social-login/tickets/exchange`，不接触上游 token 或 profile。后台在“身份源管理”下新增“社交登录”菜单组，提供供应商目录、租户社交配置（密钥仅写入/轮换）和标准社交绑定（脱敏查询、受控解绑）；旧“社会化身份源”和“单点登录 SSO”移入该组作为只读灰度迁移页，SSO 已从“应用管理”移除。`apollo-user-web` 的 `pnpm type-check` 通过。
+- **2026-07-19：阶段 6 门户与管理页面已收尾。** `SocialProviderConfigVO` 的详情在不返回密钥或密钥引用的前提下补齐 `secretVersion` 与 `secretUpdatedAt`：仅复用既有密钥写入审计记录推导状态，未新增 `SocialProviderSecretAudit` 代码。门户登录页删除钉钉、码云硬编码，改为调用 `GET /social-login/entries` 动态渲染入口，并通过服务端返回的直接授权地址跳转；新增 `social-login-result` 页面只凭一次性 ticket 调用 `POST /social-login/tickets/exchange`，不接触上游 token 或 profile。后台在“身份源管理”下新增“社交登录”菜单组，提供供应商目录、租户社交配置（密钥仅写入/轮换）和标准社交绑定（脱敏查询、受控解绑）；旧“社会化身份源”和“单点登录 SSO”移入该组作为只读灰度迁移页，SSO 已从“应用管理”移除。`spark-user-web` 的 `pnpm type-check` 通过。
 
 - **2026-07-19：阶段 7 灰度护栏与脚本一致性已准备。** 直接社交门户除总开关 `social-login.direct.enabled` 外，新增不可复用 `publicId` 的 allowlist `social-login.direct.enabled-provider-config-ids`；allowlist 为空时即使总开关已开也不展示、不发起任何配置。入口查询、授权发起和回调二次校验均执行该 allowlist，配置在授权期间被移出灰度范围时 fail-closed。`SocialLoginPortalController` 与直接服务使用同一总开关条件，避免总开关关闭时出现半装配。MySQL 脚本已与 Kingbase 和本方案对齐，排除旧 `dingtalk` 及三个 BinHub provider；未执行任何真实数据库导入、密钥写入或供应商启用。供应商目录移除了无实现、也不应对受控 JustAuth 白名单开放的 Excel 导入/导出端点，恢复了编译一致性；JDK 8 离线 Maven 通过 `SocialLoginEntryServiceTest`（4 项）和 `ApolloSocialLoginServiceTest`（16 项），并通过全部 `*Social*` 测试与 `authorization-server` 全量测试。当前 macOS/JDK 8 的 Surefire forked JVM 会在非社交 TOTP 测试启动时中止；同一全量测试以 `-DforkCount=0` 通过，未发现断言失败。
 
@@ -459,7 +459,7 @@ endpoint。BinHub 历史身份不迁入新 `sys_social_user`；14 迁移先将 `
 
 - **2026-07-19：IDM 社交桥接已支持可选网关与资料存储。** `spark-iam.social.gateway-mode` 支持 `auto`、`oauth2`、`justauth`、`custom`：`auto` 优先通用 OAuth2 网关并在其依赖缺失时回退 JustAuth adapter 网关，`custom` 禁用所有默认网关，由应用提供实现；存在多个非主网关时协调器 fail-fast。JustAuth bridge 不再依赖 OAuth2 注册仓储。`spark-iam.social.profile-store-mode` 支持 `in-memory`、`none`，协调器对 `SocialIdentityProfileStore` 采用可选依赖，业务持久化实现优先。Apollo 明确使用 `custom` 与 `none`，防止默认内存资料快照进入生产链路；可通过 `SPARK_IAM_SOCIAL_GATEWAY_MODE`、`SPARK_IAM_SOCIAL_PROFILE_STORE_MODE` 覆盖。JDK 8 离线 adapter、JustAuth 自动装配、IDM social 自动配置和 Apollo 社交链路测试均通过；未执行真实第三方授权、密钥写入或迁移。
 
-- **2026-07-19：阶段 6 管理页操作闭环与装配护栏补齐。** “身份源管理 → 社交登录”下的供应商目录仅允许编辑展示名称/图标与启停，始终回传服务端受控的 JustAuth source，不能修改适配器、实现类或端点；租户社交配置支持新建、编辑、密钥写入/轮换、删除及受控启停，服务端拒绝未处于 `READY` 状态的配置启用。标准社交绑定支持按本地用户、供应商、状态和绑定时间分页检索，并保留脱敏与服务端解绑校验。直接门户服务和控制器同时受 `spark-iam.enabled`、`spark-iam.social.enabled`、`social-login.direct.enabled` 约束，关闭 IDM 社交功能时不会再创建依赖 `SocialLoginCoordinator` 的 Bean。JDK 8 离线验证 `SparkIamSocialLoginAssemblyTest`、`NacosSocialLoginSecretStoreTest`、配置启停与绑定查询测试共 11 项通过，`apollo-user-web` 类型检查通过。
+- **2026-07-19：阶段 6 管理页操作闭环与装配护栏补齐。** “身份源管理 → 社交登录”下的供应商目录仅允许编辑展示名称/图标与启停，始终回传服务端受控的 JustAuth source，不能修改适配器、实现类或端点；租户社交配置支持新建、编辑、密钥写入/轮换、删除及受控启停，服务端拒绝未处于 `READY` 状态的配置启用。标准社交绑定支持按本地用户、供应商、状态和绑定时间分页检索，并保留脱敏与服务端解绑校验。直接门户服务和控制器同时受 `spark-iam.enabled`、`spark-iam.social.enabled`、`social-login.direct.enabled` 约束，关闭 IDM 社交功能时不会再创建依赖 `SocialLoginCoordinator` 的 Bean。JDK 8 离线验证 `SparkIamSocialLoginAssemblyTest`、`NacosSocialLoginSecretStoreTest`、配置启停与绑定查询测试共 11 项通过，`spark-user-web` 类型检查通过。
 - **2026-08-02：社交登录 Flow 从 11 步精简为 3 步。** spark-iam 删除 7 个旧 SPI（`SocialAccountLookup`、`SocialLocalAccountLookup`、`SocialAccountRegistration`、`SocialAccountBinder`、`SocialAutoRegistrationPolicy`、`SocialManualBindingService`、`SocialLoginPolicy`、`SocialIdentityProfileStore`）和 8 个旧 Task，新增 `SocialPrincipalResolver`（`@FunctionalInterface`，解析社交身份到本地主体：查绑定 + 自动注册）和 `SocialBindingPersister`（`@FunctionalInterface`，幂等 upsert 绑定 + 资料刷新）两个消费函数式接口，以及合并 Task `SocialAccountPersistenceTask`（REQUIRED）。默认 SOCIAL_LOGIN 流程从 11 个 execution 降为 3 个：加载资料 → 持久化账号 → 签发票据。`profile-store-mode` 配置项已删除。Apollo 删除 7 个旧 SPI 实现和 `SocialLoginFlowTaskConfiguration`，新增 `ApolloSocialPrincipalResolver` 和 `ApolloSocialBindingPersister`，`SocialUserBindingService` 新增 `bindOrUpdate` 幂等方法（已有绑定时刷新 `nick_name`/`avatar`/`email_masked`/`mobile_masked` + `profile_updated_at`）。解决了原架构中已绑定用户重复登录因 `bindFirst` 唯一约束冲突崩溃的问题，同时实现了每次登录刷新资料的语义。JDK 8 离线编译通过，spark-iam 8 项 + Apollo 60 项 `*Social*` 测试通过。
 
 - **2026-08-16：旧标准社交链路代码清理与 BinHub 注册快照边界已执行。** 删除旧社会化身份源、SSO 配置/端点、社交用户与三方用户通用管理 Controller/Service/DTO/VO/转换器及对应前端 API、路由、页面和菜单文案；工作台统计改用 `sys_social_provider` 与标准 `sys_social_user`。Provider 配置展示与 SparkIAM 元数据不再生成 `/social-login/callback`，统一使用 `/oauth/interactions/social/callback`；用户删除不再联动修改 `sys_third_login_user`。`ThirdLoginUserAdministrationOperations` 收窄为 apollo-auth 组装快照所需的 `platform + uuid`、`platform + mobile` 两个只读查询，移除未消费的分页、更新和 callback 查询能力。apollo-auth-server 负责 Nacos callback/app 配置、BinHub profile 解析、平台分支、初始密码、用户名、组织/角色、企业区域和 callback/user 绑定等完整注册快照构建；用户中心仅校验快照、持久化用户/组织/企业/三方历史表、维护关系、按 `appId` 签发 token 并发布携带快照租户的登录成功审计事件。跨服务契约不传递 raw `thirdToken`。后续边界修订明确：cleanup 仅处理 `sys_social_identity_source`、`sys_social_sso_endpoint`、`sys_social_sso_config`、`sys_social_login_callback`，不删除 BinHub 专用 `sys_third_login_user` 与 `sys_third_login_user_binding`。

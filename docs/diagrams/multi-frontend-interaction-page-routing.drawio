@@ -29,7 +29,7 @@
     <mxCell id="n6" value="拼装页面地址：&#10;origin + basePath（{tenant} 可选）+ 页面路径" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="1">
       <mxGeometry x="760" y="860" width="440" height="80" as="geometry"/>
     </mxCell>
-    <mxCell id="n7" value="目标前端渲染交互页&#10;（platform-web / apollo-user-web）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="1">
+    <mxCell id="n7" value="目标前端渲染交互页&#10;（platform-web / spark-user-web）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="1">
       <mxGeometry x="760" y="970" width="440" height="80" as="geometry"/>
     </mxCell>
     <mxCell id="n8" value="同源 /api/oauth/interactions/** 完成交互&#10;并回到 OAuth 协议跳转" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#CFE8D7;strokeColor=#71AE88;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="1">
@@ -38,7 +38,7 @@
     <mxCell id="b1" value="invalid_request（现有 fail-closed）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F8DFDA;strokeColor=#D96B63;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="1">
       <mxGeometry x="140" y="375" width="520" height="70" as="geometry"/>
     </mxCell>
-    <mxCell id="b2" value="回退部署默认前端：browser-origin（apollo-user-web）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EFECE6;strokeColor=#B4AEA6;strokeWidth=1.8;fontColor=#7A756E;fontSize=20;" vertex="1" parent="1">
+    <mxCell id="b2" value="回退部署默认前端：browser-origin（spark-user-web）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EFECE6;strokeColor=#B4AEA6;strokeWidth=1.8;fontColor=#7A756E;fontSize=20;" vertex="1" parent="1">
       <mxGeometry x="140" y="545" width="520" height="70" as="geometry"/>
     </mxCell>
     <mxCell id="b3" value="fail closed + 告警（不静默切换前端）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="1">

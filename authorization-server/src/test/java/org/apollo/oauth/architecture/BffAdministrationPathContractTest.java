@@ -56,14 +56,14 @@ class BffAdministrationPathContractTest {
      * 前端直接依赖的管理面 API 模块（跨仓库，仓库不在时该断言跳过）。
      */
     private static final List<String> SPA_ADMINISTRATION_API_MODULES = Arrays.asList(
-            "apollo-user-web/src/api/user.ts",
-            "apollo-user-web/src/api/passkeys.ts",
-            "apollo-user-web/src/api/verification-credentials.ts",
-            "apollo-user-web/src/api/application.ts",
-            "apollo-user-web/src/api/user-settings.ts",
-            "apollo-user-web/src/api/security-sessions.ts",
-            "apollo-user-web/src/api/my-social-bindings.ts",
-            "apollo-user-web/src/api/login-log.ts");
+            "spark-user-web/src/api/user.ts",
+            "spark-user-web/src/api/passkeys.ts",
+            "spark-user-web/src/api/verification-credentials.ts",
+            "spark-user-web/src/api/application.ts",
+            "spark-user-web/src/api/user-settings.ts",
+            "spark-user-web/src/api/security-sessions.ts",
+            "spark-user-web/src/api/my-social-bindings.ts",
+            "spark-user-web/src/api/login-log.ts");
     private static final Pattern ADMIN_PATH_LITERAL =
             Pattern.compile("[\"'`](/admin/[A-Za-z0-9/_.${}-]*)[\"'`]");
     private static final List<String> CONTROLLER_PACKAGES = Arrays.asList(
@@ -105,7 +105,7 @@ class BffAdministrationPathContractTest {
     void everyAdministrationPathUsedByFrontendAdministrationModulesExists() throws IOException {
         Path workspaceRoot = projectRoot().getParent();
         Assumptions.assumeTrue(workspaceRoot != null
-                        && Files.isDirectory(workspaceRoot.resolve("apollo-user-web/src/api")),
+                        && Files.isDirectory(workspaceRoot.resolve("spark-user-web/src/api")),
                 "前端仓库不在当前工作区，跳过前端管理面路径契约校验");
 
         Set<String> routes = administrationRoutes();

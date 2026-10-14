@@ -22,7 +22,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * master BFF 回调地址必须从 apollo-user-web 前端登记项幂等派生，并在数据异常时阻断启动。
+ * master BFF 回调地址必须从 spark-user-web 前端登记项幂等派生，并在数据异常时阻断启动。
  */
 class MasterBffClientUriReconcilerTest {
 
@@ -78,7 +78,7 @@ class MasterBffClientUriReconcilerTest {
         IllegalStateException exception = assertThrows(IllegalStateException.class,
                 () -> reconciler(registry).run(null));
 
-        assertEquals("BFF frontend must be the default interaction frontend: apollo-user-web",
+        assertEquals("BFF frontend must be the default interaction frontend: spark-user-web",
                 exception.getMessage());
     }
 

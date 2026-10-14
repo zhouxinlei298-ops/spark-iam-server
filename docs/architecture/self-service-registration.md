@@ -83,7 +83,7 @@ JWKS:         https://auth.example.com/{tenant-slug}/.well-known/jwks.json
 
 ## 前端页面路径（Vue 路由）
 
-这里讨论的是 `apollo-user-web` 的浏览器页面地址，不是后端协议端点。前端不建议使用 `protocol/openid-connect` 作为页面命名空间：它会让人误以为是标准协议端点，也会显得在复制 Keycloak。建议使用明确的前端认证命名空间：
+这里讨论的是 `spark-user-web` 的浏览器页面地址，不是后端协议端点。前端不建议使用 `protocol/openid-connect` 作为页面命名空间：它会让人误以为是标准协议端点，也会显得在复制 Keycloak。建议使用明确的前端认证命名空间：
 
 ```text
 /tenant/:tenant/auth/login         登录页

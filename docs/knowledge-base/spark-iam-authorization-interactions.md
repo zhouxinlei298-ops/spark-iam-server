@@ -24,7 +24,7 @@
 
 ## 2. 浏览器授权码交互
 
-`apollo-user-web` 的浏览器登录使用 Authorization Code + PKCE `S256`。BFF 是机密 OIDC Client，Token 只保存在 BFF Session；浏览器只获得 `__Host-apollo-bff` Cookie 和 CSRF Token。
+`spark-user-web` 的浏览器登录使用 Authorization Code + PKCE `S256`。BFF 是机密 OIDC Client，Token 只保存在 BFF Session；浏览器只获得 `__Host-apollo-bff` Cookie 和 CSRF Token。
 
 ![授权与 BFF 交互](../diagrams/authorization-and-bff-flow.svg)
 

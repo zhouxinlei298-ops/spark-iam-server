@@ -53,7 +53,7 @@ WHERE table_schema IN ('apollo_dev_admin','apollo_test_admin')
 | --- | --- | --- |
 | 1.1 | `cd spark-iam && export JAVA_HOME=$(/usr/libexec/java_home -v 1.8) && mvn -o install -DskipTests` | **BUILD SUCCESS**（全部模块 SUCCESS，0.67s 建图 + 5.7s 完成） |
 | 1.2 | `cd apollo-user-center && mvn -o test -pl authorization-server` | **BUILD SUCCESS**；`Tests run: 1264, Failures: 0, Errors: 0, Skipped: 1` |
-| 1.3 | `cd apollo-user-web && git checkout feat-passkey && pnpm install && pnpm run type-check` | 分支 `feat-passkey`（`b77b9f0`）；install exit 0；`vue-tsc --noEmit --skipLibCheck` exit 0 |
+| 1.3 | `cd spark-user-web && git checkout feat-passkey && pnpm install && pnpm run type-check` | 分支 `feat-passkey`（`b77b9f0`）；install exit 0；`vue-tsc --noEmit --skipLibCheck` exit 0 |
 | 1.4 | `pnpm exec vitest run` | `Test Files 29 passed (29)`、`Tests 134 passed (134)` |
 
 备注：计划允许的"已知 golden vector 失败"本轮**未出现**，1.2 无失败用例。
@@ -221,7 +221,7 @@ test：删库重导后同样一次性通过，同为 **106 张表**、postcheck 
 | 4.8 | `mfa-resend-cooldown` | ≥5s | 未配置 | 未配置 | 未配置 | 通过：键名为 `spark-iam.authorization-server.mfa-resend-cooldown`，代码默认 `60s`，未配置即取默认 |
 | 4.9 | `spark-iam.flow.session.storage-mode` | `redis` | `redis` | `redis` | `redis` | 通过 |
 | 4.10 | verification / TOTP 键 | 按代码契约、键位与 local 对齐 | `spark-iam.verification.encryption-key` 已配；`totp-enrollment.ttl=5m`、`max-attempts=5` | 原缺 `verification.encryption-key`、且 `totp-enrollment.encryption-key` 为退役键位；**已按 local 形态修正并发布** | 同 dev | **通过（dev/test 已发布，键位与取值与 local 对齐）** |
-| 4.11 | `web-issuer` | 前端交互页地址 | `http://localhost:3000` | `http://apollo-user-web.apollo-dev.svc.cluster.local` | `http://apollo-user-web.apollo-test.svc.cluster.local` | 通过 |
+| 4.11 | `web-issuer` | 前端交互页地址 | `http://localhost:3000` | `http://spark-user-web.apollo-dev.svc.cluster.local` | `http://spark-user-web.apollo-test.svc.cluster.local` | 通过 |
 
 键位依据（代码侧核实）：
 
@@ -237,7 +237,7 @@ test：删库重导后同样一次性通过，同为 **106 张表**、postcheck 
 | `spark-iam.passkey.max-credentials` | local `10`；dev/test 未配置 → 取代码默认 `10`（可接受，建议显式补齐） |
 | RP 基线口径 | **RP 基线直接读取 `web-issuer`**：`rp_id` = `web-issuer` 的 host，`origins` = `web-issuer` 的精确 origin；由 `DeploymentTrustedDomains`（权威源即 `web-issuer`）在解析时校验，同时支撑 `allowedPlainHttpRedirectHosts`、`ApolloDeploymentTrustedDomainValidator` |
 | RP 配置来源 | 已落到 `tenant_passkey_config`（0034）；本地库 15 行，`master` = `enabled=1, rp_id=localhost, origins=http://localhost:3000` —— 与 local 的 `web-issuer=http://localhost:3000` 完全对应 |
-| dev/test RP 行 | R 基线值：dev `rp_id=apollo-user-web.apollo-dev.svc.cluster.local`、`origins=http://apollo-user-web.apollo-dev.svc.cluster.local`；test 对应 `apollo-test`。演练库（0034 后）**仍为 0 行** → 真实环境按此基线导入租户行，否则 Passkey fail-closed |
+| dev/test RP 行 | R 基线值：dev `rp_id=spark-user-web.apollo-dev.svc.cluster.local`、`origins=http://spark-user-web.apollo-dev.svc.cluster.local`；test 对应 `apollo-test`。演练库（0034 后）**仍为 0 行** → 真实环境按此基线导入租户行，否则 Passkey fail-closed |
 
 ### 4.4 dev/test 本地配置修正（已完成，按 local 目标形态）
 
@@ -249,8 +249,8 @@ test：删库重导后同样一次性通过，同为 **106 张表**、postcheck 
        storage-mode: redis
        ttl: 5m
 +  # Passkey RP 配置自 2026-09-18 起以数据库 tenant_passkey_config 为唯一来源；原 spark-iam.passkey.clients 段已退役。
-+  # 本环境 RP 基线 = web-issuer 主域：rp_id = apollo-user-web.apollo-<dev|test>.svc.cluster.local，
-+  # origins = http://apollo-user-web.apollo-<dev|test>.svc.cluster.local（由 DeploymentTrustedDomains 校验）。
++  # 本环境 RP 基线 = web-issuer 主域：rp_id = spark-user-web.apollo-<dev|test>.svc.cluster.local，
++  # origins = http://spark-user-web.apollo-<dev|test>.svc.cluster.local（由 DeploymentTrustedDomains 校验）。
 +  passkey:
 +    max-credentials: 10
 +  verification:
@@ -277,7 +277,7 @@ test：删库重导后同样一次性通过，同为 **106 张表**、postcheck 
 
 | 阶段 | 状态 | 证据 / 阻塞原因 |
 | --- | --- | --- |
-| 0 准备 | **部分验证** | 三仓分支与提交已记录（`apollo-user-center` `feat-passkey` `0f5c7bf7b`、`spark-iam` `feat-passkey` `f8558b1`、`apollo-user-web` `feat-passkey` `b77b9f0`）；0020 MySQL 脚本 SHA-256 归档（见 §7）；配置核对见 R4。**未做**：SparkIAM 构件版本号归档、前端私有 registry 凭据单独确认 |
+| 0 准备 | **部分验证** | 三仓分支与提交已记录（`apollo-user-center` `feat-passkey` `0f5c7bf7b`、`spark-iam` `feat-passkey` `f8558b1`、`spark-user-web` `feat-passkey` `b77b9f0`）；0020 MySQL 脚本 SHA-256 归档（见 §7）；配置核对见 R4。**未做**：SparkIAM 构件版本号归档、前端私有 registry 凭据单独确认 |
 | 1 预检 | **已验证（本地范围）** | 1.1–1.3 见 R1；1.5/1.6 由 `authorization-server` 1264 个用例覆盖（含路由契约与架构守卫）；`/oauth/interactions/resume` 为唯一交互提交入口由测试基线保证。**未做**：1.4 `dependency:tree` 归档、1.7 影子环境 |
 | 2 备份 | **已验证（演练库范围）** | dev/test 全量转储（`/tmp/rehearsal/*-before-R2.sql`）；`sys_application_mfa` 快照表；**未做**：Kingbase 备份、发布包/Flow 定义快照、备份→恢复→启动演练 |
 | 3 冻结与排空 | **不适用** | 演练库无线上流量，无旧版本实例可冻结/排空 |

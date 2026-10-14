@@ -17,7 +17,7 @@
 
 ## 阶段 0：准备（T-3 天）
 
-- [ ] 0.1 `R1` 确认三仓分支与提交：`spark-iam`（feat-passkey，已提交 `ff1abf4`）、`apollo-user-center`、`apollo-user-web`；记录各仓库 commit SHA。
+- [ ] 0.1 `R1` 确认三仓分支与提交：`spark-iam`（feat-passkey，已提交 `ff1abf4`）、`apollo-user-center`、`spark-user-web`；记录各仓库 commit SHA。
 - [ ] 0.2 `R1` 归档脚本与构件指纹：`0020-authentication-passkey-cutover-mysql.sql`、`…-kingbase.sql` 的 SHA-256；SparkIAM 各模块版本号。
 - [ ] 0.3 `R3` 配置核对（Nacos / 环境变量）`spark-iam.enabled=true`。
 - [ ] 0.4 `R3` 配置核对 `spark-iam.authorization-server.production-mode=true`、`issuer` 固定外部地址、`key-mode=provided`、`storage-mode=redis`、`allow-legacy-secret=false`、`pkce-policy=s256-only`。
@@ -111,7 +111,7 @@
       2026-09-15 本地 curl 实测：密码步骤与附加验证步骤响应均无 `Set-Cookie`；交互完成返回
       `location=.../bff/callback?code=...` 的同一次响应才出现 `SPARK_IAM_SSO_TEST=...`。
       验证失败（错误 TOTP）不创建会话，也不会按主体全局撤销既有 SSO 会话。
-- [x] 6.13 `R4` 前端改动的生效路径：**已修复** `apollo-user-web` 的 Vite `server.watch.ignored`（原先只有否定规则，
+- [x] 6.13 `R4` 前端改动的生效路径：**已修复** `spark-user-web` 的 Vite `server.watch.ignored`（原先只有否定规则，
       等价于不监听应用 `src/**`），现在只忽略 `node_modules/.git/dist/target/*.log`，应用源码恢复 HMR。
       注意 dev server 会执行 `vite-plugin-eslint`，前端改动仍需先通过 `pnpm lint:check` 与 `pnpm type-check`。
 - [ ] 6.14 `R5` 绑定材料读取端点：`GET /oauth/interactions/{interactionId}/totp/enrollment?csrf_token=...`
@@ -216,7 +216,7 @@
 
 | 阶段 | 状态 | 证据 / 未验证说明 |
 | --- | --- | --- |
-| 0 准备 | 部分完成 | 0.1 三仓分支/提交已记（`apollo-user-center` `0f5c7bf7b`、`spark-iam` `f8558b1`、`apollo-user-web` `b77b9f0`）；0020 MySQL 脚本 SHA-256 已归档；0.3–0.9 配置核对见证据文档 R4。0.2 构件版本号、0.10 私有 registry 凭据、0.11 Redis 前缀记录未单独归档 |
+| 0 准备 | 部分完成 | 0.1 三仓分支/提交已记（`apollo-user-center` `0f5c7bf7b`、`spark-iam` `f8558b1`、`spark-user-web` `b77b9f0`）；0020 MySQL 脚本 SHA-256 已归档；0.3–0.9 配置核对见证据文档 R4。0.2 构件版本号、0.10 私有 registry 凭据、0.11 Redis 前缀记录未单独归档 |
 | 1 预检 | 部分完成 | 1.1 spark-iam `BUILD SUCCESS`；1.2 `authorization-server` `Tests run: 1264, Failures: 0, Errors: 0, Skipped: 1`；1.3 前端 `type-check` + `vitest`（29 文件 / 134 用例）通过；1.5/1.6 由同一套件覆盖。1.4 `dependency:tree` 归档、1.7 影子环境未做 |
 | 2 备份 | 部分完成 | dev/test 全量转储 + `sys_application_mfa` 快照表；2.2 Kingbase 备份、2.4 发布包/Flow 定义快照、2.5 备份→恢复→启动演练未做 |
 | 3 冻结与排空 | 不适用 | 演练库无线上流量，无旧版本实例可冻结/排空 |

@@ -8,7 +8,7 @@
 | 版本 | 1.2 |
 | 日期 | 2026-08-16 |
 | 规划周期 | 6-12 个月，按阶段独立发布 |
-| 适用项目 | `spark-iam`、`apollo-user-center/authorization-server`；涉及管理体验时包含 `apollo-user-web` |
+| 适用项目 | `spark-iam`、`apollo-user-center/authorization-server`；涉及管理体验时包含 `spark-user-web` |
 | 产品定位 | SparkIAM 是通用协议与流程内核；Apollo User Center 是租户化 IAM 产品和控制面 |
 | 参考系统 | Keycloak，仅借鉴产品机制，不引入其运行时或复制其 Provider 容器 |
 
@@ -255,7 +255,7 @@ ST0
 1. 记录当前 authorize、token、refresh、userinfo、Flow Resume 的 p50/p95、错误率和数据库/Redis 调用数。
 2. 盘点所有 tenant/clientId 的解析来源、写入点和读取点，形成上下文传播清单。
 3. 盘点所有协议安全规则，标记为协议不变量、部署基线、租户策略或客户端策略。
-4. 建立 `spark-iam -> apollo-user-center -> apollo-user-web` 版本兼容矩阵和发布顺序。
+4. 建立 `spark-iam -> apollo-user-center -> spark-user-web` 版本兼容矩阵和发布顺序。
 5. 冻结本计划第 12 节 ADR，未决项必须有 owner、截止日期和阻塞范围。
 6. 定义安全审计事件分级：协议可观测、运营审计、合规安全审计。
 

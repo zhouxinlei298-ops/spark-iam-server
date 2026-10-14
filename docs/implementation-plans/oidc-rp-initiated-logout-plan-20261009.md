@@ -132,7 +132,7 @@ OIDC 允许 ID Token hint 作为专用退出参数，本场景需与项目关于
 
 ## 8. 实施结果与验证证据（2026-10-09）
 
-涉及独立仓库：`spark-iam`、`apollo-user-center`、`apollo-user-web`、`apollo-auth`。均为本地未提交改动，无提交、推送、发布、Nacos 或数据库变更。实际契约、配置示例和目标验收清单见[实施契约](oidc-rp-initiated-logout-contract-20261009.md)。
+涉及独立仓库：`spark-iam`、`apollo-user-center`、`spark-user-web`、`apollo-auth`。均为本地未提交改动，无提交、推送、发布、Nacos 或数据库变更。实际契约、配置示例和目标验收清单见[实施契约](oidc-rp-initiated-logout-contract-20261009.md)。
 
 - L0：依据 RP-Initiated Logout 1.0 §2 确定无 hint 的 BFF 请求和 Provider 显式确认；Client ID 不作为用户凭据。正常 Token 验证保持拒绝过期，退出 hint 校验仅放宽 exp。
 - L1：受管退出回调、Discovery 端点回退、注册缓存和请求构造已实现；Boot2 / Java8 的 126 项与 Boot3 / Java21 的 85 项定向 Maven 测试通过，涵盖确认、重放、浏览器绑定和 Client 不匹配负例。

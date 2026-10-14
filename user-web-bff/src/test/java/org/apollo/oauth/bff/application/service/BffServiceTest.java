@@ -97,7 +97,7 @@ class BffServiceTest {
     void refreshesExpiredAccessTokenAndPersistsRotatedRefreshToken() {
         BffSession expired = session(Instant.now().minusSeconds(1));
         sessionStore.saveSession(expired);
-        when(registrationRepository.findByRegistrationId("apollo-user-web"))
+        when(registrationRepository.findByRegistrationId("spark-user-web"))
                 .thenReturn(Optional.of(registration()));
         when(tokenClient.exchange(org.mockito.ArgumentMatchers.any(OAuth2TokenRequest.class)))
                 .thenReturn(new OAuth2TokenResponse("new-access", "new-refresh", "Bearer",
@@ -134,7 +134,7 @@ class BffServiceTest {
     void removesSessionWhenRefreshTokenGrantFails() {
         BffSession expired = session(Instant.now().minusSeconds(1));
         sessionStore.saveSession(expired);
-        when(registrationRepository.findByRegistrationId("apollo-user-web"))
+        when(registrationRepository.findByRegistrationId("spark-user-web"))
                 .thenReturn(Optional.of(registration()));
         when(tokenClient.exchange(org.mockito.ArgumentMatchers.any(OAuth2TokenRequest.class)))
                 .thenThrow(new IllegalStateException("invalid_grant"));
@@ -162,9 +162,9 @@ class BffServiceTest {
 
     @Test
     void loginAddsPromptLoginOnlyForExplicitReauthenticationRecovery() {
-        properties.setRegistrationId("apollo-user-web");
+        properties.setRegistrationId("spark-user-web");
         OidcClientRegistration registration = loginRegistration();
-        when(registrationRepository.findByRegistrationId("apollo-user-web")).thenReturn(Optional.of(registration));
+        when(registrationRepository.findByRegistrationId("spark-user-web")).thenReturn(Optional.of(registration));
         BffService loginService = loginService();
 
         ResponseEntity<Void> response = loginService.login("/", "login");
@@ -179,8 +179,8 @@ class BffServiceTest {
 
     @Test
     void loginKeepsSilentSsoWhenNoPromptIsRequested() {
-        properties.setRegistrationId("apollo-user-web");
-        when(registrationRepository.findByRegistrationId("apollo-user-web"))
+        properties.setRegistrationId("spark-user-web");
+        when(registrationRepository.findByRegistrationId("spark-user-web"))
                 .thenReturn(Optional.of(loginRegistration()));
 
         ResponseEntity<Void> response = loginService().login("/", null);
@@ -193,8 +193,8 @@ class BffServiceTest {
 
     @Test
     void loginReusesTheSameControlledTransactionForPromptConsent() {
-        properties.setRegistrationId("apollo-user-web");
-        when(registrationRepository.findByRegistrationId("apollo-user-web"))
+        properties.setRegistrationId("spark-user-web");
+        when(registrationRepository.findByRegistrationId("spark-user-web"))
                 .thenReturn(Optional.of(loginRegistration()));
 
         ResponseEntity<Void> response = loginService().login("/", "consent");
@@ -212,8 +212,8 @@ class BffServiceTest {
 
     @Test
     void loginTrimsTheSingleWhitelistedPromptValue() {
-        properties.setRegistrationId("apollo-user-web");
-        when(registrationRepository.findByRegistrationId("apollo-user-web"))
+        properties.setRegistrationId("spark-user-web");
+        when(registrationRepository.findByRegistrationId("spark-user-web"))
                 .thenReturn(Optional.of(loginRegistration()));
 
         ResponseEntity<Void> response = loginService().login("/", "  consent  ");
@@ -226,8 +226,8 @@ class BffServiceTest {
 
     @Test
     void loginUsesOnlyTheConfiguredRegistrationAndDoesNotAcceptTenantInput() {
-        properties.setRegistrationId("apollo-user-web");
-        when(registrationRepository.findByRegistrationId("apollo-user-web"))
+        properties.setRegistrationId("spark-user-web");
+        when(registrationRepository.findByRegistrationId("spark-user-web"))
                 .thenReturn(Optional.of(loginRegistration()));
 
         ResponseEntity<Void> response = loginService().login("/", null);
@@ -238,13 +238,13 @@ class BffServiceTest {
         assertTrue(location.startsWith("https://issuer.example.test/oauth/authorize?"));
         assertTrue(location.contains("client_id=bff-client"));
         assertFalse(location.contains("tenant="));
-        verify(registrationRepository).findByRegistrationId("apollo-user-web");
+        verify(registrationRepository).findByRegistrationId("spark-user-web");
     }
 
     @Test
     void loginPersistsOnlySanitizedReturnPathsForCallback() {
-        properties.setRegistrationId("apollo-user-web");
-        when(registrationRepository.findByRegistrationId("apollo-user-web"))
+        properties.setRegistrationId("spark-user-web");
+        when(registrationRepository.findByRegistrationId("spark-user-web"))
                 .thenReturn(Optional.of(loginRegistration()));
         BffService service = loginService();
 
@@ -260,7 +260,7 @@ class BffServiceTest {
 
     @Test
     void loginRejectsUnsupportedPromptValues() {
-        properties.setRegistrationId("apollo-user-web");
+        properties.setRegistrationId("spark-user-web");
 
         assertThrows(IllegalArgumentException.class, () -> loginService().login("/", "none"));
         assertThrows(IllegalArgumentException.class, () -> loginService().login("/", "select_account"));
@@ -270,18 +270,18 @@ class BffServiceTest {
 
     @Test
     void createsBffSessionFromAtomicallyConsumedOidcEvidence() {
-        properties.setRegistrationId("apollo-user-web");
+        properties.setRegistrationId("spark-user-web");
         OidcClientRegistration registration = registration();
-        OidcProtocolCompletion completion = new OidcProtocolCompletion("apollo-user-web", "sub-1", "evidence-1");
+        OidcProtocolCompletion completion = new OidcProtocolCompletion("spark-user-web", "sub-1", "evidence-1");
         OAuth2TokenResponse tokenResponse = new OAuth2TokenResponse("access-1", "refresh-1", "Bearer",
                 Instant.now().plusSeconds(3600), Collections.singleton("openid"), Collections.emptyMap());
         Map<String, Object> verifiedClaims = new LinkedHashMap<>();
         verifiedClaims.put("preferred_username", "alice");
         verifiedClaims.put("tenant_id", "master");
         verifiedClaims.put("userType", "master");
-        ExternalLoginEvidence evidence = new ExternalLoginEvidence("apollo-user-web", null, "sub-1", tokenResponse,
+        ExternalLoginEvidence evidence = new ExternalLoginEvidence("spark-user-web", null, "sub-1", tokenResponse,
                 verifiedClaims, Instant.now().plusSeconds(60));
-        when(registrationRepository.findByRegistrationId("apollo-user-web")).thenReturn(Optional.of(registration));
+        when(registrationRepository.findByRegistrationId("spark-user-web")).thenReturn(Optional.of(registration));
         when(oidcCallbackService.complete(org.mockito.ArgumentMatchers.any())).thenReturn(completion);
         when(evidenceStore.consume("evidence-1")).thenReturn(Optional.of(evidence));
 
@@ -302,8 +302,8 @@ class BffServiceTest {
 
     @Test
     void mapsInvalidClientCallbackToSafeFrontendFailureWithCorrelationReference() {
-        properties.setRegistrationId("apollo-user-web");
-        when(registrationRepository.findByRegistrationId("apollo-user-web"))
+        properties.setRegistrationId("spark-user-web");
+        when(registrationRepository.findByRegistrationId("spark-user-web"))
                 .thenReturn(Optional.of(registration()));
         when(oidcCallbackService.complete(org.mockito.ArgumentMatchers.any())).thenThrow(
                 new OAuth2ClientException(new OAuth2ClientError("invalid_client",
@@ -329,9 +329,9 @@ class BffServiceTest {
 
     @Test
     void preservesExistingSessionWhenCallbackStateIsInvalid() {
-        properties.setRegistrationId("apollo-user-web");
+        properties.setRegistrationId("spark-user-web");
         sessionStore.saveSession(session(Instant.now().plusSeconds(3600)));
-        when(registrationRepository.findByRegistrationId("apollo-user-web"))
+        when(registrationRepository.findByRegistrationId("spark-user-web"))
                 .thenReturn(Optional.of(registration()));
         when(oidcCallbackService.complete(org.mockito.ArgumentMatchers.any())).thenThrow(
                 new OAuth2CallbackStateException("oauth2_invalid_state", "OAuth2 state is invalid or expired"));
@@ -351,8 +351,8 @@ class BffServiceTest {
 
     @Test
     void loginAndCallbackCanRunOnSeparateBffInstancesWithSharedDistributedState() {
-        properties.setRegistrationId("apollo-user-web");
-        when(registrationRepository.findByRegistrationId("apollo-user-web"))
+        properties.setRegistrationId("spark-user-web");
+        when(registrationRepository.findByRegistrationId("spark-user-web"))
                 .thenReturn(Optional.of(loginRegistration()));
         BffService loginNode = service(oidcAuthorizationRequestService(sessionStore),
                 new OAuth2AuthorizationUrlBuilder());
@@ -362,14 +362,14 @@ class BffServiceTest {
         String state = stateParameter(authorizationLocation);
         assertTrue(sessionStore.consume(state).isPresent());
 
-        OidcProtocolCompletion completion = new OidcProtocolCompletion("apollo-user-web", "sub-1", "evidence-1");
+        OidcProtocolCompletion completion = new OidcProtocolCompletion("spark-user-web", "sub-1", "evidence-1");
         OAuth2TokenResponse tokenResponse = new OAuth2TokenResponse("access-1", "refresh-1", "Bearer",
                 Instant.now().plusSeconds(3600), Collections.singleton("openid"), Collections.emptyMap());
         Map<String, Object> verifiedClaims = new LinkedHashMap<>();
         verifiedClaims.put("preferred_username", "alice");
         verifiedClaims.put("tenant_id", "master");
         verifiedClaims.put("userType", "master");
-        ExternalLoginEvidence evidence = new ExternalLoginEvidence("apollo-user-web", null, "sub-1", tokenResponse,
+        ExternalLoginEvidence evidence = new ExternalLoginEvidence("spark-user-web", null, "sub-1", tokenResponse,
                 verifiedClaims, Instant.now().plusSeconds(60));
         when(oidcCallbackService.complete(org.mockito.ArgumentMatchers.any())).thenReturn(completion);
         when(evidenceStore.consume("evidence-1")).thenReturn(Optional.of(evidence));
@@ -391,7 +391,7 @@ class BffServiceTest {
     }
 
     private BffSession session(Instant accessTokenExpiresAt) {
-        return new BffSession(SESSION_ID, identity(), "apollo-user-web", "csrf", "access-1", "refresh-1",
+        return new BffSession(SESSION_ID, identity(), "spark-user-web", "csrf", "access-1", "refresh-1",
                 "Bearer", accessTokenExpiresAt, Collections.singleton("openid"), Instant.now().plusSeconds(7200),
                 "tenant-1");
     }
@@ -429,7 +429,7 @@ class BffServiceTest {
     }
 
     private OidcClientRegistration loginRegistration() {
-        OAuth2ClientRegistration oauth2 = OAuth2ClientRegistration.builder("apollo-user-web")
+        OAuth2ClientRegistration oauth2 = OAuth2ClientRegistration.builder("spark-user-web")
                 .clientId("bff-client")
                 .clientSecret("secret")
                 .authorizationEndpoint(URI.create("https://issuer.example.test/oauth/authorize"))
@@ -449,7 +449,7 @@ class BffServiceTest {
     }
 
     private OidcClientRegistration registration() {
-        OAuth2ClientRegistration oauth2 = new OAuth2ClientRegistration("apollo-user-web", "bff-client", "secret",
+        OAuth2ClientRegistration oauth2 = new OAuth2ClientRegistration("spark-user-web", "bff-client", "secret",
                 URI.create("https://issuer.example.test/oauth/authorize"),
                 URI.create("https://issuer.example.test/oauth/token"), null,
                 "client_secret_post", Collections.singleton("openid"));

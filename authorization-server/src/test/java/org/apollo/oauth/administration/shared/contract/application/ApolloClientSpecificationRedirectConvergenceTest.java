@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class ApolloClientSpecificationRedirectConvergenceTest {
 
     private static final String CLUSTER_HTTP =
-            "http://apollo-user-web.apollo-test.svc.cluster.local/api/bff/callback";
+            "http://spark-user-web.apollo-test.svc.cluster.local/api/bff/callback";
 
     @Test
     void extensionGrantOnlyServerClientWithLegacyHttpRedirectUriPasses() {
@@ -45,7 +45,7 @@ class ApolloClientSpecificationRedirectConvergenceTest {
     @Test
     void authorizationCodeClientWithDeploymentHttpRedirectUriIsAllowed() {
         ApolloClientSpecification specification = new ApolloClientSpecification(
-                URI.create("http://apollo-user-web.apollo-test.svc.cluster.local"));
+                URI.create("http://spark-user-web.apollo-test.svc.cluster.local"));
 
         assertNull(
                 specification.rejectionReason(server("authorization_code", CLUSTER_HTTP)).orElse(null));
@@ -63,7 +63,7 @@ class ApolloClientSpecificationRedirectConvergenceTest {
     @Test
     void configuredHttpOriginMustBeAnHttpOriginWithoutPath() {
         assertThrows(IllegalArgumentException.class,
-                () -> new ApolloClientSpecification(URI.create("http://apollo-user-web.local/callback")));
+                () -> new ApolloClientSpecification(URI.create("http://spark-user-web.local/callback")));
     }
 
     @Test

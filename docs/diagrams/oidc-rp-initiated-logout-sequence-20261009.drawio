@@ -14,7 +14,7 @@
         <mxCell id="subtitle" value="当前实现 · 2026-10-09　｜　时间从上到下　｜　实线：请求 / 导航；虚线：响应" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=#F2EFE8;strokeColor=none;fontSize=19;fontStyle=0;fontColor=#2D2B28;">
           <mxGeometry as="geometry" x="60" y="110" width="1530" height="40" />
         </mxCell>
-        <mxCell id="browser" value="用户 / 浏览器&#10;apollo-user-web" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=8;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontSize=21;fontStyle=1;">
+        <mxCell id="browser" value="用户 / 浏览器&#10;spark-user-web" vertex="1" parent="1" style="fontFamily=PingFang SC;fontColor=#2D2B28;fontSize=20;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=8;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontSize=21;fontStyle=1;">
           <mxGeometry as="geometry" x="80" y="190" width="280" height="80" />
         </mxCell>
         <mxCell id="browser-lifeline" edge="1" parent="1" style="endArrow=none;strokeColor=#B9B3AB;strokeWidth=1.2;dashed=1;dashPattern=5 7;">

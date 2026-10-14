@@ -28,7 +28,7 @@
 | 落点 `error-path` 可配置 + 路由族命名统一 | `3b4a8c161` | 配置项见 §2 |
 | SSO 会话保存执行链证据（含首登/直接恢复路径） | `1a4a4912a`、`bcc2ea567` | 本批核心 |
 
-前端仓库 `apollo-user-web` 本批只有门禁脚本与用例（`74334a1d`），无运行时行为变化，不阻塞发版。
+前端仓库 `spark-user-web` 本批只有门禁脚本与用例（`74334a1d`），无运行时行为变化，不阻塞发版。
 
 ### 1.3 数据库
 
@@ -95,5 +95,5 @@
 2. 各环境 Nacos 变更（§2 键名/取值）、Client 登记核对。
 3. 反代与 Cookie 域、证书；多实例 Redis 并发演练窗口。
 4. 发布窗口与角色签字；发布后回填 [发布与部署文档](README.md) 的「环境与状态速查」。
-5. 未决：`apollo-user-web/docs/DEVELOPMENT_GUIDE.md` 的修改是否入库（本次未提交）。
+5. 未决：`spark-user-web/docs/DEVELOPMENT_GUIDE.md` 的修改是否入库（本次未提交）。
 

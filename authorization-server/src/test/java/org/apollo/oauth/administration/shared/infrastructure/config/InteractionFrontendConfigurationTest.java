@@ -27,8 +27,8 @@ class InteractionFrontendConfigurationTest {
                 .interactionFrontendRegistry(DeploymentContractTestSupport.contract(BROWSER_ORIGIN),
                         properties("ACTIVE", "login", "/oauth/login"));
 
-        assertEquals("apollo-user-web", registry.defaultAppId());
-        assertEquals("/oauth/login", registry.find("apollo-user-web")
+        assertEquals("spark-user-web", registry.defaultAppId());
+        assertEquals("/oauth/login", registry.find("spark-user-web")
                 .orElseThrow(IllegalStateException::new)
                 .getPagePaths()
                 .get(InteractionPage.LOGIN));
@@ -50,14 +50,14 @@ class InteractionFrontendConfigurationTest {
         page.setType(pageType);
         page.setPath(loginPath);
         ApolloInteractionFrontendsProperties.Frontend frontend = new ApolloInteractionFrontendsProperties.Frontend();
-        frontend.setAppId("apollo-user-web");
+        frontend.setAppId("spark-user-web");
         frontend.setOrigin(URI.create(BROWSER_ORIGIN));
         frontend.setBasePath("/");
         frontend.setContractVersion("v1");
         frontend.setPages(Collections.singletonList(page));
         frontend.setStatus(status);
         ApolloInteractionFrontendsProperties properties = new ApolloInteractionFrontendsProperties();
-        properties.setDefaultAppId("apollo-user-web");
+        properties.setDefaultAppId("spark-user-web");
         properties.setFrontends(Collections.singletonList(frontend));
         return properties;
     }

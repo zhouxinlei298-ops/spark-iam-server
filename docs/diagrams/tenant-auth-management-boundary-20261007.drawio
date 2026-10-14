@@ -35,7 +35,7 @@
         <mxCell id="n_api" value="/oauth/interactions/**&#10;读取 / 推进认证、注册、MFA、Consent" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_tenant">
           <mxGeometry x="720" y="200" width="370" height="80" as="geometry"/>
         </mxCell>
-        <mxCell id="region_web" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;租户认证前端（apollo-user-web / platform-web）&lt;/font&gt;" style="rounded=1;fillColor=#F6F4EE;strokeColor=#B9B3AB;strokeWidth=1.5;dashed=1;dashPattern=6 6;fontColor=#7A756E;html=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;" vertex="1" parent="panel_tenant">
+        <mxCell id="region_web" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;租户认证前端（spark-user-web / platform-web）&lt;/font&gt;" style="rounded=1;fillColor=#F6F4EE;strokeColor=#B9B3AB;strokeWidth=1.5;dashed=1;dashPattern=6 6;fontColor=#7A756E;html=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;" vertex="1" parent="panel_tenant">
           <mxGeometry x="1180" y="60" width="580" height="230" as="geometry"/>
         </mxCell>
         <mxCell id="n_pages" value="租户认证页 /tenant/{tenant}/auth/**&#10;login · register · forgot-password&#10;consent · verification · logout-confirm" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_tenant">

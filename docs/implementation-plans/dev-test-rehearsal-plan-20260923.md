@@ -4,7 +4,7 @@
 
 - 日期：2026-09-23
 - 状态：**已执行（R0–R4、R7 仓库侧完成；R5 部分、R6 未验证、R8 已回填）**
-- 覆盖仓库：`apollo-user-center`、`spark-iam`、`apollo-user-web`
+- 覆盖仓库：`apollo-user-center`、`spark-iam`、`spark-user-web`
 - 前置：§1「立即执行」已全部完成并提交
 - 演练库进度：`apollo_dev_admin` 与 `apollo_test_admin` 均已确认处于 **0019**（表清单与源转储逐行一致）
 - 配置基线：`authorization-server/src/main/resources/temp/` 已保存本地、开发、测试三份 Nacos 镜像；local 已适配 Passkey 落库方案，dev/test 仍是 `spark-iam-migration` 分支口径，需在 R0/R4 显式核对
@@ -109,8 +109,8 @@ WHERE table_schema = 'apollo_test_admin'
 |---|---|---|
 | 1.1 | `cd spark-iam && export JAVA_HOME=$(/usr/libexec/java_home -v 1.8) && mvn -o install -DskipTests` | BUILD SUCCESS |
 | 1.2 | `cd apollo-user-center && mvn -o test -pl authorization-server` | 通过（允许已知 golden vector 失败，标注） |
-| 1.3 | `cd apollo-user-web && git checkout feat-passkey && pnpm install && pnpm run type-check` | 通过 |
-| 1.4 | `cd apollo-user-web && pnpm exec vitest run` | 通过 |
+| 1.3 | `cd spark-user-web && git checkout feat-passkey && pnpm install && pnpm run type-check` | 通过 |
+| 1.4 | `cd spark-user-web && pnpm exec vitest run` | 通过 |
 
 记录各步测试数量与结果。
 
@@ -195,7 +195,7 @@ Passkey 收敛口径：
 
 1. `spark-iam.passkey.clients` 已退役；实际 Nacos 若仍存在，按 `0034` 口径迁移到 `tenant_passkey_config` 后删除。
 2. Nacos 仅保留 `spark-iam.passkey.max-credentials`。
-3. **RP ID 和 origins 基线直接读取 `web-issuer`**（`rp_id` = `web-issuer` 的 host，`origins` = `web-issuer` 的精确 origin）：local 为 `localhost` / `http://localhost:3000`，dev 为 `apollo-user-web.apollo-dev.svc.cluster.local` / `http://apollo-user-web.apollo-dev.svc.cluster.local`，test 为 `apollo-user-web.apollo-test.svc.cluster.local` / `http://apollo-user-web.apollo-test.svc.cluster.local`；内部 HTTP 域可保持 Cookie 非 Secure，不假设公网 HTTPS。
+3. **RP ID 和 origins 基线直接读取 `web-issuer`**（`rp_id` = `web-issuer` 的 host，`origins` = `web-issuer` 的精确 origin）：local 为 `localhost` / `http://localhost:3000`，dev 为 `spark-user-web.apollo-dev.svc.cluster.local` / `http://spark-user-web.apollo-dev.svc.cluster.local`，test 为 `spark-user-web.apollo-test.svc.cluster.local` / `http://spark-user-web.apollo-test.svc.cluster.local`；内部 HTTP 域可保持 Cookie 非 Secure，不假设公网 HTTPS。
 4. dev/test 的非 Passkey 差异单独列清单，区分演练阻塞项和后续配置漂移项。
 
 变更 Nacos 前先导出备份；变更后重新导出 diff，并同步更新 temp 下的对应快照。
@@ -265,7 +265,7 @@ Passkey 收敛口径：
 
 - `apollo-user-center` 构建必须显式 JDK 8。
 - `spark-iam` 测试带 `-am`；假失败先 `mvn install` 再重试。
-- `apollo-user-web` 先 `git checkout feat-passkey`。
+- `spark-user-web` 先 `git checkout feat-passkey`。
 - 按仓库分别提交，只 commit 不 push。
 
 ### 演练库

@@ -10,7 +10,7 @@
 | 日期 | 2026-08-14 |
 | 范围 | ST0 证据包与测试基线；另包含用户明确授权后的阻塞收敛：BFF 租户切换、Token TTL fail-closed、Web/BFF correlation 合同和 Java 8 headless 测试执行模式。CI 不作为 ST0 必需交付或放行门禁。不实现 ST1 SecurityDomainRef/ProtocolPolicy/Key 生命周期/通用安全 Outbox，不修改数据库脚本 |
 | 关联总计划 | [SparkIAM 产品化扩展与治理实施计划](spark-iam-productization-roadmap.md) |
-| 代码基线 | apollo-user-center f72cd2f920f4af8c5a5a51abf2958c0c30dd0742；spark-iam 087fe316f74c33a0da7f9f69a9af4bd458ceaf03；apollo-user-web 894f067ebc7d976d77cbc951f5b641c35f347f32。上述为实现证据基线；Apollo 工作区仍保留与本报告无关的用户/并行修改，本文不纳入其内容 |
+| 代码基线 | apollo-user-center f72cd2f920f4af8c5a5a51abf2958c0c30dd0742；spark-iam 087fe316f74c33a0da7f9f69a9af4bd458ceaf03；spark-user-web 894f067ebc7d976d77cbc951f5b641c35f347f32。上述为实现证据基线；Apollo 工作区仍保留与本报告无关的用户/并行修改，本文不纳入其内容 |
 
 ## 执行摘要
 
@@ -26,11 +26,11 @@ SparkIAM 与 Apollo 的当前版本号已经同步为 0.1.0-SNAPSHOT；版本号
 | --- | --- | --- |
 | SparkIAM | [pom.xml](../../../spark-iam/pom.xml) | 0.1.0-SNAPSHOT；Java 8、Spring Boot 2.7.18、javax.servlet。 |
 | Apollo 控制面 | [pom.xml](../../pom.xml)、[authorization-server/pom.xml](../../authorization-server/pom.xml) | apollo-user-center 1.0.RELEASE；Java 8、Spring Boot Maven 2.7.9；authorization-server 直接依赖多个 SparkIAM 0.1.0-SNAPSHOT。 |
-| Apollo Web | [package.json](../../../apollo-user-web/package.json)、[pnpm-lock.yaml](../../../apollo-user-web/pnpm-lock.yaml) | `vue-admin-arco` 1.0.0；Node/pnpm 基线来自项目指引；无 SparkIAM 前端包依赖，经 BFF 与管理 API 集成。 |
+| Apollo Web | [package.json](../../../spark-user-web/package.json)、[pnpm-lock.yaml](../../../spark-user-web/pnpm-lock.yaml) | `vue-admin-arco` 1.0.0；Node/pnpm 基线来自项目指引；无 SparkIAM 前端包依赖，经 BFF 与管理 API 集成。 |
 | 产品边界 | [authorization-server](../../authorization-server) | 租户、客户端、Flow、SSO、审计和迁移在 Apollo；SparkIAM 未依赖 Apollo 表、Nacos、MyBatis 或 Dubbo。 |
 | 数据迁移 | [SQL 执行顺序](../../scripts/sql/README.md) | MySQL 与 Kingbase 的规范顺序为 01-11。01-02 是 SparkIAM 接入，04-07 是应用能力，09-11 是 Flow/可观测性；未发现 Flyway/Liquibase 自动版本机制。 |
 | 功能开关 | [ApolloOauthContextBinder](../../authorization-server/src/main/java/org/apollo/oauth/iam/context/ApolloOauthContextBinder.java)、[ApolloSsoSessionPolicyResolver](../../authorization-server/src/main/java/org/apollo/oauth/iam/protocol/infrastructure/security/ApolloSsoSessionPolicyResolver.java) | Apollo adapter 的总开关为 spark-iam.enabled=true；租户 SSO 覆盖部署/Nacos 基线且受 hard limit 限制；审计 executor 队列由 oauth-server.event-audit.queue-capacity 校验。没有 ST1 SecurityDomain 或 Policy 开关。 |
-| Web/BFF correlation | [http-trace.ts](../../../apollo-user-web/src/utils/http-trace.ts)、[BffCorrelationFilter](../../user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/context/BffCorrelationFilter.java)、[RestTemplateBffAdminApiClient](../../user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/api/RestTemplateBffAdminApiClient.java) | Web 发送 `X-Correlation-ID`；BFF 对全部 `/bff/*` 生成/校正/回显该单一 header，写入 `CorrelationContext` 并在请求结束清理；Admin API 只转发单个 `[A-Za-z0-9._-]{1,128}` 值，继续过滤浏览器 Authorization、Cookie、CSRF 和 legacy `X-Trace-ID`。 |
+| Web/BFF correlation | [http-trace.ts](../../../spark-user-web/src/utils/http-trace.ts)、[BffCorrelationFilter](../../user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/context/BffCorrelationFilter.java)、[RestTemplateBffAdminApiClient](../../user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/api/RestTemplateBffAdminApiClient.java) | Web 发送 `X-Correlation-ID`；BFF 对全部 `/bff/*` 生成/校正/回显该单一 header，写入 `CorrelationContext` 并在请求结束清理；Admin API 只转发单个 `[A-Za-z0-9._-]{1,128}` 值，继续过滤浏览器 Authorization、Cookie、CSRF 和 legacy `X-Trace-ID`。 |
 | Java 8 测试执行模式 | [pom.xml](../../pom.xml) | Surefire 3.2.5 使用隔离 fork JVM，并通过 argLine 强制 headless；Apollo 测试命令显式使用 Zulu 8。CI 接入不是 ST0 必需交付或放行门禁，后续由部署/CI owner 自行决定。 |
 
 检查时 Apollo/Web 工作树已经包含用户或并行修改，SparkIAM 工作树干净但不恢复其当前 HEAD 已删除的文档。ST0 不回滚、覆盖或把无关修改纳入交付。
@@ -45,7 +45,7 @@ SparkIAM 与 Apollo 的当前版本号已经同步为 0.1.0-SNAPSHOT；版本号
 | tenantId | 客户端快照 tenantId；已认证 identity principal；服务端 interaction attributes | Apollo tenantId；注册 client 的 tenant_id；RequestLocal/MDC | 两个键和 Map<String,Object> 字符串化。 |
 | subject | AuthenticatedIdentity.principal().subject()，来自登录、MFA、SSO 或 Grant 成功结果 | request attribute、SSO/Flow session、token claim | 异步线程不能只依赖 ThreadLocal。 |
 | sessionId | SSO 随机 ID；FlowSession 随机 ID；interaction ID 为独立一次性关联标识 | Cookie/SSO store、Redis Flow key、interaction store | 三种会话不可互换，审计不得记录原文。 |
-| correlationId | Web `X-Correlation-ID` 合法值；BFF 缺失或非法时生成 UUID；协议侧沿用 AuthorizationServerCorrelationFilter | [http-trace.ts](../../../apollo-user-web/src/utils/http-trace.ts)、[BffCorrelationFilter](../../user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/context/BffCorrelationFilter.java)、[RestTemplateBffAdminApiClient](../../user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/api/RestTemplateBffAdminApiClient.java)、request/response header 与 CorrelationContext | legacy `X-Trace-ID`、非法和多值 correlation 不转发；BFF listener 与协议仍分别使用核心 CorrelationContext 与 AuthorizationServerCorrelation 包装，需保持清理负例。 |
+| correlationId | Web `X-Correlation-ID` 合法值；BFF 缺失或非法时生成 UUID；协议侧沿用 AuthorizationServerCorrelationFilter | [http-trace.ts](../../../spark-user-web/src/utils/http-trace.ts)、[BffCorrelationFilter](../../user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/context/BffCorrelationFilter.java)、[RestTemplateBffAdminApiClient](../../user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/api/RestTemplateBffAdminApiClient.java)、request/response header 与 CorrelationContext | legacy `X-Trace-ID`、非法和多值 correlation 不转发；BFF listener 与协议仍分别使用核心 CorrelationContext 与 AuthorizationServerCorrelation 包装，需保持清理负例。 |
 | BFF selectedTenantId | 受 CSRF 保护的 `/bff/change-tenant` 请求，且仅当 BFF registration、登录身份原始 tenantId 均为 master 且 `userType=master` | BffSession、下游 tenant 签名 header、RequestLocal、服务端计算的 `can_switch_tenant` | UI 能力位不能作为授权边界；服务端 403 时不保存新 selected tenant。仍需在 ST2 记录 L3 拒绝审计。 |
 
 ### 四条链路
@@ -61,7 +61,7 @@ SparkIAM 与 Apollo 的当前版本号已经同步为 0.1.0-SNAPSHOT；版本号
 
 | 链路 | 写入、读取、转换 | 持久化和清理 | 防线与风险 |
 | --- | --- | --- | --- |
-| Web BFF 管理会话 | [Web main](../../../apollo-user-web/src/main.ts) 删除浏览器自带 `tenantId`，请求 `/bff/change-tenant`；BFF 将 `selectedTenantId` 保存在 server-side BffSession，并用 server-held access token 与 tenant 签名转发 `/bff/admin/**`。管理端 [interceptor](../../authorization-server/src/main/java/org/apollo/oauth/administration/identity/infrastructure/security/SparkIamAdminBearerInterceptor.java) 验签后绑定 RequestLocal effectiveTenantId。 | BFF Cookie 为 HttpOnly、SameSite=Lax，默认 Secure；BFF session/logout 管理 server-side token 与 selected tenant。浏览器 `X-Correlation-ID` 经全路由 filter 校正后由 Admin API 受控转发；legacy `X-Trace-ID` 仍被过滤。 | 静态 Web-BFF-Administration API 核对无 P0/P1 mismatch，CSRF、签名和 clientId=master 均有检查。[BffService](../../user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffService.java) 现在同时要求 Apollo 映射后的 `identity.principal().securityDomain()==master` 和 `claims.userType==master`；任一条件不满足均返回 403 且不保存新 selected tenant。满足条件的平台管理用户可切换目标租户。 |
+| Web BFF 管理会话 | [Web main](../../../spark-user-web/src/main.ts) 删除浏览器自带 `tenantId`，请求 `/bff/change-tenant`；BFF 将 `selectedTenantId` 保存在 server-side BffSession，并用 server-held access token 与 tenant 签名转发 `/bff/admin/**`。管理端 [interceptor](../../authorization-server/src/main/java/org/apollo/oauth/administration/identity/infrastructure/security/SparkIamAdminBearerInterceptor.java) 验签后绑定 RequestLocal effectiveTenantId。 | BFF Cookie 为 HttpOnly、SameSite=Lax，默认 Secure；BFF session/logout 管理 server-side token 与 selected tenant。浏览器 `X-Correlation-ID` 经全路由 filter 校正后由 Admin API 受控转发；legacy `X-Trace-ID` 仍被过滤。 | 静态 Web-BFF-Administration API 核对无 P0/P1 mismatch，CSRF、签名和 clientId=master 均有检查。[BffService](../../user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffService.java) 现在同时要求 Apollo 映射后的 `identity.principal().securityDomain()==master` 和 `claims.userType==master`；任一条件不满足均返回 403 且不保存新 selected tenant。满足条件的平台管理用户可切换目标租户。 |
 
 ### 清理和泄漏门禁
 
@@ -91,7 +91,7 @@ SparkIAM 与 Apollo 的当前版本号已经同步为 0.1.0-SNAPSHOT；版本号
 | 下一兼容发行版，版本待 release owner 确定 | 旧 Apollo，仍读 OauthContext.attributes | 新 SecurityDomainRef/Policy SPI 必须可选，旧 context/attribute 至少兼容一个 Apollo 发布周期。 | 先发布带 POM/校验和的不可变 artifact；旧 Apollo 启动合同通过。 |
 | 下一兼容发行版 | 新 Apollo，ST1 flag 关闭，SQL 不变 | 关闭新 domain/policy 后行为等同本报告。 | SparkIAM -> Apollo adapter -> SQL（若有）-> flag -> client allowlist；可关闭 flag 回退。 |
 | 下一兼容发行版 | 新 Apollo，01-11 迁移已经完成 | 仅 schema 预检、双库等价与契约测试通过后，才可按 client/tenant 灰度。 | 迁移前备份；cleanup 08 仍须稳定一发布周期和双读指标为零。 |
-| 下一兼容发行版 | apollo-user-web `894f067ebc7d976d77cbc951f5b641c35f347f32`，包含 `can_switch_tenant` UI 消费和 correlation 测试；package `vue-admin-arco` 1.0.0、pnpm lock；无 SparkIAM 前端包依赖 | Web 经 `@sparkzxl/ui-components` 以 Bearer/BFF 和 OAuth interaction HTTP 契约接入；已有平台/租户 Flow、SSO、Identity Provider、Scope 管理路由。静态 Web-BFF-Administration 路径/方法/请求 DTO 核对 P0/P1 为零；BFF tenant switch 运行时授权已闭环，UI 仅消费服务端能力位。 | 以该 Web 提交为基线，`pnpm type-check`、Vitest 8 files/31 tests 与生产 build 已通过。后续 API 变更补类型/Mock 与 Flow/IdP/应用能力 E2E、功能开关呈现和回滚验证。 |
+| 下一兼容发行版 | spark-user-web `894f067ebc7d976d77cbc951f5b641c35f347f32`，包含 `can_switch_tenant` UI 消费和 correlation 测试；package `vue-admin-arco` 1.0.0、pnpm lock；无 SparkIAM 前端包依赖 | Web 经 `@sparkzxl/ui-components` 以 Bearer/BFF 和 OAuth interaction HTTP 契约接入；已有平台/租户 Flow、SSO、Identity Provider、Scope 管理路由。静态 Web-BFF-Administration 路径/方法/请求 DTO 核对 P0/P1 为零；BFF tenant switch 运行时授权已闭环，UI 仅消费服务端能力位。 | 以该 Web 提交为基线，`pnpm type-check`、Vitest 8 files/31 tests 与生产 build 已通过。后续 API 变更补类型/Mock 与 Flow/IdP/应用能力 E2E、功能开关呈现和回滚验证。 |
 
 长期禁止不可追溯本地 SNAPSHOT：后续若接入 CI，CI 应解析固定、可下载、带 checksum 的仓库版本；release metadata 至少有 SparkIAM Git SHA、Java 8 测试结果、适用 Apollo 版本范围。mvn install 到个人 .m2 只能本地开发，不能作为环境交付物。
 
@@ -113,7 +113,7 @@ SparkIAM 与 Apollo 的当前版本号已经同步为 0.1.0-SNAPSHOT；版本号
 | SparkIAM 相关模块 | 124 个 Test.java，其中 74 个名称命中 Authorization/Token/PKCE/SSO/Session/Flow/MFA/Scope/Grant/JWK/Context | OauthContextTest、PkceVerificationTest、AuthorizationCodeFlowIntegrationTest、DefaultSsoSessionServiceTest、SsoSessionAuthenticationFilterTest、AuthorizationInteractionServiceTest、GrantFlowIsolationTest。 |
 | Apollo authorization-server | 130 个 Test.java，其中 58 个相关名称 | ApolloOauthContextBinderTest、ApolloAuthorizeOauthContextResolverTest、ApolloAuthenticatedClientTenantContextExecutorTest、ApolloSsoTenantIsolationFilterTest、ApolloRequestContextBinderTest、V2FlowSelectionResolverTest、ApolloApplicationMfaAssurancePolicyTest、ApolloRegisteredClientRepositoryTest。 |
 | Apollo user-web-bff | 11 个 Test.java | BffControllerTest 覆盖 master 租户 + `userType=master`、非 master 租户、非 master BFF registration、伪造 capability claim 与拒绝后 selected tenant 不变；BffCorrelationFilterTest 覆盖安全 header、替换不安全值、无 header 生成、observability ThreadLocal 和清理；RestTemplateBffAdminApiClientTest 覆盖安全转发、legacy header 过滤和非法/多值 correlation 拒绝。 |
-| Apollo user web | 8 个 `*.spec.ts`，覆盖 OAuth protocol error、HTTP correlation 或 Flow 图编辑/模拟器 | [OAuth 协议错误测试](../../../apollo-user-web/src/utils/oauth-protocol-error.spec.ts)、[HTTP correlation 测试](../../../apollo-user-web/src/utils/http-trace.spec.ts)、[平台 Flow 草稿图测试](../../../apollo-user-web/src/views/flow-management/platform-flow/components/draft-graph.spec.ts)；`pnpm type-check` 通过。 |
+| Apollo user web | 8 个 `*.spec.ts`，覆盖 OAuth protocol error、HTTP correlation 或 Flow 图编辑/模拟器 | [OAuth 协议错误测试](../../../spark-user-web/src/utils/oauth-protocol-error.spec.ts)、[HTTP correlation 测试](../../../spark-user-web/src/utils/http-trace.spec.ts)、[平台 Flow 草稿图测试](../../../spark-user-web/src/views/flow-management/platform-flow/components/draft-graph.spec.ts)；`pnpm type-check` 通过。 |
 
 此盘点不是覆盖率。尚未发现四条链路同一跨 tenant HTTP 契约矩阵；SecurityDomainRef、ProtocolPolicy、通用安全 Outbox 测试也不存在，符合 ST0 不实现的范围。
 

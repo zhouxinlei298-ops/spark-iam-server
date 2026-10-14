@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | sparkzxl-framework | feature-2.0.1 / 592524555570051ba8799ce8cd842c569cec85fe | 未新增SDK修改；核对工作区及diff-check，既有36项/package与真实两桶证据继续引用前序记录，本轮不重跑。 |
 | apollo-user-center | feat-passkey / fc1123eb4bbf1f9b620a7e11911947372d6faa52 | 0049双库、交接契约/文档、范围评审/计划及manifest增量；JDK8独立reactor执行清单3项通过。 |
-| apollo-user-web | feat-passkey / e4b2263daf748dc24eb358cd9a77b264af31283c | 本轮未新增修改；核对工作区及diff-check，等待生成交接后的管理UI联动。 |
+| spark-user-web | feat-passkey / e4b2263daf748dc24eb358cd9a77b264af31283c | 本轮未新增修改；核对工作区及diff-check，等待生成交接后的管理UI联动。 |
 | work/phoenix-framework | feat-localization-adaptive / fcef18cad9bb0aa3814a54129def0f78d7f4a288 | 未新增SDK修改；核对工作区及diff-check，前序验证不冒充本轮重测。 |
 | apollo-user-project/apollo-file | feat-oss-refresh / 37768d390285ef9d09068877cb182dfdec747ead | 普通/H5/历史替换检查及内容读取失败拒绝；JDK8独立reactor16项通过，package通过。 |
 | apollo-dataflow | spark-iam-migration / 02374e55b3f2f4662ace03d5c58dec1533a5e200 | 本轮未新增修改；核对工作区及diff-check，等待格式/范围契约接入。 |

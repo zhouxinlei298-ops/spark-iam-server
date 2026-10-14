@@ -7,7 +7,7 @@
 | 文档状态 | In Progress；P1-P5 代码完成，P6-P7 未完成 |
 | 版本 | 1.2 |
 | 日期 | 2026-08-16 |
-| 适用项目 | `spark-iam`、`apollo-user-center`、`apollo-user-web`、`apollo-auth/apollo-auth-server` |
+| 适用项目 | `spark-iam`、`apollo-user-center`、`spark-user-web`、`apollo-auth/apollo-auth-server` |
 | 核心目标 | 平台默认 Flow 独立管理；租户自定义 Flow 独立管理；未自定义时继承平台默认 |
 | 关键边界 | 服务端支持动态管理；YAML-only 客户端继续本地配置，不依赖服务端 Flow 管理 |
 
@@ -79,7 +79,7 @@
 | `apollo-user-center` | `sys_auth_flow_definition`、`sys_auth_flow_execution`、`sys_application_client_flow_binding` | 代码与交互经验可复用；旧表结构和数据不保留 |
 | `apollo-user-center` | Flow/Execution CRUD、排序、Task/ConditionEvaluator 元数据 API | 管理服务不需要从零开始 |
 | `apollo-user-center` | 数据库 `FlowDefinitionLoader` | 可演进为带来源和错误分类的 Loader/Catalog |
-| `apollo-user-web` | Flow、Execution、客户端绑定页面雏形 | 可重构为默认与自定义两个管理入口 |
+| `spark-user-web` | Flow、Execution、客户端绑定页面雏形 | 可重构为默认与自定义两个管理入口 |
 | `apollo-auth-server` | `bootstrap-oauth2-client.yaml` 中本地 OAuth2 Client Login Flow | 已验证 YAML-only 边界可行 |
 
 ### 3.2 当前工作树中已开发但尚未形成稳定基线
@@ -190,7 +190,7 @@
 | --- | --- |
 | `spark-iam` | 定义解析结果、错误分类、版本引用和 Session 固定版本等通用契约 |
 | `apollo-user-center` | 默认/租户管理、数据库实现、运行时解析、租户初始化、审计与事件 |
-| `apollo-user-web` | 默认 Flow 与租户 Flow 独立页面、版本发布和恢复默认交互 |
+| `spark-user-web` | 默认 Flow 与租户 Flow 独立页面、版本发布和恢复默认交互 |
 | `apollo-auth-server` | 保持 YAML-only，本地 Flow、本地 Task 和客户端依赖由部署配置提供 |
 
 ## 7. 数据模型
@@ -606,7 +606,7 @@ Resume 使用 `flowSource + flowKey + flowVersion` 精确读取历史版本。�
 - 删除 MySQL、Kingbase 的旧 09-13 SQL，并提供单一 V2 初始化脚本。
 - 对社交登录、OAuth2、OIDC、Browser、Direct Grant 完成端到端验证。
 
-### 16.3 `apollo-user-web`
+### 16.3 `spark-user-web`
 
 - 增加“平台默认 Flow”页面，仅平台角色可见。
 - 将现有页面调整为“租户 Flow”，展示继承、自定义、来源版本和默认更新提示。

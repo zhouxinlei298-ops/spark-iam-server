@@ -14,7 +14,7 @@ Apollo 后端、平台管理前端与定向验证已完成；目标数据库迁�
 - 每一次状态变更写入 `SIGNING_KEY_STATE_CHANGED`。只写 `KEY_ID`、`KEY_ALGORITHM`、前后状态、`REASON_CODE` 及可选 opaque actor/correlation；安全审计启用时 Outbox 失败会回滚事务。
 - 默认 `apollo.authorization-server.signing-key.managed.enabled=false`，继续使用受控 `jwk-set-file` Provider。启用后数据库文件 Provider 仅加载 `ACTIVE` 私钥和 `RETIRED` 公钥，并强制 ACTIVE Key 排在 JWKS 首位；拒绝重复 ACTIVE 算法、`classpath:`、相对路径、受限根目录外路径、文件缺失、摘要不匹配与 JWK 元数据不一致。启动失败不会回退 `jwks.json`；主动刷新失败保留最近有效快照，并由 `lastRefreshError()` 暴露错误类型。
 - 生命周期状态事务提交后会触发本节点 Provider `refresh()`。刷新失败不回滚已提交状态，也不替换运行时快照；错误从 after-commit 回调向外传播，Provider 通过 `lastRefreshError()` 暴露稳定错误类型。该行为只覆盖本节点，跨节点仍需外部刷新通知或部署编排。
-- `apollo-user-web` 已在平台管理下提供「IAM 签名密钥」页面，路由为 `/platform/signing-keys`。页面支持元数据列表、发布、激活与撤销；发布仅一次性读取本地私有 JWK 文件，前端校验 `kid/kty/alg/d` 且不显示、缓存或持久化私钥内容。`ACTIVE` Key 只展示自动退役规则，不提供必然失败的手动退役入口。
+- `spark-user-web` 已在平台管理下提供「IAM 签名密钥」页面，路由为 `/platform/signing-keys`。页面支持元数据列表、发布、激活与撤销；发布仅一次性读取本地私有 JWK 文件，前端校验 `kid/kty/alg/d` 且不显示、缓存或持久化私钥内容。`ACTIVE` Key 只展示自动退役规则，不提供必然失败的手动退役入口。
 - 本地 Spring 装配测试已固定 managed mode 关闭时旧文件 Provider 优先、开启时数据库 Provider 生效、缺少 root 或无 ACTIVE Key 时启动失败且不回退；BFF 测试已固定签名密钥平台路由映射与无会话 401。
 
 ## 私钥操作与孤立文件
@@ -23,6 +23,6 @@ Apollo 后端、平台管理前端与定向验证已完成；目标数据库迁�
 
 ## 仍待完成
 
-- `apollo-user-web` 路由当前限定 `admin` 角色，浏览器请求仍经既有 `/bff/admin/**` 会话与 CSRF 链路。现有后端项目没有明确的平台 RBAC 注解模式，本轮未引入新安全框架；控制器遵循现有 `/admin/platform/**` 边界，生产启用前需由既有管理鉴权链路补充端到端权限证据。
+- `spark-user-web` 路由当前限定 `admin` 角色，浏览器请求仍经既有 `/bff/admin/**` 会话与 CSRF 链路。现有后端项目没有明确的平台 RBAC 注解模式，本轮未引入新安全框架；控制器遵循现有 `/admin/platform/**` 边界，生产启用前需由既有管理鉴权链路补充端到端权限证据。
 - 未实现跨节点刷新触发与生产 KMS/Vault/HSM；生产按当前决定继续使用受限文件路径。多节点部署必须通过部署编排或后续控制面通知逐节点刷新，不能假设数据库变更自动传播。
 - 需在 MySQL/KingbaseES 执行 `0006-iam-binhub-baseline`（包含历史 Section 0012/0013），验证唯一 `active_key_marker` 竞争、事务回滚与轮换重叠窗口；执行和验收要求见运维 Runbook。

@@ -26,7 +26,7 @@ Proposed
 
 ### Negative
 
-- `apollo-user-web` 必须迁移到 `/bff/admin/**`。
+- `spark-user-web` 必须迁移到 `/bff/admin/**`。
 - 需要独立实现 Bearer Interceptor 和 BFF Filter。
 
 ## Alternatives Considered

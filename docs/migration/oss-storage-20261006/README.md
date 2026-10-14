@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | sparkzxl-framework | feature-2.0.1 / 592524555570051ba8799ce8cd842c569cec85fe | 未跟踪.idea | OSS 2.0.1-SNAPSHOT，Java 8；RustFS AWS SDK BOM 2.42.0 |
 | apollo-user-center | feat-passkey / fc1123eb4bbf1f9b620a7e11911947372d6faa52 | 3个.idea文件、实施计划README修改及4个未跟踪计划资产 | Java 8 / Boot 2.7.9；OSS 2.0.1-SNAPSHOT、MinIO 8.6.0、Nacos 2.5.1 |
-| apollo-user-web | feat-passkey / bb55d981796534ee9df42f2d8ba9fe048d964c12 | 干净 | Vue 3 / Vite 5.4.14，实际package.json为antdv-next 1.5系列；非Arco基线 |
+| spark-user-web | feat-passkey / bb55d981796534ee9df42f2d8ba9fe048d964c12 | 干净 | Vue 3 / Vite 5.4.14，实际package.json为antdv-next 1.5系列；非Arco基线 |
 | phoenix-framework | feat-localization-adaptive / fcef18cad9bb0aa3814a54129def0f78d7f4a288 | 未跟踪.idea | Java 8，OSS 1.0.6-SNAPSHOT，MinIO 8.6.0、Aliyun 3.17.2；没有RustFS适配 |
 | apollo-file | feat-oss-refresh / 37768d390285ef9d09068877cb182dfdec747ead | 未跟踪.idea | Java 8 / Boot 2.7.15；Phoenix OSS 1.0.6-SNAPSHOT、MinIO 8.6.0、Nacos 2.5.1 |
 | apollo-dataflow | spark-iam-migration / 02374e55b3f2f4662ace03d5c58dec1533a5e200 | AGENTS.md修改、未跟踪.idea | Java 8 / Boot 2.6.6；Phoenix OSS 1.0.6-SNAPSHOT、MinIO 8.6.0、Nacos 2.5.1 |

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Authorization Request | OAuth/OIDC 协议事务 | Authorization Server |
 | Authorization SSO Session | 用户在认证中心的登录状态 | Authorization Server / SSO 子域 |
-| BFF Application Session | `apollo-user-web` 管理后台会话 | Web BFF |
+| BFF Application Session | `spark-user-web` 管理后台会话 | Web BFF |
 | Resource Bearer Authentication | 外部客户端访问管理 API | Admin Resource API |
 
 四种上下文不能共享 Session ID、Cookie、Redis Key 或 Logout 语义。
@@ -25,7 +25,7 @@
 
 它属于 `authorization-server` 的 Interaction 子域，不单独创建 Maven 模块。它不负责：
 
-- 为 `apollo-user-web` 创建应用会话。
+- 为 `spark-user-web` 创建应用会话。
 - 保存 Access/Refresh Token。
 - 接收 return path。
 - 处理 `/bff/callback`。
@@ -94,7 +94,7 @@ else if (存在 Bearer) 使用 Bearer
 
 ## 5. 管理 API 调用链
 
-### 5.1 `apollo-user-web`
+### 5.1 `spark-user-web`
 
 ![BFF 管理 API 访问](../../diagrams/bff-resource-api-flow.svg)
 
@@ -174,7 +174,7 @@ SameSite: Lax
 Path: /
 Domain: 不设置
 Owner: user-web-bff
-Purpose: apollo-user-web 应用会话
+Purpose: spark-user-web 应用会话
 ```
 
 本地 HTTP 开发环境不能使用 `__Host-` Cookie，应使用独立名称，例如
@@ -209,7 +209,7 @@ Purpose: apollo-user-web 应用会话
 | Grant | `authorization_code refresh_token` |
 | Response Type | `code` |
 | PKCE | 强制 `S256`，即使是 confidential client |
-| Redirect URI | `sys_application_client.redirect_uri` 中精确登记 `${apollo-user-web.origin}/api/bff/callback`；`apollo-user-web` 固定承载 `user-web-bff`。同源的 `logout_redirect_uri` 为 `/api/bff/logout-callback`，启动时自动对账 |
+| Redirect URI | `sys_application_client.redirect_uri` 中精确登记 `${spark-user-web.origin}/api/bff/callback`；`spark-user-web` 固定承载 `user-web-bff`。同源的 `logout_redirect_uri` 为 `/api/bff/logout-callback`，启动时自动对账 |
 | Secret | `APOLLO_USER_WEB_BFF_CLIENT_SECRET` 与数据库注册值一致，不进入前端、仓库或通用 SQL |
 
 `redirect_uri` 可用空白或逗号分隔多个精确 URI，但每个环境只登记该环境实际使用的外部 Web 回调地址；不得将生产库配置为本地地址。授权服务器 SSO Session 与 BFF Session 仍不得复用。

@@ -142,7 +142,7 @@ OAuth 2.1 以项目锁定的正式规范版本为准；无论版本状态如何�
 | 模块 | 用途 |
 |--------|---------|
 | `authorization-server` | 统一业务模块（按 [ADR-0007](docs/knowledge-base/oauth-server-ddd/adr/0007-unified-authorization-server-module.md)）：承载 OAuth 2.0/2.1 授权服务器与 OIDC Provider、认证交互、SSO、MFA、身份联邦运行时，以及用户/组织/权限/应用/身份源/平台管理面；同时包含进程级装配与启动类 `org.apollo.oauth.bootstrap.IamServerApplication`。它由原 `oauth-server` 重命名，包名仍为 `org.apollo.oauth`，可执行 Jar 的 `finalName`/服务名为 `spark-iam-server` |
-| `user-web-bff` | 独立 Maven 模块，承载面向 `apollo-user-web` 的 BFF 运行时（`__Host-apollo-bff` Cookie/Session、OIDC Client Flow、Bearer 转发），不依赖授权服务器/SSO 内部类型 |
+| `user-web-bff` | 独立 Maven 模块，承载面向 `spark-user-web` 的 BFF 运行时（`__Host-apollo-bff` Cookie/Session、OIDC Client Flow、Bearer 转发），不依赖授权服务器/SSO 内部类型 |
 | `security-crypto` | 运行期用途化 AES/HMAC 基础设施技术库及独立本机 cleanup 命令；业务只依赖 api purpose 服务，不向业务暴露 SecretKey，不随应用启动连接清理数据库 |
 | `shared-kernel` | 跨模块稳定值对象与常量（`TenantId`/`SubjectId`/`ApplicationId` 及 SMS/MFA/OAuth 常量、`LoginStatus`、`SmsPlatformEnum`、`PhoneNumberUtil` 等）；禁止 Spring Bean、数据库 Entity 或工具类 |
 | `integrations` | User Center SDK 聚合模块：`administration-api` 是 Administration **对外进程**公开的协议无关契约（`*AdministrationOperations`/`*Operations` 及其 Command/Query/Result、`PageResult`），不依赖 Spring MVC、Dubbo 或持久化；`administration-client-dubbo`、`administration-client-http` 适配该契约；`administration-spring-boot-starter` 提供 Spring Boot 自动配置。**模块内部**跨领域契约（Facade/Query/Snapshot、`AppTypeEnum` 等）位于 `authorization-server` 的 `administration/shared/contract/`，二者不得混放。`oauth-client` 已删除，`user-dubbo-client` 已删除，不得新增兼容依赖或接口 |

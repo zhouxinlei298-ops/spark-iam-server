@@ -20,7 +20,7 @@
 | 模块 | 长期职责 | 关键约束 |
 | --- | --- | --- |
 | `authorization-server` | Administration 与 Authorization 运行时、启动装配 | 两个运行时子域通过 ArchUnit 与公开 Contract 隔离 |
-| `user-web-bff` | `apollo-user-web` 的 BFF 运行时 | 仅经 OIDC/Bearer HTTP 与授权服务器协作，可独立部署 |
+| `user-web-bff` | `spark-user-web` 的 BFF 运行时 | 仅经 OIDC/Bearer HTTP 与授权服务器协作，可独立部署 |
 | `integrations/administration-api` | 协议无关的 Administration Operations、Command、Query、Result 与 DTO 契约 | 不依赖 MVC、Dubbo 适配或持久化实现 |
 | `security-crypto` | 跨 BFF/授权服务器复用的 purpose 密码基础设施与独立本机清理命令 | 无业务身份/会话模型；材料仅在 infrastructure，业务仅依赖 purpose API |
 | `shared-kernel` | 少量稳定值对象、常量与跨模块事件定义 | 禁止放入 Spring Bean、Entity、Mapper、Repository 或通用业务服务 |

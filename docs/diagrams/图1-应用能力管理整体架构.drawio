@@ -6,7 +6,7 @@
     <mxCell id="title" value="&#x5E94;&#x7528;&#x80FD;&#x529B;&#x7BA1;&#x7406;&#x6574;&#x4F53;&#x67B6;&#x6784; &#xB7; &#x5E93;&#x8868;&#x5206;&#x5C42; &#x2192; &#x8FD0;&#x884C;&#x65F6;&#x6620;&#x5C04; &#x2192; &#x914D;&#x7F6E;&#x6F14;&#x8FDB;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontStyle=1;fontSize=26;fontColor=#1F1F1C;" vertex="1" parent="1">
       <mxGeometry x="60" y="18" width="1700" height="40" as="geometry"/>
     </mxCell>
-    <mxCell id="p_front" value="&#x2460;  &#x524D;&#x7AEF;&#x4EA4;&#x4E92;&#x5C42; &#xB7; apollo-user-web" style="swimlane;startSize=32;horizontal=1;html=1;fillColor=#F6F4EE;strokeColor=#8C867F;strokeWidth=1.6;fontColor=#1F1F1C;fontSize=15;fontStyle=1;swimlaneFillColor=#F6F4EE;align=left;spacingLeft=12;" vertex="1" parent="1">
+    <mxCell id="p_front" value="&#x2460;  &#x524D;&#x7AEF;&#x4EA4;&#x4E92;&#x5C42; &#xB7; spark-user-web" style="swimlane;startSize=32;horizontal=1;html=1;fillColor=#F6F4EE;strokeColor=#8C867F;strokeWidth=1.6;fontColor=#1F1F1C;fontSize=15;fontStyle=1;swimlaneFillColor=#F6F4EE;align=left;spacingLeft=12;" vertex="1" parent="1">
       <mxGeometry x="60" y="80" width="1700" height="120" as="geometry"/>
     </mxCell>
     <mxCell id="n_list" value="&#x5E94;&#x7528;&#x5217;&#x8868;&#x9875;&#10;QueryForm + PTable &#x6807;&#x51C6; CRUD&#xFF08;&#x73B0;&#x6709;&#xFF09;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=13;align=center;" vertex="1" parent="1">
