@@ -27,8 +27,8 @@ class AdministrationClientAutoConfigurationTest {
     @Test
     void httpTransportRegistersHttpProxiesAndExecutor() {
         runner.withPropertyValues(
-                        "apollo.user-center.administration.transport=http",
-                        "apollo.user-center.administration.http-base-url=http://apollo.test")
+                        "spark.iam-server.administration.transport=http",
+                        "spark.iam-server.administration.http-base-url=http://apollo.test")
                 .run(context -> {
                     assertThat(context).hasSingleBean(HttpInvocationExecutor.class);
                     assertThat(context).hasSingleBean(RestOperations.class);
@@ -46,7 +46,7 @@ class AdministrationClientAutoConfigurationTest {
     void dubboTransportFailsFastWhenDubboRuntimeAbsent() {
         // 本 starter 模块不引入 Dubbo 运行时，因此选择 dubbo 时会快速失败并给出明确提示，而不是绑定一个 @DubboReference 字段永远无法注入的客户端。真实使用方会引入 Dubbo 运行时，Bean 扫描会接收 Dubbo*
         // 代理；这里的快速失败用于证明防护有效。
-        runner.withPropertyValues("apollo.user-center.administration.transport=dubbo")
+        runner.withPropertyValues("spark.iam-server.administration.transport=dubbo")
                 .run(context -> {
                     assertThat(context).hasFailed();
                     assertThat(context.getStartupFailure())
@@ -68,21 +68,21 @@ class AdministrationClientAutoConfigurationTest {
 
     @Test
     void illegalTransportValueFailsFast() {
-        runner.withPropertyValues("apollo.user-center.administration.transport=grpc")
+        runner.withPropertyValues("spark.iam-server.administration.transport=grpc")
                 .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
     void httpTransportWithoutBaseUrlFailsFast() {
-        runner.withPropertyValues("apollo.user-center.administration.transport=http")
+        runner.withPropertyValues("spark.iam-server.administration.transport=http")
                 .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
     void userDefinedRestOperationsBeanIsRespected() {
         runner.withPropertyValues(
-                        "apollo.user-center.administration.transport=http",
-                        "apollo.user-center.administration.http-base-url=http://apollo.test")
+                        "spark.iam-server.administration.transport=http",
+                        "spark.iam-server.administration.http-base-url=http://apollo.test")
                 .withUserConfiguration(CustomRestOperationsConfiguration.class)
                 .run(context -> {
                     assertThat(context).hasSingleBean(RestOperations.class);

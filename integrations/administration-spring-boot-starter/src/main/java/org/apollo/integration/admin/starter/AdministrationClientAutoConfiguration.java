@@ -59,7 +59,7 @@ public class AdministrationClientAutoConfiguration {
                 AdministrationTransportProperties.Transport.parse(properties.getTransport());
         if (resolved == null) {
             throw new IllegalStateException(String.format(
-                    "apollo.user-center.administration.transport must be 'dubbo' or 'http'; "
+                    "spark.iam-server.administration.transport must be 'dubbo' or 'http'; "
                             + "received [%s]. The protocol is fixed by deployment configuration "
                             + "and cannot be missing or ambiguous.", properties.getTransport()));
         }
@@ -67,15 +67,15 @@ public class AdministrationClientAutoConfiguration {
             case DUBBO:
                 if (!hasClass("org.apache.dubbo.config.annotation.DubboReference")) {
                     throw new IllegalStateException(
-                            "apollo.user-center.administration.transport=dubbo requires the Dubbo runtime "
+                            "spark.iam-server.administration.transport=dubbo requires the Dubbo runtime "
                                     + "(org.apache.dubbo:dubbo) on the classpath, but DubboReference is absent.");
                 }
                 break;
             case HTTP:
                 if (properties.getHttpBaseUrl() == null || properties.getHttpBaseUrl().trim().isEmpty()) {
                     throw new IllegalStateException(
-                            "apollo.user-center.administration.transport=http requires "
-                                    + "apollo.user-center.administration.http-base-url to be set.");
+                            "spark.iam-server.administration.transport=http requires "
+                                    + "spark.iam-server.administration.http-base-url to be set.");
                 }
                 break;
             default:
@@ -91,7 +91,7 @@ public class AdministrationClientAutoConfiguration {
      * @since 2026-07-21
      */
     @Configuration
-    @ConditionalOnProperty(prefix = "apollo.user-center.administration", name = "transport", havingValue = "http")
+    @ConditionalOnProperty(prefix = "spark.iam-server.administration", name = "transport", havingValue = "http")
     static class HttpTransportConfiguration {
 
         @Autowired

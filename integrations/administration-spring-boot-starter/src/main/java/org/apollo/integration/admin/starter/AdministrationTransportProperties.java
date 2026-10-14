@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @author zhouxinlei
  * @since 2026-07-21
  */
-@ConfigurationProperties(prefix = "apollo.user-center.administration")
+@ConfigurationProperties(prefix = "spark.iam-server.administration")
 public class AdministrationTransportProperties {
 
     /**

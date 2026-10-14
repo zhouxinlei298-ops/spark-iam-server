@@ -1,29 +1,29 @@
 {
   "properties": [
     {
-      "name": "apollo.user-center.administration.transport",
+      "name": "spark.iam-server.administration.transport",
       "type": "java.lang.String",
       "description": "Selected transport protocol. Must be exactly 'dubbo' or 'http'; any other value (including blank) fails fast at startup."
     },
     {
-      "name": "apollo.user-center.administration.http-base-url",
+      "name": "spark.iam-server.administration.http-base-url",
       "type": "java.lang.String",
       "description": "HTTP-only: base URL of the administration server (e.g. http://spark-iam-server:8701). Required when transport=http."
     },
     {
-      "name": "apollo.user-center.administration.http-connect-timeout-ms",
+      "name": "spark.iam-server.administration.http-connect-timeout-ms",
       "type": "java.lang.Integer",
       "description": "HTTP-only: connect timeout in milliseconds.",
       "defaultValue": 3000
     },
     {
-      "name": "apollo.user-center.administration.http-read-timeout-ms",
+      "name": "spark.iam-server.administration.http-read-timeout-ms",
       "type": "java.lang.Integer",
       "description": "HTTP-only: read timeout in milliseconds.",
       "defaultValue": 10000
     },
     {
-      "name": "apollo.user-center.administration.http-max-connections",
+      "name": "spark.iam-server.administration.http-max-connections",
       "type": "java.lang.Integer",
       "description": "HTTP-only: max connections in the pool.",
       "defaultValue": 64
@@ -31,7 +31,7 @@
   ],
   "hints": [
     {
-      "name": "apollo.user-center.administration.transport",
+      "name": "spark.iam-server.administration.transport",
       "values": [
         {
           "value": "dubbo",
