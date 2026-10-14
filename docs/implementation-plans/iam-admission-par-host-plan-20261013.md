@@ -46,7 +46,15 @@
 | D-02 | `apollo-iam-server` 只显式转发，不持有 `request_uri` |
 | D-03 | 外部客户端 PAR-only，不保留旧 authorize 兼容路径 |
 | D-04 | `request_uri` 由 `spark-iam-server` 签发与消费 |
-| D-05 | 经典 `/oauth/authorize` 可保留给内部第一方 BFF，外部三方强制 PAR |
+| D-05 | 强制范围用 RFC 9126 的两级开关表达：AS 级 discovery `require_pushed_authorization_requests` + 客户端级同名 client metadata；`/authorize` 在开始交互前判定，未走 PAR 用 `invalid_request` 拒绝 |
+| D-06 | 客户端级开关落在 `sys_application_client_policy` **新增列**（不扩 `sys_application_client`，也不用 Nacos 白名单做终态）；**缺少策略行 = 缺省 `false`**，与 RFC "omitted → false" 一致 |
+| D-07 | **第一方 BFF 也必须支持 PAR**：`spark-iam-server` 的 `user-web-bff` 与 `apollo-iam-server` 的 `/bff/**` 都要改造；"经典 `/oauth/authorize` 保留给第一方 BFF"只能作为**显式登记的过渡豁免**，不是终态 |
+| D-08 | `request_uri` 是运行时状态（一次性、TTL、绑定 client），**不进注册表**；注册表只承载"这个 client 是否必须走 PAR" |
+
+> D-02 的范围说明：**"只显式转发、不持有 `request_uri`" 针对三方转发路径**（IAM 不缓存、不解析、不转发
+> `request_uri`）。第一方 BFF 作为 PAR 客户端，必然在一次请求内短暂持有 `request_uri` 并立即 302——两者不冲突。
+> 第一方 BFF 的 PAR 调用复用与 token 兑换相同的下游调用端口（直连下游 PAR 端点），**不**经自己的
+> `/oauth/par` HTTP 入口，因此不需要登记 appId 与准入签名凭据。
 
 ## 4. 端点与契约
 
@@ -89,6 +97,12 @@
 }
 ```
 
+两个字段语义不同（RFC 9126 §5 / §6）：
+
+- `pushed_authorization_request_endpoint`：PAR 端点 URL——只要存在，客户端即可判断可以使用 PAR 流程；
+- `require_pushed_authorization_requests`（AS 级）：AS 是否**只接受通过 PAR 提交的授权请求数据**，缺省 `false`；
+- 同名字段还有**客户端级**版本（client metadata）：只对某个 client 生效。**落地顺序：先按客户端分级（三方 `true`、第一方 BFF 待改造期间 `false`），两个 BFF 改造完成后再评估打开 AS 级。**
+
 Discovery / JWKS 是否对第三方暴露由部署契约决定，`apollo-iam-server` 不自行提供。
 
 ## 5. 数据与存储
@@ -99,12 +113,44 @@ Discovery / JWKS 是否对第三方暴露由部署契约决定，`apollo-iam-ser
 | 请求对象 | Redis / DB，按安全与审计要求 |
 | 并发控制 | `SET NX` 或等价唯一约束 |
 | 审计 | 签发、消费、过期、重放 |
+| 客户端 PAR 要求（注册数据，非运行时） | `sys_application_client_policy` 新增列，见 §5.1 |
 
 约束：
 
 - 存储故障 fail-closed；
 - 重放必须可见、可告警；
 - TTL、一次性、绑定字段必须可测试。
+
+### 5.1 客户端 PAR 要求：登记模型与管理面（方案 A）
+
+`require_pushed_authorization_requests` 在 RFC 9126 §6 里是 **client metadata**（RFC 7591 模型），因此归
+`sys_application_client_policy`（该表现有 `token_endpoint_auth_method`、`subject_type`、
+`id_token_signed_response_alg`、`require_auth_time`、`jwks_uri` 等同属 client metadata），
+**不扩 `sys_application_client`**（该表承载协议行为与端点参数：`redirect_uri`、`grant_types`、
+`enable_pkce`、token 有效期等）。
+
+```sql
+ALTER TABLE sys_application_client_policy
+  ADD COLUMN require_pushed_authorization_requests tinyint(1) NOT NULL DEFAULT 0
+  COMMENT '是否只允许通过 PAR 发起授权请求';
+```
+
+类型对齐同表的 `require_auth_time tinyint(1)`。改动链路（全部是既有链路，不新造管理面）：
+
+```text
+ApplicationClientPolicy(实体) → DTO/VO/Convert → ApplicationClientPolicyMapper
+  → ApplicationClientPolicyService / ApplicationClientPolicyController
+  → RegisteredClientSnapshot(+RegisteredClientSnapshotAssembler)
+  → 框架 RegisteredClient（新增有类型字段，见 spark-iam 计划）
+  → /oauth/authorize 前置判定
+```
+
+硬约束：
+
+- **缺少策略行必须回落 `false`**（存量 client 不能因为没配过策略就登不上、更不能 NPE）：sparse 表语义与
+  RFC "omitted → false" 一致；
+- 判定点读**有类型字段**，不要在 `/authorize` 里读 `attributes()` 的字符串键；
+- 过渡期若用 Nacos 白名单临时放行，属过渡态，终态必须回到本列，并在文档中标注。
 
 ## 6. 客户端认证
 
@@ -128,12 +174,28 @@ PAR 端点必须要求客户端认证：
 | S4 | Discovery | 元数据字段 | Discovery 契约测试通过 |
 | S5 | interaction 衔接 | 页面落点、Consent、MFA | E2E 通过 |
 | S6 | 灰度与审计 | 开关、指标、日志 | 预发验收通过 |
+| S7 | 客户端 PAR 要求登记（方案 A） | `sys_application_client_policy` 新列、管理面 CRUD、快照与组装字段 | 缺行回落 `false`；按 client 分级生效 |
+| S8 | 第一方 BFF 改造 | `user-web-bff` 走 PAR（`apollo-iam-server` 的 BFF 同批改造，见其计划） | BFF 登录链路 E2E 通过；两个 BFF 均不再依赖裸 authorize |
+
+**S8 前置条件（避免遗漏）**
+
+- 客户端侧采用 **B1：复用框架客户端**（见 `spark-iam` 客户端能力计划 D-07）——BFF 不再自己拼授权 URL，
+  改用框架的 `OAuth2ParClient` + `OAuth2ClientRegistration`；
+- **`user-web-bff` 目前没有客户端凭据**：`BffClientRegistration` 只有 `authorizationEndpoint` / `clientId` /
+  `redirectUri` / `scopes`，全 `iam-bff-parent` 搜不到 `clientSecret`。而 **PAR 必然要求客户端认证**
+  （RFC 9126 §2.1），所以必须先把凭据接入 BFF，否则 S8 无法启动；
+- 收敛授权 URL 构造：框架内现存两处实现（`OAuth2AuthorizationUrlBuilder` 与
+  `BffLoginCoordinator.authorizationUrl`），S8 必须确保改造后只剩一处。
 
 ## 8. 验收
 
 - PAR-only 客户端可完成 Authorization Code + PKCE S256；
 - `request_uri` 过期、重放、跨 client、跨 tenant 均拒绝；
 - 未启用 PAR 的客户端策略明确；
+- 未启用 PAR 的客户端策略**显式登记**（过渡期豁免必须可见，不能是"没人管所以没开"）；
+- 缺少 `sys_application_client_policy` 行的 client 回落 `false`，登录不受影响；
+- 两个第一方 BFF 走 PAR 后，关闭裸 `authorize` 不造成登录回归；
+- 两个第一方 BFF 均改为复用框架客户端，框架/宿主内**不存在第二套授权 URL 拼接实现**；
 - interaction、Consent、MFA、Recovery 不回归；
 - Discovery 与错误契约保持原生；
 - 审计可区分签发、消费、过期、拒绝原因。
