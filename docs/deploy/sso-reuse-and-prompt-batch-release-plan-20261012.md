@@ -85,7 +85,7 @@
 
 - 本批**无数据库迁移、无配置项新增**，回滚只需回退应用版本（框架 + 宿主同批回退）。
 - 会话兼容：发布后新建的会话多出 `factorEvidence` 字段；Redis 序列化 profile 已关闭未知属性失败，
-  旧版本可忽略该字段。若回滚后出现会话反序列化异常，兜底清理对应 `apollo_authorization:oauth:sso-session:*` 键
+  旧版本可忽略该字段。若回滚后出现会话反序列化异常，兜底清理对应 `spark_authorization:oauth:sso-session:*` 键
   （用户需重新登录一次，无数据损失）。
 - 恢复能力若已启用，回退框架时同步移除 `interaction-recovery-ttl`（或回退宿主），避免"宿主重试 + 框架无恢复端点"的错配。
 

@@ -62,10 +62,6 @@ public final class AdministrationPaths {
     public static final String ORG_GROUPS_UPDATE = ROOT + "/organization-groups/{id}";
     public static final String ORG_GROUPS_DELETE = ROOT + "/organization-groups/{id}";
 
-    public static final String ORG_SCOPES_PAGE = ROOT + "/organization-scopes:page";
-    public static final String ORG_SCOPES_LIST = ROOT + "/organization-scopes:list";
-    public static final String ORG_SCOPES_SAVE = ROOT + "/organization-scopes";
-    public static final String ORG_SCOPES_DELETE = ROOT + "/organization-scopes/{id}";
 
     public static final String STATIONS_PAGE = ROOT + "/stations:page";
     public static final String STATIONS_LIST = ROOT + "/stations:list";

@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "applicationId": "apollo-user-center",
+  "applicationId": "spark-iam-server",
   "providers": [
     { "providerId": "gm-sm4-envelope", "providerVersion": "1", "providerType": "ENCRYPTION", "capabilities": "SM4-GCM,SM4-CBC-HMAC-SM3", "status": "ACTIVE" },
     { "providerId": "hmac-sm3", "providerVersion": "1", "providerType": "SEARCH_INDEX", "capabilities": "EXACT_MATCH", "status": "ACTIVE" }
   ],
   "keyVersions": [
-    { "keyReference": "apollo-user-center:pii", "keyVersion": 1, "algorithm": "SM4-GCM", "source": "NACOS", "status": "ACTIVE" }
+    { "keyReference": "spark-iam-server:pii", "keyVersion": 1, "algorithm": "SM4-GCM", "source": "NACOS", "status": "ACTIVE" }
   ],
   "profiles": [
-    { "profileId": "ucenter-phone-v1", "profileVersion": 1, "encryptProviderId": "gm-sm4-envelope", "encryptProviderVersion": "1", "indexProviderId": "hmac-sm3", "indexProviderVersion": "1", "maskRuleId": "phone-default", "algorithmId": 1, "keyReference": "apollo-user-center:pii", "keyVersion": 1 },
-    { "profileId": "ucenter-idcard-v1", "profileVersion": 1, "encryptProviderId": "gm-sm4-envelope", "encryptProviderVersion": "1", "indexProviderId": "hmac-sm3", "indexProviderVersion": "1", "maskRuleId": "idcard-default", "algorithmId": 1, "keyReference": "apollo-user-center:pii", "keyVersion": 1 },
-    { "profileId": "ucenter-email-v1", "profileVersion": 1, "encryptProviderId": "gm-sm4-envelope", "encryptProviderVersion": "1", "indexProviderId": "hmac-sm3", "indexProviderVersion": "1", "maskRuleId": "email-default", "algorithmId": 1, "keyReference": "apollo-user-center:pii", "keyVersion": 1 },
-    { "profileId": "ucenter-account-v1", "profileVersion": 1, "encryptProviderId": "gm-sm4-envelope", "encryptProviderVersion": "1", "indexProviderId": "hmac-sm3", "indexProviderVersion": "1", "maskRuleId": "bankcard-default", "algorithmId": 1, "keyReference": "apollo-user-center:pii", "keyVersion": 1 }
+    { "profileId": "ucenter-phone-v1", "profileVersion": 1, "encryptProviderId": "gm-sm4-envelope", "encryptProviderVersion": "1", "indexProviderId": "hmac-sm3", "indexProviderVersion": "1", "maskRuleId": "phone-default", "algorithmId": 1, "keyReference": "spark-iam-server:pii", "keyVersion": 1 },
+    { "profileId": "ucenter-idcard-v1", "profileVersion": 1, "encryptProviderId": "gm-sm4-envelope", "encryptProviderVersion": "1", "indexProviderId": "hmac-sm3", "indexProviderVersion": "1", "maskRuleId": "idcard-default", "algorithmId": 1, "keyReference": "spark-iam-server:pii", "keyVersion": 1 },
+    { "profileId": "ucenter-email-v1", "profileVersion": 1, "encryptProviderId": "gm-sm4-envelope", "encryptProviderVersion": "1", "indexProviderId": "hmac-sm3", "indexProviderVersion": "1", "maskRuleId": "email-default", "algorithmId": 1, "keyReference": "spark-iam-server:pii", "keyVersion": 1 },
+    { "profileId": "ucenter-account-v1", "profileVersion": 1, "encryptProviderId": "gm-sm4-envelope", "encryptProviderVersion": "1", "indexProviderId": "hmac-sm3", "indexProviderVersion": "1", "maskRuleId": "bankcard-default", "algorithmId": 1, "keyReference": "spark-iam-server:pii", "keyVersion": 1 }
   ],
   "validationRules": [
     { "validationRuleId": "cn-mobile-v1", "ruleType": "REGEX", "ruleExpression": "^1[3-9][0-9]{9}$" },

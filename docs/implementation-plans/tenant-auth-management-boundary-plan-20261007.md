@@ -288,7 +288,7 @@ PKCE verifier 始终由原 Client / BFF 保存，授权服务器不保存或复�
 `''→303`、`login→303`、`consent→303`、`none→400`、`select_account→400`、`login consent→400`（改动前 `consent` 为 400）；
 `prompt=consent` 的 303 Location 携带 `prompt=consent`。
 真实浏览器中以本地账号完成密码登录并经 BFF 回调回到管理端首页；`prompt=consent` 交互在"该用户已有该租户授权记录"时
-仍会跳过 Consent 步骤（Redis `apollo_authorization:oauth:consent:<base64 tenant>:<base64 principal>` 是判据），
+仍会跳过 Consent 步骤（Redis `spark_authorization:oauth:consent:<base64 tenant>:<base64 principal>` 是判据），
 清掉该记录后同一链路按 `consent_required` 落到 `/tenant/master/auth/consent`（拒绝外出 `access_denied`、
 同意后恢复授权记录）。
 
@@ -420,7 +420,7 @@ ACR 下限（`minimum_acr`）在复用路径上的回归、目标环境验收与
 | 静态 | `scripts/check-oauth-boundary.mjs`：认证面 22 个文件，管理端 import 0 处、`/bff/**` 请求目标 0 处；已接入 `lint:check` | 只覆盖认证面清单（目录改名即失败，不会静默失效） |
 | 单测 | `mvn -pl user-web-bff -am test`：162 项全绿（含 `BffPromptPolicyTest`、`BffControllerTest`、`BffServiceTest`）；`apollo-user-web`：vitest 175 项全绿、`pnpm type-check` 与 `lint:check` 通过（仅 2 处既有 prettier warning，无新增 error） | 未跑 `authorization-server` 全量反应堆（本次改动仅 `user-web-bff`，模块编译与启动已在运行时验证） |
 | 真实浏览器 | 管理端登录页 → 本地账号密码登录 → BFF 回调 → 管理端首页；`prompt=consent` 交互落到 `/tenant/master/auth/consent`（同意 / 取消两条路径都已在浏览器点过） | 目标环境浏览器与跨前端（`platform-web`）维度未做 |
-| 真实存储 | MySQL 表：`tenant_info`、`sys_application`、`sys_application_client`、`sys_user_consent`、`sys_users`；Redis 键：`apollo_authorization:oauth:interaction:<id>`、`apollo_authorization:oauth:consent:<base64 tenant>:<base64 principal>`、`apollo_authorization:oauth_scope_flag:*` | 只读核对与授权记录重建；**未改目标环境** |
+| 真实存储 | MySQL 表：`tenant_info`、`sys_application`、`sys_application_client`、`sys_user_consent`、`sys_users`；Redis 键：`spark_authorization:oauth:interaction:<id>`、`spark_authorization:oauth:consent:<base64 tenant>:<base64 principal>`、`spark_authorization:oauth_scope_flag:*` | 只读核对与授权记录重建；**未改目标环境** |
 | 部署代理 | **未做**（属目标环境：Nacos、Client 登记、反代 / Cookie 域、证书） | 保持未勾选 |
 
 数据现状（本地已具备"≥2 租户 × ≥2 应用"，无需新建租户即可开跑）：`tenant_info` 15 条（含 `master`）；

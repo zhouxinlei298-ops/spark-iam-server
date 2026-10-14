@@ -19,7 +19,6 @@ import org.apollo.oauth.administration.api.shared.PageResult;
 import org.apollo.oauth.administration.identity.application.model.UserVO;
 import org.apollo.oauth.administration.organization.application.model.OrganizationDTO;
 import org.apollo.oauth.administration.organization.application.model.OrganizationSaveDTO;
-import org.apollo.oauth.administration.organization.application.model.OrganizationScopeDTO;
 import org.apollo.oauth.administration.organization.application.model.OrganizationUpdateDTO;
 import org.apollo.oauth.administration.organization.application.model.OrganizationVO;
 import org.apollo.oauth.administration.organization.application.service.OrganizationService;
@@ -154,7 +153,6 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
         dto.setDeepPath(query.getDeepPath());
         dto.setQueryDate(query.getQueryDate());
         dto.setRbacEnabled(query.getRbacEnabled());
-        dto.setNotContainScope(toScopeDto(query.getNotContainScope()));
         dto.setConditionList(toDomainConditions(query.getConditionList()));
         return dto;
     }
@@ -175,23 +173,7 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
         dto.setDeepPath(query.getDeepPath());
         dto.setQueryDate(query.getQueryDate());
         dto.setRbacEnabled(query.getRbacEnabled());
-        dto.setNotContainScope(toScopeDto(query.getNotContainScope()));
         dto.setConditionList(toDomainConditions(query.getConditionList()));
-        return dto;
-    }
-
-    private static OrganizationScopeDTO toScopeDto(
-            org.apollo.oauth.administration.api.organization.OrganizationScopeQuery scope) {
-        if (scope == null) {
-            return null;
-        }
-        OrganizationScopeDTO dto = new OrganizationScopeDTO();
-        dto.setId(scope.getId());
-        dto.setOrganizationId(scope.getOrganizationId());
-        dto.setOrganizationIdList(scope.getOrganizationIdList());
-        dto.setScopeType(scope.getScopeType());
-        dto.setScopeId(scope.getScopeId());
-        dto.setAssociatedData(scope.getAssociatedData());
         return dto;
     }
 

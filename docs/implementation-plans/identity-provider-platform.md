@@ -206,9 +206,9 @@ OAuth2/OIDC 可以共享授权码、PKCE、token 和 UserInfo 基础设施；SAM
 
 | Key | 内容 | TTL | 操作 |
 | --- | --- | --- | --- |
-| `apollo_authorization:social-login:state:{state}` | tenant、config、flow、return target、redirect URI | 10 分钟 | GETDEL |
-| `apollo_authorization:social-login:ticket:{ticket}` | tenant、config、subject、next action | 2 分钟 | GETDEL |
-| `apollo_authorization:social-login:binding:{token}` | 已登录用户、配置、过期时间 | 5 分钟 | 一次性消费 |
+| `spark_authorization:social-login:state:{state}` | tenant、config、flow、return target、redirect URI | 10 分钟 | GETDEL |
+| `spark_authorization:social-login:ticket:{ticket}` | tenant、config、subject、next action | 2 分钟 | GETDEL |
+| `spark_authorization:social-login:binding:{token}` | 已登录用户、配置、过期时间 | 5 分钟 | 一次性消费 |
 
 Redis payload 不得保存 access token、refresh token、原始 profile 或 client secret。
 

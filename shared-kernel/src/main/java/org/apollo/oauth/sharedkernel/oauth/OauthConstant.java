@@ -10,9 +10,9 @@ public class OauthConstant {
 
     /**
      * 授权中台统一 Redis 缓存 key 前缀，跨模块唯一来源。
-     * 完整 key 形如 apollo_authorization:...
+     * 完整 key 形如 spark_authorization:...
      */
-    public static final String AUTHORIZATION_CACHE_PREFIX = "apollo_authorization:";
+    public static final String AUTHORIZATION_CACHE_PREFIX = "spark_authorization:";
 
     /**
      * 短信验证码code key

@@ -19,25 +19,25 @@ public interface LockKeyDefinition {
 
     /**
      * 应用 Token 策略解析锁前缀
-     * 完整key: apollo_authorization:lock:token_policy_resolve:{APP_ID}
+     * 完整key: spark_authorization:lock:token_policy_resolve:{APP_ID}
      */
     String TOKEN_POLICY_RESOLVE_PREFIX = LOCK_PREFIX + "token_policy_resolve:";
 
     /**
      * 租户 SSO 会话策略解析锁前缀
-     * 完整key: apollo_authorization:lock:sso_policy_resolve:{TENANT_ID}
+     * 完整key: spark_authorization:lock:sso_policy_resolve:{TENANT_ID}
      */
     String SSO_SESSION_POLICY_RESOLVE_PREFIX = LOCK_PREFIX + "sso_policy_resolve:";
 
     /**
      * OSS 发布目标锁前缀
-     * 完整key: apollo_authorization:lock:oss_publication_target:{NAMESPACE_ID}:{GROUP_NAME}:{DATA_ID}
+     * 完整key: spark_authorization:lock:oss_publication_target:{NAMESPACE_ID}:{GROUP_NAME}:{DATA_ID}
      */
     String OSS_PUBLICATION_TARGET_PREFIX = LOCK_PREFIX + "oss_publication_target:";
 
     /**
      * 企业缓存任务锁前缀
-     * 完整key: apollo_authorization:enterprise_cache_flag:{DATE}:lock
+     * 完整key: spark_authorization:enterprise_cache_flag:{DATE}:lock
      */
     String ENTERPRISE_CACHE_FLAG_LOCK_PREFIX = CacheKeyDefinition.ENTERPRISE_CACHE_FLAG + ":";
 

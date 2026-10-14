@@ -23,7 +23,6 @@ import org.apollo.oauth.administration.organization.infrastructure.entity.Organi
 import org.apollo.oauth.administration.organization.infrastructure.entity.OrganizationAttribute;
 import org.apollo.oauth.administration.organization.infrastructure.mapper.OrganizationAttributeMapper;
 import org.apollo.oauth.administration.organization.infrastructure.mapper.OrganizationMapper;
-import org.apollo.oauth.administration.organization.infrastructure.mapper.OrganizationScopeMapper;
 import org.apollo.oauth.administration.shared.infrastructure.cache.OrganizationCacheKeyBuilder;
 import org.springframework.stereotype.Repository;
 
@@ -41,7 +40,6 @@ public class OrganizationRepositoryImpl extends SuperCacheServiceImpl<Organizati
         LoadService {
 
     private final OrganizationAttributeMapper organizationAttributeMapper;
-    private final OrganizationScopeMapper organizationScopeMapper;
     private final UserRoleRelationMapper userRoleRelationMapper;
 
     /**
@@ -117,7 +115,6 @@ public class OrganizationRepositoryImpl extends SuperCacheServiceImpl<Organizati
             ArgumentAssert.isFalse(userCount > 0, "该组织下有用户，不能删除");
             organizationAttributeMapper.delete(new LambdaQueryWrapper<OrganizationAttribute>()
                     .in(OrganizationAttribute::getOrganizationId, organizationIdList));
-            organizationScopeMapper.deleteByOrganizationIds(organizationIdList);
         }
     }
 

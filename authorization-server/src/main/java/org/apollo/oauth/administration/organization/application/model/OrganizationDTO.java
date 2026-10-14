@@ -70,7 +70,4 @@ public class OrganizationDTO extends CustomDTO<Long> implements Serializable {
     @ApiModelProperty(value = "是否查询RBAC权限模型")
     private Boolean rbacEnabled;
 
-    @ApiModelProperty(value = "排除组织范围绑定请求:排除关联过组织范围数据")
-    private OrganizationScopeDTO notContainScope;
-
 }

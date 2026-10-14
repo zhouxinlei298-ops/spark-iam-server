@@ -35,6 +35,5 @@ public class OrganizationPageQuery implements Serializable {
     private Integer deepPath;
     private LocalDate queryDate;
     private Boolean rbacEnabled;
-    private OrganizationScopeQuery notContainScope;
     private List<AttributeCondition> conditionList;
 }

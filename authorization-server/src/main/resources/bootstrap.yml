@@ -69,7 +69,7 @@ spring:
           - dataId: common-seata.yaml
             group: ${nacos.group}
             refresh: true
-          - dataId: apollo-user-iam.yaml
+          - dataId: spark-user-iam.yaml
             group: ${nacos.group}
             refresh: true
         enable-remote-sync-config: true

@@ -28,7 +28,7 @@ class EmbeddedProtectionUserCenterConfigurationTest {
             .withPropertyValues(
                     "protection.sdk.enabled=true",
                     "protection.sdk.mode=embedded",
-                    "protection.sdk.application.id=apollo-user-center",
+                    "protection.sdk.application.id=spark-iam-server",
                     "protection.providers.active[0]=gm-sm4-envelope",
                     "protection.providers.active[1]=hmac-sm3",
                     "protection.nacos-key-provider.enabled=false",
@@ -72,7 +72,7 @@ class EmbeddedProtectionUserCenterConfigurationTest {
          */
         @Override
         public boolean isAvailable(String keyReference, int keyVersion) {
-            return "apollo-user-center:pii".equals(keyReference) && keyVersion == 1;
+            return "spark-iam-server:pii".equals(keyReference) && keyVersion == 1;
         }
 
         /**

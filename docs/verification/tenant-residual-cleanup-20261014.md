@@ -4,8 +4,9 @@
 
 按业务决策收口租户删除边界：`sys_application_scope`、`sys_application_scope_data`、`sys_organization_region`
 加入 `TenantScopedTableRegistry`；BinHub 三方登录快照链路（`sys_third_login_user` / `sys_third_login_user_binding`
-及 Entity、Mapper、Repository、Service、HTTP/Dubbo 契约、SDK 客户端装配）与旧迁移重试备份表
-`sys_pfi_iso_ws7_retry_backup` 全部废弃，新增 `v1/0006` 人工清理脚本并已在本地 `apollo_admin` 执行。
+及 Entity、Mapper、Repository、Service、HTTP/Dubbo 契约、SDK 客户端装配）、组织范围链路（`sys_organization_scope`
+及 Controller/Service/Repository/契约）与旧迁移重试备份表 `sys_pfi_iso_ws7_retry_backup` 全部废弃，
+新增 `v1/0006` 人工清理脚本并已在本地 `apollo_admin` 执行。
 
 清理后按 `information_schema` 实际扫描全部 82 张仍含 `tenant_id` 的表：非 `master` 行均为 0。
 
@@ -23,14 +24,15 @@
 
 | 项 | 清理前 | 清理后 |
 | --- | ---: | ---: |
-| `sys_third_login_user` / `sys_third_login_user_binding` / `sys_pfi_iso_ws7_retry_backup` | 53 / 22 / 839 行 | 三表已 DROP（`v1/0006` 后验 0） |
+| `sys_third_login_user` / `sys_third_login_user_binding` / `sys_organization_scope` / `sys_pfi_iso_ws7_retry_backup` | 53 / 22 / 4 / 839 行 | 四表已 DROP（`v1/0006` 后验 0） |
 | `sys_application_scope` 非 master 行 | 6 | 0 |
 | `sys_application_scope_data` / `sys_organization_region` 非 master 行 | 0 / 0 | 0 / 0 |
 | 孤儿租户 `330300`：`sys_enterprise_subject` / `sys_password_block` / `sys_protected_field_value` | 2 / 4 / 1 | 0 / 0 / 0 |
 | 全库含 `tenant_id` 的表非 master 行 | 893 | **0（82 张表）** |
 
 删除前备份（本地临时目录，未入仓库）：`/tmp/spark-iam-tenant-residual-20261014-114820/`
-（三张 DROP 表的 `INSERT` 快照 914 条 + 孤儿行 TSV 7 条）。
+（三方登录与重试备份表的 `INSERT` 快照 914 条 + 孤儿行 TSV 7 条）与
+`/tmp/spark-iam-key-domain-20261014-134909/sys_organization_scope.sql`（4 条）。
 
 ## 注意事项
 

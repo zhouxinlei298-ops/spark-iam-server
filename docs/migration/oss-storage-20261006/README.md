@@ -91,7 +91,7 @@ Entity → `infrastructure.entity`；Mapper → `infrastructure.mapper`；Reposi
 
 ## Java类型及缓存迁移（2026-10-06）
 
-运行源码统一使用OssUploadSession、OssUploadRecord家族。原生成清单仍记录真实生成文件路径，currentRetainedFiles记录现行路径；现有FileOperate/FileChunk入口保持不变。缓存前缀改为`apollo_authorization:oss_upload_record:v2`，新版本不读取包含旧AttachmentRecord类名的缓存，首次访问从数据库重建。旧`apollo_authorization:file_attachment_record:*`缓存最长8小时自然过期；部署须排空旧实例后统一切换，避免混跑及回写旧缓存。缓存失效不等于对象授权验收，租户/主体检查仍按O4推进。无需持久化类型别名或旧Java兼容类；数据库表无需再次改名。
+运行源码统一使用OssUploadSession、OssUploadRecord家族。原生成清单仍记录真实生成文件路径，currentRetainedFiles记录现行路径；现有FileOperate/FileChunk入口保持不变。缓存前缀改为`spark_authorization:oss_upload_record:v2`，新版本不读取包含旧AttachmentRecord类名的缓存，首次访问从数据库重建。旧`spark_authorization:file_attachment_record:*`缓存最长8小时自然过期；部署须排空旧实例后统一切换，避免混跑及回写旧缓存。缓存失效不等于对象授权验收，租户/主体检查仍按O4推进。无需持久化类型别名或旧Java兼容类；数据库表无需再次改名。
 
 ## O3 管理接口与页面验证
 

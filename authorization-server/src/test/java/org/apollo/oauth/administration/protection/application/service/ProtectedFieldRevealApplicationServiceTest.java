@@ -78,7 +78,7 @@ class ProtectedFieldRevealApplicationServiceTest {
         service = new ProtectedFieldRevealApplicationService(descriptorRegistry, projectionRepository, userRepository,
                 enterpriseRepository, enterpriseAuthRepository, enterpriseSubjectRepository, auditRecorder,
                 dataProtectionClient,
-                "apollo-user-center", new RequestContextCurrentTenantProvider());
+                "spark-iam-server", new RequestContextCurrentTenantProvider());
     }
 
     @Test

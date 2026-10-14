@@ -154,7 +154,7 @@ apollo:
 
 授权端点自身的客户端入口错误（例如直接访问 `/oauth/authorize` 且 `client_id` 未登记）由框架渲染为 **400 `invalid_client`**，且不带 `WWW-Authenticate`；token 端点保持 401 + `Basic` 挑战。该行为依赖 spark-iam 的 `AUTHORIZATION` 响应契约，发布时 `iam-core`、`iam-web-core`、`iam-spring-web` 必须与 Apollo 同批发布。
 
-租户绑定读取有 Redis 缓存（键 `apollo_authorization:tenant_interaction_frontend:{tenant}:{page}`，TTL 12h）。控制台保存会按仓储路径失效缓存；**直接改库不会**，落点最多滞后一个 TTL，目标环境应避免绕过管理台的绑定变更。
+租户绑定读取有 Redis 缓存（键 `spark_authorization:tenant_interaction_frontend:{tenant}:{page}`，TTL 12h）。控制台保存会按仓储路径失效缓存；**直接改库不会**，落点最多滞后一个 TTL，目标环境应避免绕过管理台的绑定变更。
 
 ## 交互超时受控恢复（Phase 4A，2026-10-11 本地实现）
 
@@ -223,7 +223,7 @@ apollo:
 3. 两种情况下都**不要**按 `temporarily_unavailable` 做自动重试循环：该码在这里是"终态 + 可重发"，
    不是"稍后同一请求会成功"。服务端的每条恢复链最多自动重启一次（预算随新 attempt 延续）。
 
-启用恢复时新增的 Redis 键（前缀 `apollo_authorization:oauth:`）：`interaction-recovery:{interactionId}`（恢复记录）、
+启用恢复时新增的 Redis 键（前缀 `spark_authorization:oauth:`）：`interaction-recovery:{interactionId}`（恢复记录）、
 `interaction-recovery-token:{sha256(recovery_token)}`（一次性令牌索引）；交互键在逻辑过期后额外存活一个恢复窗口。
 恢复记录与恢复结果同时写入 `sys_iam_audit_outbox`（`INTERACTION_RECOVERY_RECORDED` / `INTERACTION_RECOVERY_CONSUMED`）。
 本能力为**框架变更，必须与 Apollo 同批发布**（`iam-core`、`iam-web-core`、`iam-spring-web`、`iam-redis-spring-web`）。

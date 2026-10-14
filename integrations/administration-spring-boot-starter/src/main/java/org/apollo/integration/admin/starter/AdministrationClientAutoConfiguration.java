@@ -14,7 +14,6 @@ import org.apollo.oauth.administration.api.identity.UserAdministrationOperations
 import org.apollo.oauth.administration.api.identity.UserRoleAdministrationOperations;
 import org.apollo.oauth.administration.api.organization.OrganizationAdministrationOperations;
 import org.apollo.oauth.administration.api.organization.OrganizationGroupAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.OrganizationScopeAdministrationOperations;
 import org.apollo.oauth.administration.api.organization.StationAdministrationOperations;
 import org.apollo.oauth.administration.api.platform.PlatformAdministrationOperations;
 import org.springframework.beans.factory.ObjectProvider;
@@ -159,12 +158,6 @@ public class AdministrationClientAutoConfiguration {
         @ConditionalOnMissingBean
         OrganizationGroupAdministrationOperations organizationGroupAdministrationOperations(HttpInvocationExecutor executor) {
             return new HttpOrganizationGroupAdministrationOperations(executor);
-        }
-
-        @Bean
-        @ConditionalOnMissingBean
-        OrganizationScopeAdministrationOperations organizationScopeAdministrationOperations(HttpInvocationExecutor executor) {
-            return new HttpOrganizationScopeAdministrationOperations(executor);
         }
 
         @Bean

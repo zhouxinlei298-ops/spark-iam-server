@@ -26,7 +26,7 @@ class EmbeddedProtectionPolicyAlignmentTest {
                 "classpath:protection/protection-policy.json", null, false).load();
 
         assertThat(policy.getSchemaVersion()).isEqualTo(1);
-        assertThat(policy.getApplicationId()).isEqualTo("apollo-user-center");
+        assertThat(policy.getApplicationId()).isEqualTo("spark-iam-server");
         assertThat(policy.getProviders()).hasSize(2);
         assertThat(policy.getKeyVersions()).hasSize(1);
         assertThat(policy.getProfiles()).hasSize(4);

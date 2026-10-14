@@ -757,7 +757,7 @@ pnpm type-check && npx vitest run src/utils/oauth-interaction.spec.ts src/utils/
   3. 材料端点带错误 CSRF → HTTP 400 `invalid_interaction`；带正确 CSRF → HTTP 200
      `{"otpAuthUri":"otpauth://...","expiresIn":299}` 且 `Cache-Control: no-store`；
   4. 用该材料的 secret 生成动态码提交 `verification.complete` → HTTP 200 `consent_required`。
-- 失败计数与过期：上述账号的凭据行由 `DISABLED` 转为 `ACTIVE`；`apollo_authorization:totp-enrollment:*` 在成功后无残留键。
+- 失败计数与过期：上述账号的凭据行由 `DISABLED` 转为 `ACTIVE`；`spark_authorization:totp-enrollment:*` 在成功后无残留键。
 
 限制与风险：
 

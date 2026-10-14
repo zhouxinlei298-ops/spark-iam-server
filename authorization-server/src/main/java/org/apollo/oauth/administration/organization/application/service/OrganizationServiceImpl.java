@@ -28,7 +28,6 @@ import org.apollo.oauth.administration.identity.infrastructure.entity.User;
 import org.apollo.oauth.administration.organization.application.convert.OrganizationConvert;
 import org.apollo.oauth.administration.organization.application.model.OrganizationDTO;
 import org.apollo.oauth.administration.organization.application.model.OrganizationSaveDTO;
-import org.apollo.oauth.administration.organization.application.model.OrganizationScopeDTO;
 import org.apollo.oauth.administration.organization.application.model.OrganizationTree;
 import org.apollo.oauth.administration.organization.application.model.OrganizationUpdateDTO;
 import org.apollo.oauth.administration.organization.application.model.OrganizationVO;
@@ -94,11 +93,6 @@ public class OrganizationServiceImpl implements OrganizationService {
             queryWrapper.lambda().in(Organization::getParentId, parentIdSet);
         }
         buildPageQueryWrapper(organization, queryWrapper);
-        OrganizationScopeDTO notContainScope = organizationDto.getNotContainScope();
-        if (ObjectUtils.isNotEmpty(notContainScope)) {
-            Long organizationId = ArgumentAssert.notNull(notContainScope.getOrganizationId(), "组织范围查询，组织ID不能为空");
-            queryWrapper.notExists("select 1 from sys_organization_scope WHERE sys_organization.id = sys_organization_scope.scope_id and organization_id = {0}", organizationId);
-        }
         if (CollectionUtils.isNotEmpty(organizationDto.getConditionList())) {
             List<Long> ownerIdList = extendedAttributeService.findOwnerIds(TemplateTypeEnum.ORGANIZATION.getCode(), organizationDto.getConditionList());
             if (CollectionUtils.isNotEmpty(ownerIdList)) {

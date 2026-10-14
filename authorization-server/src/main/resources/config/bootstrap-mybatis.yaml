@@ -26,7 +26,6 @@ mybatis-plus:
       - sys_user_organization_station
       - tenant_info
       - undo_log
-      - sys_organization_scope
       - sys_work_order_template
       - sys_work_order_template_field
       - sys_social_provider

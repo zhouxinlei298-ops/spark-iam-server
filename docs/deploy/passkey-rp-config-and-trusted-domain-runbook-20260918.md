@@ -94,7 +94,7 @@ ORDER BY i.tenant_id;
 - 非试点租户：保持 `enabled=0`（或执行 0034 后由租户初始化链路/运维页补行），避免未验收即暴露入口。
 - 导入后核对：行数、`enabled` 分布、`rp_id`/`origins` 是否落在可信域（越界行运行期会记 ERROR 并返回空）。
 - 导入/调整后**必须清理该租户的 RP 解析缓存**（应用内写入会自动失效，手工 SQL 不会）：Redis DB 4 执行
-  `DEL apollo_authorization:tenant_passkey_rp_config:{tenant}:{client}`，否则最长 12 小时后才生效（见 §6.1 实测）。
+  `DEL spark_authorization:tenant_passkey_rp_config:{tenant}:{client}`，否则最长 12 小时后才生效（见 §6.1 实测）。
   - 优先通过平台管理接口或管理页面保存，复用可信域校验与自动缓存失效。
   - 必须手工补行时，在目标环境的容器化维护作业中完成 SQL 写入、租户 RP 缓存清理和回读核验。数据库与 Redis 凭据通过容器 Secret/环境变量注入，不依赖物理机脚本或固定本机容器名。
 
@@ -182,14 +182,14 @@ ORDER BY i.tenant_id;
 | --- | --- | --- |
 | DB `enabled=1`，缓存已清 | HTTP 200，`publicKey.rpId=localhost` | 运行期确实以 `tenant_passkey_config` 为 RP 来源（Nacos `passkey.clients` 已退役） |
 | DB `enabled=0`，缓存已清 | HTTP 400 `invalid_interaction` | 未启用即 fail-closed，不返回半合法配置 |
-| 上一条执行后 | Redis DB4 `EXISTS apollo_authorization:tenant_passkey_rp_config:master:master` = 0 | 空结果不写缓存 |
+| 上一条执行后 | Redis DB4 `EXISTS spark_authorization:tenant_passkey_rp_config:master:master` = 0 | 空结果不写缓存 |
 | 恢复 `enabled=1` 后再调用 | HTTP 200；随后键存在且 `TTL=43200` | 合法结果被缓存，兜底 TTL 12h 实测生效 |
 
 **运维要点（本轮实测暴露）**：本应用的缓存是 Redis **DB 4**（`spring.redis.database: 4`），键形如
-`apollo_authorization:tenant_passkey_rp_config:{tenant}:{client}`。应用内写入（平台页保存、体检页 `apply`）与租户注销会**即时失效**，
+`spark_authorization:tenant_passkey_rp_config:{tenant}:{client}`。应用内写入（平台页保存、体检页 `apply`）与租户注销会**即时失效**，
 但**绕过应用的手工 SQL 改库不会即时失效**：实测把 `enabled` 由 1 改为 0 后，请求仍命中旧缓存并返回 200，直到手动清键或 TTL 到期。
 因此 §4.1 用 SQL 模板导入/调整租户行后，必须执行一次
-`redis-cli -n 4 DEL apollo_authorization:tenant_passkey_rp_config:{tenant}:{client}`（或按租户前缀清理），
+`redis-cli -n 4 DEL spark_authorization:tenant_passkey_rp_config:{tenant}:{client}`（或按租户前缀清理），
 或明确接受最长 12 小时的生效延迟。
 
 ## 7. M4：执行 `0035`
@@ -275,7 +275,7 @@ ORDER BY i.tenant_id;
    - **撤销只作用于服务端**：设备 / iCloud 钥匙串仍会保留该凭据，之后重新登录时浏览器可能仍把它作为候选提交，
      服务端会以「未知凭据」fail-closed 拒绝（见 §8.4）。因此撤销后必须在设备侧删除旧凭据，或确保同一 `rp_id` 下只保留一条。
 5. 证据归档：各步时间与浏览器提示、后端日志对应行、`sys_passkey_credential` 行状态（`ACTIVE` → `REVOKED`）、
-   以及缓存观测量（Redis DB4 `apollo_authorization:tenant_passkey_rp_config:master:master` 的 TTL）。
+   以及缓存观测量（Redis DB4 `spark_authorization:tenant_passkey_rp_config:master:master` 的 TTL）。
 
 > 验收期间不要修改 `rp_id`：存在 ACTIVE 凭据时平台页会拒绝修改，这是 §3.2 的保护逻辑，属预期行为。
 
