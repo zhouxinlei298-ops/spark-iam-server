@@ -4,6 +4,7 @@ import com.github.sparkzxl.iam.core.context.OauthContextAttributes;
 import com.github.sparkzxl.iam.server.authorization.AuthorizationEndpointRequest;
 import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionContext;
 import com.github.sparkzxl.iam.spring.web.server.interaction.recovery.AuthorizationInteractionRecoveryService;
+import com.github.sparkzxl.iam.spring.web.server.interaction.recovery.AuthorizationInteractionRecoveryStore;
 import com.github.sparkzxl.iam.spring.web.server.interaction.recovery.InMemoryAuthorizationInteractionRecoveryStore;
 import com.github.sparkzxl.iam.spring.web.server.interaction.recovery.InteractionFailure;
 import com.github.sparkzxl.iam.spring.web.server.interaction.recovery.InteractionRecoveryRecorder;
@@ -19,6 +20,7 @@ import org.apollo.oauth.iam.interaction.application.model.InteractionRecoveryRed
 import org.apollo.oauth.iam.interaction.application.service.AuthorizationInteractionRecoveryApplicationService;
 import org.apollo.oauth.sharedkernel.deployment.DeploymentContract;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -58,13 +60,17 @@ class AuthorizationInteractionRecoveryControllerTest {
     }
 
     private static InteractionFrontendRegistry registry() {
+        return registry("/auth/error");
+    }
+
+    private static InteractionFrontendRegistry registry(String errorPath) {
         Map<InteractionPage, String> pages = new LinkedHashMap<>();
         pages.put(InteractionPage.LOGIN, "/auth/login");
         return new InteractionFrontendRegistry(
                 new DeploymentContract(BROWSER_ORIGIN, "http://127.0.0.1:8701", BROWSER_ORIGIN + "/api"),
                 "apollo-user-web",
                 Collections.singletonList(new InteractionFrontendRegistry.Frontend("apollo-user-web",
-                        URI.create(BROWSER_ORIGIN), "/tenant/{tenant}", "v1", pages, true)));
+                        URI.create(BROWSER_ORIGIN), "/tenant/{tenant}", "v1", pages, errorPath, true)));
     }
 
     @Test
@@ -141,6 +147,41 @@ class AuthorizationInteractionRecoveryControllerTest {
         assertFalse(redirect.isRecovered());
         assertEquals(BROWSER_ORIGIN + "/auth/error?error=invalid_interaction",
                 redirect.getLocation());
+    }
+
+    @Test
+    void controlledErrorPageFollowsConfiguredErrorPath() {
+        AuthorizationInteractionRecoveryService service = service();
+        service.recordTerminalFailure(context("interaction-1"), InteractionFailure.REJECTED);
+        AuthorizationInteractionRecoveryController controller = new AuthorizationInteractionRecoveryController(
+                new AuthorizationInteractionRecoveryApplicationService(service, registry("/auth-center/error")));
+
+        ResponseEntity<Void> response = controller.recovery("interaction-1", CSRF);
+
+        assertEquals(HttpStatus.SEE_OTHER, response.getStatusCode());
+        // 出口 B 地址只来自登记配置的 error-path，不在解析链路里写死 /auth/error。
+        assertEquals(BROWSER_ORIGIN + "/auth-center/error?error=invalid_interaction&tenant=master",
+                response.getHeaders().getLocation().toString());
+    }
+
+    @Test
+    void unreadableRecoveryRecordStillLandsOnConfiguredErrorPage() {
+        AuthorizationInteractionRecoveryStore failingStore = Mockito.mock(AuthorizationInteractionRecoveryStore.class);
+        Mockito.when(failingStore.find("interaction-1"))
+                .thenThrow(new IllegalStateException("recovery store unavailable"));
+        AuthorizationInteractionRecoveryService failingService = new AuthorizationInteractionRecoveryService(
+                failingStore,
+                new InteractionRecoveryRecorder(failingStore, Duration.ofMinutes(3), null, null),
+                null, null);
+        AuthorizationInteractionRecoveryController controller = new AuthorizationInteractionRecoveryController(
+                new AuthorizationInteractionRecoveryApplicationService(failingService, registry()));
+
+        ResponseEntity<Void> response = controller.recovery("interaction-1", CSRF);
+
+        // 恢复记录不可读时按"租户未知"降级：仍是配置声明的默认前端绝对地址，不退化成相对路径或 500。
+        assertEquals(HttpStatus.SEE_OTHER, response.getStatusCode());
+        assertEquals(BROWSER_ORIGIN + "/auth/error?error=invalid_interaction",
+                response.getHeaders().getLocation().toString());
     }
 
     private static InteractionRecoveryRedirectVO toVo(AuthorizationInteractionRecoveryController controller,
