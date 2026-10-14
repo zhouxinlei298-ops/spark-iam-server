@@ -106,6 +106,25 @@ class ProtectedFieldBulkTaskRepositoryImplTest {
     }
 
     @Test
+    void cancelReleasesActiveScopeMutexAndLease() {
+        assertThat(taskRepository.createIfAbsent(task("t1", "tenant-a"))).isTrue();
+        assertThat(taskRepository.claim("t1", "owner-a", "token-a", LocalDateTime.now().plusMinutes(5))).isTrue();
+
+        assertThat(taskRepository.cancel("t1", ProtectionBulkTaskStatus.RUNNING.getCode(),
+                LocalDateTime.now())).isTrue();
+        assertThat(taskRepository.cancel("t1", ProtectionBulkTaskStatus.RUNNING.getCode(),
+                LocalDateTime.now())).isFalse();
+
+        ProtectedFieldBulkTask cancelled = taskRepository.findByTaskId("t1");
+        assertThat(cancelled.getStatus()).isEqualTo(ProtectionBulkTaskStatus.CANCELLED.getCode());
+        assertThat(cancelled.getActiveScopeKey()).isNull();
+        assertThat(cancelled.getOwnerInstance()).isNull();
+        assertThat(cancelled.getLockToken()).isNull();
+        assertThat(cancelled.getFinishedAt()).isNotNull();
+        assertThat(taskRepository.createIfAbsent(task("t2", "tenant-a"))).isTrue();
+    }
+
+    @Test
     void fieldCursorUsesOptimisticVersion() {
         ProtectedFieldBulkTaskField field = new ProtectedFieldBulkTaskField()
                 .setTaskId("t1").setOwnerType("USER").setFieldCode("PHONE")

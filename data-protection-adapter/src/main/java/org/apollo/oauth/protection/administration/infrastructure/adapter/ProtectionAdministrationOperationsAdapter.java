@@ -164,7 +164,7 @@ public class ProtectionAdministrationOperationsAdapter implements ProtectionAdmi
         for (ProtectionBulkTaskStatus status : new ProtectionBulkTaskStatus[]{
                 ProtectionBulkTaskStatus.PENDING, ProtectionBulkTaskStatus.RUNNING,
                 ProtectionBulkTaskStatus.PAUSED}) {
-            if (taskRepository.updateStatus(taskId, status.getCode(), ProtectionBulkTaskStatus.CANCELLED.getCode())) {
+            if (taskRepository.cancel(taskId, status.getCode(), LocalDateTime.now())) {
                 return getTask(tenantId, taskId);
             }
         }

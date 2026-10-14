@@ -114,6 +114,24 @@ public class ProtectedFieldBulkTaskRepositoryImpl
      * {@inheritDoc}
      */
     @Override
+    public boolean cancel(String taskId, String expectedStatus, LocalDateTime finishedAt) {
+        int affected = baseMapper.update(null, new LambdaUpdateWrapper<ProtectedFieldBulkTask>()
+                .eq(ProtectedFieldBulkTask::getTaskId, taskId)
+                .eq(ProtectedFieldBulkTask::getStatus, expectedStatus)
+                .set(ProtectedFieldBulkTask::getStatus, ProtectionBulkTaskStatus.CANCELLED.getCode())
+                .set(ProtectedFieldBulkTask::getOwnerInstance, null)
+                .set(ProtectedFieldBulkTask::getLockToken, null)
+                .set(ProtectedFieldBulkTask::getLeaseUntil, finishedAt)
+                .set(ProtectedFieldBulkTask::getFinishedAt, finishedAt)
+                .set(ProtectedFieldBulkTask::getActiveScopeKey, null)
+                .setSql("version = version + 1"));
+        return affected == 1;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public List<ProtectedFieldBulkTask> listRecoverable(LocalDateTime now, int limit) {
         int bounded = Math.max(1, Math.min(limit, 200));
         return list(new LambdaQueryWrapper<ProtectedFieldBulkTask>()

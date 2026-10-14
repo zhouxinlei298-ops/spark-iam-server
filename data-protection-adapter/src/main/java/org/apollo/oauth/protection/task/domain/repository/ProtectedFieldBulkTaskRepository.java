@@ -73,6 +73,16 @@ public interface ProtectedFieldBulkTaskRepository extends IService<ProtectedFiel
     boolean updateStatus(String taskId, String expectedStatus, String targetStatus);
 
     /**
+     * 管理端按预期状态取消任务；终态同时释放活动互斥键和租约。
+     *
+     * @param taskId         任务 ID
+     * @param expectedStatus 预期状态
+     * @param finishedAt     结束时间
+     * @return 取消成功时返回 true
+     */
+    boolean cancel(String taskId, String expectedStatus, LocalDateTime finishedAt);
+
+    /**
      * 查询租约已过期或尚未认领的可恢复任务。
      *
      * @param now   当前时间
