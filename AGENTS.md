@@ -179,7 +179,7 @@ authorization-server/src/main/java/org/apollo/oauth/
 请求/线程上下文（`RequestLocalContextHolder`、MDC、Servlet 类型、框架身份对象）只能由子域 `infrastructure` 读取；
 `application`、`interfaces` 通过 `shared/application/port` 端口消费：`AuthenticatedUserContext`（fail-closed 的主体/租户/
 操作人）、`CurrentTenantProvider` 与 `CurrentSubjectProvider`（原值读取，允许缺省）、`RequestContextScope`
-（`bindTenant`/`runAsTenant`/`markAsSystemActor`）。`/admin/**` 的上下文唯一来源是 `SparkIamAdminBearerInterceptor`
+（`bindTenant`/`runAsTenant`/`markAsSystemActor`）。`/admin/**` 的上下文唯一来源是 ``
 → `ApolloOauthContextBinder`（同租户嵌套 no-op、异租户嵌套失败）；该拦截器保护全部 `/admin/**` 子域且不依赖任何
 子域实现，按横切边界组件落在 `shared/infrastructure/security`，路径与顺序只在 `bootstrap` 的 `SpringWebConfiguration`
 注册（子域内守卫则放该子域的 `infrastructure/security`）。业务层不得再次设置宿主 ThreadLocal，

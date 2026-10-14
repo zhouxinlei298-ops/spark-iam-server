@@ -126,7 +126,7 @@ class HttpInvocationExecutorTest {
 
     @Test
     void springBootDefaultErrorJsonOn403MapsToForbiddenWithReason() {
-        // 模拟 SparkIamAdminBearerInterceptor 返回 response.sendError(403)：Spring Boot 产生默认错误 JSON，而不是 R<T> 业务信封。
+        // 模拟  返回 response.sendError(403)：Spring Boot 产生默认错误 JSON，而不是 R<T> 业务信封。
         String body = "{\"timestamp\":\"2026-07-27T10:00:00.000+00:00\","
                 + "\"status\":403,\"error\":\"Forbidden\","
                 + "\"message\":\"Access Denied\",\"path\":\"/admin/api/v1/users\"}";

@@ -2,7 +2,7 @@ package org.apollo.oauth.bootstrap.config;
 
 import org.apollo.oauth.administration.platform.infrastructure.security.TenantAuthPageAssetGeneratedCrudGuard;
 import org.apollo.oauth.administration.shared.infrastructure.security.ProtectedFieldRevealAuditAdminAccessInterceptor;
-import org.apollo.oauth.administration.shared.infrastructure.security.SparkIamAdminBearerInterceptor;
+import org.apollo.oauth.administration.shared.infrastructure.security.IamAdminBearerInterceptor;
 import org.apollo.oauth.bootstrap.interceptor.SeataHandlerInterceptor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -20,15 +20,15 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @ConditionalOnWebApplication
 public class SpringWebConfiguration implements WebMvcConfigurer {
 
-    private final ObjectProvider<SparkIamAdminBearerInterceptor> sparkIamAdminBearerInterceptor;
+    private final ObjectProvider<IamAdminBearerInterceptor> iamAdminBearerInterceptor;
 
     /**
      * SpringWebConfiguration构造器。
      *
-     * @param sparkIamAdminBearerInterceptor sparkIam管理Bearer拦截器参数
+     * @param iamAdminBearerInterceptor sparkIam管理Bearer拦截器参数
      */
-    public SpringWebConfiguration(ObjectProvider<SparkIamAdminBearerInterceptor> sparkIamAdminBearerInterceptor) {
-        this.sparkIamAdminBearerInterceptor = sparkIamAdminBearerInterceptor;
+    public SpringWebConfiguration(ObjectProvider<IamAdminBearerInterceptor> iamAdminBearerInterceptor) {
+        this.iamAdminBearerInterceptor = iamAdminBearerInterceptor;
     }
 
     /**
@@ -38,7 +38,7 @@ public class SpringWebConfiguration implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new SeataHandlerInterceptor()).addPathPatterns("/**");
         registry.addInterceptor(new TenantAuthPageAssetGeneratedCrudGuard()).addPathPatterns("/admin/platform/**").order(-110);
-        SparkIamAdminBearerInterceptor interceptor = sparkIamAdminBearerInterceptor.getIfAvailable();
+        IamAdminBearerInterceptor interceptor = iamAdminBearerInterceptor.getIfAvailable();
         if (interceptor != null) {
             registry.addInterceptor(interceptor).addPathPatterns("/admin/**").order(-100);
         }

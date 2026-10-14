@@ -35,26 +35,26 @@ import org.springframework.web.servlet.HandlerInterceptor;
  */
 @Component
 @ConditionalOnProperty(prefix = "spark-iam", name = "enabled", havingValue = "true")
-public class SparkIamAdminBearerInterceptor implements HandlerInterceptor {
+public class IamAdminBearerInterceptor implements HandlerInterceptor {
 
     private static final String AUTHORIZATION = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
-    private static final String CONTEXT_SCOPE_ATTRIBUTE = SparkIamAdminBearerInterceptor.class.getName() + ".contextScope";
+    private static final String CONTEXT_SCOPE_ATTRIBUTE = IamAdminBearerInterceptor.class.getName() + ".contextScope";
 
     private final AuthorizationService authorizationService;
     private final OauthContextManager oauthContextManager;
     private final BffTenantContextSigner tenantContextSigner;
 
     /**
-     * SparkIamAdminBearerInterceptor构造器。
+     * 构造器。
      *
      * @param authorizationService 授权服务参数
      * @param oauthContextManager  OAuth上下文Manager参数
      * @param tenantContextSigner  租户上下文Signer参数
      */
-    public SparkIamAdminBearerInterceptor(AuthorizationService authorizationService,
-                                          OauthContextManager oauthContextManager,
-                                          BffTenantContextSigner tenantContextSigner) {
+    public IamAdminBearerInterceptor(AuthorizationService authorizationService,
+                                     OauthContextManager oauthContextManager,
+                                     BffTenantContextSigner tenantContextSigner) {
         this.authorizationService = authorizationService;
         this.oauthContextManager = oauthContextManager;
         this.tenantContextSigner = tenantContextSigner;

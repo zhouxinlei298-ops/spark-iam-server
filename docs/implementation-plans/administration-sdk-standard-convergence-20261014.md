@@ -1,4 +1,4 @@
-# Administration SDK 标准收敛与 apollo-auth-server 专有适配清理评估
+# Administration SDK 标准收敛与旧消费方专有适配清理评估
 
 - 状态：**评估与设计交付（2026-10-14）**，本轮不改运行时代码；每一项移除都要先满足下文门禁。
 - 适用仓库：`spark-iam-server`（`integrations`、`authorization-server`）。
@@ -23,6 +23,11 @@
 | D1 消费方 | `apollo-auth-server` 不再切回 `spark-iam-server`，且 `spark-iam-server` 不接收其调用 |
 | D2 接入方式 | `apollo-iam-server` 接入 `administration-api.protection` 为**服务端直连**（不经门面） |
 | D3 令牌面 | `api.authentication.TokenAdministrationOperations` **退役** |
+| D4 调用方识别 | 按 **Dubbo 应用名**派生并校验调用方 |
+| D5 业务接入面 | quota / dataflow / purchase **不再允许接入** |
+| D6 运行形态 | `spark-iam-server` 自身**只接进程模式**（embedded） |
+| D7 令牌面调用方 | **无**，直接删除，无需兼容期 |
+| D8 跨语言接入 | **存在**跨语言 / 非 JVM 接入方 → 保留 `apollo-data-protection` 的 **Dubbo + HTTP** 面 |
 
 回答本次三个问题：
 
@@ -37,8 +42,8 @@
 2. **不合理的行为和接口**：见 §3，共 9 项。其中 4 项（R1–R3、R5）属安全与边界问题：恒假 MFA stub、
    裸 accessToken 入参、调用方自报身份；其余 5 项（R4、R6–R9）为契约与工程级（命名耦合调用方、单消费方准入模型、
    包落位错误、死常量、消费方专有 DTO）。
-3. **需要处置的适配代码（作废 / 移除 / 泛化）**：见 §4，精确到文件。其中死常量可低风险先行；
-   令牌面退役与揭示面泛化必须先过消费方门禁。
+3. **需要处置的适配代码（作废 / 移除 / 泛化）**：见 §4，精确到文件。死常量可立即清理；
+   令牌面按 D3 退役；揭示面保留能力、把调用方改锚 `apollo-iam-server`。
 
 标准 SDK 的目标形态见 §5：**SDK 只承载 Administration 数据面**，协议（Token/UserInfo/Revoke）走标准 OAuth/OIDC 端点，
 数据保护揭示作为保留能力面留在 SDK 内、按能力单独准入，调用方身份由服务端派生而不是由请求自报。
@@ -88,9 +93,9 @@ integrations/                                   # packaging=pom，User Center SD
 - **三方登录专有契约刚刚退役**：BinHub 三方登录快照链路（`sys_third_login_user` 等）与对应 HTTP/Dubbo/契约在
   `319aec4` 一并删除（见[租户残余清理记录](../verification/tenant-residual-cleanup-20261014.md)），
   但 HTTP 路径注册表没有同批收敛 → **判为死代码**。
-- **揭示面是“能力保留、实现单点”**：能力本身对多消费方成立（`apollo-auth-server` 当前门面，`apollo-iam-server`
-  后续直连；后者已在根 POM 管理 `administration-api`、`administration-client-dubbo`，`iam-business` 依赖
-  `administration-spring-boot-starter`）。但当前契约把“单一门面”写进契约本身——`ProtectedFieldRevealCommand`
+- **揭示面是“能力保留、实现单点”**：能力本身继续成立，但消费方已变更为 `apollo-iam-server` 服务端直连（D2）；
+  后者已在根 POM 管理 `administration-api`、`administration-client-dubbo`，`iam-business` 依赖
+  `administration-spring-boot-starter`。但当前契约把“`apollo-auth-server` 单一门面”写进契约本身——`ProtectedFieldRevealCommand`
   类注释是“只有 auth-server 门面可以填充 tenantId、gatewayCaller 和 requesterCaller”
   （`integrations/administration-api/.../protection/ProtectedFieldRevealCommand.java:10`），服务端又硬编码
   `TRUSTED_GATEWAY = "apollo-auth-server"`
@@ -103,11 +108,11 @@ integrations/                                   # packaging=pom，User Center SD
 
 | # | 位置 | 现状行为 | 为什么不合理 | 风险 | 处置 |
 | --- | --- | --- | --- | --- | --- |
-| R1 | `TokenAdministrationOperationsDubboImpl.getMfaConfigByAppId`（`:50`） | 恒返回 `mfaStatus=false` | stub 冒充真实查询；且**已确认有消费方依赖该字段**：`apollo-auth-server` 的 `AuthenticateServiceImpl`（`:158-164`）用 `isMfaStatus()` 决定是否返回 MFA 挑战 → 一旦迁移到本 SDK，MFA 分支会静默失效 | 登录绕过 MFA（安全回归，不是展示问题） | 退役该能力或显式 `NOT_SUPPORTED` 错误码；迁移前必须先修 |
-| R2 | `createLoginMfaChallenge`（`:59`） | 恒返回 `required=false` | 同上；MFA 挑战链路已由新的交互编排承担，旧入口不应保留“假成功” | 同上 | 同上 |
-| R3 | `userinfo(String accessToken)` / `revokeToken(String accessToken)`（`:66`、`:74`） | 在**管理数据面**接收裸 accessToken，返回完整用户资料 / 撤销令牌 | 令牌内省与撤销属授权服务器协议职责（`/oauth/**`、`/userinfo`），不是 Administration 数据；且以裸令牌为入参等于把令牌当口令传递 | 边界越权、令牌泄漏面扩大；违反“Administration 不处理授权事务” | 让消费方改用标准端点（`iam-oauth2-client`）；从 SDK 移除 |
-| R4 | `checkUserRestrictLogin(appId, username)` | 读的是应用-用户登记数据，但命名与语义绑死“登录” | 数据面契约被调用方流程命名污染，其他消费方无法复用 | 契约通用性丧失 | 重命名为标准准入查询（如“用户是否登记到该应用”） |
-| R5 | `ProtectedFieldRevealApplicationService.validate`（`:176`） | `gatewayCaller` 必须等于字面量 `"apollo-auth-server"`，而该值由**请求自报** | 调用方身份不是服务端派生的可信身份；且字面量写死单一消费方，第二个消费方（`apollo-iam-server`）接入时无法扩展 | 任何能进入该 Dubbo 面并可填写该字段的调用方都能通过校验；新消费方只能再加硬编码 | 调用方身份改由服务端派生；契约删除 `gatewayCaller`/`requesterCaller`；准入改为登记名单 |
+| R1 | `TokenAdministrationOperationsDubboImpl.getMfaConfigByAppId`（`:50`） | 恒返回 `mfaStatus=false` | stub 冒充真实查询。历史上 `apollo-auth-server` 的 `AuthenticateServiceImpl`（`:158-164`）用 `isMfaStatus()` 决定是否返回 MFA 挑战，依赖该字段；按 D1/D3 它不再接入、该面退役 | 若该面被误接入，登录会绕过 MFA；现状是“假成功”反模式 | 随 D3 整体退役，不再为它补替代能力 |
+| R2 | `createLoginMfaChallenge`（`:59`） | 恒返回 `required=false` | 同上；MFA 挑战链路已由新的交互编排承担，旧入口不应保留“假成功” | 同上 | 随 D3 整体退役 |
+| R3 | `userinfo(String accessToken)` / `revokeToken(String accessToken)`（`:66`、`:74`） | 在**管理数据面**接收裸 accessToken，返回完整用户资料 / 撤销令牌 | 令牌内省与撤销属授权服务器协议职责（`/oauth/**`、`/userinfo`），不是 Administration 数据；且以裸令牌为入参等于把令牌当口令传递。已确认 `apollo-auth-server` 的 `userinfo`/`revoke` 走 `oauth-sdk` 标准端点，本契约这两条无消费方 | 边界越权、令牌泄漏面扩大；违反“Administration 不处理授权事务” | 随 D3 从 SDK 移除 |
+| R4 | `checkUserRestrictLogin(appId, username)` | 读的是应用-用户登记数据，但命名与语义绑死“登录” | 数据面契约被调用方流程命名污染；不过它只被 `apollo-auth-server` 使用，按 D1 不再有消费方 | 契约通用性丧失 | 随 D3 退役；若后续需要该数据，另立标准准入查询命名 |
+| R5 | `ProtectedFieldRevealApplicationService.validate`（`:176`） | `gatewayCaller` 必须等于字面量 `"apollo-auth-server"`，而该值由**请求自报** | 按 D1，`apollo-auth-server` 不再是消费方，这个信任锚已失去意义；且调用方身份本就不该由请求自报 | 任何能进入该 Dubbo 面并可填写该字段的调用方都能通过校验 | 调用方身份改由服务端派生并锚定 `apollo-iam-server`（D2 直连）；契约删除 `gatewayCaller`/`requesterCaller` |
 | R6 | `administration-api` 的 `protection` 包 | 能力保留在对外 SDK 是对的，但契约含门面专用字段、装配按“唯一门面”假设 | 与“契约对任意已登记消费方成立”冲突：保留能力 ≠ 保留单一门面模型 | 每新增一个消费方就要复制门面或加硬编码 | 保留能力面，泛化调用方建模 + 能力级准入（§4.2） |
 | R7 | `TokenUserInfoCompatibilityService(Impl)`、`TokenRevocationCompatibilityService(Impl)` 落在 `iam.federation.social.login` 包 | 令牌生命周期兼容服务放在“社交登录”子域 | 归属错误，且是已退役社交链路的产物；`AdministrationApiRemoteBoundaryGuardTest` 已把它计入白名单债务 | 子域语义漂移、债务沉淀 | 随 §4.1 一并退役 |
 | R8 | `AdministrationPaths` 中 10 个 `THIRD_LOGIN_*` 常量（`:139–151`） | 无任何引用，仍宣告 `/admin/api/v1/third-login-*` | 契约已删除但路径面残留，对外宣告了不存在的接口 | 误导接入方、静态面失真 | 立即删除常量与两行注释 |
@@ -117,8 +122,12 @@ integrations/                                   # packaging=pom，User Center SD
 
 ### 4.1 令牌生命周期面（专有面）
 
-门禁：**必须先确认没有在线消费方**。当前 `apollo-auth-server` 仍依赖旧 `user-dubbo-client:1.0-SNAPSHOT`
-（`apollo-auth/apollo-auth-server/pom.xml:86`），尚未接入本 SDK，因此退役前要同步完成它的迁移或明确豁免。
+决策：按 D3 直接退役，不再为它补替代能力（按 D1，`apollo-auth-server` 不接入、也不需要迁移到本 SDK；
+它当前依赖的 `user-dubbo-client:1.0-SNAPSHOT`（`apollo-auth/apollo-auth-server/pom.xml:86`）由 legacy
+`apollo-user-center` 提供，与本 SDK 无关）。
+
+执行前仍需一次调用量确认（非决策阻塞）：目标环境里本面的 Dubbo/HTTP 端点是否真的没有调用方；
+若发现工作区之外的第三方在用，需要单独处置后再删。
 
 - `integrations/administration-api/.../authentication/`（5 个文件：`TokenAdministrationOperations`、
   `RestrictLoginResult`、`ApplicationMfaConfigResult`、`TokenUserInfoResult`、`LoginMfaChallengeResult`）。
@@ -131,15 +140,18 @@ integrations/                                   # packaging=pom，User Center SD
 - 测试与守卫：该面当前无独立适配器测试，删除后需下调 `AdministrationApiRemoteBoundaryGuardTest`
   的白名单与引用基线（main 19 / test 21），并同步移除 `TokenUserInfoCompatibilityServiceImplTest`。
 
-### 4.2 受保护字段揭示面（保留能力，泛化调用方与准入）
+### 4.2 受保护字段揭示面（保留能力，调用方改锚 `apollo-iam-server`）
 
-**能力保留**：`apollo-auth-server` 当前作为门面消费，`apollo-iam-server` 后续直接调用，因此不删除能力、
-不退出 SDK。要改的是把单一门面假设写死的那部分实现：
+**能力保留**：按 D1/D2，不再有 `apollo-auth-server` 门面消费方，`apollo-iam-server` 服务端直连，
+因此不删除能力、不退出 SDK。要改的是把旧门面假设写死的那部分实现：
 
 - 契约侧：`ProtectedFieldRevealCommand` 删除 `gatewayCaller` / `requesterCaller`；`tenantId` 同样由服务端派生。
-  调用方身份来自服务端认证上下文（登记客户端 / 调用上下文），不再由请求自报。
-- 服务端：移除 `TRUSTED_GATEWAY` / `GATEWAY_CALLER` 字面量，改为**登记调用方允许名单**（当前至少含
-  `apollo-auth-server` 与后续的 `apollo-iam-server`）；未登记调用方直接拒绝。
+  调用方身份不再由请求自报。
+- 服务端识别机制（已定）：**Dubbo 应用名**。服务端从 Dubbo 调用上下文派生调用方，允许名单按应用名维护
+  （首位 `apollo-iam-server-dubbo`；不再登记 `apollo-auth-server`），未登记直接拒绝。按本服务分层约束，
+  应用层只能通过 `application/port` 端口读取，读取 Dubbo 上下文放在 `infrastructure` 实现。
+- 残留风险：Dubbo `application` attachment 由消费方声明，因此允许名单需要在 **provider 侧过滤/准入**落地，
+  不能只在应用服务里比较字符串。
 - 进程内调用：`ProtectedFieldMfaContactFacadeAdapter` 作为进程内可信调用，改用显式的内部/系统调用方语义，
   不再冒充网关名字。
 - 保留既有安全基线：能力级 allowlist、`purpose` 与字段最小权限（`purposeAllows`）、
@@ -164,6 +176,9 @@ integrations/                                   # packaging=pom，User Center SD
 4. **失败关闭**：能力缺失/未实现时返回显式错误码，不用“恒假/恒真”stub 伪装成功。
 5. **批量优先**：高频按 ID 读取提供批量契约并显式声明上限，避免消费方循环调用。
 6. **迁移闭环**：移动或删除公共契约时同批更新调用方、测试、文档与发布说明（对应规范红线 9）。
+7. **发布面收口**：`administration-api` 已发布 17 个 `*Operations`，而当前唯一消费方
+   （`apollo-iam-server`）实际只引用 `UserAdministrationOperations` 一个（`SparkIamUserRepository`）。
+   新增面必须能指明登记消费方与用途；无消费方的面先评估再决定"保留 / 收敛 / 退役"，不得因为已经发布就默认长期维护。
 
 ### 5.2 目标模块与契约分层
 
@@ -182,6 +197,27 @@ integrations/
 分层规则沿用规范 §2.3：契约在底层共享模块（无传输/框架类型）；适配器只做翻译；业务只依赖契约；装配层按
 部署配置显式选择并快速失败；横切逻辑（认证头、租户头、trace、错误映射）集中在共享 Executor。
 
+**依赖姿态与主机（host）义务**
+
+`administration-client-dubbo` **自带自己的 Dubbo 消费实现，不引入 Dubbo 运行时、也不引入框架 Dubbo starter**：
+它只依赖 `administration-api`，并把 `org.apache.dubbo:dubbo` 声明为 `provided`（注释即写明"消费应用自带运行时，
+例如 `phoenix-dubbo-starter`"）。因此 SDK 不保证运行时能力，能力由 host 引入的 Dubbo 运行时提供。
+
+`administration-spring-boot-starter` 在 `transport=dubbo` 时**只做校验**（`TransportSelection` 检查
+`DubboReference` 是否在 classpath），不注册任何 Dubbo 适配器 Bean；`HttpTransportConfiguration` 只在
+`transport=http` 时生效。所以 `transport=dubbo` 下 host 必须自己承担：
+
+| host 义务 | 现状 | 影响 |
+| --- | --- | --- |
+| 引入 Dubbo 运行时 | apollo-iam-server 引入 `sparkzxl-distributed-dubbo-starter`（→ `sparkzxl-dubbo-starter` → `dubbo-spring-boot-starter`） | 缺失则启动期快速失败（starter 的 `TransportSelection`） |
+| 注册 `org.apollo.integration.admin.dubbo` 的 16 个适配器 Bean | **host 自写**（apollo-iam-server 的 `DubboAdministrationConfiguration` 用 `@ComponentScan`） | 漏配则应用没有 `*AdministrationOperations` Bean |
+| 提供上下文传播与错误码附件的 filter | 由 host 引入的运行时提供（见 §5.5/§5.6） | 换运行时即换语义，契约上未声明 |
+| `auto-trust-serialize-class: true` | 两个 host 都配了 | 对象 attachment 序列化依赖该开关 |
+
+**建议**：把"注册 Dubbo 适配器"下沉到 SDK 自己——由 `administration-client-dubbo` 通过 `spring.factories`
+提供自动配置（`@ConditionalOnProperty(transport=dubbo)` + `@ConditionalOnClass(DubboReference.class)`），
+host 只需提供运行时。这样 host 不必各自复制 `DubboAdministrationConfiguration`，SDK 的两条线装配也对称。
+
 ### 5.3 契约规范
 
 - 命名：`*AdministrationOperations` 按子域拆分；入参 `*Command` / `*Query`，出参 `*Result`，分页统一
@@ -196,9 +232,83 @@ integrations/
 ### 5.4 消费方准入模型
 
 - 消费方以登记客户端/服务身份接入，服务端按登记主体推导租户与调用方；
-- 高敏能力（揭示、审计查询）要求按能力单独授权，未登记的消费方直接拒绝（当前为 `apollo-auth-server` 门面，
-  后续包含 `apollo-iam-server` 直连），允许名单由服务端维护；
+- 高敏能力（揭示、审计查询）要求按能力单独授权，未登记的消费方直接拒绝；允许名单按 **Dubbo 应用名**维护，
+  当前登记 `apollo-iam-server-dubbo`，不再登记 `apollo-auth-server`（D1/D2/D4）；
 - 传输协议由部署配置固定为 `dubbo` 或 `http`，不提供自动回退（ADR-0006 决策）。
+
+### 5.5 传输等价性之一：调用上下文传播（机制已有，信任模型待定）
+
+**先更正一处**：Dubbo 线的上下文传播**不需要新写代码**，但它**不是 SDK 提供的**——
+`administration-client-dubbo` 把 Dubbo 声明为 `provided`，自己不引入运行时。传播能力来自
+**host 引入的 Dubbo 运行时**：框架 `sparkzxl-dubbo-starter` 提供 `RequestContextFilter`
+（`@Activate(group={PROVIDER,CONSUMER}, order=-2)`，SPI 自动生效），apollo-iam-server 通过
+`sparkzxl-distributed-dubbo-starter` 引入它；换用别的运行时（例如 `phoenix-dubbo-starter`）语义就可能不同，
+而 SDK 契约目前对此没有任何声明。`RequestContextFilter` 的行为：
+
+- consumer 侧把 `RequestLocalContextHolder.getLocalMap()` 作为对象 attachment（键 `request-local-context`）传出；
+- provider 侧把该 map 与 Dubbo 全部 attachments 合并后 `RequestLocalContextHolder.setLocalMap(...)`，
+  并在 `onResponse` / `onError` 中 `remove()`；
+- 这也是各服务需要 `auto-trust-serialize-class: true` 的原因（对象 attachment 要能序列化）。
+
+**真正的问题不是"有没有传播"，而是两条线的信任模型不同**
+
+| 线 | 服务端如何得到租户/主体 | 可信度 |
+| --- | --- | --- |
+| HTTP | 只信 `Authorization: Bearer`：`` 用 `authorizationService.findByToken` 反解 identity 与租户；`tenantId` 头还要求 `registeredClientId == master` + `source=apollo-user-web-admin` + **BFF 签名校验通过**（`TenantContextSignature`，60s 时效），否则回落到 token 内租户 | token/签名派生，可信 |
+| Dubbo | 整包采信消费方进程内的 `RequestLocalContextHolder` 快照 | 消费方声明值，**不可信** |
+
+因此：**Dubbo 线上到达的租户/主体是声明值，不能作为授权输入**。HTTP 侧刻意做的"租户必须来自 token 或签名上下文"
+在 Dubbo 线没有等价物。这决定了 SDK 要补的是**准入与校验策略**，不是传导代码：
+
+- 准入：provider 侧按 Dubbo 应用名（D4）过滤未登记调用方，不能只在应用服务里比字符串；
+- 校验：服务端对通过准入的调用方，限定其可用租户集合（或要求同时携带 Bearer token 由服务端反解，
+  与 HTTP 同源）；不允许"attachment 里写什么租户就是什么租户"。
+- Dubbo 应用名可由 Dubbo 隐式参数直接取（消费端自动带上 `application`），无需 SDK 额外传导。
+
+**需要固化为部署契约的运行时前提**（因为是 host 决定的，SDK 无法保证）：
+`auto-trust-serialize-class: true`（对象 attachment 序列化）、`dubbo.provider.filter: -exception`
+（关闭 Dubbo 内置 ExceptionFilter，由框架 `ExceptionEnhancedFilter` 接管，见 §5.6），
+以及 provider 侧准入过滤的登记位置。
+
+**上游已知风险（静态分析，需在框架仓库确认）**：`RequestContextFilter` 的 `client` 是 filter 实例上的
+`ThreadLocal`，嵌套 Dubbo 调用（provider 内再发起 consumer 调用）时内层 `remove()` 会让外层 `onResponse`
+读到初值，导致外层 provider **不执行** `RequestLocalContextHolder.remove()` → 线程池上下文残留；
+provider 侧 `attachmentMap.putAll(threadLocalMap)` 未判空，未携带该 attachment 的调用会 NPE。
+这两条属于框架侧缺陷，SDK 文档应记录为已知依赖风险。
+
+### 5.6 传输等价性之二：失败语义与错误码
+
+**先更正一处**：Dubbo 线的异常传递也不是"没有映射"。它同样由 host 引入的运行时提供——框架 `ExceptionEnhancedFilter`
+（`@Activate(PROVIDER,CONSUMER)`）已实现：provider 侧把异常解析成
+`RPC_ERROR_CODE` / `RPC_ERROR_MESSAGE` / `RPC_ORIGIN_SERVICE` 三个 attachment 并把异常替换为
+`RuntimeException(message)`；consumer 侧读到错误码后还原为 `RpcCaptureException`
+（`serialize.allowlist` 已登记该类型）。
+
+**遗留问题**：`ExceptionCodeResolver.resolve(exception, fallback)` 先判 `exception instanceof BaseException`，
+再按**精确类**查已注册 resolver，最后兜底 `ExceptionErrorCode.RPC_SERVICE_EXCEPTION`（`C0110`）。
+`AdministrationException` 既不实现 `BaseException`，全仓也没有为它注册 resolver（唯一注册方是
+`sparkzxl-mybatis-starter` 的数据库异常）。结果是：**403/404/409/429/503 这类 SDK 业务错误码在 Dubbo 线上被折叠成
+单个 `C0110`，只剩原始 message**，而 HTTP 线保留精确语义。消费方因此无法按错误码写统一的重试与冲突处理，
+规范 §2.3 第 10 条要求的"同一组契约测试"（成功/业务失败/传输失败/超时/无权限/不可用）在 Dubbo 线无法成立。
+
+**设计（推荐 a）**
+
+| 方案 | 做法 | 评价 |
+| --- | --- | --- |
+| a | 在 spark-iam-server 注册 `ExceptionCodeResolver`：把 `AdministrationException` 每个具体子类映射到对应 `AdministrationErrorCode`，让 `ADMN_xxx` 直接进 attachment；消费方按同一映射把 `RpcCaptureException` 还原为契约异常族 | 复用框架机制，改动小，双线错误码一致；**推荐** |
+| b | 只在 SDK Dubbo 客户端把 `RpcCaptureException` 映射为契约异常 | 信息已被折叠，映射不完整，不宜单独使用 |
+| c | 由 SDK 提供统一的"错误码→契约异常"映射函数，HTTP（status→异常）与 Dubbo（errorCode→异常）共用 | 与 a 组合，保证两条线可跑同一组契约测试 |
+
+注意 `ExceptionCodeResolver` 按精确类匹配，子类逐个注册容易漏 → 注册器应集中在一处并用测试锁死
+"新增异常子类未注册即失败"。
+
+### 5.7 契约演进与版本
+
+HTTP 契约的版本位在路径上（`/admin/api/v1`）；Dubbo 没有路径版本位，且现有适配器与服务端
+都没有声明 `version` / `group`（`@DubboReference`、`@DubboService` 均为默认值）——默认值即事实契约。
+
+**设计**：向后兼容的纯新增方法允许直接加；破坏性变更必须走并行接口或显式 Dubbo `version`，
+并在本文档登记变更点与迁移窗口；不得靠"消费方一起发版"隐式达成，因为契约是发布的 artifact。
 
 ## 6. 迁移阶段与验收
 
@@ -212,55 +322,86 @@ integrations/
 
 ## 7. 非目标与风险
 
-- 非目标：本轮不删除 `protection` 能力本身（明确保留给 `apollo-iam-server` 后续调用），不改变数据保护运行时；
-  不改动 Data 面契约行为；不改变 `apollo-data-protection` 服务与引擎的归属或部署方式（§10）。
-- 风险 1：`TokenAdministrationOperations` **已确认有在线消费方**：`apollo-auth-server` 的登录链路调用
-  `checkUserRestrictLogin` 与 `getMfaConfigByAppId`（`AuthenticateServiceImpl:137,158`）。删除前必须先让它改走
-  替代能力，否则会造成登录入口不可用；工作区之外是否还有消费方以 S0 调用量盘点为硬门禁。
-- 风险 2：揭示调用方身份从“自报字符串”改为“服务端派生 + 登记名单”需要 `apollo-auth-server` 侧同步改造，
-  并与 `apollo-iam-server` 的接入方式一起确定 → 需要跨仓库协同，不在单仓库内闭环。
-- 风险 3：本评估只做静态与文档证据，不代表目标环境验收。
+- 非目标：本轮不删除 `protection` 能力本身（`apollo-iam-server` 直连消费，跨语言接入方另走
+  `apollo-data-protection` 的 Dubbo/HTTP 面），不改变数据保护运行时；不改动 Data 面契约行为；
+  不改变 `apollo-data-protection` 服务与引擎的归属或部署方式（§10）。
+- 风险 1：`TokenAdministrationOperations` 无消费方（已确认），按 D3 直接删除；风险降为“删除时同步下调守卫基线”。
+- 风险 2：调用方识别改为 Dubbo 应用名后，`apollo-iam-server` 必须走 Dubbo 才能提供该上下文，
+  而它当前走 HTTP（`iam-business` 排除了 `administration-client-dubbo`）→ 需要跨仓库确认与改造（§8.3-1）。
+- 风险 3：Dubbo `application` attachment 可被消费方声明，若只在应用层比字符串，等于把旧的自报模型换个字段 →
+  必须落到 provider 侧准入过滤（§8.3-2）。
+- 风险 4：本评估只做静态与文档证据，不代表目标环境验收。
 
-## 8. 待确定清单
+## 8. 结论清单
 
-### 8.1 已关闭（2026-10-14 复查）
+### 8.1 已关闭
 
 | 原问题 | 结论 | 证据 |
 | --- | --- | --- |
+| 揭示面消费方 | `apollo-iam-server` **服务端直连** `administration-api.protection`（D2）；`apollo-auth-server` 不再接入、也不被接收（D1） | 用户决策 2026-10-14 |
+| 令牌面是否退役、是否要补替代能力 | **退役**（D3），不补替代能力 | 用户决策 2026-10-14 |
 | `TokenUserInfoCompatibilityService` / `TokenRevocationCompatibilityService` 是否还有代码内非 SDK 消费方 | **无**。唯一生产消费方就是 `TokenAdministrationOperationsDubboImpl` 自身，其余命中均为测试与守卫白名单 | 全仓引用扫描：除该 Dubbo 实现外，只有 `AdministrationApiRemoteBoundaryGuardTest` 与 `TokenUserInfoCompatibilityServiceImplTest` |
-| `apollo-auth-server` 的 `userinfo` / `revoke` 实际来源 | **不是本契约**。它走 `oauth-sdk` 的标准端点（`/oauth/userinfo/web`、`revoke-token-url`）；未发现 Dubbo `userinfo` / `revoke` 的调用点 | `apollo-user-center/oauth-sdk` 的 `TokenEndpointManager:54`、`OauthEndpointManager:182`、`TokenEndpointClient:59` |
-| `apollo-auth-server` 是否真的消费令牌面 | **是，但只消费两个方法**：`checkUserRestrictLogin`（真实实现）与 `getMfaConfigByAppId`（恒假 stub，见 R1） | `apollo-auth-server/.../AuthenticateServiceImpl.java:137,158` |
+| `apollo-auth-server` 的 `userinfo` / `revoke` 实际来源 | **不是本契约**。它走 `oauth-sdk` 的标准端点（`/oauth/userinfo/web`、`revoke-token-url`） | `apollo-user-center/oauth-sdk` 的 `TokenEndpointManager:54`、`OauthEndpointManager:182`、`TokenEndpointClient:59` |
+| `apollo-auth-server` 迁移时间点 | **不再需要**。它保留对 `apollo-user-center` 旧制品（`oauth-sdk`、`user-dubbo-client`）的依赖，与本 SDK 无关 | 用户决策 2026-10-14；`apollo-auth/apollo-auth-server/pom.xml:82,86` |
 
-### 8.2 仍待确定
+### 8.2 已定（2026-10-14 第二轮）
 
-1. `apollo-auth-server` 迁移到 `spark-iam-server` 构件的时间点。它当前仍依赖 `apollo-user-center` 的旧制品
-   （`oauth-sdk:1.0.6-SNAPSHOT`、`user-dubbo-client:1.0-SNAPSHOT`），尚未接入任何新 SDK。
-2. `apollo-iam-server` 接入 `administration-api.protection` 的方式：服务端直连 `spark-iam-server`，
-   还是经 `apollo-auth-server` 门面透出；两种方式的调用方登记、配额（50/批）与审计归属需要提前确定。
-3. `TokenAdministrationOperations` 在工作区之外是否还有在线消费方（S0 调用量盘点为硬门禁）。
-4. R1 的处置口径：为 `apollo-auth-server` 提供 MFA 判定的替代能力，还是让登录链路整体改走新的交互编排。
+| 原问题 | 结论 |
+| --- | --- |
+| 调用方识别机制 | **Dubbo 应用名**：服务端从 Dubbo 调用上下文派生调用方，允许名单按 Dubbo 应用名维护（首位 `apollo-iam-server-dubbo`） |
+| quota / dataflow / purchase 明文路径 | **不再允许它们接入**；`apollo-auth-server` 门面链路随之作废，不需要替代路径 |
+| `spark-iam-server` 保护运行形态 | **只接进程模式**（embedded）；远程面保留给跨语言接入方（§10.4） |
+| 令牌面是否还有调用方 | **无**；按 D3 直接删除，无需兼容期 |
+| 跨语言 / 非 JVM 接入方 | **存在** → 保留 `apollo-data-protection` 的 Dubbo + HTTP 面（§10.4） |
+
+### 8.3 仍需处理的执行项（非决策）
+
+1. **`apollo-iam-server` 的调用传输与"Dubbo 应用名"识别必须一致**：`administration-client-dubbo` 才能提供 Dubbo
+   应用名上下文，而 `iam-business` 当前引入 `administration-spring-boot-starter` 时**排除了**它（走 HTTP）。
+   要么改成 Dubbo，要么为 HTTP 侧单列一套等价识别机制——二选一，需要确认。
+2. **provider 侧准入过滤的落地范围**：Dubbo `application` attachment 由消费方声明，允许名单不能只在应用服务里
+   比字符串；需要 provider 侧过滤/准入（范围待定：仅 protection 面，还是全部 `/admin/**` Dubbo 面）。
+3. **面向 quota / dataflow / purchase 的历史计划要标记不再排期**：`apollo-auth-sdk` 的
+   批量组织快照 / `resolve-workflow` / reveal 门面链路（见
+   [apollo-auth-sdk 数据保护适配](apollo-auth-sdk-protected-data-adaptation.md)）在"不再允许接入"后失去目标消费方；
+   其中组织批量快照属基础数据，是否另有用途需确认。
+4. **Dubbo 线租户信任与准入落地**（§5.5）：上下文传播由框架 `RequestContextFilter` 提供，**不需要新写**；
+   要定的是准入（provider 侧按应用名过滤）与租户校验（登记允许租户集合，或要求携带 Bearer token 由服务端反解），
+   并把 `auto-trust-serialize-class`、`dubbo.provider.filter: -exception`、准入登记位置固化进部署契约。
+5. **Dubbo 线错误码一致性**（§5.6）：注册 `ExceptionCodeResolver` 把 `AdministrationException` 各具体子类
+   映射到 `AdministrationErrorCode`，使 `ADMN_xxx` 能过 Dubbo 线；并按
+   "成功 / 业务失败 / 传输失败 / 超时 / 无权限 / 不可用"补齐两条线同一组契约测试。
+   同时把框架两个已知缺陷（嵌套调用 ThreadLocal 残留、缺 attachment 时 NPE）记为依赖风险并反馈框架仓库。
+6. **Dubbo 契约版本策略落地**（§5.7）：确认破坏性变更走并行接口还是显式 `version`，并在文档登记。
+7. **SDK 自带 Dubbo 装配**（§5.2）：把适配器注册下沉到 `administration-client-dubbo` 的自动配置，
+   host 只提供运行时；否则每个 host 都要复制 `DubboAdministrationConfiguration`。
+8. **声明运行时前提并加 host 级契约测试**（§5.2/§5.5）：把"host 必须提供上下文传播、错误码附件、
+   `auto-trust-serialize-class`"写成部署契约，并在 host（apollo-iam-server）加断言
+   —— 至少校验 `DubboReference`、适配器类、以及 `RequestContextFilter` 的 SPI 资源存在，
+   避免"运行时换了一版、传播静默失效"。
 
 ## 10. 数据保护对外契约归属：统一走 `administration-api`，不新增独立数据保护 API
 
 ### 10.1 结论：运行形态与对外契约是两层
 
-**第一层：`spark-iam-server` 的保护运行形态（对业务侧不可见，部署期选择）**
+**第一层：`spark-iam-server` 的保护运行形态（对业务侧不可见）**
 
-两种都成立，实现的是同一个 `DataProtectionClient` 契约：
+当前状态（2026-10-14 确认）：**`spark-iam-server` 自身只接进程模式**（`protection.sdk.mode=embedded`）。
+远程形态保留，但它的消费者是**跨语言 / 非 JVM 接入方直接连 `apollo-data-protection-server`**，
+不经过 `spark-iam-server` 的 `administration-api`。两种形态实现同一个 `DataProtectionClient` 契约：
 
 | 形态 | 配置 | 走向 |
 | --- | --- | --- |
 | 远程 | `protection.sdk.mode=dubbo`（默认）或 `http` | `apollo-data-protection-server`（Dubbo `DataProtectionDubboService` 或 HTTP `/v1`） |
 | 进程模式 | `protection.sdk.mode=embedded` | 进程内 `EmbeddedDataProtectionClient` → `core` / Provider |
 
-即：`spark-iam-server` 的数据保护可以独立走 `apollo-data-protection-server`，也可以走进程模式；
-切换只改部署配置，不改对外契约，也不需要消费方配合改造。`apollo-data-protection` 的服务与引擎归属不变
-（`server` / `embedded` / `core` / `provider` 的定位与部署方式不在本次范围内）。
+即：`apollo-data-protection` 的服务与引擎归属不变，其 Dubbo / HTTP 面**按跨语言需求保留**；
+`spark-iam-server` 侧若要切换形态只改部署配置，不改对外契约，也不需要业务消费方配合改造。
 
 **第二层：业务侧消费 `spark-iam-server`（契约固定）**
 
-1. **必须显式走 `administration-api`**（`api.protection.*`）：`apollo-auth-server` 与后续 `apollo-iam-server`
-   都从这里接入，不得直连保护引擎，也不得依赖 `apollo-data-protection` 的 Dubbo/HTTP 客户端。
+1. **必须显式走 `administration-api`**（`api.protection.*`）：`apollo-iam-server`**服务端直连**从这里接入（D2），
+   不得直连保护引擎，也不得依赖 `apollo-data-protection` 的 Dubbo/HTTP 客户端；`apollo-auth-server` 不再是消费方（D1）。
 2. **必须显式调用**：普通查询/详情只返回掩码值；明文只能通过显式 `reveal` 获取（携带 `purpose` / `reason` /
    `correlationId`），禁止在 getter、DTO 序列化或普通查询里隐式触发。
 3. 揭示面留在 `administration-api`，不另立 protection 模块、独立客户端或第二套契约。
@@ -276,6 +417,7 @@ integrations/
 | 明文出口唯一且审计 fail-closed | 只有 `ProtectedFieldRevealApplicationService` 一条；审计写失败即 `AUDIT_UNAVAILABLE` 拒绝 |
 | 消费链路已收敛到本服务 | 内嵌方案 §0 已核实：只有 `authorization-server` 声明 SDK 依赖并引用 `org.apollo.protection.*`；quota/dataflow/purchase 对 protection 零依赖 |
 | 远程/进程两形态均已具备 | `apollo-data-protection-sdk` 的 `DataProtectionProperties.mode`（`dubbo` 默认 / `http`，`httpBaseUrl` 默认指向 `apollo-data-protection-server:8801`）；`EmbeddedProtectionAutoConfiguration` 以 `protection.sdk.mode=embedded` + `@ConditionalOnMissingBean(DataProtectionClient.class)` 装配 |
+| 跨语言/非 JVM 接入方存在，须保留 dubbo + http | 用户决策 2026-10-14；Dubbo `DataProtectionDubboService` + HTTP `/v1`（`apollo-data-protection-api` / `apollo-data-protection-sdk`） |
 
 ### 10.3 边界与前提
 
@@ -286,23 +428,25 @@ integrations/
   [apollo-auth-sdk 数据保护适配](apollo-auth-sdk-protected-data-adaptation.md) 的
   “只新增显式 `revealProtectedFields`、不得隐式触发”约定一致。
 - 契约仍按 §4.2 改造：删除调用方自报的 `gatewayCaller` / `requesterCaller`，
-  调用方由服务端按登记名单派生；能力级 allowlist、`purpose` 最小权限、审计与 50/批上限保持不变。
-- 内嵌方案 D0 明确“多调用方场景是内嵌方案的失效边界”：把消费方统一收在 `spark-iam-server` 门面，
-  才能保证远程/进程两种形态都能自由选择。
+  调用方由服务端按 **Dubbo 应用名**派生并校验（允许名单首位 `apollo-iam-server-dubbo`，不再登记 `apollo-auth-server`）；
+  能力级 allowlist、`purpose` 最小权限、审计与 50/批上限保持不变。
+- quota / dataflow / purchase **不再接入**本服务；`apollo-auth-server` 门面链路作废，不提供替代路径。
+- 内嵌方案 D0 明确“多调用方场景是内嵌方案的失效边界”：把消费方统一收在 `spark-iam-server` 契约上
+  （不再经 `apollo-auth-server` 这类第三方门面），才能保证远程/进程两种形态都能自由选择。
 
-### 10.4 待确认
+### 10.4 已定（2026-10-14）
 
-- 各环境实际采用哪种形态：仓库内没有 `protection.sdk.mode`（配置在 Nacos，例如 `apollo-user-iam.yaml` 只登记了
-  `protection.sdk.application.id`），而部署文档仍保留“data-protection SDK 需要 SM2 请求签名密钥文件”的启动前置，
-  两种形态的痕迹都在 → 必须逐环境核对实际生效值与依赖（远程依赖 `apollo-data-protection-server` 可用性、
-  Dubbo/HTTP 极性和 SM2 签名链路；进程形态依赖策略文件与密钥物料随应用发布）。
-- 是否存在工作区之外、跨语言或非 JVM 的接入方需要独立的数据保护调用面；若有，需单独评估。
+| 问题 | 结论 |
+| --- | --- |
+| `spark-iam-server` 保护运行形态 | **只接进程模式**（embedded）；仓库内无 `protection.sdk.mode` 是预期状态，配置在 Nacos |
+| 跨语言 / 非 JVM 接入方 | **存在** → 保留 `apollo-data-protection` 的 **Dubbo 与 HTTP 两个面**，它们直连 `apollo-data-protection-server`，不占用 `spark-iam-server` 的 `administration-api` |
+| 远程形态的价值 | 保留给跨语言接入方；不是 `spark-iam-server` 自身数据的运行路径 |
 
 ## 11. 证据索引
 
 | 结论 | 证据 |
 | --- | --- |
-| SDK 消费方登记为 apollo-auth-server | `docs/knowledge-base/oauth-server-ddd/01-target-module-boundaries.md:440` |
+| 消费方登记已由 apollo-auth-server 变更为 apollo-iam-server（直连） | 用户决策 2026-10-14（D1/D2）；旧登记见 `docs/knowledge-base/oauth-server-ddd/01-target-module-boundaries.md:440` |
 | 令牌面为 legacy 登录兼容遗留 | `docs/knowledge-base/oauth-server-ddd/adr/0008-extension-grant-authentication.md:25` |
 | MFA 恒假 stub | `authorization-server/.../authentication/interfaces/operations/TokenAdministrationOperationsDubboImpl.java:50,59` |
 | 裸 accessToken 入参 | 同上 `:66,74` |
@@ -311,11 +455,20 @@ integrations/
 | 服务端硬编码调用方名 | `authorization-server/.../identity/infrastructure/adapter/ProtectedFieldMfaContactFacadeAdapter.java:29,67` |
 | 死常量 | `integrations/administration-client-http/.../internal/AdministrationPaths.java:139-151` |
 | 三方登录契约已退役 | `git show --stat 319aec4`；`docs/verification/tenant-residual-cleanup-20261014.md` |
-| 揭示能力保留（多消费方） | 用户决策 2026-10-14；`apollo-iam-server/pom.xml:64`、`apollo-iam-server/iam-business/pom.xml:23-33`、`apollo-iam-server/docs/configuration/dependency-management.md:36` |
+| 揭示能力保留、`apollo-iam-server` 直连 | 用户决策 2026-10-14；`apollo-iam-server/pom.xml:64`、`apollo-iam-server/iam-business/pom.xml:23-33`、`apollo-iam-server/docs/configuration/dependency-management.md:36` |
 | 保护引擎在本服务内运行 | `apollo-data-protection/docs/implementation-plan-embedded.md`（D1、§0 现状基线、§4.2 引擎职责） |
 | 显式属性目录 | `authorization-server/src/main/resources/protection/protected-fields.json` |
-| 令牌面在线消费方（含 MFA 依赖） | `apollo-auth-server/.../AuthenticateServiceImpl.java:137,158` |
+| 令牌面历史消费方（含 MFA 依赖，按 D3 退役） | `apollo-auth-server/.../AuthenticateServiceImpl.java:137,158` |
+| `apollo-iam-server` 当前走 HTTP 客户端 | `apollo-iam-server/iam-business/pom.xml:23-33`（引入 starter 时排除 `administration-client-dubbo`） |
+| 门面转发链路未落地 | `apollo-auth-sdk` 无 reveal 方法；`apollo-auth` 全仓无 `/rpc/protected-field/reveal` 实现 |
 | `userinfo` / `revoke` 走标准端点而非本契约 | `apollo-user-center/oauth-sdk` 的 `TokenEndpointManager:54`、`OauthEndpointManager:182`、`TokenEndpointClient:59` |
-| 形态配置在 Nacos、两种形态痕迹并存 | `docs/verification/protection-key-domain-cutover-20261014.md:9`；`docs/deploy/passkey-rp-config-and-trusted-domain-runbook-20260918.md:167` |
+| 运行形态与识别机制等二次决策 | 用户决策 2026-10-14（Dubbo 应用名识别；quota/dataflow/purchase 不再接入；只接进程模式；无令牌面调用方；保留跨语言 Dubbo+HTTP 面） |
+| Dubbo 上下文传播由框架提供 | `sparkzxl-framework/sparkzxl-rpc/sparkzxl-dubbo-starter/src/main/java/com/github/sparkzxl/dubbo/filter/RequestContextFilter.java`（`@Activate` + `request-local-context` 对象 attachment） |
+| Dubbo 错误码附件与 `RpcCaptureException` | 同目录 `ExceptionEnhancedFilter.java`（`RPC_ERROR_CODE` / `RPC_ERROR_MESSAGE` / `RPC_ORIGIN_SERVICE`）、`resources/security/serialize.allowlist` |
+| 错误码解析按精确类匹配并兜底 `C0110` | `sparkzxl-framework/sparkzxl-core/src/main/java/com/github/sparkzxl/core/support/ExceptionCodeResolver.java`；全仓无 `AdministrationException` 注册 |
+| 框架 SPI 自动激活 | `sparkzxl-rpc/sparkzxl-dubbo-starter/src/main/resources/META-INF/dubbo/org.apache.dubbo.rpc.Filter` |
+| SDK 不带 Dubbo 运行时（provided 姿态） | `integrations/administration-client-dubbo/pom.xml`（`org.apache.dubbo:dubbo` 为 `provided`，注释指向 `phoenix-dubbo-starter`） |
+| starter 在 dubbo 下只校验、不注册适配器 | `integrations/administration-spring-boot-starter/.../AdministrationClientAutoConfiguration.java`（仅有 `HttpTransportConfiguration` 嵌套配置 + `TransportSelection` 校验） |
+| host 自写 Dubbo 适配器注册 | `apollo-iam-server/iam-business/.../infrastructure/config/DubboAdministrationConfiguration.java` |
 | 守卫基线与白名单 | `authorization-server/src/test/java/org/apollo/oauth/architecture/AdministrationApiRemoteBoundaryGuardTest.java:40-56` |
-| 消费方尚未接入新 SDK | `apollo-auth/apollo-auth-server/pom.xml:86`（`user-dubbo-client` 依赖） |
+| `apollo-auth-server` 未接入且不再需要接入新 SDK | `apollo-auth/apollo-auth-server/pom.xml:82,86`（仍依赖 `oauth-sdk` / `user-dubbo-client`，由 legacy user-center 提供） |

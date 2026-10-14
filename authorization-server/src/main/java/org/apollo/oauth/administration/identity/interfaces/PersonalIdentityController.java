@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
  * </p>
  *
  * <p>只暴露"以登录态主体为准的身份查询"：该请求在
- * {@code SparkIamAdminBearerInterceptor} 中被显式判定为身份级请求，始终使用主体自身租户，
+ * {@code } 中被显式判定为身份级请求，始终使用主体自身租户，
  * 不采用前端选择的租户上下文——BFF 会话初始化阶段尚无租户选择，正是依赖这一语义。
  * 响应体固定为裁剪后的 {@link PersonalInfo}：只含 BFF 会话装配需要的资料字段，掩盖码邮箱/手机号，
  * 不携带 RBAC、状态、职位、审计与扩展数据。

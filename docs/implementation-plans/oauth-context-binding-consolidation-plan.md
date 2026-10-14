@@ -23,7 +23,7 @@
 | `OAuth2ContextAttributeFilter`（`/*`） | `ApolloAuthorizeOauthContextResolver`（请求参数 `client_id`） | 只覆盖参数型 clientId，无法覆盖 Basic / JWT 客户端认证 |
 | `AuthorizationInteractionContextFilter` | `InteractionOauthContextResolver` + `OauthContextManager.bind` | 与上一支同请求内重复绑定 |
 | `ApolloAuthenticatedClientTenantContextExecutor`（`AuthenticatedClientRequestExecutor` 实现） | `AuthenticatedClientOauthContextResolver`（已认证 `RegisteredClient`） | 在边界已绑定后再绑一次，重复绑定；且形成"已认证/未认证两套策略" |
-| `SparkIamAdminBearerInterceptor` | Bearer 主体 / 请求头 | 已是单一入口，保持 |
+| `` | Bearer 主体 / 请求头 | 已是单一入口，保持 |
 
 后果：
 
@@ -36,7 +36,7 @@
 1. **一次绑定**：任一请求只发生一次 `OauthContext` 绑定，发生在请求边界。
 2. **端点范围显式映射**：由统一入口按端点范围选择来源，未命中不绑定（fail-closed）。
 3. **内部只消费与校验**：grant / flow / executor 不再绑定；客户端认证完成后只做一致性断言。
-4. **不改变过滤链隔离**：`/oauth`、`/bff`、`/admin` 仍各自独立链；后台边界继续由 `SparkIamAdminBearerInterceptor` 绑定。
+4. **不改变过滤链隔离**：`/oauth`、`/bff`、`/admin` 仍各自独立链；后台边界继续由 `` 绑定。
 5. **缺失即失败**：无上下文或无租户时 fail-closed，禁止回退猜测。
 
 ## 3. 目标机制
@@ -49,7 +49,7 @@
  │         ├─ clientId ← TokenEndpointClientIdExtractor（none/post/basic/JWT，与转换器同一实现）
  │         ├─ 命中且提取到 clientId → 宿主 OauthClientContextSource（clientId → 租户/安全域）
  │         └─ 未命中或提取不到 → empty（不绑定，fail-closed）
- ├─ 管理边界：SparkIamAdminBearerInterceptor（/admin/**，保持不变）
+ ├─ 管理边界：（/admin/**，保持不变）
  ├─ 交互边界：InteractionContextRunner（/oauth/interactions/**，控制器内绑定一次）
  └─ 内部：只消费 OauthContextHolder / RequestLocalContextHolder
       └─ 客户端认证完成后：断言"上下文 tenant == 已认证客户端 tenant"；
@@ -188,7 +188,7 @@
 
 | 访问 0020 表的路径 | 绑定入口 | 覆盖状态 |
 | --- | --- | --- |
-| `/admin/authentication/passkeys/**` | `SparkIamAdminBearerInterceptor` | ✅ 已覆盖 |
+| `/admin/authentication/passkeys/**` | `` | ✅ 已覆盖 |
 | `/admin/authentication/verification-credentials/**`（TOTP / 短信 / 恢复码） | 同上 | ✅ 已覆盖 |
 | `/oauth/interactions/{id}`（GET） | `AuthorizationInteractionContextFilter`：URI 段提取 interactionId → 绑定 | ✅ 已覆盖 |
 | `/oauth/interactions/resume`（POST） | 同上：`CachedBodyHttpServletRequest` 从 body 提取 interactionId → 绑定 | ✅ 已覆盖 |
@@ -372,7 +372,7 @@ SparkIAM 相关模块测试；保持三仓 git diff --check 通过；不得声�
 
 | 访问 0020 表的路径 | 绑定入口 | 状态 |
 | --- | --- | --- |
-| `/admin/authentication/passkeys/**`、`/admin/authentication/verification-credentials/**` | `SparkIamAdminBearerInterceptor` | 已覆盖（未改动） |
+| `/admin/authentication/passkeys/**`、`/admin/authentication/verification-credentials/**` | `` | 已覆盖（未改动） |
 | `/oauth/interactions/{id}`、`/resume`、`/deny`、`/social/authorize`、`/social/callback` | `InteractionContextRunner`（控制器内绑定一次；社交回调由 `state → interactionId`） | 已覆盖（P2） |
 | `/oauth/token`（`extension_password` + 2FA、`social_login_ticket`、refresh 等） | `OAuth2ContextAttributeFilter` + 框架 `ProtocolEndpointOauthContextResolver` + Apollo `ApolloClientContextSource`（请求边界一次绑定） | 已覆盖（P0/P1/P3） |
 | `/bff/**` 转发 | 转发后由服务端端点对应入口覆盖 | 已覆盖 |

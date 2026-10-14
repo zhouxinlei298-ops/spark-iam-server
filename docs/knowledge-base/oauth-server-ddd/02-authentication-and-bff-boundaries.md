@@ -31,7 +31,7 @@
 - 处理 `/bff/callback`。
 - 管理 `__Host-apollo-bff`。
 
-## 3. `SparkIamAdminBearerInterceptor` 拆分
+## 3. `` 拆分
 
 ### 3.1 已消除的历史风险
 

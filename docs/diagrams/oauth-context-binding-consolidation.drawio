@@ -32,7 +32,7 @@
     <mxCell id="n_filter" value="OAuth2ContextAttributeFilter&#10;urlPattern /*（协议边界）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="1">
       <mxGeometry x="330" y="200" width="240" height="80" as="geometry"/>
     </mxCell>
-    <mxCell id="n_admin" value="SparkIamAdminBearerInterceptor&#10;/admin/**（保持不变）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="1">
+    <mxCell id="n_admin" value="&#10;/admin/**（保持不变）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="1">
       <mxGeometry x="330" y="310" width="240" height="80" as="geometry"/>
     </mxCell>
     <mxCell id="n_dispatch" value="ProtocolEndpointOauthContextResolver（框架）&#10;端点范围 ← AuthorizationServerWebSettings&#10;clientId ← TokenEndpointClientIdExtractor&#10;未命中 → 不绑定（fail-closed）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="1">

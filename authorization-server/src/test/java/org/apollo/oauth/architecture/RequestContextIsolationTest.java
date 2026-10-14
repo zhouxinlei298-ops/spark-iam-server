@@ -13,7 +13,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
  * </p>
  * <p>
  * 请求上下文（ThreadLocal/MDC）的唯一写入者是请求边界：{@code /admin/**} 由
- * {@code SparkIamAdminBearerInterceptor} 经 {@code ApolloOauthContextBinder} 绑定，公开入口按路径租户显式绑定。
+ * {@code } 经 {@code ApolloOauthContextBinder} 绑定，公开入口按路径租户显式绑定。
  * 业务层（{@code application}/{@code interfaces}）只能经
  * 各自子域的 {@code application/port} 端口读写（如 {@code administration.shared.application.port} 的
  * {@code CurrentTenantProvider}/{@code CurrentSubjectProvider}/{@code RequestContextScope}/{@code AuthenticatedUserContext}，

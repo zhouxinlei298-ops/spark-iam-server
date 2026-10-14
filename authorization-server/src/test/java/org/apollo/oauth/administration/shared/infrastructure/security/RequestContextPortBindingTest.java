@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 请求上下文端口与后台边界的绑定契约测试
  * </p>
  * <p>
- * 固定"端口读到的租户/主体就是 {@code SparkIamAdminBearerInterceptor} 经 {@code ApolloOauthContextBinder}
+ * 固定"端口读到的租户/主体就是 {@code } 经 {@code ApolloOauthContextBinder}
  * 绑定的有效租户与操作者"这一契约，以及作用域端口的切换与恢复语义。
  * </p>
  *

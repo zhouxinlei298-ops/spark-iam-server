@@ -73,9 +73,9 @@ class AuthenticationMapperTenantContractTest {
 
     static {
         CONTEXT_BINDING_MATRIX.put("/admin/personal/passkeys/**",
-                "SparkIamAdminBearerInterceptor");
+                "");
         CONTEXT_BINDING_MATRIX.put("/admin/personal/verification-credentials/**",
-                "SparkIamAdminBearerInterceptor");
+                "");
         CONTEXT_BINDING_MATRIX.put("/oauth/interactions/{id}（GET）",
                 "InteractionContextRunner（控制器内绑定一次）");
         CONTEXT_BINDING_MATRIX.put("/oauth/interactions/resume|deny|social/authorize（POST）",

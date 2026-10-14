@@ -13,7 +13,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * 个人身份自服务端点契约测试：路径同时被 BFF 会话装配与
- * {@code SparkIamAdminBearerInterceptor} 的"身份级请求"判定依赖，不得随意移动。
+ * {@code } 的"身份级请求"判定依赖，不得随意移动。
  *
  * @author zhouxinlei
  * @since 2026-09-15

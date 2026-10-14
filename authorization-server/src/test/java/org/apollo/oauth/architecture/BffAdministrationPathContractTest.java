@@ -141,7 +141,7 @@ class BffAdministrationPathContractTest {
             }
         }
 
-        // 身份级自服务（忽略前端选择的租户上下文）由 SparkIamAdminBearerInterceptor 的 /admin/personal/ 规则承载，
+        // 身份级自服务（忽略前端选择的租户上下文）由  的 /admin/personal/ 规则承载，
         // 因此该前缀下必须恰好存在控制器；控制器被删除时这里会失败，而不是等到运行时 404。
         assertThat(personalBaseRoutes)
                 .as("身份级自服务控制器必须保留在 /admin/personal 下（BFF 会话装配与拦截器规则都依赖该前缀）")

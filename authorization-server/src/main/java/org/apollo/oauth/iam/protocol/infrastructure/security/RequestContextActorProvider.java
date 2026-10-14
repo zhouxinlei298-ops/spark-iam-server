@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * </p>
  * <p>
  * 只消费请求边界绑定一次的 {@code OauthContext}（{@code /admin/**} 由
- * {@code SparkIamAdminBearerInterceptor} 绑定），不直接读写宿主 ThreadLocal：缺少受信上下文或主体为空时
+ * {@code } 绑定），不直接读写宿主 ThreadLocal：缺少受信上下文或主体为空时
  * fail-closed，避免把"未知操作者"静默写成审计里的默认主体。
  * </p>
  *

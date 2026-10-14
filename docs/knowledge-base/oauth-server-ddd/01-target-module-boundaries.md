@@ -129,7 +129,7 @@ authorization-server/
   `shared/application/port/AuthenticatedUserContext` 端口消费，由 `shared/infrastructure/security` 的
   `RequestContextAuthenticatedUserContext` 实现（读取 `RequestLocalContextHolder`，缺失或非法一律按登录过期
   fail-closed）。同一约定见 `iam` 的 `CurrentTenantProvider`、`CurrentSubjectProvider`。
-- 请求上下文只有一个来源与一个写入者：`/admin/**` 由 `SparkIamAdminBearerInterceptor` 绑定有效租户（`/admin/personal/**`
+- 请求上下文只有一个来源与一个写入者：`/admin/**` 由 `` 绑定有效租户（`/admin/personal/**`
   固定为操作者租户，跨租户管理需 BFF 签名校验）与操作者，公开入口（如 `/{tenant}/registration`）按路径租户显式绑定；
   绑定统一经 `ApolloOauthContextBinder`，同租户嵌套为 no-op、异租户嵌套直接失败。业务层经
   `shared/application/port` 的 `AuthenticatedUserContext`（fail-closed）、`CurrentTenantProvider`/`CurrentSubjectProvider`
@@ -437,7 +437,7 @@ ADR-0007 统一模块后，以下 Contract 的提供者（administration 子域�
 
 | Contract | 提供者 | 消费者 | 返回值/行为 |
 | --- | --- | --- | --- |
-| `*AdministrationOperations` | Administration | `integrations` 客户端 / 外部服务（当前为 `apollo-auth-server`） | `Command` / `Query` / `Result`（Dubbo 或 HTTP） |
+| `*AdministrationOperations` | Administration | `integrations` 客户端 / 外部服务（2026-10-14 起为 `apollo-iam-server` 服务端直连；`apollo-auth-server` 不再接入） | `Command` / `Query` / `Result`（Dubbo 或 HTTP） |
 | `administration/shared/contract/**` 的 Facade/Query/Snapshot | Administration 子域 | IAM 授权运行时、其他 Administration 子域 | 进程内只读快照与端口（非跨进程） |
 | OIDC Protocol | Authorization Server | Web BFF | 标准 HTTP 协议 |
 | Admin Resource API | Administration | Web BFF / 外部客户端 | Bearer HTTP API |

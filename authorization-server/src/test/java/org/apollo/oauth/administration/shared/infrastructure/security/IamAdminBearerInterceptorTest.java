@@ -45,7 +45,7 @@ import static org.mockito.Mockito.when;
  * @since 2026-10-08
  */
 @ExtendWith(MockitoExtension.class)
-class SparkIamAdminBearerInterceptorTest {
+class IamAdminBearerInterceptorTest {
 
     private static final String TENANT_CONTEXT_SECRET = "test-tenant-context-secret";
 
@@ -173,7 +173,7 @@ class SparkIamAdminBearerInterceptorTest {
         request.addHeader(TenantContextSignature.SIGNATURE_HEADER, org.apollo.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET).sign(
                 TenantContextSignature.APOLLO_USER_WEB_ADMIN_SOURCE, "tenant-b", timestamp, "signed-token"));
         trustedAuthorization("authorization_code");
-        SparkIamAdminBearerInterceptor interceptor = interceptor();
+        IamAdminBearerInterceptor interceptor = interceptor();
         assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), new Object()));
         assertEquals("tenant-a", RequestLocalContextHolder.getTenantId());
         assertEquals("42", RequestLocalContextHolder.getUserId(String.class));
@@ -257,8 +257,8 @@ class SparkIamAdminBearerInterceptorTest {
         assertEquals("tenant-a", RequestLocalContextHolder.getTenantId());
     }
 
-    private SparkIamAdminBearerInterceptor interceptor() {
-        return new SparkIamAdminBearerInterceptor(authorizationService,
+    private IamAdminBearerInterceptor interceptor() {
+        return new IamAdminBearerInterceptor(authorizationService,
                 new OauthContextManager(new ApolloOauthContextBinder()), org.apollo.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET));
     }
 
@@ -271,7 +271,7 @@ class SparkIamAdminBearerInterceptorTest {
     @Test
     void closesTheBoundContextInAfterCompletion() throws Exception {
         BalancingOauthContextBinder binder = new BalancingOauthContextBinder(new ApolloOauthContextBinder());
-        SparkIamAdminBearerInterceptor interceptor = new SparkIamAdminBearerInterceptor(authorizationService,
+        IamAdminBearerInterceptor interceptor = new IamAdminBearerInterceptor(authorizationService,
                 new OauthContextManager(binder), org.apollo.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET));
         MockHttpServletRequest request = request();
         MockHttpServletResponse response = new MockHttpServletResponse();

@@ -778,7 +778,7 @@ pnpm type-check && npx vitest run src/utils/oauth-interaction.spec.ts src/utils/
   调用方未同步迁移 → 同进程内恒 404（运行中应用 `/actuator/mappings` 中 `personal` 为 0）→
   `IllegalStateException: Unable to load personal identity information` → `/bff/session` 500 → SPA 落到 `/500`。
   **影响所有账号**（admin 同样），与附加验证/SSO 时序无关；此前记录中"临时账号缺资料"的结论已更正。
-- 保留 `/admin/personal` 前缀而非改到 `/admin/setting`：`SparkIamAdminBearerInterceptor` 已把 `/admin/personal/`
+- 保留 `/admin/personal` 前缀而非改到 `/admin/setting`：`` 已把 `/admin/personal/`
   显式判定为"身份级请求"（始终使用主体自身租户，忽略前端选择的租户上下文），且该语义有测试；
   `/admin/setting/**` 是按所选租户上下文的凭据/授权自服务，两者边界不同，
   BFF 会话初始化阶段（尚无租户选择）依赖的正是身份级语义。

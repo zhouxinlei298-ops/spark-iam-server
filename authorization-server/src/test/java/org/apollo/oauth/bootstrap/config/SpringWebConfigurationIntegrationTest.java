@@ -15,7 +15,7 @@ import com.github.sparkzxl.web.interceptor.InnerInterceptorFactory;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.Optional;
-import org.apollo.oauth.administration.shared.infrastructure.security.SparkIamAdminBearerInterceptor;
+import org.apollo.oauth.administration.shared.infrastructure.security.IamAdminBearerInterceptor;
 import org.apollo.oauth.iam.shared.context.ApolloOauthContextBinder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -68,7 +68,7 @@ class SpringWebConfigurationIntegrationTest {
     @BeforeEach
     void setUp() {
         mockMvc = webAppContextSetup(webApplicationContext).build();
-        webApplicationContext.getBean(SparkIamAdminBearerInterceptor.class);
+        webApplicationContext.getBean(IamAdminBearerInterceptor.class);
     }
 
     @AfterEach
@@ -145,7 +145,7 @@ class SpringWebConfigurationIntegrationTest {
     @Configuration
     @EnableWebMvc
     @Import({DefaultWebConfig.class, SparkIamWebConfiguration.class, SpringWebConfiguration.class,
-            SparkIamAdminBearerInterceptor.class})
+            IamAdminBearerInterceptor.class})
     static class WebConfiguration {
 
         @Bean
