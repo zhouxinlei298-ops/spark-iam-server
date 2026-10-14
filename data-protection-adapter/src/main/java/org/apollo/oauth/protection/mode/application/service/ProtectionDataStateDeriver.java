@@ -116,9 +116,10 @@ public class ProtectionDataStateDeriver {
             if (value(field.getFailureCount()) > 0L || value(field.getIsolationCount()) > 0L) {
                 return ProtectionDataState.INVALID;
             }
-            ProtectionDataState actual = dataStateScanner.deriveFieldState(task.getScopeId(), field.getOwnerType(),
-                    field.getFieldCode());
-            if (actual != target) {
+            if (!dataStateScanner.isTargetState(task.getScopeId(), field.getOwnerType(),
+                    field.getFieldCode(), target)) {
+                ProtectionDataState actual = dataStateScanner.deriveFieldState(task.getScopeId(),
+                        field.getOwnerType(), field.getFieldCode());
                 return actual == ProtectionDataState.MIXED || actual == ProtectionDataState.INVALID
                         ? actual : ProtectionDataState.MIXED;
             }

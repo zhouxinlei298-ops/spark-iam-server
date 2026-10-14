@@ -48,6 +48,7 @@ import org.apollo.oauth.administration.shared.infrastructure.utils.PasswordUtils
 import org.apollo.oauth.protection.operation.ProtectionWritePlan;
 import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
 import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
+import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle;
 import org.apollo.protection.sdk.spring.ProtectedOperation;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaHolder;
@@ -79,6 +80,7 @@ public class UserServiceImpl implements UserService {
     private final UserProtectionService userProtectionService;
     private final ProtectedQueryCriteriaApplier<QueryWrapper<?>> protectedQueryCriteriaApplier;
     private final CurrentTenantProvider currentTenantProvider;
+    private final ProtectedProjectionLifecycle protectedProjectionLifecycle;
 
     /**
      * 分页条件查询
@@ -580,6 +582,18 @@ public class UserServiceImpl implements UserService {
     }
 
     private boolean updateUserWithProtection(User user, Collection<String> protectedClearFieldCodes) {
+        Set<String> clearFieldCodes = clearFieldCodes(protectedClearFieldCodes);
+        if (requiresProjectionBootstrap(user.getTenantId(), user.getId(), user)) {
+            UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.save(user,
+                    user.getTenantId(), user.getId(), command -> {
+                        if (!updateBootstrappedUser(user, clearFieldCodes)) {
+                            throw new IllegalStateException("用户信息并发更新失败");
+                        }
+                        return Boolean.TRUE;
+                    });
+            deleteClearedProjections(user.getTenantId(), user.getId(), clearFieldCodes);
+            return Boolean.TRUE.equals(outcome.getValue());
+        }
         UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.update(user, user.getTenantId(), user.getId(),
                 protectedClearFieldCodes, command -> {
                     if (!updateUser(user, command.getWritePlan())) {
@@ -650,6 +664,30 @@ public class UserServiceImpl implements UserService {
         ArgumentAssert.notNull(current, "用户不存在");
         User update = new User().setId(current.getId()).setTenantId(current.getTenantId()).setVersion(current.getVersion())
                 .setEmail(basicInfoUpdateDto.getEmail());
+        if (requiresProjectionBootstrap(current.getTenantId(), current.getId(), update)) {
+            userCenterProtectionOperations.save(update, current.getTenantId(), current.getId(), command -> {
+                LambdaUpdateWrapper<User> basicUpdate = new LambdaUpdateWrapper<>();
+                basicUpdate.eq(User::getId, basicInfoUpdateDto.getId());
+                basicUpdate.eq(User::getVersion, current.getVersion());
+                basicUpdate.set(User::getName, basicInfoUpdateDto.getName());
+                basicUpdate.set(User::getNickname, basicInfoUpdateDto.getNickname());
+                basicUpdate.set(StringUtils.isNotBlank(update.getEmail()), User::getEmail, update.getEmail());
+                basicUpdate.set(User::getGender, basicInfoUpdateDto.getGender());
+                basicUpdate.set(StringUtils.isNotEmpty(basicInfoUpdateDto.getAddress()), User::getAddress,
+                        basicInfoUpdateDto.getAddress());
+                basicUpdate.set(StringUtils.isNotEmpty(basicInfoUpdateDto.getAvatar()), User::getAvatar,
+                        basicInfoUpdateDto.getAvatar());
+                basicUpdate.set(User::getVersion, current.getVersion() + 1);
+                if (!userRepository.update(basicUpdate)) {
+                    throw new IllegalStateException("用户基本信息并发更新失败");
+                }
+                return Boolean.TRUE;
+            });
+            userRepository.delCache(basicInfoUpdateDto.getId());
+            User user = userRepository.getById(basicInfoUpdateDto.getId());
+            userRepository.delCache(new UserCodeCacheKeyBuilder().key(user.getUserCode()));
+            return basicInfoUpdateDto.getId();
+        }
         userCenterProtectionOperations.update(update, current.getTenantId(), current.getId(), Collections.emptySet(), command -> {
             ProtectionWritePlan plan = command.getWritePlan();
             LambdaUpdateWrapper<User> basicUpdate = new LambdaUpdateWrapper<>();
@@ -771,6 +809,28 @@ public class UserServiceImpl implements UserService {
         } else {
             update.setPhoneNumber(target);
         }
+        if (requiresProjectionBootstrap(current.getTenantId(), current.getId(), update)) {
+            userCenterProtectionOperations.save(update, current.getTenantId(), current.getId(), command -> {
+                LambdaUpdateWrapper<User> contactUpdate = new LambdaUpdateWrapper<>();
+                contactUpdate.eq(User::getId, current.getId());
+                contactUpdate.eq(User::getVersion, current.getVersion());
+                if (email) {
+                    contactUpdate.set(User::getEmail, update.getEmail());
+                    contactUpdate.set(User::getEmailVerified, Boolean.TRUE);
+                } else {
+                    contactUpdate.set(User::getPhoneNumber, update.getPhoneNumber());
+                    contactUpdate.set(User::getPhoneNumberVerified, Boolean.TRUE);
+                }
+                contactUpdate.set(User::getVersion, current.getVersion() + 1);
+                if (!userRepository.update(contactUpdate)) {
+                    throw new IllegalStateException(email ? "用户邮箱并发更新失败" : "用户手机号并发更新失败");
+                }
+                return Boolean.TRUE;
+            });
+            userRepository.delCache(current.getId());
+            userRepository.delCache(new UserCodeCacheKeyBuilder().key(current.getUserCode()));
+            return current.getId();
+        }
         UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.update(update,
                 current.getTenantId(), current.getId(), Collections.emptySet(), command -> {
                     ProtectionWritePlan plan = command.getWritePlan();
@@ -798,6 +858,55 @@ public class UserServiceImpl implements UserService {
         userRepository.delCache(current.getId());
         userRepository.delCache(new UserCodeCacheKeyBuilder().key(current.getUserCode()));
         return current.getId();
+    }
+
+    private boolean updateBootstrappedUser(User user, Set<String> clearFieldCodes) {
+        LambdaUpdateWrapper<User> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(User::getId, user.getId());
+        updateWrapper.eq(User::getVersion, user.getVersion());
+        updateWrapper.set(User::getUserType, user.getUserType());
+        updateWrapper.set(User::getRbacModel, user.getRbacModel());
+        updateWrapper.set(User::getUsername, user.getUsername());
+        updateWrapper.set(User::getName, user.getName());
+        updateWrapper.set(User::getNickname, user.getNickname());
+        updateWrapper.set(StringUtils.isNotBlank(user.getEmail()), User::getEmail, user.getEmail());
+        updateWrapper.set(clearFieldCodes.contains(ProtectedFieldCode.USER_EMAIL), User::getEmail, null);
+        updateWrapper.set(User::getBirthdate, user.getBirthdate());
+        updateWrapper.set(User::getGender, user.getGender());
+        updateWrapper.set(StringUtils.isNotBlank(user.getPhoneNumber()), User::getPhoneNumber, user.getPhoneNumber());
+        updateWrapper.set(clearFieldCodes.contains(ProtectedFieldCode.USER_PHONE), User::getPhoneNumber, null);
+        updateWrapper.set(User::getAddress, user.getAddress());
+        updateWrapper.set(User::getAvatar, user.getAvatar());
+        updateWrapper.set(User::getStatus, user.getStatus());
+        updateWrapper.set(User::getOrganizationId, user.getOrganizationId());
+        updateWrapper.set(User::getVersion, user.getVersion() + 1);
+        if (ObjectUtils.isNotEmpty(user.getPositionStatus())) {
+            updateWrapper.set(User::getPositionStatus, user.getPositionStatus());
+        }
+        return userRepository.update(updateWrapper);
+    }
+
+    private boolean requiresProjectionBootstrap(String tenantId, Long ownerId, User user) {
+        if (StringUtils.isBlank(user.getEmail()) && StringUtils.isBlank(user.getPhoneNumber())) {
+            return false;
+        }
+        Set<String> fieldCodes = protectedProjectionLifecycle.findFieldCodes(tenantId,
+                ProtectionOwnerType.USER.getCode(), ownerId);
+        return StringUtils.isNotBlank(user.getEmail()) && !fieldCodes.contains(ProtectedFieldCode.USER_EMAIL)
+                || StringUtils.isNotBlank(user.getPhoneNumber())
+                && !fieldCodes.contains(ProtectedFieldCode.USER_PHONE);
+    }
+
+    private Set<String> clearFieldCodes(Collection<String> protectedClearFieldCodes) {
+        return CollectionUtils.isEmpty(protectedClearFieldCodes)
+                ? Collections.emptySet() : new HashSet<>(protectedClearFieldCodes);
+    }
+
+    private void deleteClearedProjections(String tenantId, Long ownerId, Set<String> clearFieldCodes) {
+        if (!clearFieldCodes.isEmpty()) {
+            protectedProjectionLifecycle.delete(tenantId, ProtectionOwnerType.USER.getCode(), ownerId,
+                    clearFieldCodes);
+        }
     }
 
     private void validateBirthdate(String birthdate) {

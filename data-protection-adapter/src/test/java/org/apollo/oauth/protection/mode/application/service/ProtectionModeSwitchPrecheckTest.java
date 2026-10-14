@@ -52,8 +52,8 @@ class ProtectionModeSwitchPrecheckTest {
         TenantResolver tenantResolver = mock(TenantResolver.class);
         when(tenantResolver.getTenantId()).thenReturn("tenant-a");
         ProtectionDataStateScanner dataStateScanner = mock(ProtectionDataStateScanner.class);
-        when(dataStateScanner.deriveFieldState("tenant-a", "USER", "PHONE"))
-                .thenReturn(ProtectionDataState.PROTECTED);
+        when(dataStateScanner.isTargetState("tenant-a", "USER", "PHONE", ProtectionDataState.PROTECTED))
+                .thenReturn(true);
         precheck = new ProtectionModeSwitchPrecheck(taskRepository,
                 tenantResolver,
                 new ProtectionDataStateDeriver(taskRepository, fieldRepository,

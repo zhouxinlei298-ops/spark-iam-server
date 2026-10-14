@@ -69,7 +69,33 @@ public class ProtectionDataStateScanner {
      * @return PLAIN、PROTECTED、MIXED 或 INVALID
      */
     public ProtectionDataState deriveFieldState(String tenantId, String ownerType, String fieldCode) {
+        return deriveFieldState(scan(tenantId, ownerType, fieldCode));
+    }
+
+    /**
+     * 判断字段当前是否已经达到目标状态。
+     *
+     * <p>没有任何非空业务值且没有投影的字段是空字段；空字段不参与明文/密文形态判断，
+     * 因而同时兼容 {@code PLAIN} 与 {@code PROTECTED} 目标，避免一键加密把无值字段误判为校验失败。</p>
+     *
+     * @param tenantId  租户 ID
+     * @param ownerType 主体类型
+     * @param fieldCode 字段编码
+     * @param target    目标数据状态
+     * @return 已达到目标状态或属于空字段时返回 true
+     */
+    public boolean isTargetState(String tenantId, String ownerType, String fieldCode, ProtectionDataState target) {
+        if (target == null) {
+            throw new IllegalArgumentException("target protection data state is required");
+        }
         ProtectionFieldScanCounts counts = scan(tenantId, ownerType, fieldCode);
+        if (isEmptyField(counts)) {
+            return true;
+        }
+        return deriveFieldState(counts) == target;
+    }
+
+    private ProtectionDataState deriveFieldState(ProtectionFieldScanCounts counts) {
         if (counts.getProjectionCount() > counts.getOwnerCount()
                 || counts.getCompleteProjectionCount() != counts.getProjectionCount()) {
             return ProtectionDataState.INVALID;
@@ -87,5 +113,11 @@ public class ProtectionDataStateScanner {
         }
         return counts.getProjectionCount() == 0
                 ? ProtectionDataState.PLAIN : ProtectionDataState.INVALID;
+    }
+
+    private boolean isEmptyField(ProtectionFieldScanCounts counts) {
+        return counts.getProtectedBusinessCount() == 0
+                && counts.getPlainBusinessCount() == 0
+                && counts.getProjectionCount() == 0;
     }
 }

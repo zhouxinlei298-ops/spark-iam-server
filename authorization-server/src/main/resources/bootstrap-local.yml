@@ -21,3 +21,7 @@ apollo:
       enabled: true
       environment: local
       data-id: apollo-oss-config.yaml
+logging:
+  file:
+    enabled: true
+    path: logs

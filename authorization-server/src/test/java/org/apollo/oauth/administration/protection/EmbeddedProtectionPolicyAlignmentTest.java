@@ -31,7 +31,10 @@ class EmbeddedProtectionPolicyAlignmentTest {
         assertThat(policy.getKeyVersions()).hasSize(1);
         assertThat(policy.getProfiles()).hasSize(4);
         assertThat(policy.getValidationRules()).hasSize(4);
-        assertThat(policy.getBindings()).hasSize(39);
+        assertThat(policy.getBindings()).hasSize(49);
+        assertThat(policy.getBindings())
+                .filteredOn(binding -> "PROTECTION_BULK_DECRYPT".equals(binding.getPurpose()))
+                .hasSize(10);
 
         assertThat(policy.getProfiles())
                 .allSatisfy(profile -> {

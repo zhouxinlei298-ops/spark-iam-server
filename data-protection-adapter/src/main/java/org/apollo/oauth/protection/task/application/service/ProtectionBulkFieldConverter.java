@@ -5,6 +5,7 @@ import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.protection.task.domain.model.ProtectionBulkOperationType;
 import org.apollo.protection.api.model.DecryptResult;
+import org.apollo.protection.sdk.descriptor.ProtectionDescriptor;
 import org.apollo.protection.sdk.exception.DataProtectionClientException;
 import org.apollo.protection.sdk.exception.ProtectionPreparationException;
 import org.apollo.protection.sdk.operation.PreparedProtection;
@@ -40,7 +41,7 @@ public class ProtectionBulkFieldConverter {
     /** Embedded 保护信封前缀，用于识别业务列中的受保护形态。 */
     public static final String ADP_ENVELOPE_PREFIX = "adp:v1:";
 
-    private static final String DECRYPT_PURPOSE = "PROTECTION_BULK_DECRYPT";
+    private static final String PROTECTION_BULK_DECRYPT = "PROTECTION_BULK_DECRYPT";
     private static final String REASON_PROTECTION_REJECTED = "PROTECTION_REJECTED";
     private static final String REASON_PREPARE_REJECTED = "PROTECTION_PREPARE_REJECTED";
     private static final String REASON_DECRYPT_REJECTED = "PROTECTION_DECRYPT_REJECTED";
@@ -154,9 +155,9 @@ public class ProtectionBulkFieldConverter {
         if (operationGateway == null) {
             throw new ProtectionPreparationException("embedded protection dependency is missing");
         }
-        DecryptResult result = operationGateway.execute(ProtectionOperations.decrypt(target.getDescriptor(), current,
+        DecryptResult result = operationGateway.execute(ProtectionOperations.decrypt(bulkDecryptDescriptor(target), current,
                 projection.getProviderId(), projection.getProviderVersion(), projection.getKeyVersion(),
-                DECRYPT_PURPOSE));
+                PROTECTION_BULK_DECRYPT));
         if (result == null || result.getPlaintext() == null) {
             return REASON_DECRYPT_REJECTED;
         }
@@ -165,6 +166,13 @@ public class ProtectionBulkFieldConverter {
         projectionStore.delete(tenantId, target.getOwnerType(), ownerId,
                 Collections.singleton(target.getDescriptor().getFieldCode()));
         return null;
+    }
+
+    private ProtectionDescriptor bulkDecryptDescriptor(ProtectionFieldTarget target) {
+        ProtectionDescriptor descriptor = target.getDescriptor();
+        return new ProtectionDescriptor(descriptor.getEntityName(), descriptor.getFieldName(),
+                descriptor.getOwnerType(), descriptor.getFieldCode(), PROTECTION_BULK_DECRYPT,
+                descriptor.getNormalizer(), descriptor.getMaskRule(), descriptor.getIndexType());
     }
 
     private ProtectedFieldProjection findProjection(String tenantId, ProtectionFieldTarget target, Long ownerId) {

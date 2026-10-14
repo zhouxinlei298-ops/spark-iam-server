@@ -64,6 +64,7 @@ class ProtectionAdministrationOperationsAdapterTest {
     void createTaskBootstrapsTenantScopedFieldProgress() {
         when(taskRepository.createIfAbsent(any(ProtectedFieldBulkTask.class))).thenReturn(true);
         when(bulkBusinessGateway.supports("USER")).thenReturn(true);
+        when(bulkBusinessGateway.countOwners("USER")).thenReturn(3L);
         when(catalog.descriptors()).thenReturn(Collections.singletonList(new ProtectedEntityDescriptor(
                 "user", "USER", Collections.singletonList(new ProtectionDescriptor("user", "phoneNumber",
                 "USER", "PHONE", "USER_PROFILE_WRITE", "PHONE", "PHONE", "EXACT")))));
@@ -79,6 +80,7 @@ class ProtectionAdministrationOperationsAdapterTest {
         assertThat(field.getValue().getOwnerType()).isEqualTo("USER");
         assertThat(field.getValue().getFieldCode()).isEqualTo("PHONE");
         assertThat(field.getValue().getDataState()).isEqualTo(ProtectionDataState.PLAIN.name());
+        assertThat(field.getValue().getTotalCount()).isEqualTo(3L);
     }
 
     @Test

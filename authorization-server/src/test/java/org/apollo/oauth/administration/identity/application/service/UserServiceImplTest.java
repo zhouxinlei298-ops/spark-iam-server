@@ -14,6 +14,7 @@ import org.apollo.oauth.administration.organization.application.service.Organiza
 import org.apollo.oauth.administration.protection.application.service.UserProtectionService;
 import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
 import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,8 @@ class UserServiceImplTest {
             mock(ExtendedAttributeService.class), mock(UserRoleRelationRepository.class),
             mock(PasswordBlockRepository.class), mock(OrganizationService.class), rbacExecutorFactory,
             mock(UserCenterProtectionOperations.class), mock(UserProtectionService.class),
-            criteriaApplier, new RequestContextCurrentTenantProvider());
+            criteriaApplier, new RequestContextCurrentTenantProvider(),
+            mock(ProtectedProjectionLifecycle.class));
 
     @Test
     void personalInfoKeepsOnlyTheSessionProfileFieldsAndSkipsRbacLookup() {

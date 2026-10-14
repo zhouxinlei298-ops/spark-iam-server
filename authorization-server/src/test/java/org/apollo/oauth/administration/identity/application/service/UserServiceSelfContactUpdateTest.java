@@ -4,7 +4,9 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.github.sparkzxl.core.support.LoginExpireException;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Map;
 import org.apollo.oauth.administration.access.application.service.ExtendedAttributeService;
 import org.apollo.oauth.administration.access.domain.repository.executor.RBACExecutorFactory;
@@ -17,9 +19,11 @@ import org.apollo.oauth.administration.protection.application.service.UserProtec
 import org.apollo.oauth.administration.protection.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
 import org.apollo.oauth.protection.operation.ProtectionUpdateCommand;
+import org.apollo.oauth.protection.operation.ProtectionSaveCommand;
 import org.apollo.oauth.protection.operation.ProtectionWritePlan;
 import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
 import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
+import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -61,6 +65,8 @@ class UserServiceSelfContactUpdateTest {
     private UserRepository userRepository;
     @Mock
     private UserCenterProtectionOperations userCenterProtectionOperations;
+    @Mock
+    private ProtectedProjectionLifecycle protectedProjectionLifecycle;
 
     private UserServiceImpl service;
 
@@ -69,7 +75,8 @@ class UserServiceSelfContactUpdateTest {
                 mock(UserRoleRelationRepository.class), mock(PasswordBlockRepository.class),
                 mock(OrganizationService.class), mock(RBACExecutorFactory.class),
                 userCenterProtectionOperations, mock(UserProtectionService.class),
-                mock(ProtectedQueryCriteriaApplier.class), new RequestContextCurrentTenantProvider());
+                mock(ProtectedQueryCriteriaApplier.class), new RequestContextCurrentTenantProvider(),
+                protectedProjectionLifecycle);
     }
 
     @Test
@@ -97,6 +104,33 @@ class UserServiceSelfContactUpdateTest {
                 anyCollection(), any());
     }
 
+    @Test
+    void updateMyEmailBootstrapsMissingProjectionThroughSave() {
+        buildService();
+        User current = new User()
+                .setId(42L)
+                .setUserCode("U-42")
+                .setTenantId("tenant-a")
+                .setVersion(3);
+        when(userRepository.getById(42L)).thenReturn(current);
+        when(protectedProjectionLifecycle.findFieldCodes("tenant-a", "USER", 42L))
+                .thenReturn(Collections.emptySet());
+        when(userRepository.update(any(LambdaUpdateWrapper.class))).thenReturn(true);
+        when(userCenterProtectionOperations.save(any(User.class), eq("tenant-a"), eq(42L), any()))
+                .thenAnswer(invocation -> {
+                    org.apollo.oauth.protection.operation.ProtectionBusinessMutation<ProtectionSaveCommand, Boolean>
+                            mutation = invocation.getArgument(3);
+                    mutation.execute(mock(ProtectionSaveCommand.class));
+                    return new UserCenterWriteOutcome<>(Boolean.TRUE, Collections.emptyMap());
+                });
+
+        assertThat(service.updateMyEmail(42L, "tenant-a", "new@example.test")).isEqualTo(42L);
+
+        verify(userCenterProtectionOperations).save(any(User.class), eq("tenant-a"), eq(42L), any());
+        verify(userCenterProtectionOperations, never()).update(any(), anyString(), any(Long.class),
+                anyCollection(), any());
+    }
+
     private void assertProtectedContactUpdate(boolean email) {
         buildService();
         User current = new User()
@@ -105,6 +139,9 @@ class UserServiceSelfContactUpdateTest {
                 .setTenantId("tenant-a")
                 .setVersion(3);
         when(userRepository.getById(42L)).thenReturn(current);
+        when(protectedProjectionLifecycle.findFieldCodes("tenant-a", "USER", 42L))
+                .thenReturn(new HashSet<>(Arrays.asList(ProtectedFieldCode.USER_EMAIL,
+                        ProtectedFieldCode.USER_PHONE)));
         when(userRepository.update(any(LambdaUpdateWrapper.class))).thenReturn(true);
         String fieldCode = email ? ProtectedFieldCode.USER_EMAIL : ProtectedFieldCode.USER_PHONE;
         ProtectionWritePlan writePlan = writePlan(fieldCode,

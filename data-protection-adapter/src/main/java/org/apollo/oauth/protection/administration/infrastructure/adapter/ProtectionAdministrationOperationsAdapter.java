@@ -206,11 +206,12 @@ public class ProtectionAdministrationOperationsAdapter implements ProtectionAdmi
         String dataState = operationType == ProtectionBulkOperationType.ENCRYPT
                 ? ProtectionDataState.PLAIN.name() : ProtectionDataState.PROTECTED.name();
         for (ProtectedEntityDescriptor descriptor : catalog.descriptors()) {
+            long totalCount = bulkBusinessGateway.countOwners(descriptor.getOwnerType());
             for (org.apollo.protection.sdk.descriptor.ProtectionDescriptor field : descriptor.getDescriptors()) {
                 fieldRepository.insertIfAbsent(new ProtectedFieldBulkTaskField()
                         .setTaskId(taskId).setOwnerType(descriptor.getOwnerType())
                         .setFieldCode(field.getFieldCode()).setDataState(dataState)
-                        .setTotalCount(0L).setProcessedCount(0L).setSuccessCount(0L)
+                        .setTotalCount(totalCount).setProcessedCount(0L).setSuccessCount(0L)
                         .setFailureCount(0L).setIsolationCount(0L).setCursorRecordId(0L)
                         .setCompleted(Boolean.FALSE).setVersion(0));
             }

@@ -59,6 +59,16 @@
     { "entityName": "enterprise", "fieldName": "legalPersonPhone", "purpose": "THIRD_PARTY_INTEGRATION", "profileId": "ucenter-phone-v1", "validationRuleId": "cn-mobile-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] },
     { "entityName": "enterprise", "fieldName": "contactPhone", "purpose": "THIRD_PARTY_INTEGRATION", "profileId": "ucenter-phone-v1", "validationRuleId": "cn-mobile-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] },
     { "entityName": "enterprise", "fieldName": "contactEmail", "purpose": "THIRD_PARTY_INTEGRATION", "profileId": "ucenter-email-v1", "validationRuleId": "email-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] },
-    { "entityName": "enterpriseSubject", "fieldName": "openBankAccount", "purpose": "THIRD_PARTY_INTEGRATION", "profileId": "ucenter-account-v1", "validationRuleId": "numeric-account-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] }
+    { "entityName": "enterpriseSubject", "fieldName": "openBankAccount", "purpose": "THIRD_PARTY_INTEGRATION", "profileId": "ucenter-account-v1", "validationRuleId": "numeric-account-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] },
+    { "entityName": "user", "fieldName": "phoneNumber", "purpose": "PROTECTION_BULK_DECRYPT", "profileId": "ucenter-phone-v1", "validationRuleId": "cn-mobile-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] },
+    { "entityName": "user", "fieldName": "email", "purpose": "PROTECTION_BULK_DECRYPT", "profileId": "ucenter-email-v1", "validationRuleId": "email-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] },
+    { "entityName": "socialUser", "fieldName": "mobile", "purpose": "PROTECTION_BULK_DECRYPT", "profileId": "ucenter-phone-v1", "validationRuleId": "cn-mobile-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] },
+    { "entityName": "socialUser", "fieldName": "email", "purpose": "PROTECTION_BULK_DECRYPT", "profileId": "ucenter-email-v1", "validationRuleId": "email-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] },
+    { "entityName": "enterpriseAuth", "fieldName": "applyUserPhone", "purpose": "PROTECTION_BULK_DECRYPT", "profileId": "ucenter-phone-v1", "validationRuleId": "cn-mobile-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] },
+    { "entityName": "enterpriseSubject", "fieldName": "openBankAccount", "purpose": "PROTECTION_BULK_DECRYPT", "profileId": "ucenter-account-v1", "validationRuleId": "numeric-account-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] },
+    { "entityName": "enterprise", "fieldName": "legalPersonIdNumber", "purpose": "PROTECTION_BULK_DECRYPT", "profileId": "ucenter-idcard-v1", "validationRuleId": "cn-id-number-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] },
+    { "entityName": "enterprise", "fieldName": "legalPersonPhone", "purpose": "PROTECTION_BULK_DECRYPT", "profileId": "ucenter-phone-v1", "validationRuleId": "cn-mobile-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] },
+    { "entityName": "enterprise", "fieldName": "contactPhone", "purpose": "PROTECTION_BULK_DECRYPT", "profileId": "ucenter-phone-v1", "validationRuleId": "cn-mobile-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] },
+    { "entityName": "enterprise", "fieldName": "contactEmail", "purpose": "PROTECTION_BULK_DECRYPT", "profileId": "ucenter-email-v1", "validationRuleId": "email-v1", "allowedOperations": ["BATCH_TRANSFORM", "DECRYPT"] }
   ]
 }

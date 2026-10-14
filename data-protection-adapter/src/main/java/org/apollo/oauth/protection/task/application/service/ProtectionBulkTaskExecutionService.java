@@ -312,9 +312,8 @@ public class ProtectionBulkTaskExecutionService {
                 return terminate(lease, ProtectionBulkTaskStatus.FAILED.getCode());
             }
             try {
-                ProtectionDataState actual = dataStateScanner.deriveFieldState(lease.getScopeId(),
-                        field.getOwnerType(), field.getFieldCode());
-                if (actual != targetState(lease)) {
+                if (!dataStateScanner.isTargetState(lease.getScopeId(), field.getOwnerType(),
+                        field.getFieldCode(), targetState(lease))) {
                     markVerificationFailure(lease, field, REASON_VERIFICATION_FAILED);
                     return terminate(lease, ProtectionBulkTaskStatus.FAILED.getCode());
                 }
