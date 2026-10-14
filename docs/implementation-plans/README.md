@@ -49,5 +49,6 @@
 
 | 动态属性数据保护（ORGANIZATION） | [实施计划](dynamic-protected-attributes-implementation-plan.md) | **能力已整体移除（2026-10-14）**；组织相关数据保护按业务决策全部下线：JSON 目录与 PolicyBinding 已删除，目录/协调器/查询服务/遮蔽器及组织属性受保护读写与揭示路径已移除，组织属性回落普通 EAV 读写；文档保留为后续重新引入时的参考 |
 | minimum_acr 灰度验证与受保护数据收口 | [实施计划](minimum-acr-and-protected-data-closure-plan.md) | **执行中（2026-09-23）**；工作流 A 已关闭：master 不配置 `minimum_acr_value`；工作流 B 已按部分实施收口；工作流 C 待完成度与 PolicyBinding 核对后启用。连带工作项中 D-8、恢复码文件下载与 T-33 Jackson 核查已完成，T-03 等待完整 Kingbase 库脚本 |
+| **IAM 准入与 PAR（三方 PAR-only）** | [宿主实施计划](iam-admission-par-host-plan-20261013.md) · [受信内部内省实施计划](par-trusted-introspection-plan-20261014.md) | **待评审**；宿主提供 `/oauth/par` 与 `request_uri` 生命周期、Discovery 与 `/authorize` 消费；强制范围用 RFC 9126 两级开关（AS 级 discovery + 客户端级 client metadata，客户端级落 `sys_application_client_policy` 新增列，缺行回落 `false`）；**两个第一方 BFF 也必须支持 PAR**（复用框架客户端，B1）。③ 受信内部内省：框架策略端口默认同 client（共享 golden 护栏）、宿主范围策略（同租户 + 可选 allow-list + 审计限流）、调用方仅改配置。客户端能力见 [`spark-iam` 计划](../../../spark-iam/docs/implementation-plans/par-and-client-protocol-capability-plan-20261013.md) |
 
 新方案应放入本目录，或在现有主题目录中建立独立方案文件后在此登记。方案完成时，取消活跃登记，并将可长期复用的设计结论、边界和流程同步到知识库。

@@ -203,6 +203,7 @@ PAR 端点必须要求客户端认证：
 
 ## 9. 关联
 
+- [PAR 方案（三）受信内部内省实施计划](par-trusted-introspection-plan-20261014.md)
 - [`spark-iam` PAR 与客户端协议能力计划](../../../spark-iam/docs/implementation-plans/par-and-client-protocol-capability-plan-20261013.md)
 - [`spark-signature` OAuth carrier 计划](../../../spark-signature/docs/implementation-plans/oauth-admission-signature-carrier-plan-20261013.md)
 
