@@ -37,6 +37,34 @@ public interface ProtectionBulkBusinessGateway {
     List<Long> nextOwnerIds(String ownerType, long cursorRecordId, int limit);
 
     /**
+     * SQL 聚合当前租户下主体总数。
+     *
+     * @param ownerType 主体类型编码
+     * @return 主体总数
+     */
+    long countOwners(String ownerType);
+
+    /**
+     * SQL 聚合业务列为保护信封的非空主体数。
+     *
+     * @param ownerType      主体类型编码
+     * @param fieldCode      保护字段编码
+     * @param envelopePrefix 保护信封前缀
+     * @return 受保护主体数
+     */
+    long countProtectedFieldOwners(String ownerType, String fieldCode, String envelopePrefix);
+
+    /**
+     * SQL 聚合业务列为非空明文的主体数。
+     *
+     * @param ownerType      主体类型编码
+     * @param fieldCode      保护字段编码
+     * @param envelopePrefix 保护信封前缀
+     * @return 明文主体数
+     */
+    long countPlainFieldOwners(String ownerType, String fieldCode, String envelopePrefix);
+
+    /**
      * 读取主体指定保护字段的业务存储值。
      *
      * @param ownerType 主体类型编码

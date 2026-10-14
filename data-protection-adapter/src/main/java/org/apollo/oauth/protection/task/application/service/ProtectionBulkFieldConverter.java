@@ -38,7 +38,7 @@ public class ProtectionBulkFieldConverter {
     private static final Logger LOGGER = LoggerFactory.getLogger(ProtectionBulkFieldConverter.class);
 
     /** Embedded 保护信封前缀，用于识别业务列中的受保护形态。 */
-    private static final String ADP_ENVELOPE_PREFIX = "adp:v1:";
+    public static final String ADP_ENVELOPE_PREFIX = "adp:v1:";
 
     private static final String DECRYPT_PURPOSE = "PROTECTION_BULK_DECRYPT";
     private static final String REASON_PROTECTION_REJECTED = "PROTECTION_REJECTED";

@@ -1,6 +1,5 @@
 package org.apollo.oauth.administration.protection.application.service;
 
-import com.github.sparkzxl.core.base.result.R;
 import java.beans.Introspector;
 import java.beans.PropertyDescriptor;
 import java.util.ArrayList;
@@ -25,14 +24,12 @@ import org.apollo.oauth.administration.organization.domain.repository.Enterprise
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseSubjectRepository;
 import org.apollo.oauth.administration.protection.application.service.ProtectionDescriptorRegistry;
 import org.apollo.oauth.administration.protection.domain.model.ProtectionOwnerType;
-import org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository;
-import org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFieldValue;
+import org.apollo.oauth.protection.read.application.ProtectedFieldRevealOperations;
+import org.apollo.oauth.protection.read.model.ProtectedProjectionView;
+import org.apollo.oauth.protection.read.model.ProtectedRevealItemCommand;
+import org.apollo.oauth.protection.read.model.ProtectedRevealItemOutcome;
+import org.apollo.oauth.protection.read.model.ProtectedRevealRequest;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
-import org.apollo.protection.api.model.BatchTransformCommand;
-import org.apollo.protection.api.model.BatchTransformItem;
-import org.apollo.protection.api.model.BatchTransformResult;
-import org.apollo.protection.api.model.BatchTransformResultItem;
-import org.apollo.protection.sdk.DataProtectionClient;
 import org.apollo.protection.sdk.descriptor.ProtectionDescriptor;
 import org.apollo.protection.sdk.exception.DataProtectionClientException;
 import org.springframework.beans.factory.annotation.Value;
@@ -54,13 +51,12 @@ public class ProtectedFieldRevealApplicationService {
     private static final String ENVELOPE_PREFIX = "adp:v1:";
 
     private final ProtectionDescriptorRegistry descriptorRegistry;
-    private final ProtectedFieldValueRepository projectionRepository;
+    private final ProtectedFieldRevealOperations revealOperations;
     private final UserRepository userRepository;
     private final EnterpriseRepository enterpriseRepository;
     private final EnterpriseAuthRepository enterpriseAuthRepository;
     private final EnterpriseSubjectRepository enterpriseSubjectRepository;
     private final ProtectedFieldRevealAuditRecorder auditRecorder;
-    private final DataProtectionClient dataProtectionClient;
     private final String applicationId;
     private final CurrentTenantProvider currentTenantProvider;
 
@@ -68,34 +64,31 @@ public class ProtectedFieldRevealApplicationService {
      * ProtectedFieldRevealApplicationService构造器。
      *
      * @param descriptorRegistry              描述符注册表参数
-     * @param projectionRepository            projectionRepository参数
+     * @param revealOperations                保护揭示端口参数
      * @param userRepository                  用户Repository参数
      * @param enterpriseRepository            企业Repository参数
      * @param enterpriseAuthRepository        企业认证Repository参数
      * @param enterpriseSubjectRepository     企业主体Repository参数
      * @param auditRecorder                   审计Recorder参数
-     * @param dataProtectionClient            数据Protection客户端参数
      * @param applicationId                   应用ID
      * @param currentTenantProvider           当前租户提供方参数
      */
     public ProtectedFieldRevealApplicationService(ProtectionDescriptorRegistry descriptorRegistry,
-                                                  ProtectedFieldValueRepository projectionRepository,
+                                                  ProtectedFieldRevealOperations revealOperations,
                                                   UserRepository userRepository,
                                                   EnterpriseRepository enterpriseRepository,
                                                   EnterpriseAuthRepository enterpriseAuthRepository,
                                                   EnterpriseSubjectRepository enterpriseSubjectRepository,
                                                   ProtectedFieldRevealAuditRecorder auditRecorder,
-                                                  DataProtectionClient dataProtectionClient,
                                                   @Value("${spring.application.name:spark-iam-server}") String applicationId,
                                                   CurrentTenantProvider currentTenantProvider) {
         this.descriptorRegistry = descriptorRegistry;
-        this.projectionRepository = projectionRepository;
+        this.revealOperations = revealOperations;
         this.userRepository = userRepository;
         this.enterpriseRepository = enterpriseRepository;
         this.enterpriseAuthRepository = enterpriseAuthRepository;
         this.enterpriseSubjectRepository = enterpriseSubjectRepository;
         this.auditRecorder = auditRecorder;
-        this.dataProtectionClient = dataProtectionClient;
         this.applicationId = applicationId;
         this.currentTenantProvider = currentTenantProvider;
     }
@@ -133,13 +126,14 @@ public class ProtectedFieldRevealApplicationService {
                 return rejected(command, ProtectedFieldRevealErrorCode.FIELD_NOT_ALLOWED);
             }
         }
-        List<ProtectedFieldValue> projections = projectionRepository.list(command.getTenantId(), command.getOwnerType(), ownerIds);
-        Map<String, ProtectedFieldValue> projectionByKey = projections.stream().collect(Collectors.toMap(
+        List<ProtectedProjectionView> projections = revealOperations.listProjections(command.getTenantId(),
+                command.getOwnerType(), ownerIds);
+        Map<String, ProtectedProjectionView> projectionByKey = projections.stream().collect(Collectors.toMap(
                 value -> key(value.getOwnerId(), value.getFieldCode()), value -> value, (left, right) -> left));
 
         for (String fieldCode : fieldCodes) {
             for (Long ownerId : ownerIds) {
-                ProtectedFieldValue projection = projectionByKey.get(key(ownerId, fieldCode));
+                ProtectedProjectionView projection = projectionByKey.get(key(ownerId, fieldCode));
                 String ciphertext = ciphertext(command.getOwnerType(), fieldCode, owners.get(ownerId));
                 if (projection == null || StringUtils.isBlank(projection.getMaskedValue()) || StringUtils.isBlank(projection.getEqIdx())
                         || !StringUtils.startsWith(ciphertext, ENVELOPE_PREFIX)) {
@@ -156,24 +150,17 @@ public class ProtectedFieldRevealApplicationService {
         try {
             for (String fieldCode : fieldCodes) {
                 ProtectionDescriptor descriptor = descriptorRegistry.get(command.getOwnerType(), fieldCode);
-                List<BatchTransformItem> items = new ArrayList<>();
+                List<ProtectedRevealItemCommand> items = new ArrayList<>();
                 for (Long ownerId : ownerIds) {
-                    items.add(BatchTransformItem.builder().recordId(String.valueOf(ownerId))
-                            .value(ciphertext(command.getOwnerType(), fieldCode, owners.get(ownerId)))
-                            .idempotencyKey(command.getCorrelationId() + ":" + fieldCode + ":" + ownerId).build());
+                    items.add(new ProtectedRevealItemCommand(String.valueOf(ownerId),
+                            ciphertext(command.getOwnerType(), fieldCode, owners.get(ownerId)),
+                            command.getCorrelationId() + ":" + fieldCode + ":" + ownerId));
                 }
-                BatchTransformCommand batchTransformCommand = BatchTransformCommand.builder()
-                        .applicationId(applicationId).entityName(descriptor.getEntityName()).fieldName(descriptor.getFieldName())
-                        .purpose(command.getPurpose().name()).reason(command.getReason()).outputMode("DECRYPT")
-                        .items(items).build();
-                R<BatchTransformResult> response = dataProtectionClient.batchTransform(batchTransformCommand);
-                if (response == null || !response.isSuccess() || response.getResult() == null) {
-                    throw new DataProtectionClientException("REMOTE", "batchTransform",
-                            response == null ? null : response.getErrorCode(),
-                            "data protection rejected the reveal request", null);
-                }
-                BatchTransformResult transformed = response.getResult();
-                results.addAll(toResults(fieldCode, transformed));
+                ProtectedRevealRequest revealRequest = new ProtectedRevealRequest(applicationId,
+                        descriptor.getEntityName(), descriptor.getFieldName(), command.getPurpose().name(),
+                        command.getReason(), "DECRYPT", items);
+                List<ProtectedRevealItemOutcome> outcomes = revealOperations.decrypt(revealRequest);
+                results.addAll(toResults(fieldCode, ownerIds, outcomes));
             }
         } catch (RuntimeException ignored) {
             auditRecorder.record(command, "RESULT", ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE.name());
@@ -261,15 +248,22 @@ public class ProtectedFieldRevealApplicationService {
         return property(owner, descriptorRegistry.get(ownerType, fieldCode).getFieldName());
     }
 
-    private List<ProtectedFieldRevealItemResult> toResults(String fieldCode, BatchTransformResult transformed) {
-        if (transformed == null || transformed.getItems() == null) {
-            throw new IllegalStateException("empty data protection response");
+    private List<ProtectedFieldRevealItemResult> toResults(String fieldCode, List<Long> ownerIds,
+                                                           List<ProtectedRevealItemOutcome> outcomes) {
+        if (outcomes == null || outcomes.size() != ownerIds.size()) {
+            throw new IllegalStateException("incomplete data protection response");
         }
         List<ProtectedFieldRevealItemResult> result = new ArrayList<>();
-        for (BatchTransformResultItem item : transformed.getItems()) {
-            result.add(ProtectedFieldRevealItemResult.builder().ownerId(Long.valueOf(item.getRecordId())).fieldCode(fieldCode)
+        for (int index = 0; index < outcomes.size(); index++) {
+            ProtectedRevealItemOutcome item = outcomes.get(index);
+            Long ownerId = ownerIds.get(index);
+            if (item == null || !String.valueOf(ownerId).equals(item.getRecordId())) {
+                throw new IllegalStateException("misaligned data protection response");
+            }
+            result.add(ProtectedFieldRevealItemResult.builder().ownerId(ownerId).fieldCode(fieldCode)
                     .value(item.isSuccess() ? item.getPlaintext() : null)
-                    .errorCode(item.isSuccess() ? ProtectedFieldRevealErrorCode.OK : ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE).build());
+                    .errorCode(item.isSuccess() ? ProtectedFieldRevealErrorCode.OK
+                            : ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE).build());
         }
         return result;
     }

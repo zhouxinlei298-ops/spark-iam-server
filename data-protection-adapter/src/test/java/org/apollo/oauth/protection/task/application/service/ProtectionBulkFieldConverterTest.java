@@ -247,6 +247,22 @@ class ProtectionBulkFieldConverterTest {
             values.put(ownerId, value);
             written.add(ownerId + ":" + fieldCode);
         }
+
+        @Override
+        public long countOwners(String ownerType) {
+            return values.size();
+        }
+
+        @Override
+        public long countProtectedFieldOwners(String ownerType, String fieldCode, String envelopePrefix) {
+            return values.values().stream().filter(value -> value != null && value.startsWith(envelopePrefix)).count();
+        }
+
+        @Override
+        public long countPlainFieldOwners(String ownerType, String fieldCode, String envelopePrefix) {
+            return values.values().stream()
+                    .filter(value -> value != null && !value.isEmpty() && !value.startsWith(envelopePrefix)).count();
+        }
     }
 
     /**

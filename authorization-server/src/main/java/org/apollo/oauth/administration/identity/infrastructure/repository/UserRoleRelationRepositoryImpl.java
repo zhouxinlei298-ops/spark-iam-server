@@ -101,7 +101,7 @@ public class UserRoleRelationRepositoryImpl extends ServiceImpl<UserRoleRelation
      * {@inheritDoc}
      */
     @Override
-    public User getUserByOrganizationIdAndPhoneIndex(List<Long> organizationIdList, String tenantId, String phoneEqIdx) {
-        return baseMapper.getUserByOrganizationIdAndPhoneIndex(organizationIdList, tenantId, phoneEqIdx);
+    public User getUserByOrganizationIdsAndOwnerIds(List<Long> organizationIdList, String tenantId, List<Long> ownerIds) {
+        return baseMapper.getUserByOrganizationIdsAndOwnerIds(organizationIdList, tenantId, ownerIds);
     }
 }

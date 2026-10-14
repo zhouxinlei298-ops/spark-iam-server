@@ -21,11 +21,13 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
 import java.util.UUID;
+import java.time.LocalDateTime;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.apollo.oauth.protection.catalog.ProtectedEntityCatalog;
 import org.apollo.oauth.protection.catalog.ProtectedEntityDescriptor;
 import org.apollo.oauth.protection.infrastructure.config.DataProtectionAdapterProperties;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionDataState;
+import org.apollo.oauth.protection.mode.application.service.ProtectionDataStateScanner;
 import org.apollo.oauth.protection.task.domain.model.ProtectionBulkOperationType;
 import org.apollo.oauth.protection.task.domain.model.ProtectionBulkTaskStatus;
 import org.apollo.oauth.protection.task.infrastructure.entity.ProtectedFieldBulkTask;
@@ -84,7 +86,8 @@ class ProtectionBulkTaskExecutionServiceTest {
                     + "id BIGINT PRIMARY KEY, task_id VARCHAR(64) NOT NULL, owner_type VARCHAR(32) NOT NULL, "
                     + "field_code VARCHAR(64) NOT NULL, data_state VARCHAR(16), total_count BIGINT DEFAULT 0, "
                     + "processed_count BIGINT DEFAULT 0, success_count BIGINT DEFAULT 0, failure_count BIGINT DEFAULT 0, "
-                    + "isolation_count BIGINT DEFAULT 0, cursor_record_id BIGINT DEFAULT 0, batch_token VARCHAR(128), "
+                    + "isolation_count BIGINT DEFAULT 0, failure_reason_code VARCHAR(64), "
+                    + "cursor_record_id BIGINT DEFAULT 0, batch_token VARCHAR(128), "
                     + "completed TINYINT DEFAULT 0, version INT DEFAULT 0, created_at TIMESTAMP, updated_at TIMESTAMP, "
                     + "CONSTRAINT uk_task_field UNIQUE (task_id, owner_type, field_code))");
         }
@@ -108,13 +111,19 @@ class ProtectionBulkTaskExecutionServiceTest {
 
         gateway = new FakeGateway();
         converter = mock(ProtectionBulkFieldConverter.class);
+        org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository projectionRepository =
+                mock(org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository.class);
+        when(projectionRepository.countByScope("tenant-a", "USER", "PHONE")).thenReturn(2L);
+        when(projectionRepository.countCompleteByScope("tenant-a", "USER", "PHONE")).thenReturn(2L);
         ObjectProvider<PlatformTransactionManager> transactionManagerProvider = mock(ObjectProvider.class);
         when(transactionManagerProvider.getIfAvailable()).thenReturn(null);
         DataProtectionAdapterProperties properties = new DataProtectionAdapterProperties();
         properties.getBulkTask().setBatchSize(2);
         properties.getBulkTask().setMaxBatchesPerRun(5);
         executionService = new ProtectionBulkTaskExecutionService(taskRepository, fieldRepository, catalog(),
-                gateway, converter, properties, transactionManagerProvider);
+                gateway, converter, properties, transactionManagerProvider,
+                new ProtectionDataStateScanner(
+                        projectionRepository, gateway));
     }
 
     @Test
@@ -126,7 +135,14 @@ class ProtectionBulkTaskExecutionServiceTest {
 
         ProtectionBulkTaskLease lease = executionService.claimNext(INSTANCE);
         assertThat(lease).isNotNull();
-        assertThat(executionService.executeClaimed(lease)).isEqualTo(ProtectionBulkTaskStatus.READY_TO_SWITCH);
+        assertThat(executionService.executeClaimed(lease)).isEqualTo(ProtectionBulkTaskStatus.VERIFYING);
+
+        jdbcTemplate.update("UPDATE sys_protected_field_bulk_task SET lease_until = ? WHERE task_id = ?",
+                LocalDateTime.now().minusSeconds(1), "t1");
+        ProtectionBulkTaskLease verificationLease = executionService.claimNext(INSTANCE);
+        assertThat(verificationLease).isNotNull();
+        assertThat(executionService.executeClaimed(verificationLease))
+                .isEqualTo(ProtectionBulkTaskStatus.READY_TO_SWITCH);
 
         ProtectedFieldBulkTask task = taskRepository.findByTaskId("t1");
         assertThat(task.getStatus()).isEqualTo(ProtectionBulkTaskStatus.READY_TO_SWITCH.getCode());
@@ -158,6 +174,45 @@ class ProtectionBulkTaskExecutionServiceTest {
         assertThat(task.getOwnerInstance()).isNull();
         verify(converter, never()).convertBatch(anyString(), any(), any(), anyList(), any());
         assertThat(fieldRepository.listByTaskId("t1").get(0).getCursorRecordId()).isZero();
+    }
+
+    @Test
+    void failsTaskWhenVerificationFindsTargetStateMismatch() {
+        seedTask(ProtectionBulkOperationType.DECRYPT);
+        gateway.batches.add(Arrays.asList(1L, 2L));
+        when(converter.convertBatch(anyString(), any(), any(), anyList(), any()))
+                .thenReturn(new ProtectionBulkBatchOutcome(2, 2, 0, 0, 2L, null));
+
+        ProtectionBulkTaskLease lease = executionService.claimNext(INSTANCE);
+        assertThat(executionService.executeClaimed(lease)).isEqualTo(ProtectionBulkTaskStatus.VERIFYING);
+
+        jdbcTemplate.update("UPDATE sys_protected_field_bulk_task SET lease_until = ? WHERE task_id = ?",
+                LocalDateTime.now().minusSeconds(1), "t1");
+        ProtectionBulkTaskLease verificationLease = executionService.claimNext(INSTANCE);
+        assertThat(executionService.executeClaimed(verificationLease)).isEqualTo(ProtectionBulkTaskStatus.FAILED);
+
+        ProtectedFieldBulkTask task = taskRepository.findByTaskId("t1");
+        assertThat(task.getStatus()).isEqualTo(ProtectionBulkTaskStatus.FAILED.getCode());
+        assertThat(task.getActiveScopeKey()).isNull();
+        ProtectedFieldBulkTaskField field = fieldRepository.listByTaskId("t1").get(0);
+        assertThat(field.getDataState()).isEqualTo(ProtectionDataState.INVALID.name());
+        assertThat(field.getFailureReasonCode()).isEqualTo("PROTECTION_VERIFICATION_FAILED");
+    }
+
+    @Test
+    void reclaimsExpiredVerifyingTaskAndPublishesReadyToSwitch() {
+        seedTask(ProtectionBulkOperationType.ENCRYPT);
+        jdbcTemplate.update("UPDATE sys_protected_field_bulk_task_field SET completed = TRUE, "
+                + "data_state = ?, processed_count = 2, success_count = 2 WHERE task_id = ?",
+                ProtectionDataState.PROTECTED.name(), "t1");
+        jdbcTemplate.update("UPDATE sys_protected_field_bulk_task SET status = ?, lease_until = ?, "
+                        + "owner_instance = ?, lock_token = ? WHERE task_id = ?",
+                ProtectionBulkTaskStatus.VERIFYING.getCode(), LocalDateTime.now().minusMinutes(1),
+                "instance-old", "token-old", "t1");
+
+        ProtectionBulkTaskLease lease = executionService.claimNext("instance-b");
+        assertThat(lease).isNotNull();
+        assertThat(executionService.executeClaimed(lease)).isEqualTo(ProtectionBulkTaskStatus.READY_TO_SWITCH);
     }
 
     @Test
@@ -282,6 +337,21 @@ class ProtectionBulkTaskExecutionServiceTest {
         @Override
         public void writeFieldValue(String ownerType, Long ownerId, String fieldCode, String value) {
             // 转换细节由转换器测试覆盖，本测试只关注调度与进度语义。
+        }
+
+        @Override
+        public long countOwners(String ownerType) {
+            return 2L;
+        }
+
+        @Override
+        public long countProtectedFieldOwners(String ownerType, String fieldCode, String envelopePrefix) {
+            return 2L;
+        }
+
+        @Override
+        public long countPlainFieldOwners(String ownerType, String fieldCode, String envelopePrefix) {
+            return 0L;
         }
     }
 }

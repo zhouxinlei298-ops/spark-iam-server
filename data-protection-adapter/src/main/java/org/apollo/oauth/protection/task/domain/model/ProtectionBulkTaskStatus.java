@@ -96,7 +96,7 @@ public enum ProtectionBulkTaskStatus {
      * @return 可认领时返回 true
      */
     public boolean claimable() {
-        return this == PENDING || this == PAUSED || this == RUNNING;
+        return this == PENDING || this == PAUSED || this == RUNNING || this == VERIFYING;
     }
 
     /**

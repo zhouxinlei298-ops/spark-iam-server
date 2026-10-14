@@ -60,16 +60,16 @@
 
     </select>
 
-    <select id="getUserByOrganizationIdAndPhoneIndex" resultType="org.apollo.oauth.administration.identity.infrastructure.entity.User">
+    <select id="getUserByOrganizationIdsAndOwnerIds" resultType="org.apollo.oauth.administration.identity.infrastructure.entity.User">
         SELECT DISTINCT u.*
         FROM sys_users u
         INNER JOIN sys_user_role_relation urr ON urr.user_id = u.id
-        INNER JOIN sys_protected_field_value pfv ON pfv.owner_id = u.id
         WHERE u.is_delete = 0
-        AND pfv.tenant_id = #{tenantId}
-        AND pfv.owner_type = 'USER'
-        AND pfv.field_code = 'PHONE'
-        AND pfv.eq_idx = #{phoneEqIdx}
+        AND u.tenant_id = #{tenantId}
+        AND u.id in
+        <foreach collection="ownerIds" index="index" item="ownerId" separator="," open="(" close=")">
+            #{ownerId}
+        </foreach>
         AND urr.organization_id in
         <foreach collection="organizationIdList" index="index" item="organizationId" separator="," open="(" close=")">
             #{organizationId}

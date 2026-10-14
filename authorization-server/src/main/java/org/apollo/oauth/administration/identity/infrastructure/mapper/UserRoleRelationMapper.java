@@ -78,9 +78,9 @@ public interface UserRoleRelationMapper extends BaseMapper<UserRoleRelation> {
      * @param phoneEqIdx         手机号EqIdx参数
      * @return User
      */
-    User getUserByOrganizationIdAndPhoneIndex(@Param("organizationIdList") List<Long> organizationIdList,
-                                              @Param("tenantId") String tenantId,
-                                              @Param("phoneEqIdx") String phoneEqIdx);
+    User getUserByOrganizationIdsAndOwnerIds(@Param("organizationIdList") List<Long> organizationIdList,
+                                            @Param("tenantId") String tenantId,
+                                            @Param("ownerIds") List<Long> ownerIds);
 
 
 }

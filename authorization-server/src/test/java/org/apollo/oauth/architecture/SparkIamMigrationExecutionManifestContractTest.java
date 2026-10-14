@@ -64,7 +64,8 @@ class SparkIamMigrationExecutionManifestContractTest {
                     .containsExactlyElementsOf(range(1, plan.steps.size()));
             assertThat(plan.classes)
                     .as("%s v1 execution classes", database)
-                    .containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED", "MANUAL", "MANUAL");
+                    .containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED", "MANUAL", "MANUAL",
+                            "REQUIRED");
         }
     }
 
@@ -89,8 +90,10 @@ class SparkIamMigrationExecutionManifestContractTest {
                 "0003-protection-bulk-task-mysql.sql",
                 "0004-protection-bulk-task-field-mysql.sql",
                 "0005-protection-organization-projection-cleanup-mysql.sql",
-                "0006-legacy-third-login-and-retry-backup-cleanup-mysql.sql");
-        assertThat(plan.classes).containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED", "MANUAL", "MANUAL");
+                "0006-legacy-third-login-and-retry-backup-cleanup-mysql.sql",
+                "0007-protection-task-verification-reason-mysql.sql");
+        assertThat(plan.classes).containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED",
+                "MANUAL", "MANUAL", "REQUIRED");
     }
 
     /**

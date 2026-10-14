@@ -23,6 +23,7 @@ public class ProtectionTaskFieldVO {
     private Long successCount;
     private Long failureCount;
     private Long isolationCount;
+    private String failureReasonCode;
     private Long cursorRecordId;
     private Boolean completed;
     private Integer version;

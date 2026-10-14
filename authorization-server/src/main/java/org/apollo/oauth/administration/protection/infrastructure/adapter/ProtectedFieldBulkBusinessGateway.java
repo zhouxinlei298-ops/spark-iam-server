@@ -2,6 +2,8 @@ package org.apollo.oauth.administration.protection.infrastructure.adapter;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.annotation.TableField;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -45,6 +47,7 @@ public class ProtectedFieldBulkBusinessGateway implements ProtectionBulkBusiness
     private static final String ID_COLUMN = "id";
     private static final int UNBOUNDED_LIMIT = 1000;
 
+    private final ProtectedEntityCatalog catalog;
     private final Map<String, RowAccessor> accessors;
 
     /**
@@ -83,6 +86,7 @@ public class ProtectedFieldBulkBusinessGateway implements ProtectionBulkBusiness
             }
         }
         this.accessors = resolved;
+        this.catalog = catalog;
     }
 
     /**
@@ -99,6 +103,32 @@ public class ProtectedFieldBulkBusinessGateway implements ProtectionBulkBusiness
     @Override
     public List<Long> nextOwnerIds(String ownerType, long cursorRecordId, int limit) {
         return requireAccessor(ownerType).nextIds(cursorRecordId, Math.max(1, Math.min(limit, UNBOUNDED_LIMIT)));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public long countOwners(String ownerType) {
+        return requireAccessor(ownerType).countOwners();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public long countProtectedFieldOwners(String ownerType, String fieldCode, String envelopePrefix) {
+        return requireAccessor(ownerType)
+                .countProtectedOwners(physicalColumn(ownerType, fieldCode), envelopePrefix);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public long countPlainFieldOwners(String ownerType, String fieldCode, String envelopePrefix) {
+        return requireAccessor(ownerType)
+                .countPlainOwners(physicalColumn(ownerType, fieldCode), envelopePrefix);
     }
 
     /**
@@ -129,6 +159,40 @@ public class ProtectedFieldBulkBusinessGateway implements ProtectionBulkBusiness
         return ownerType == null ? null : accessors.get(ownerType.trim());
     }
 
+    private String physicalColumn(String ownerType, String fieldCode) {
+        ProtectedEntityDescriptor descriptor = catalog.descriptors().stream()
+                .filter(entity -> ownerType.equals(entity.getOwnerType()))
+                .findFirst()
+                .orElseThrow(() -> new ProtectedWriteException("protected bulk owner type is unsupported: " + ownerType));
+        String fieldName = descriptor.getDescriptors().stream()
+                .filter(field -> fieldCode.equals(field.getFieldCode()))
+                .map(org.apollo.protection.sdk.descriptor.ProtectionDescriptor::getFieldName)
+                .findFirst()
+                .orElseThrow(() -> new ProtectedWriteException("protected bulk field is unsupported: " + fieldCode));
+        return physicalColumn(requireAccessor(ownerType).entityClass(), fieldName);
+    }
+
+    private String physicalColumn(Class<?> entityClass, String fieldName) {
+        Class<?> current = entityClass;
+        while (current != null && current != Object.class) {
+            try {
+                Field field = current.getDeclaredField(fieldName);
+                TableField tableField = field.getAnnotation(TableField.class);
+                if (tableField != null && !tableField.value().trim().isEmpty()) {
+                    return tableField.value().trim();
+                }
+                return camelToSnake(field.getName());
+            } catch (NoSuchFieldException ignored) {
+                current = current.getSuperclass();
+            }
+        }
+        throw new ProtectedWriteException("protected bulk field is unmapped: " + fieldName);
+    }
+
+    private String camelToSnake(String value) {
+        return value.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase();
+    }
+
     private RowAccessor requireAccessor(String ownerType) {
         RowAccessor accessor = accessor(ownerType);
         if (accessor == null) {
@@ -143,6 +207,14 @@ public class ProtectedFieldBulkBusinessGateway implements ProtectionBulkBusiness
     private interface RowAccessor {
 
         List<Long> nextIds(long cursorRecordId, int limit);
+
+        Class<?> entityClass();
+
+        long countOwners();
+
+        long countProtectedOwners(String column, String envelopePrefix);
+
+        long countPlainOwners(String column, String envelopePrefix);
 
         String readField(Long ownerId, String fieldCode);
 
@@ -179,6 +251,34 @@ public class ProtectedFieldBulkBusinessGateway implements ProtectionBulkBusiness
                 ids.add(ownerId(row));
             }
             return ids;
+        }
+
+        @Override
+        public Class<?> entityClass() {
+            return entityClass;
+        }
+
+        @Override
+        public long countOwners() {
+            Long count = mapper.selectCount(new QueryWrapper<E>().isNotNull(ID_COLUMN));
+            return count == null ? 0L : count;
+        }
+
+        @Override
+        public long countProtectedOwners(String column, String envelopePrefix) {
+            Long count = mapper.selectCount(protectedQuery(column, envelopePrefix));
+            return count == null ? 0L : count;
+        }
+
+        @Override
+        public long countPlainOwners(String column, String envelopePrefix) {
+            Long count = mapper.selectCount(new QueryWrapper<E>().isNotNull(column).ne(column, "")
+                    .notLikeRight(column, envelopePrefix));
+            return count == null ? 0L : count;
+        }
+
+        private QueryWrapper<E> protectedQuery(String column, String envelopePrefix) {
+            return new QueryWrapper<E>().isNotNull(column).ne(column, "").likeRight(column, envelopePrefix);
         }
 
         @Override

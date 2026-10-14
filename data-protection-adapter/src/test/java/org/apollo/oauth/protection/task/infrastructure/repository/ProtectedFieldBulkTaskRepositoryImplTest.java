@@ -55,7 +55,8 @@ class ProtectedFieldBulkTaskRepositoryImplTest {
                     + "id BIGINT PRIMARY KEY, task_id VARCHAR(64) NOT NULL, owner_type VARCHAR(32) NOT NULL, "
                     + "field_code VARCHAR(64) NOT NULL, data_state VARCHAR(16), total_count BIGINT DEFAULT 0, "
                     + "processed_count BIGINT DEFAULT 0, success_count BIGINT DEFAULT 0, failure_count BIGINT DEFAULT 0, "
-                    + "isolation_count BIGINT DEFAULT 0, cursor_record_id BIGINT DEFAULT 0, batch_token VARCHAR(128), "
+                    + "isolation_count BIGINT DEFAULT 0, failure_reason_code VARCHAR(64), "
+                    + "cursor_record_id BIGINT DEFAULT 0, batch_token VARCHAR(128), "
                     + "completed TINYINT DEFAULT 0, version INT DEFAULT 0, created_at TIMESTAMP, updated_at TIMESTAMP, "
                     + "CONSTRAINT uk_task_field UNIQUE (task_id, owner_type, field_code))");
         }

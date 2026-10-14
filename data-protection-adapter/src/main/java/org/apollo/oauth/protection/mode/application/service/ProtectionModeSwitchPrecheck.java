@@ -9,6 +9,7 @@ import org.apollo.oauth.protection.task.domain.model.ProtectionBulkOperationType
 import org.apollo.oauth.protection.task.domain.model.ProtectionBulkTaskStatus;
 import org.apollo.oauth.protection.task.domain.repository.ProtectedFieldBulkTaskRepository;
 import org.apollo.oauth.protection.task.infrastructure.entity.ProtectedFieldBulkTask;
+import org.apollo.protection.sdk.context.TenantResolver;
 import org.apollo.protection.sdk.operation.ProtectionOperationGateway;
 import org.apollo.protection.sdk.operation.ProtectionWritePreparer;
 import org.springframework.beans.factory.ObjectProvider;
@@ -30,6 +31,7 @@ import org.springframework.stereotype.Component;
 public class ProtectionModeSwitchPrecheck {
 
     private final ProtectedFieldBulkTaskRepository taskRepository;
+    private final TenantResolver tenantResolver;
     private final ProtectionDataStateDeriver dataStateDeriver;
     private final ObjectProvider<ProtectionOperationGateway> operationGatewayProvider;
     private final ObjectProvider<ProtectionWritePreparer> writePreparerProvider;
@@ -38,15 +40,18 @@ public class ProtectionModeSwitchPrecheck {
      * 创建切换预检器。
      *
      * @param taskRepository            任务仓储
+     * @param tenantResolver            当前请求租户解析器
      * @param dataStateDeriver          数据状态摘要推导器
      * @param operationGatewayProvider  SDK 组合操作网关，DIRECT 部署下可能缺失
      * @param writePreparerProvider     SDK 保护准备器，DIRECT 部署下可能缺失
      */
     public ProtectionModeSwitchPrecheck(ProtectedFieldBulkTaskRepository taskRepository,
+                                        TenantResolver tenantResolver,
                                         ProtectionDataStateDeriver dataStateDeriver,
                                         ObjectProvider<ProtectionOperationGateway> operationGatewayProvider,
                                         ObjectProvider<ProtectionWritePreparer> writePreparerProvider) {
         this.taskRepository = taskRepository;
+        this.tenantResolver = tenantResolver;
         this.dataStateDeriver = dataStateDeriver;
         this.operationGatewayProvider = operationGatewayProvider;
         this.writePreparerProvider = writePreparerProvider;
@@ -86,6 +91,10 @@ public class ProtectionModeSwitchPrecheck {
         ProtectedFieldBulkTask task = taskRepository.findByTaskId(confirmTaskId);
         if (task == null) {
             throw new IllegalArgumentException("确认切换的任务不存在");
+        }
+        String tenantId = tenantResolver.getTenantId();
+        if (StringUtils.isBlank(tenantId) || !tenantId.equals(task.getScopeId())) {
+            throw new IllegalStateException("无权确认其他租户的保护任务");
         }
         ProtectionBulkTaskStatus status = ProtectionBulkTaskStatus.fromCode(task.getStatus());
         if (status != ProtectionBulkTaskStatus.READY_TO_SWITCH) {

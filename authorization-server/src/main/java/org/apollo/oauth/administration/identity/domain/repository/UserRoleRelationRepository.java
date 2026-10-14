@@ -94,8 +94,8 @@ public interface UserRoleRelationRepository extends IService<UserRoleRelation> {
      * @param organizationIdList 组织 Id集合
      * @param phoneNumber        手机号
      * @param tenantId           租户ID
-     * @param phoneEqIdx         手机号EqIdx参数
+     * @param ownerIds           保护字段主体ID集合
      * @return User
      */
-    User getUserByOrganizationIdAndPhoneIndex(List<Long> organizationIdList, String tenantId, String phoneEqIdx);
+    User getUserByOrganizationIdsAndOwnerIds(List<Long> organizationIdList, String tenantId, List<Long> ownerIds);
 }

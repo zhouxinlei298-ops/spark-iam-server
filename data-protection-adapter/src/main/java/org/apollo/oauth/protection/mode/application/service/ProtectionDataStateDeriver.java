@@ -4,6 +4,7 @@ import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionDataState;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionRuntimeMode;
+import org.apollo.protection.sdk.context.TenantResolver;
 import org.apollo.oauth.protection.task.domain.model.ProtectionBulkOperationType;
 import org.apollo.oauth.protection.task.domain.model.ProtectionBulkTaskStatus;
 import org.apollo.oauth.protection.task.domain.repository.ProtectedFieldBulkTaskFieldRepository;
@@ -28,17 +29,25 @@ public class ProtectionDataStateDeriver {
 
     private final ProtectedFieldBulkTaskRepository taskRepository;
     private final ProtectedFieldBulkTaskFieldRepository fieldRepository;
+    private final ProtectionDataStateScanner dataStateScanner;
+    private final TenantResolver tenantResolver;
 
     /**
      * 创建数据状态摘要推导器。
      *
      * @param taskRepository  任务仓储
      * @param fieldRepository 字段进度仓储
+     * @param dataStateScanner 明细数据状态扫描器
+     * @param tenantResolver  当前请求租户解析器
      */
     public ProtectionDataStateDeriver(ProtectedFieldBulkTaskRepository taskRepository,
-                                      ProtectedFieldBulkTaskFieldRepository fieldRepository) {
+                                      ProtectedFieldBulkTaskFieldRepository fieldRepository,
+                                      ProtectionDataStateScanner dataStateScanner,
+                                      TenantResolver tenantResolver) {
         this.taskRepository = taskRepository;
         this.fieldRepository = fieldRepository;
+        this.dataStateScanner = dataStateScanner;
+        this.tenantResolver = tenantResolver;
     }
 
     /**
@@ -49,14 +58,21 @@ public class ProtectionDataStateDeriver {
      * @return 数据状态摘要
      */
     public ProtectionDataState derive(String confirmTaskId, ProtectionRuntimeMode currentMode) {
+        String tenantId = tenantResolver.getTenantId();
+        if (StringUtils.isBlank(tenantId)) {
+            throw new IllegalStateException("保护数据状态推导缺少租户上下文");
+        }
         if (StringUtils.isNotBlank(confirmTaskId)) {
             ProtectedFieldBulkTask task = taskRepository.findByTaskId(confirmTaskId.trim());
             if (task == null) {
                 throw new IllegalArgumentException("确认切换的任务不存在");
             }
+            if (!tenantId.equals(task.getScopeId())) {
+                throw new IllegalStateException("无权确认其他租户的保护任务");
+            }
             return deriveFromTask(task);
         }
-        ProtectedFieldBulkTask latest = taskRepository.findLatestTask();
+        ProtectedFieldBulkTask latest = taskRepository.findLatestTask(tenantId);
         if (latest == null) {
             return currentMode == ProtectionRuntimeMode.PROTECTED
                     ? ProtectionDataState.PROTECTED : ProtectionDataState.PLAIN;
@@ -88,6 +104,7 @@ public class ProtectionDataStateDeriver {
         if (fields.isEmpty()) {
             return ProtectionDataState.INVALID;
         }
+        ProtectionDataState target = targetState(ProtectionBulkOperationType.fromCode(task.getOperationType()));
         for (ProtectedFieldBulkTaskField field : fields) {
             if (field.getDataState() != null
                     && ProtectionDataState.INVALID == ProtectionDataState.from(field.getDataState())) {
@@ -96,7 +113,20 @@ public class ProtectionDataStateDeriver {
             if (!Boolean.TRUE.equals(field.getCompleted())) {
                 return ProtectionDataState.CONVERTING;
             }
+            if (value(field.getFailureCount()) > 0L || value(field.getIsolationCount()) > 0L) {
+                return ProtectionDataState.INVALID;
+            }
+            ProtectionDataState actual = dataStateScanner.deriveFieldState(task.getScopeId(), field.getOwnerType(),
+                    field.getFieldCode());
+            if (actual != target) {
+                return actual == ProtectionDataState.MIXED || actual == ProtectionDataState.INVALID
+                        ? actual : ProtectionDataState.MIXED;
+            }
         }
-        return targetState(ProtectionBulkOperationType.fromCode(task.getOperationType()));
+        return target;
+    }
+
+    private long value(Long count) {
+        return count == null ? 0L : count;
     }
 }

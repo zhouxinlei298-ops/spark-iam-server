@@ -41,4 +41,61 @@ class ProtectionFacadeDependencyGuardTest {
 
         rule.check(PRODUCTION_CLASSES);
     }
+
+    @Test
+    void businessCodeMustNotDependOnProtectionClientInternals() {
+        noClasses().that().resideInAPackage("org.apollo.oauth..")
+                .and().resideOutsideOfPackage("org.apollo.oauth.protection..")
+                .should().dependOnClassesThat()
+                .haveFullyQualifiedName("org.apollo.protection.sdk.DataProtectionClient")
+                .orShould().dependOnClassesThat()
+                .haveFullyQualifiedName("org.apollo.protection.embedded.client.EmbeddedDataProtectionClient")
+                .check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void businessCodeMustNotDependOnProtectionProjectionInternals() {
+        noClasses().that().resideInAPackage("org.apollo.oauth..")
+                .and().resideOutsideOfPackage("org.apollo.oauth.protection..")
+                .should().dependOnClassesThat()
+                .haveFullyQualifiedName(
+                        "org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository")
+                .orShould().dependOnClassesThat()
+                .haveFullyQualifiedName(
+                        "org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFieldValue")
+                .orShould().dependOnClassesThat()
+                .haveFullyQualifiedName("org.apollo.protection.sdk.projection.ProtectedFieldValueStore")
+                .orShould().dependOnClassesThat()
+                .haveFullyQualifiedName("org.apollo.protection.sdk.operation.ProtectionSearchTokenPreparer")
+                .check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void protectionAdapterMustNotDependOnBusinessPackages() {
+        ArchRule rule = noClasses()
+                .that().resideInAPackage("org.apollo.oauth.protection..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "org.apollo.oauth.administration..",
+                        "org.apollo.oauth.authentication..",
+                        "org.apollo.oauth.authorization..",
+                        "org.apollo.oauth.bootstrap..");
+
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void businessApplicationCodeMustNotDependOnProtectionInternalPackages() {
+        ArchRule rule = noClasses()
+                .that().resideInAPackage("org.apollo.oauth..application..")
+                .and().resideOutsideOfPackage("org.apollo.oauth.protection..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "org.apollo.oauth.protection.audit.domain..",
+                        "org.apollo.oauth.protection.audit.infrastructure..",
+                        "org.apollo.oauth.protection.catalog..",
+                        "org.apollo.oauth.protection.mode..",
+                        "org.apollo.oauth.protection.projection..",
+                        "org.apollo.oauth.protection.task..");
+
+        rule.check(PRODUCTION_CLASSES);
+    }
 }

@@ -6,8 +6,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.api.protection.ProtectedFieldRevealCommand;
-import org.apollo.oauth.protection.audit.domain.repository.ProtectedFieldRevealAuditRepository;
-import org.apollo.oauth.protection.audit.infrastructure.entity.ProtectedFieldRevealAudit;
+import org.apollo.oauth.protection.audit.application.ProtectedFieldRevealAuditOperations;
+import org.apollo.oauth.protection.audit.model.ProtectedFieldRevealAuditRecordCommand;
 import org.springframework.stereotype.Service;
 
 /**
@@ -22,15 +22,15 @@ import org.springframework.stereotype.Service;
 @Service
 public class ProtectedFieldRevealAuditRecorder {
 
-    private final ProtectedFieldRevealAuditRepository repository;
+    private final ProtectedFieldRevealAuditOperations auditOperations;
 
     /**
      * ProtectedFieldRevealAuditRecorder构造器。
      *
-     * @param repository repository参数
+     * @param auditOperations 揭示审计端口
      */
-    public ProtectedFieldRevealAuditRecorder(ProtectedFieldRevealAuditRepository repository) {
-        this.repository = repository;
+    public ProtectedFieldRevealAuditRecorder(ProtectedFieldRevealAuditOperations auditOperations) {
+        this.auditOperations = auditOperations;
     }
 
     /**
@@ -43,19 +43,11 @@ public class ProtectedFieldRevealAuditRecorder {
      */
     public boolean record(ProtectedFieldRevealCommand command, String stage, String resultCode) {
         try {
-            ProtectedFieldRevealAudit audit = new ProtectedFieldRevealAudit();
-            audit.setTenantId(command.getTenantId());
-            audit.setGatewayCaller(command.getGatewayCaller());
-            audit.setRequesterCaller(command.getRequesterCaller());
-            audit.setOwnerType(command.getOwnerType());
-            audit.setOwnerCount(command.getOwnerIds().size());
-            audit.setFieldCodes(String.join(",", command.getFieldCodes()));
-            audit.setPurpose(command.getPurpose().name());
-            audit.setReasonHash(sha256(command.getReason()));
-            audit.setCorrelationId(command.getCorrelationId());
-            audit.setStage(stage);
-            audit.setResultCode(resultCode);
-            return repository.save(audit);
+            return auditOperations.record(new ProtectedFieldRevealAuditRecordCommand(
+                    command.getTenantId(), command.getGatewayCaller(), command.getRequesterCaller(),
+                    command.getOwnerType(), command.getOwnerIds().size(), command.getFieldCodes(),
+                    command.getPurpose().name(), sha256(command.getReason()), command.getCorrelationId(),
+                    stage, resultCode));
         } catch (RuntimeException exception) {
             log.warn("写入受保护字段明文揭示审计失败: stage={}, resultCode={}", stage, resultCode, exception);
             return false;

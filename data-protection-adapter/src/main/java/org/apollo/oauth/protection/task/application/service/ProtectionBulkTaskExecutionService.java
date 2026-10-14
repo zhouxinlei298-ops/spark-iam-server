@@ -11,6 +11,7 @@ import org.apollo.oauth.protection.catalog.ProtectedEntityCatalog;
 import org.apollo.oauth.protection.catalog.ProtectedEntityDescriptor;
 import org.apollo.oauth.protection.infrastructure.config.DataProtectionAdapterProperties;
 import org.apollo.oauth.protection.mode.domain.model.ProtectionDataState;
+import org.apollo.oauth.protection.mode.application.service.ProtectionDataStateScanner;
 import org.apollo.oauth.protection.task.domain.model.ProtectionBulkOperationType;
 import org.apollo.oauth.protection.task.domain.model.ProtectionBulkTaskStatus;
 import org.apollo.oauth.protection.task.domain.repository.ProtectedFieldBulkTaskFieldRepository;
@@ -46,11 +47,14 @@ public class ProtectionBulkTaskExecutionService {
 
     private static final String REASON_TARGET_UNSUPPORTED = "PROTECTION_TARGET_UNSUPPORTED";
     private static final String REASON_PROGRESS_CONFLICT = "PROTECTION_PROGRESS_CONFLICT";
+    private static final String REASON_VERIFICATION_FAILED = "PROTECTION_VERIFICATION_FAILED";
+    private static final String REASON_VERIFICATION_ERROR = "PROTECTION_VERIFICATION_ERROR";
 
     private final ProtectedFieldBulkTaskRepository taskRepository;
     private final ProtectedFieldBulkTaskFieldRepository fieldRepository;
     private final ProtectionBulkBusinessGateway businessGateway;
     private final ProtectionBulkFieldConverter fieldConverter;
+    private final ProtectionDataStateScanner dataStateScanner;
     private final DataProtectionAdapterProperties properties;
     private final TransactionTemplate transactionTemplate;
     private final Map<String, ProtectionFieldTarget> fieldTargets;
@@ -65,6 +69,7 @@ public class ProtectionBulkTaskExecutionService {
      * @param fieldConverter            单字段转换器
      * @param properties                适配配置
      * @param transactionManagerProvider 平台事务管理器，缺失时不开启编程式事务
+     * @param dataStateScanner          批量转换后的真实数据状态扫描器
      */
     public ProtectionBulkTaskExecutionService(ProtectedFieldBulkTaskRepository taskRepository,
                                               ProtectedFieldBulkTaskFieldRepository fieldRepository,
@@ -72,11 +77,13 @@ public class ProtectionBulkTaskExecutionService {
                                               ProtectionBulkBusinessGateway businessGateway,
                                               ProtectionBulkFieldConverter fieldConverter,
                                               DataProtectionAdapterProperties properties,
-                                              ObjectProvider<PlatformTransactionManager> transactionManagerProvider) {
+                                              ObjectProvider<PlatformTransactionManager> transactionManagerProvider,
+                                              ProtectionDataStateScanner dataStateScanner) {
         this.taskRepository = taskRepository;
         this.fieldRepository = fieldRepository;
         this.businessGateway = businessGateway;
         this.fieldConverter = fieldConverter;
+        this.dataStateScanner = dataStateScanner;
         this.properties = properties;
         PlatformTransactionManager transactionManager = transactionManagerProvider == null
                 ? null : transactionManagerProvider.getIfAvailable();
@@ -126,9 +133,17 @@ public class ProtectionBulkTaskExecutionService {
         if (!isLeaseHolder(task, lease)) {
             return ProtectionBulkTaskStatus.fromCode(task.getStatus());
         }
+        ProtectionBulkTaskStatus currentStatus = ProtectionBulkTaskStatus.fromCode(task.getStatus());
+        List<ProtectedFieldBulkTaskField> fields = fieldRepository.listByTaskId(lease.getTaskId());
+        boolean allFieldsCompleted = !fields.isEmpty() && fields.stream()
+                .allMatch(field -> Boolean.TRUE.equals(field.getCompleted()));
+        if (ProtectionBulkTaskStatus.VERIFYING == currentStatus
+                || (ProtectionBulkTaskStatus.RUNNING == currentStatus && allFieldsCompleted)) {
+            return verifyRun(lease);
+        }
         int batches = 0;
         try {
-            for (ProtectedFieldBulkTaskField field : fieldRepository.listByTaskId(lease.getTaskId())) {
+            for (ProtectedFieldBulkTaskField field : fields) {
                 if (Boolean.TRUE.equals(field.getCompleted())) {
                     continue;
                 }
@@ -280,8 +295,52 @@ public class ProtectionBulkTaskExecutionService {
         }
         taskRepository.updateSummary(lease.getTaskId(), total, success, failure, isolation, LocalDateTime.now());
         taskRepository.releaseLease(lease.getTaskId(), lease.getOwnerInstance(), lease.getLockToken(),
+                ProtectionBulkTaskStatus.VERIFYING.getCode());
+        return ProtectionBulkTaskStatus.VERIFYING;
+    }
+
+    private ProtectionBulkTaskStatus verifyRun(ProtectionBulkTaskLease lease) {
+        List<ProtectedFieldBulkTaskField> fields = fieldRepository.listByTaskId(lease.getTaskId());
+        for (ProtectedFieldBulkTaskField field : fields) {
+            if (!Boolean.TRUE.equals(field.getCompleted())) {
+                taskRepository.releaseLease(lease.getTaskId(), lease.getOwnerInstance(), lease.getLockToken(),
+                        ProtectionBulkTaskStatus.RUNNING.getCode());
+                return ProtectionBulkTaskStatus.RUNNING;
+            }
+            if (hasExecutionFailure(field)) {
+                markVerificationFailure(lease, field, REASON_VERIFICATION_FAILED);
+                return terminate(lease, ProtectionBulkTaskStatus.FAILED.getCode());
+            }
+            try {
+                ProtectionDataState actual = dataStateScanner.deriveFieldState(lease.getScopeId(),
+                        field.getOwnerType(), field.getFieldCode());
+                if (actual != targetState(lease)) {
+                    markVerificationFailure(lease, field, REASON_VERIFICATION_FAILED);
+                    return terminate(lease, ProtectionBulkTaskStatus.FAILED.getCode());
+                }
+            } catch (RuntimeException exception) {
+                LOGGER.warn("protection bulk task verification failed: taskId={} ownerType={} fieldCode={} reason={}",
+                        lease.getTaskId(), field.getOwnerType(), field.getFieldCode(), exception.getMessage());
+                markVerificationFailure(lease, field, REASON_VERIFICATION_ERROR);
+                return terminate(lease, ProtectionBulkTaskStatus.FAILED.getCode());
+            }
+        }
+        taskRepository.releaseLease(lease.getTaskId(), lease.getOwnerInstance(), lease.getLockToken(),
                 ProtectionBulkTaskStatus.READY_TO_SWITCH.getCode());
         return ProtectionBulkTaskStatus.READY_TO_SWITCH;
+    }
+
+    private boolean hasExecutionFailure(ProtectedFieldBulkTaskField field) {
+        return ProtectionDataState.INVALID == ProtectionDataState.from(field.getDataState())
+                || value(field.getFailureCount()) > 0L || value(field.getIsolationCount()) > 0L;
+    }
+
+    private void markVerificationFailure(ProtectionBulkTaskLease lease, ProtectedFieldBulkTaskField field,
+                                         String reasonCode) {
+        if (!fieldRepository.markVerificationFailure(lease.getTaskId(), field.getOwnerType(),
+                field.getFieldCode(), field.getVersion() == null ? 0 : field.getVersion(), reasonCode)) {
+            throw new IllegalStateException(REASON_PROGRESS_CONFLICT);
+        }
     }
 
     private void markFieldInvalid(ProtectionBulkTaskLease lease, ProtectedFieldBulkTaskField field) {

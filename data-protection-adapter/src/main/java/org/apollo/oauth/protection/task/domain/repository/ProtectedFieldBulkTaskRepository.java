@@ -90,11 +90,12 @@ public interface ProtectedFieldBulkTaskRepository extends IService<ProtectedFiel
     boolean hasActiveTask(String excludeTaskId);
 
     /**
-     * 查询最近一次创建的治理任务，用于推导切换范围内的数据状态摘要。
+     * 查询指定租户最近一次创建的治理任务，用于推导切换范围内的数据状态摘要。
      *
+     * @param tenantId 租户 ID
      * @return 最近创建的任务，不存在时返回 null
      */
-    ProtectedFieldBulkTask findLatestTask();
+    ProtectedFieldBulkTask findLatestTask(String tenantId);
 
     /**
      * 按明细事实修正任务汇总计数。

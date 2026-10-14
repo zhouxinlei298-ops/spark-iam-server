@@ -70,6 +70,10 @@ public class ProtectedFieldBulkTaskField implements Serializable {
     @TableField("isolation_count")
     private Long isolationCount;
 
+    @ApiModelProperty("最近失败原因码")
+    @TableField("failure_reason_code")
+    private String failureReasonCode;
+
     @ApiModelProperty("批次游标记录ID")
     @TableField("cursor_record_id")
     private Long cursorRecordId;

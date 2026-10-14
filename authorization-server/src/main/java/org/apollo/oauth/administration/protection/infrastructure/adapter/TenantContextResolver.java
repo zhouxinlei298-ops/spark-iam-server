@@ -2,7 +2,6 @@ package org.apollo.oauth.administration.protection.infrastructure.adapter;
 
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apollo.protection.sdk.context.TenantResolver;
-import org.apollo.protection.sdk.operation.ProtectionSearchTokenPreparer;
 import org.springframework.stereotype.Component;
 
 /**

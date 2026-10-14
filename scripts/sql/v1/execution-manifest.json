@@ -52,6 +52,12 @@
           "file": "0006-legacy-third-login-and-retry-backup-cleanup-mysql.sql",
           "executionClass": "MANUAL",
           "gate": "MANUAL ONLY. Run only after the legacy BinHub third-login snapshot and organization-scope chains and their runtime code consumers have been removed, and the ISO retry backup history is no longer required. Drops sys_third_login_user, sys_third_login_user_binding, sys_organization_scope, and sys_pfi_iso_ws7_retry_backup only; no data migration, backup, or dual read. Never register this step for automatic execution."
+        },
+        {
+          "step": 7,
+          "file": "0007-protection-task-verification-reason-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Bulk task tables already exist. Adds only failure_reason_code to sys_protected_field_bulk_task_field; no task row, cursor, business row, projection, or mode-state change. Repeat-safe structure checks must return no anomalies."
         }
       ]
     }

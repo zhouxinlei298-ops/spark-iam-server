@@ -22,8 +22,7 @@ import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialP
 import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialUser;
 import org.apollo.oauth.protection.operation.ProtectionWritePlan;
 import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
-import org.apollo.protection.sdk.projection.ProtectedFieldProjection;
-import org.apollo.protection.sdk.projection.ProtectedFieldValueStore;
+import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,7 +49,7 @@ public class SocialUserBindingService {
     private final SocialSubjectHmacService socialSubjectHmacService;
     private final SocialSubjectEncryptionService socialSubjectEncryptionService;
     private final UserCenterProtectionOperations userCenterProtectionOperations;
-    private final ProtectedFieldValueStore protectedFieldValueStore;
+    private final ProtectedProjectionLifecycle protectedProjectionLifecycle;
     private final SocialUserProfileSnapshotFactory profileSnapshotFactory;
     private final RequestContextScope requestContextScope;
 
@@ -268,16 +267,14 @@ public class SocialUserBindingService {
             return Boolean.TRUE;
         });
         if (!clearFieldCodes.isEmpty()) {
-            protectedFieldValueStore.delete(socialUser.getTenantId(), ProtectionOwnerType.SOCIAL_USER.getCode(),
+            protectedProjectionLifecycle.delete(socialUser.getTenantId(), ProtectionOwnerType.SOCIAL_USER.getCode(),
                     socialUser.getId(), clearFieldCodes);
         }
     }
 
     private boolean requiresProjectionBootstrap(SocialUser socialUser, SocialUserProfile profile) {
-        List<ProtectedFieldProjection> projections = protectedFieldValueStore.find(socialUser.getTenantId(),
+        Set<String> fieldCodes = protectedProjectionLifecycle.findFieldCodes(socialUser.getTenantId(),
                 ProtectionOwnerType.SOCIAL_USER.getCode(), socialUser.getId());
-        Set<String> fieldCodes = projections.stream().map(ProtectedFieldProjection::getFieldCode)
-                .collect(Collectors.toSet());
         return StringUtils.isNotBlank(profile.phoneNumber())
                 && !fieldCodes.contains(ProtectedFieldCode.SOCIAL_USER_MOBILE)
                 || StringUtils.isNotBlank(profile.email())

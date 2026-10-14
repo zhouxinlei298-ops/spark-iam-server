@@ -66,4 +66,17 @@ public interface ProtectedFieldBulkTaskFieldRepository extends IService<Protecte
     boolean updateProgress(String taskId, String ownerType, String fieldCode, int expectedVersion,
                            long cursorRecordId, String batchToken, boolean completed, String dataState,
                            long processedCount, long successCount, long failureCount, long isolationCount);
+
+    /**
+     * 按乐观锁版本记录校验失败原因码，并将字段标记为 INVALID。
+     *
+     * @param taskId          任务 ID
+     * @param ownerType       主体类型
+     * @param fieldCode       字段编码
+     * @param expectedVersion 预期版本
+     * @param reasonCode      失败原因码
+     * @return 更新成功时返回 true
+     */
+    boolean markVerificationFailure(String taskId, String ownerType, String fieldCode, int expectedVersion,
+                                    String reasonCode);
 }

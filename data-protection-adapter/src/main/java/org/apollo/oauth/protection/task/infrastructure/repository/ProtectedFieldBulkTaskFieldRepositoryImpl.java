@@ -81,6 +81,26 @@ public class ProtectedFieldBulkTaskFieldRepositoryImpl
                 .set(ProtectedFieldBulkTaskField::getSuccessCount, successCount)
                 .set(ProtectedFieldBulkTaskField::getFailureCount, failureCount)
                 .set(ProtectedFieldBulkTaskField::getIsolationCount, isolationCount)
+                .set(ProtectedFieldBulkTaskField::getFailureReasonCode, null)
+                .set(ProtectedFieldBulkTaskField::getVersion, expectedVersion + 1));
+        return affected == 1;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean markVerificationFailure(String taskId, String ownerType, String fieldCode,
+                                           int expectedVersion, String reasonCode) {
+        int affected = baseMapper.update(null, new LambdaUpdateWrapper<ProtectedFieldBulkTaskField>()
+                .eq(ProtectedFieldBulkTaskField::getTaskId, taskId)
+                .eq(ProtectedFieldBulkTaskField::getOwnerType, ownerType)
+                .eq(ProtectedFieldBulkTaskField::getFieldCode, fieldCode)
+                .eq(ProtectedFieldBulkTaskField::getVersion, expectedVersion)
+                .set(ProtectedFieldBulkTaskField::getDataState,
+                        org.apollo.oauth.protection.mode.domain.model.ProtectionDataState.INVALID.name())
+                .set(ProtectedFieldBulkTaskField::getCompleted, Boolean.TRUE)
+                .set(ProtectedFieldBulkTaskField::getFailureReasonCode, reasonCode)
                 .set(ProtectedFieldBulkTaskField::getVersion, expectedVersion + 1));
         return affected == 1;
     }

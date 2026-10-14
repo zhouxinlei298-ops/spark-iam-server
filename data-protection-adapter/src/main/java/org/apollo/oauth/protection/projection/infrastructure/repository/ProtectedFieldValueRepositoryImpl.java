@@ -73,6 +73,32 @@ public class ProtectedFieldValueRepositoryImpl extends ServiceImpl<ProtectedFiel
      * {@inheritDoc}
      */
     @Override
+    public long countByScope(String tenantId, String ownerType, String fieldCode) {
+        return count(scopeQuery(tenantId, ownerType, fieldCode));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public long countCompleteByScope(String tenantId, String ownerType, String fieldCode) {
+        return count(scopeQuery(tenantId, ownerType, fieldCode)
+                .isNotNull(ProtectedFieldValue::getEqIdx).ne(ProtectedFieldValue::getEqIdx, "")
+                .isNotNull(ProtectedFieldValue::getMaskedValue).ne(ProtectedFieldValue::getMaskedValue, "")
+                .isNotNull(ProtectedFieldValue::getKeyVersion).gt(ProtectedFieldValue::getKeyVersion, 0)
+                .isNotNull(ProtectedFieldValue::getProfileVersion).gt(ProtectedFieldValue::getProfileVersion, 0)
+                .isNotNull(ProtectedFieldValue::getIndexKeyVersion));
+    }
+
+    private LambdaQueryWrapper<ProtectedFieldValue> scopeQuery(String tenantId, String ownerType, String fieldCode) {
+        return new LambdaQueryWrapper<ProtectedFieldValue>().eq(ProtectedFieldValue::getTenantId, tenantId)
+                .eq(ProtectedFieldValue::getOwnerType, ownerType).eq(ProtectedFieldValue::getFieldCode, fieldCode);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public boolean replace(ProtectedFieldValue value) {
         ProtectedFieldValue existing = get(value.getTenantId(), value.getOwnerType(), value.getOwnerId(), value.getFieldCode());
         if (existing == null) {

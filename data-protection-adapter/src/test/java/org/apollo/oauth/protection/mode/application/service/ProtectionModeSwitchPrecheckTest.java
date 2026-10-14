@@ -16,6 +16,8 @@ import org.apollo.oauth.protection.task.domain.repository.ProtectedFieldBulkTask
 import org.apollo.oauth.protection.task.domain.repository.ProtectedFieldBulkTaskRepository;
 import org.apollo.oauth.protection.task.infrastructure.entity.ProtectedFieldBulkTask;
 import org.apollo.oauth.protection.task.infrastructure.entity.ProtectedFieldBulkTaskField;
+import org.apollo.oauth.protection.mode.application.service.ProtectionDataStateScanner;
+import org.apollo.protection.sdk.context.TenantResolver;
 import org.apollo.protection.sdk.operation.ProtectionOperationGateway;
 import org.apollo.protection.sdk.operation.ProtectionWritePreparer;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,9 +48,16 @@ class ProtectionModeSwitchPrecheckTest {
         fieldRepository = mock(ProtectedFieldBulkTaskFieldRepository.class);
         operationGatewayProvider = mock(ObjectProvider.class);
         writePreparerProvider = mock(ObjectProvider.class);
-        when(taskRepository.findLatestTask()).thenReturn(null);
+        when(taskRepository.findLatestTask("tenant-a")).thenReturn(null);
+        TenantResolver tenantResolver = mock(TenantResolver.class);
+        when(tenantResolver.getTenantId()).thenReturn("tenant-a");
+        ProtectionDataStateScanner dataStateScanner = mock(ProtectionDataStateScanner.class);
+        when(dataStateScanner.deriveFieldState("tenant-a", "USER", "PHONE"))
+                .thenReturn(ProtectionDataState.PROTECTED);
         precheck = new ProtectionModeSwitchPrecheck(taskRepository,
-                new ProtectionDataStateDeriver(taskRepository, fieldRepository),
+                tenantResolver,
+                new ProtectionDataStateDeriver(taskRepository, fieldRepository,
+                        dataStateScanner, tenantResolver),
                 operationGatewayProvider, writePreparerProvider);
     }
 
@@ -101,7 +110,7 @@ class ProtectionModeSwitchPrecheckTest {
     @Test
     void rejectsUnconvergedDataState() {
         ProtectedFieldBulkTask failed = task(ProtectionBulkTaskStatus.FAILED, ProtectionBulkOperationType.DECRYPT);
-        when(taskRepository.findLatestTask()).thenReturn(failed);
+        when(taskRepository.findLatestTask("tenant-a")).thenReturn(failed);
 
         assertThatThrownBy(() -> precheck.verify(null, snapshot(ProtectionRuntimeMode.PROTECTED),
                 ProtectionFeatureStatus.ENABLED, ProtectionRuntimeMode.DIRECT))
@@ -153,6 +162,17 @@ class ProtectionModeSwitchPrecheckTest {
                 ProtectionFeatureStatus.ENABLED, ProtectionRuntimeMode.PROTECTED))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("存在活动保护任务");
+    }
+
+    @Test
+    void rejectsConfirmTaskBelongingToAnotherTenant() {
+        when(taskRepository.findByTaskId("t1")).thenReturn(task(ProtectionBulkTaskStatus.READY_TO_SWITCH,
+                ProtectionBulkOperationType.ENCRYPT).setScopeId("tenant-b"));
+
+        assertThatThrownBy(() -> precheck.verify("t1", snapshot(ProtectionRuntimeMode.DIRECT),
+                ProtectionFeatureStatus.ENABLED, ProtectionRuntimeMode.PROTECTED))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("无权确认其他租户");
     }
 
     private ProtectionModeSnapshot snapshot(ProtectionRuntimeMode mode) {

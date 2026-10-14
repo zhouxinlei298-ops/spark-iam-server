@@ -1,6 +1,5 @@
 package org.apollo.oauth.administration.protection.application.service;
 
-import com.github.sparkzxl.core.base.result.R;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -15,13 +14,12 @@ import org.apollo.oauth.administration.organization.domain.repository.Enterprise
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseSubjectRepository;
 import org.apollo.oauth.administration.protection.application.service.ProtectionDescriptorRegistry;
 import org.apollo.oauth.administration.protection.domain.model.ProtectionOwnerType;
-import org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository;
-import org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFieldValue;
+import org.apollo.oauth.protection.read.application.ProtectedFieldRevealOperations;
+import org.apollo.oauth.protection.read.model.ProtectedProjectionView;
+import org.apollo.oauth.protection.read.model.ProtectedRevealItemCommand;
+import org.apollo.oauth.protection.read.model.ProtectedRevealItemOutcome;
+import org.apollo.oauth.protection.read.model.ProtectedRevealRequest;
 import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
-import org.apollo.protection.api.model.BatchTransformCommand;
-import org.apollo.protection.api.model.BatchTransformResult;
-import org.apollo.protection.api.model.BatchTransformResultItem;
-import org.apollo.protection.sdk.DataProtectionClient;
 import org.apollo.protection.sdk.descriptor.ProtectionDescriptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,7 +55,7 @@ class ProtectedFieldRevealApplicationServiceTest {
     @Mock
     private ProtectionDescriptorRegistry descriptorRegistry;
     @Mock
-    private ProtectedFieldValueRepository projectionRepository;
+    private ProtectedFieldRevealOperations revealOperations;
     @Mock
     private UserRepository userRepository;
     @Mock
@@ -68,16 +66,12 @@ class ProtectedFieldRevealApplicationServiceTest {
     private EnterpriseSubjectRepository enterpriseSubjectRepository;
     @Mock
     private ProtectedFieldRevealAuditRecorder auditRecorder;
-    @Mock
-    private DataProtectionClient dataProtectionClient;
-
     private ProtectedFieldRevealApplicationService service;
 
     @BeforeEach
     void setUp() {
-        service = new ProtectedFieldRevealApplicationService(descriptorRegistry, projectionRepository, userRepository,
+        service = new ProtectedFieldRevealApplicationService(descriptorRegistry, revealOperations, userRepository,
                 enterpriseRepository, enterpriseAuthRepository, enterpriseSubjectRepository, auditRecorder,
-                dataProtectionClient,
                 "spark-iam-server", new RequestContextCurrentTenantProvider());
     }
 
@@ -86,12 +80,11 @@ class ProtectedFieldRevealApplicationServiceTest {
         List<Long> ownerIds = Arrays.asList(101L, 102L);
         when(userRepository.listByIds(anyCollection())).thenReturn(Arrays.asList(user(101L, TENANT_ID), user(102L, TENANT_ID)));
         allowPhoneField();
-        when(projectionRepository.list(TENANT_ID, ProtectionOwnerType.USER.getCode(), ownerIds))
+        when(revealOperations.listProjections(TENANT_ID, ProtectionOwnerType.USER.getCode(), ownerIds))
                 .thenReturn(Arrays.asList(projection(101L), projection(102L)));
         when(auditRecorder.record(any(ProtectedFieldRevealCommand.class), anyString(), anyString())).thenReturn(true);
-        when(dataProtectionClient.batchTransform(any(BatchTransformCommand.class))).thenReturn(R.success(BatchTransformResult.builder()
-                .totalCount(2).successCount(2).failedCount(0).items(Arrays.asList(
-                        resultItem(101L, "13800138000"), resultItem(102L, "13900139000"))).build()));
+        when(revealOperations.decrypt(any(ProtectedRevealRequest.class))).thenReturn(Arrays.asList(
+                outcome(101L, "13800138000"), outcome(102L, "13900139000")));
 
         ProtectedFieldRevealResult result = service.reveal(command(ownerIds, Collections.singletonList(PHONE_FIELD)));
 
@@ -101,26 +94,31 @@ class ProtectedFieldRevealApplicationServiceTest {
         assertEquals(ProtectedFieldRevealErrorCode.OK, result.getItems().get(1).getErrorCode());
         assertEquals("13900139000", result.getItems().get(1).getValue());
         verify(userRepository, times(1)).listByIds(anyCollection());
-        verify(projectionRepository, times(1)).list(TENANT_ID, ProtectionOwnerType.USER.getCode(), ownerIds);
-        ArgumentCaptor<BatchTransformCommand> commandCaptor = ArgumentCaptor.forClass(BatchTransformCommand.class);
-        verify(dataProtectionClient, times(1)).batchTransform(commandCaptor.capture());
+        verify(revealOperations, times(1)).listProjections(TENANT_ID, ProtectionOwnerType.USER.getCode(), ownerIds);
+        ArgumentCaptor<ProtectedRevealRequest> commandCaptor = ArgumentCaptor.forClass(ProtectedRevealRequest.class);
+        verify(revealOperations, times(1)).decrypt(commandCaptor.capture());
         assertEquals("DECRYPT", commandCaptor.getValue().getOutputMode());
         assertEquals(2, commandCaptor.getValue().getItems().size());
-        verify(dataProtectionClient, never()).decrypt(any());
+        for (ProtectedRevealItemCommand item : commandCaptor.getValue().getItems()) {
+            assertEquals("adp:v1:ciphertext-" + item.getRecordId(), item.getCiphertext());
+        }
     }
 
     @Test
     void rejectsMissingProjectionWithoutCallingDataProtection() {
         when(userRepository.listByIds(anyCollection())).thenReturn(Collections.singletonList(user(101L, TENANT_ID)));
         allowPhoneField();
-        when(projectionRepository.list(TENANT_ID, ProtectionOwnerType.USER.getCode(), Collections.singletonList(101L)))
+        when(revealOperations.listProjections(TENANT_ID, ProtectionOwnerType.USER.getCode(), Collections.singletonList(101L)))
                 .thenReturn(Collections.emptyList());
 
         ProtectedFieldRevealResult result = service.reveal(command(Collections.singletonList(101L), Collections.singletonList(PHONE_FIELD)));
 
         assertEquals(ProtectedFieldRevealErrorCode.PROJECTION_MISSING, result.getItems().get(0).getErrorCode());
         assertNull(result.getItems().get(0).getValue());
-        verifyNoInteractions(dataProtectionClient, auditRecorder);
+        verify(revealOperations, times(1)).listProjections(TENANT_ID, ProtectionOwnerType.USER.getCode(),
+                Collections.singletonList(101L));
+        verify(revealOperations, never()).decrypt(any());
+        verifyNoInteractions(auditRecorder);
     }
 
     @Test
@@ -131,7 +129,7 @@ class ProtectedFieldRevealApplicationServiceTest {
 
         assertEquals(ProtectedFieldRevealErrorCode.TENANT_MISMATCH, result.getItems().get(0).getErrorCode());
         assertNull(result.getItems().get(0).getValue());
-        verifyNoInteractions(projectionRepository, dataProtectionClient, auditRecorder);
+        verifyNoInteractions(revealOperations, auditRecorder);
     }
 
     @Test
@@ -143,7 +141,7 @@ class ProtectedFieldRevealApplicationServiceTest {
 
         assertEquals(ProtectedFieldRevealErrorCode.FIELD_NOT_ALLOWED, result.getItems().get(0).getErrorCode());
         assertNull(result.getItems().get(0).getValue());
-        verifyNoInteractions(dataProtectionClient, auditRecorder);
+        verifyNoInteractions(revealOperations, auditRecorder);
     }
 
     @Test
@@ -161,17 +159,18 @@ class ProtectedFieldRevealApplicationServiceTest {
         ProtectedFieldRevealResult result = service.reveal(request);
 
         assertEquals(ProtectedFieldRevealErrorCode.FIELD_NOT_ALLOWED, result.getItems().get(0).getErrorCode());
-        verifyNoInteractions(projectionRepository, dataProtectionClient, auditRecorder);
+        verifyNoInteractions(revealOperations, auditRecorder);
     }
 
     @Test
     void returnsDataProtectionUnavailableWithoutPlaintext() {
         when(userRepository.listByIds(anyCollection())).thenReturn(Collections.singletonList(user(101L, TENANT_ID)));
         allowPhoneField();
-        when(projectionRepository.list(TENANT_ID, ProtectionOwnerType.USER.getCode(), Collections.singletonList(101L)))
+        when(revealOperations.listProjections(TENANT_ID, ProtectionOwnerType.USER.getCode(), Collections.singletonList(101L)))
                 .thenReturn(Collections.singletonList(projection(101L)));
         when(auditRecorder.record(any(ProtectedFieldRevealCommand.class), anyString(), anyString())).thenReturn(true);
-        when(dataProtectionClient.batchTransform(any(BatchTransformCommand.class))).thenThrow(new IllegalStateException("unavailable"));
+        when(revealOperations.decrypt(any(ProtectedRevealRequest.class)))
+                .thenThrow(new IllegalStateException("unavailable"));
 
         ProtectedFieldRevealResult result = service.reveal(command(Collections.singletonList(101L), Collections.singletonList(PHONE_FIELD)));
 
@@ -195,7 +194,7 @@ class ProtectedFieldRevealApplicationServiceTest {
             assertEquals(ProtectedFieldRevealErrorCode.BATCH_LIMIT_EXCEEDED, result.getItems().get(index).getErrorCode());
             assertNull(result.getItems().get(index).getValue());
         }
-        verifyNoInteractions(userRepository, projectionRepository, dataProtectionClient, auditRecorder);
+        verifyNoInteractions(userRepository, revealOperations, auditRecorder);
     }
 
     private void allowPhoneField() {
@@ -223,12 +222,11 @@ class ProtectedFieldRevealApplicationServiceTest {
         return new User().setId(id).setTenantId(tenantId).setPhoneNumber("adp:v1:ciphertext-" + id);
     }
 
-    private ProtectedFieldValue projection(Long ownerId) {
-        return new ProtectedFieldValue().setOwnerId(ownerId).setFieldCode(PHONE_FIELD).setMaskedValue("***")
-                .setEqIdx("idx-" + ownerId);
+    private ProtectedProjectionView projection(Long ownerId) {
+        return new ProtectedProjectionView(ownerId, PHONE_FIELD, "***", "idx-" + ownerId);
     }
 
-    private BatchTransformResultItem resultItem(Long ownerId, String plaintext) {
-        return BatchTransformResultItem.builder().recordId(String.valueOf(ownerId)).success(true).plaintext(plaintext).build();
+    private ProtectedRevealItemOutcome outcome(Long ownerId, String plaintext) {
+        return new ProtectedRevealItemOutcome(String.valueOf(ownerId), true, plaintext, null);
     }
 }

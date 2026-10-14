@@ -11,8 +11,8 @@ import org.apollo.oauth.administration.sociallogin.domain.repository.SocialUserR
 import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialProvider;
 import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialProviderConfig;
 import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialUser;
-import org.apollo.protection.sdk.projection.ProtectedFieldValueStore;
 import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,7 +51,7 @@ class SocialUserBindingServiceTest {
     @Mock
     private UserCenterProtectionOperations protectionTransactionOperations;
     @Mock
-    private ProtectedFieldValueStore protectedFieldValueStore;
+    private ProtectedProjectionLifecycle protectedProjectionLifecycle;
 
     private SocialUserBindingService bindingService;
 
@@ -60,7 +60,7 @@ class SocialUserBindingServiceTest {
         bindingService = new SocialUserBindingService(socialUserRepository,
                 socialProviderRepository, socialProviderConfigRepository,
                 socialSubjectHmacService, socialSubjectEncryptionService,
-                protectionTransactionOperations, protectedFieldValueStore,
+                protectionTransactionOperations, protectedProjectionLifecycle,
                 new SocialUserProfileSnapshotFactory(), new RequestLocalContextScope());
     }
 

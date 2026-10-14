@@ -141,8 +141,9 @@ public class ProtectedFieldBulkTaskRepositoryImpl
      * {@inheritDoc}
      */
     @Override
-    public ProtectedFieldBulkTask findLatestTask() {
+    public ProtectedFieldBulkTask findLatestTask(String tenantId) {
         return getOne(new LambdaQueryWrapper<ProtectedFieldBulkTask>()
+                .eq(ProtectedFieldBulkTask::getScopeId, tenantId)
                 .orderByDesc(ProtectedFieldBulkTask::getId)
                 .last("LIMIT 1"));
     }
@@ -205,6 +206,7 @@ public class ProtectedFieldBulkTaskRepositoryImpl
     private List<String> claimableStatuses() {
         return Arrays.asList(ProtectionBulkTaskStatus.PENDING.getCode(),
                 ProtectionBulkTaskStatus.PAUSED.getCode(),
-                ProtectionBulkTaskStatus.RUNNING.getCode());
+                ProtectionBulkTaskStatus.RUNNING.getCode(),
+                ProtectionBulkTaskStatus.VERIFYING.getCode());
     }
 }

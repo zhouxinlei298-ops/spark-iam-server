@@ -58,6 +58,26 @@ public interface ProtectedFieldValueRepository extends IService<ProtectedFieldVa
     List<ProtectedFieldValue> listByEqIdx(String tenantId, String ownerType, String fieldCode, String eqIdx);
 
     /**
+     * 统计租户和字段范围内的保护投影数量。
+     *
+     * @param tenantId  租户 ID
+     * @param ownerType 主体类型
+     * @param fieldCode 字段编码
+     * @return 投影数量
+     */
+    long countByScope(String tenantId, String ownerType, String fieldCode);
+
+    /**
+     * 统计租户和字段范围内投影元数据与精确索引完整的投影数量。
+     *
+     * @param tenantId  租户 ID
+     * @param ownerType 主体类型
+     * @param fieldCode 字段编码
+     * @return 完整投影数量
+     */
+    long countCompleteByScope(String tenantId, String ownerType, String fieldCode);
+
+    /**
      * 替换。
      *
      * @param value 值参数
