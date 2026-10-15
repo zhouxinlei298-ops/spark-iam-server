@@ -19,12 +19,17 @@
 | 轨道 | 状态 | 剩余门禁 |
 | --- | --- | --- |
 | ST0 | Evidence package complete | 本地可处理阻塞清零；正式放行仍需 ADR 签署或替代决策、可追溯 candidate artifact 与真实性能基线。 |
-| ST1 | 正式门禁 NOT STARTED；最小闭环 code complete in worktree | SecurityDomainRef、ProtocolPolicy SPI、Apollo 四链路灰度、fail-closed 和兼容测试已实现；发布包 A 未满足。 |
+| ST1 | **条件开工（2026-10-15 决策）**；最小闭环 code complete in worktree | SecurityDomainRef、ProtocolPolicy SPI、Apollo 四链路灰度、fail-closed 和兼容测试已实现；发布包 A 未满足。 |
 | KT1 | 通用内核与 Apollo 生命周期本地完成 | 目标库、双节点刷新/轮换、平台 RBAC、生产演练和 KMS/Vault/HSM 未完成。 |
 | ST2 | 本地基础设施与合同测试完成 | 目标 MySQL/KingbaseES、多节点、真实客户端/IdP、CI 阻断、生产告警路由和审批证据未完成；MySQL 5.7/8.0 本地 E2 通过，KingbaseES 未实测，PostgreSQL 仅语法预检。 |
 | M1 / 发布包 A、B | 未完成 | ST0-ST2、KT1 退出条件与可追溯发布、验收记录尚未全部闭环。 |
 
 > 本状态不改变 ADR、不可变 artifact、性能基线、目标环境和多节点演练的门禁性质；本地代码完成不得冒充生产放行。
+
+> **2026-10-15 ST1 门禁增量决策**：ADR-01/02/04 由 admin 记录批准；当前本地 candidate + SHA-256 清单作为
+> ST1 开发基线；真实性能先用开发/测试库上的临时合成基线替代。不可变制品、生产性能阈值、目标数据库、
+> 多节点和 KMS/HSM 继续作为发布门禁，详见
+> [ST1 门禁决策记录](spark-iam-productization-st1-gate-decision-20261015.md)。
 
 SparkIAM 已具备 Authorization Code、Refresh Token 轮换、Client Credentials、扩展 Grant、PKCE、OIDC Discovery/JWKS/UserInfo、Introspection、Revocation、MFA、Consent、SSO、Redis 状态和统一事件等核心能力。Apollo User Center 已完成应用注册适配、租户和客户端 Flow 选择、社交/OIDC 联邦、管理型 JWK、跨租户 SSO 约束以及管理端产品能力。
 

@@ -8,7 +8,7 @@
 
 ## 已完成基线（不要重做）
 
-- **Phase 4A（交互超时受控自动恢复）已实现并本地演练通过**：spark-iam C1–C6（分类、恢复记录、原子一次性消费、终态联动、TTL、观测与审计 outbox）、authorization-server 恢复端点与 `recovery_token` 消费、BFF 有限重试与 TTL 启动校验、前端恢复导航。证据：`spark-iam/docs/21-interaction-lifecycle-and-recovery-capabilities.md` §21.8、`spark-iam/docs/adr/0004-interaction-recovery-error-contract.md` §22.6、边界计划 §6 Phase 4A 表。**未提交 / 未发布 / 未做目标环境验收。**
+- **Phase 4A（交互超时受控自动恢复）已实现并本地演练通过**：spark-iam C1–C6（分类、恢复记录、原子一次性消费、终态联动、TTL、观测与审计 outbox）、authorization-server 恢复端点与 `recovery_token` 消费、BFF 有限重试与 TTL 启动校验、前端恢复导航。证据：`spark-iam/docs/21-interaction-lifecycle-and-recovery-capabilities.md` §21.8、`spark-iam/docs/adr/0004-interaction-recovery-error-contract.md` §22.6、边界计划 §6 Phase 4A 表。2026-10-15 回填：代码已落盘；**未发布 / 未做目标环境验收。**
 - 两张图已按当前契约重绘并导出 SVG / PNG：`tenant-auth-management-boundary-20261007.drawio`、`tenant-auth-interaction-recovery-sequence-20261007.drawio`（画布 1900 宽，内容均在边界框内）。
 
 ## 本次范围（按顺序交付，逐段给证据再进下一步）

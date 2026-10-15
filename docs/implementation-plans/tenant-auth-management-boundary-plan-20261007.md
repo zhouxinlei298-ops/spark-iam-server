@@ -1,7 +1,7 @@
 # 租户认证与管理端边界改造实施计划
 
 日期：2026-10-07
-状态：待实施（其中“失效交互不得回退管理端 BFF 登录”的前端防护已在 `spark-user-web` 落地）。2026-10-11 与[多部署前端落点与部署级配置契约实施方案](multi-frontend-landing-and-deployment-contract-plan-20261010.md)完成对齐，并补入本轮决策与缺口清单，见 §11。2026-10-11 第二轮回填：Phase 4 放开 `prompt=consent`（§6）、边界断言可执行化（§11.4.1）、§5.1 / §5.2 / §5.5 / §11.4 口径收敛；**仍未提交 / 未发布 / 未做目标环境验收**。
+状态：**本地实现与本地演练完成，目标环境发布/验收待做**（2026-10-15 回填；其中“失效交互不得回退管理端 BFF 登录”的前端防护已在 `spark-user-web` 落地）。2026-10-11 与[多部署前端落点与部署级配置契约实施方案](multi-frontend-landing-and-deployment-contract-plan-20261010.md)完成对齐，并补入本轮决策与缺口清单，见 §11。2026-10-11 第二轮回填：Phase 4 放开 `prompt=consent`（§6）、边界断言可执行化（§11.4.1）、§5.1 / §5.2 / §5.5 / §11.4 口径收敛。
 范围：`apollo-user-center` 授权交互与 `user-web-bff` 边界、`spark-user-web` 管理端与租户认证页请求边界
 不含范围：**页面落点（某租户的认证交互页由哪个前端工程承载）与部署级地址/issuer 契约**由 [多部署前端落点与部署级配置契约实施方案](multi-frontend-landing-and-deployment-contract-plan-20261010.md) 负责；本计划的请求矩阵、租户一致性规则与多租户多应用验收在该方案下保持不变（两者从"同工程两模块"变为"两个前端工程"时边界更强，规则不变）。
 图表：[租户认证与管理端边界图](../diagrams/tenant-auth-management-boundary-20261007.drawio)、[交互与失效恢复时序图](../diagrams/tenant-auth-interaction-recovery-sequence-20261007.drawio)
@@ -327,7 +327,7 @@ Apollo 同批发布（发布节点另行确认），本计划随附的 Phase 5 �
 - 明确错误契约、TTL、浏览器绑定、原子消费和跨事务重试预算；保持 `/api/bff/**` 契约。
 - 验收：可信超时场景最多重启一次；拒绝、成功消费、state 失效与恢复记录缺失均停止；新事务重新生成安全材料并重新评估策略。
 
-**进度（2026-10-11，本地实现 + 本地演练通过；未提交 / 未发布 / 未做目标环境验收）**
+**进度（2026-10-11，本地实现 + 本地演练通过；2026-10-15 回填：代码已落盘，未发布 / 未做目标环境验收）**
 
 | 段 | 实现 | 证据 |
 | --- | --- | --- |
@@ -365,7 +365,7 @@ Apollo 同批发布（发布节点另行确认），本计划随附的 Phase 5 �
 - 分别记录静态、单测、真实浏览器、真实数据库 / Redis 和部署代理证据。
 - 上线准备（目标环境 Nacos、Client 登记、反代 / Cookie 域、证书）由每次环境发布前单独确认，不写死在本文档；发布前逐项询问上线准备并留证。
 
-**进度（2026-10-11，SSO 复用缺陷修复；本地实现 + 本地演练，未提交 / 未发布 / 未做目标环境验收）**
+**进度（2026-10-11，SSO 复用缺陷修复；本地实现 + 本地演练，代码已落盘 / 未发布 / 未做目标环境验收）**
 
 Phase 5 的 SSO 项暴露出一个框架缺陷：编排路径下有效的 SSO 会话不满足执行链的 `authentication` 任务，
 导致**所有 SSO 复用请求都被要求交互认证**（`prompt=none` 表现为 `interaction_required`，不带 `prompt`
@@ -380,7 +380,7 @@ Phase 5 的 SSO 项暴露出一个框架缺陷：编排路径下有效的 SSO �
 | 本地演练（local profile，新框架实例） | 有效 SSO 会话 + `prompt=none` → 302 携带授权码；无 `prompt` + 已同意 → 302 携带授权码；**历史会话（无证据）+ `prompt=none` 仍为 `interaction_required`** | 探针实测（临时实例已停）；证据由生产序列化格式合成，未改动用户现有会话 |
 | **真机闭环（2026-10-11，新构建，8701，real profile=local）** | **真实口令登录 → 会话携带 `PASSWORD/KNOWLEDGE` 证据**（`acr=urn:spark-iam:acr:pwd`、`amr=[pwd]`）；随后 `prompt=none` / 无 `prompt` 均静默签发授权码 | `POST /oauth/interactions/resume`（`authentication.complete`，PASSWORD）+ Redis 会话负载 + 4 条授权探针 |
 
-**真机 Phase 5 矩阵（本轮，新构建实例；未提交前为本地演练）**
+**真机 Phase 5 矩阵（本轮，新构建实例；代码已落盘，目标环境发布前按本地演练口径理解）**
 
 | 场景 | 期望 | 实测 |
 | --- | --- | --- |
@@ -510,7 +510,7 @@ pnpm build
 
 租户初始化应用配置同步纳入退出专项：默认两个服务端 Client（PC、H5），各自填写应用名称、描述、首页、登录回调及注销回调。应用名称由用户填写，默认不自动追加 PC/H5；通过表单分组区分入口，详见专项 3.1 节。
 
-- [ ] [OIDC 客户端退出与管理端退出落点专项](oidc-rp-initiated-logout-plan-20261009.md)：已实现、待环境验收（2026-10-09，本地未提交）。SparkIAM 双线、BFF `POST /bff/logout-oidc` 与独立 callback、固定中立的公开 `/signed-out` 和用户主动重新进入已实现；简化版取消 start/result/receipt，本地验证见专项记录；保留 `/api/bff/**` 契约。真实 SSO / Token、配置登记和 PC/H5 资源隔离验收未完成，保持未勾选。
+- [ ] [OIDC 客户端退出与管理端退出落点专项](oidc-rp-initiated-logout-plan-20261009.md)：已实现、待环境验收（2026-10-09；2026-10-15 回填为代码已落盘）。SparkIAM 双线、BFF `POST /bff/logout-oidc` 与独立 callback、固定中立的公开 `/signed-out` 和用户主动重新进入已实现；简化版取消 start/result/receipt，本地验证见专项记录；保留 `/api/bff/**` 契约。真实 SSO / Token、配置登记和 PC/H5 资源隔离验收未完成，保持未勾选。
 
 专项实现并完成规定验收后，在此勾选完成并回填完成日期、提交与证据；本地实现完成但环境未验收时保留未勾选并注明实际进度，不因此将整个边界计划标记完成。
 

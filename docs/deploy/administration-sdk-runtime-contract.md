@@ -36,6 +36,13 @@
 - Dubbo 的 `application` 是消费方声明值，因此准入由 **provider 侧**（`ProtectedFieldRevealAdministrationOperationsDubboImpl`
   入口 + 应用服务）共同落地，未登记一律拒绝；未登记拒绝以契约 `ADMN_403` 语义返回。
 - `apollo-auth-server` 不再登记（D1）；`quota` / `dataflow` / `purchase` 不再接入（D5）。
+- **新增消费方（`apollo-platform-server`，准入已确认 2026-10-15）**：非揭示面**无需**在本表登记，
+  只需其入口自建等价会话闸门；若启用揭示面，则须在本表新增其 Dubbo 应用名
+  `apollo-platform-server-dubbo`（该面必须走 Dubbo，HTTP 线派生不出调用方标识）。
+  完整清单与责任侧见 [总体实施方案 §10.10](../implementation-plans/spark-iam-overall-implementation-plan-20261015.md)。
+- **已知不对称（待收口）**：揭示**审计查询**面 `ProtectedFieldRevealAuditAdministrationOperations.page`
+  （Dubbo）当前**没有**调用方登记校验，只有 HTTP 路径受 `ProtectedFieldRevealAuditAdminAccessInterceptor`
+  保护；开放第二个消费方前建议纳入同一套登记，或显式接受该残留风险。
 
 ### 2.2 管理面 Dubbo 准入范围（2026-10-15 已定，不得重开）
 

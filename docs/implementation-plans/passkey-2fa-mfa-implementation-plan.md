@@ -6,7 +6,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 文档状态 | Proposed；设计输入，尚未实施 |
+| 文档状态 | **已实施（本地；详细证据见 [实施记录](passkey-2fa-mfa-implementation-record.md)）**；发布演练、真机 / 多节点 / 目标环境验收待完成。原文档作为设计与决策依据保留 |
 | 版本 | 2.0 |
 | 日期 | 2026-09-10 |
 | 适用项目 | `spark-iam`、`apollo-user-center`、`spark-user-web` |

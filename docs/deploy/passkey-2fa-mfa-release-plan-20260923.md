@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 日期 | 2026-09-23 |
-| 状态 | 开发/测试环境：**配置已发布、SQL 待按清单执行、应用待发版**；生产：**待排期** |
+| 状态 | 开发环境：**配置已发布、应用已发布并验证**（2026-10-15 用户确认；历史验证见 [deploy/README](README.md)）；测试环境：**应用已发布，登录与发布后终态待回填**；SQL 以实际环境只读核对与 `scripts/sql/v1/execution-manifest.json` 为准；生产：**待排期** |
 | 覆盖仓库 | `spark-iam`、`apollo-user-center`、`spark-user-web` |
 | 覆盖环境 | 开发（`apollo-dev`）、测试（`apollo-test`），生产按同法但需单独门禁 |
 | 执行清单 | 原 `real-env-0039-execution-checklist-20260923.md`（0019→0038 逐脚本 precheck/postcheck/回滚）已随旧脚本目录废弃；本服务脚本改以 `scripts/sql/v1/execution-manifest.json` 为准 |

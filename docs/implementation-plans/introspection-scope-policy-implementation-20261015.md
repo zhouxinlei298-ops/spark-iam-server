@@ -2,7 +2,8 @@
 
 > 定位：本文件是 [受信内部内省实施计划](par-trusted-introspection-plan-20261014.md) 的 **T1 / T2 / T3 实施记录**。
 > 计划本身（语义、范围模型、验收矩阵）未改动；本文只记录已落地的代码、配置、验证证据与仍未闭环的项。
-> 状态：**代码已实现，默认关闭（零行为变化）**；未做目标环境验收，未登记内省专用客户端。
+> 状态：**代码已实现，默认关闭（零行为变化）**；未做目标环境验收。开发环境契约已出现
+> `spark.iam.introspection-client-id=AP20261014103`，但该 client 仍与 BFF 共用，内省专用客户端尚未登记。
 
 ## 1. 已实施范围
 
@@ -11,8 +12,8 @@
 | T1 | 框架策略端口 `TokenIntrospectionScopePolicy` + 默认实现（同 client）+ 自动配置注入 | 已实现，两线通过 |
 | T2 | 宿主范围策略（受信白名单 + 同租户 / 显式 client 集合）+ 开关 | 已实现 |
 | T3 | 跨客户端内省限流 + 审计 | 已实现 |
-| T4 | 内省专用客户端登记 | **未做**（需 dev 环境登记与凭据） |
-| T5 | `apollo-iam-server` 配置切换 | **未做**（本轮未改动该仓库） |
+| T4 | 内省专用客户端登记 | **未完成**：当前 dev 契约暂用 `AP20261014103`，与 BFF 共用同一 client；专用 client 与 `trusted-callers` 尚未登记 |
+| T5 | `apollo-iam-server` 配置切换 | **部分完成**：Apollo dev 契约已提供 `spark.iam.introspection-client-id` / secret 配置；实际 Nacos 生效与 dev 联调待确认 |
 | R-04 | 内省扩展字段（`tenant_id` / `aud`）注册与组装 | 已实现（第二段，见 §7） |
 
 ## 2. 代码落点

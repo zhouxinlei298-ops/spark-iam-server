@@ -1,6 +1,8 @@
 # PAR 方案（三）：受信内部内省实施计划（2026-10-14）
 
-> 状态：待评审。
+> 状态：**部分实施（2026-10-15 回填）**。T1–T3 与 R-04 已实现并提交，默认关闭；
+> T4–T8 待办。落点、配置键、回滚与验证证据见
+> [受信内部内省：框架端口与宿主范围策略实施记录](introspection-scope-policy-implementation-20261015.md)。
 > 定位：本计划是 **PAR 方案的第三部分**，与 PAR 客户端能力、PAR 宿主能力并列。
 > 落位：本文放在 `spark-iam-server`，作为**跨仓库可见版本**；其中 `apollo-iam-server` 侧的引用链接指向其
 > 仓库路径（该仓库的 `docs/` 属个人设计文档，未纳入版本控制）。
@@ -288,7 +290,7 @@ IAM 侧 `SparkIamIntrospectionClient` 依赖内省响应的 `client_id` / `tenan
 | R-04 | 内省响应缺 `tenant_id` / `aud` | 见 §8.4，作为 T2 / T6 阻塞项 |
 | R-05 | 用 4xx 表达「无权自省」 | 违反 RFC 7662 §2.2，纳入 §8.3 自动化断言 |
 | R-06 | 第一方 BFF 走 PAR 后，`request_uri` 的调用路径 | **已定 B1**：BFF 复用框架客户端（`OAuth2ParClient` + `OAuth2ClientRegistration`）；调用落点复用**现有** `SparkIamOAuthPort` / `SparkIamHttpClient`（与 BFF 兑换 token 同形），直连下游 PAR 端点——**不走自己的 `/oauth/par` HTTP 入口**，因此不需要给 BFF 登记 appId 与准入签名凭据 |
-| R-07 | 交互恢复与 PAR 共存 | 框架 `AuthorizationInteractionRecoveryService` 的 `recovery_token` 已按 PAR `request_uri` 的一次性引用形态设计（ADR-0004 D2.b）；强制 PAR 后同一个 `/authorize` 上会同时出现 `request_uri` 与 `recovery_token`，**共存语义必须先定**，否则恢复路径失效 |
+| R-07 | 交互恢复与 PAR 共存 | 框架 `AuthorizationInteractionRecoveryService` 的 `recovery_token` 已按 PAR `request_uri` 的一次性引用形态设计（ADR-0004 D2.b）；强制 PAR 后同一个 `/authorize` 上会同时出现 `request_uri` 与 `recovery_token`，**共存语义必须先定**，否则恢复路径失效。建议决议见 [SparkIAM 双仓库总体实施方案](spark-iam-overall-implementation-plan-20261015.md) §10.1 |
 | R-08 | 打开 AS 级开关的时机 | 只有两个第一方 BFF 都完成 PAR 改造后才可评估；此前只按客户端分级，豁免必须显式登记 |
 | — | 范围模型先落「同租户」还是先落「显式 client 集合」 | 建议先落同租户（数据现成），allow-list 作为可配收紧项 |
 

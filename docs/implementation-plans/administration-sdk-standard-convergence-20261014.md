@@ -1,6 +1,7 @@
-# Administration SDK 标准收敛与旧消费方专有适配清理评估
+# Administration SDK 标准收敛与旧消费方专有适配清理
 
-- 状态：**评估与设计交付（2026-10-14）**，本轮不改运行时代码；每一项移除都要先满足下文门禁。
+- 状态：**已实施（2026-10-15，`spark-iam-server` `master` 本地验证）**；评估与设计内容保留为决策依据。
+  仍未闭环：目标环境真实调用量确认、揭示审计表 `gateway_caller` / `requester_caller` 的 DDL 语义收敛。
 - 适用仓库：`spark-iam-server`（`integrations`、`authorization-server`）。
 - 关联材料：[ADR-0006](../knowledge-base/oauth-server-ddd/adr/0006-administration-multi-protocol-clients.md)、
   [ADR-0008](../knowledge-base/oauth-server-ddd/adr/0008-extension-grant-authentication.md)、

@@ -19,7 +19,7 @@
 
 | 环境 | Nacos 命名空间（`apollo-user-iam.yaml`） | 配置状态 | SQL 状态 | 应用发版 |
 | --- | --- | --- | --- | --- |
-| 开发 `apollo-dev` | `998b79c4-8597-47ac-851b-b459f2428ad6` | 已发布（`55dace41…`） | 0020–0038 已执行；摘要已对齐 | **已发布并验证**：BFF Redis 会话存储漏存 OIDC nonce 的缺陷修复后重建发布，登录成功（见发布文档 §2.8） |
+| 开发 `apollo-dev` | `998b79c4-8597-47ac-851b-b459f2428ad6` | 已发布（`55dace41…`；2026-10-15 用户确认开发环境已再次发布） | 0020–0038 已执行；摘要已对齐；后续实际版本按环境只读核对 | **已发布并验证**（2026-10-15 用户确认；历史验证：BFF Redis 会话存储漏存 OIDC nonce 的缺陷修复后重建发布，登录成功，见发布文档 §2.8） |
 | 测试 `apollo-test` | `0bf9ceab-b2aa-430e-9a47-9583adc27998` | 已发布（`b76c3b95…`） | 已按执行清单执行（含 `0039` 摘要对齐，**待只读复核**） | **已发布（含 BFF nonce 修复）**；登录验收与发布后终态核对待回填 |
 | 本地 `local` | `998b79c4…`（127.0.0.1） | 2026-10-11 完整候选 `apollo-user-iam.yaml` 已同步本机 Nacos | 0052 已同步本地演练环境 | **2026-10-11 已完成 `local` 激活演练**（落点三分支、受控异常页、Passkey 注册、协议错误状态码；证据见[多前端落点计划](../implementation-plans/multi-frontend-landing-and-deployment-contract-plan-20261010.md) §13）。本机结论不替代目标环境验收 |
 | 生产 | 待确认 | 未变更 | 未执行 | 未发版 |
@@ -28,6 +28,9 @@
 > `0049` 为本地一次性脚本不重放），
 > 待发布范围与执行顺序见 [开发/测试环境待发布清单盘点](pending-dev-test-release-inventory-20261012.md)；
 > 各环境核对后按实际结果回填本表。
+
+> **2026-10-15 回填**：用户确认开发环境已完成发布。上表 SQL、Nacos 和应用版本列仍是旧基线，
+> 具体发布版本、迁移版本与配置差异需按开发环境只读核对后回填；不得把本行状态当作测试或生产验收。
 
 本机授权服务日志固定写入 [logs/apollo-user-center.log](/Users/zhouxinlei/IdeaProjects/apollo-user-project/apollo-user-center/logs/apollo-user-center.log)。本地演练前先确认该文件可写；启动、浏览器交互和 fail-closed 分支的证据都应从这里核对。
 

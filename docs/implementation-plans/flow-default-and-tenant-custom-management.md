@@ -82,9 +82,9 @@
 | `spark-user-web` | Flow、Execution、客户端绑定页面雏形 | 可重构为默认与自定义两个管理入口 |
 | `apollo-auth-server` | `bootstrap-oauth2-client.yaml` 中本地 OAuth2 Client Login Flow | 已验证 YAML-only 边界可行 |
 
-### 3.2 当前工作树中已开发但尚未形成稳定基线
+### 3.2 当前已开发并形成代码基线
 
-以下内容存在于当前未提交修改中，实施时应先评审、拆分并补齐测试，不应直接视为已上线：
+以下内容已落盘并进入代码基线；发布前仍应按 P6/P7 执行目标库、维护窗口和端到端验收：
 
 - Direct Grant 内置默认 Provider 和无绑定时默认兜底。
 - 新租户初始化 Browser、Direct Grant、Social Login、OAuth2 Client Login、OIDC Client Login 五类 Flow。

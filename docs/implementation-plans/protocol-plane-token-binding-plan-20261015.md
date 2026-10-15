@@ -144,6 +144,10 @@ spark:
    - `required-resource`：是否强制携带 RFC 8707 `resource`；
    - `resource-indicators`：允许的 resource 集合；
    - `default-audience`：仅 `default-client` profile 下允许的第一方回退受众。
+
+   `resource-indicators` 由宿主侧资源目录和应用绑定组装：资源目录保存可选 resource，应用绑定保存
+   `appId ↔ resource/audience` 多对多关系。前端只通过管理 API 读取目录和绑定，不写死 resource 常量；
+   运行期请求中的 `resource` 必须命中该 appId 的绑定集合。
 2. 授权码、PAR、refresh、client credentials、扩展 grant 必须保持同一 resource/aud 语义：
    - authorization code 必须把初始请求的 `resource` 绑定到 interaction/code；
    - refresh 不得换成一个更宽或不同的 audience；
@@ -349,6 +353,9 @@ apollo:
 | key rollover 导致资源服务大面积失败 | JWKS cache TTL、overlap、`kid` miss 刷新策略纳入 P3 验收 |
 
 ## 10. 待确认
+
+> 2026-10-15 建议决议见
+> [SparkIAM 双仓库总体实施方案](spark-iam-overall-implementation-plan-20261015.md) §10.3。
 
 1. 是否所有现有第三方都在 Apollo 门面后，是否存在必须直连 SparkIAM Discovery/JWKS 的外部 OIDC RP。
 2. 现有 client 是否需要保留“未携带 resource 时 `aud=client_id`”的兼容期。

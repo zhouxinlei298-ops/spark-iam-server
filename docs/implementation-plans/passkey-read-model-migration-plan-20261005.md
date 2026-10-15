@@ -12,8 +12,9 @@
 
 已确认五个新增列和历史行保持空值；MySQL 与 Kingbase 使用同一批迁移。因 `0039` 已被
 Flow 摘要对齐迁移占用，实际新增编号为 `0043`。代码读模型已实现；本地 MySQL DDL 已由
-使用者于 2026-10-05 报告执行完成。该状态尚未由本次工作区执行数据库后验复核；
-Kingbase 与 dev/test/生产环境的 `0043` DDL 仍未执行。
+使用者于 2026-10-05 报告执行完成。按 2026-10-12 [开发/测试环境待发布清单盘点](../deploy/pending-dev-test-release-inventory-20261012.md)
+的口径，dev/test 已执行到 `0045`，因此 `0043` 视为已执行（用户报告，待 schema diff / postcheck 只读后验）；
+Kingbase 与生产环境的 `0043` DDL 仍未执行。
 
 由于 Passkey 能力未上生产且明确不做历史兼容，使用者于同日报告已按清理脚本在本地、
 开发、测试库删除 `sys_passkey_credential` 与 `sys_webauthn_challenge` 历史数据；
@@ -52,8 +53,8 @@ Kingbase 与 dev/test/生产环境的 `0043` DDL 仍未执行。
 | 环境 | `0043` DDL | 历史 Passkey 数据清理 | 证据口径 |
 | --- | --- | --- | --- |
 | 本地 MySQL | 已执行（使用者报告） | 已清理（使用者报告） | 需补 schema diff、DDL postcheck 和清理后计数结果 |
-| dev MySQL | 未报告 | 已清理（使用者报告） | 需补 DDL 执行状态和清理后计数结果 |
-| test MySQL | 未报告 | 已清理（使用者报告） | 需补 DDL 执行状态和清理后计数结果 |
+| dev MySQL | 已按“dev/test 执行到 `0045`”口径视为执行（用户报告） | 已清理（使用者报告） | 需补 schema diff、DDL postcheck 和清理后计数结果 |
+| test MySQL | 已按“dev/test 执行到 `0045`”口径视为执行（用户报告） | 已清理（使用者报告） | 需补 schema diff、DDL postcheck 和清理后计数结果 |
 | 本地 / dev / test Kingbase | 未报告 | 未报告 | 无执行报告 |
 | 生产 MySQL / Kingbase | 未执行 | 未执行 | 无执行报告 |
 

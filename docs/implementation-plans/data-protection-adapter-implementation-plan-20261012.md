@@ -1,7 +1,8 @@
 # spark-iam-server 数据保护适配模块完整实施计划
 
 - 日期：2026-10-12
-- 状态：实施中（阶段 2 完成，阶段 3 进行中）
+- 状态：**已实施（本地与本地开发环境，2026-10-15 回填）**。阶段 1–6 已落地；阶段 7 的模式治理、任务编排、租约互斥、实例接管、暂停/恢复和部分提交回滚已在本地双实例完成验收。
+  仍未闭环：目标环境（含生产备份、审批和维护窗口）验收；`ORGANIZATION` 动态属性保护已整体移除，阶段 5 中动态属性相关条目作废。
 - 所属项目：`spark-iam-server`
 - 关联项目：`apollo-data-protection`
 - 目标模块：`data-protection-adapter`
@@ -9,6 +10,12 @@
 - 管理端能力：`spark-user-web` 平台管理菜单支持一键加密、一键解密、任务状态查询、审计查看和受控保护开关
 
 > 变更记录（2026-10-14）：组织相关数据保护已按业务决策整体移除。`protection/dynamic-protected-attributes.json`、`ORGANIZATION_*` PolicyBinding、动态属性目录与组织属性受保护读写/精确查询/遮蔽/揭示路径全部删除，组织属性回落普通 EAV 读写；adapter 的保护目录只保留 `protection/protected-fields.json`。本文件中 3.4「动态属性 JSON」与阶段 5 的动态属性部分仅作历史参考，重新引入需重新评审。
+
+> 回填（2026-10-15）：代码落点与运行期证据见
+> [保护键域切换与密文字段清空记录](../verification/protection-key-domain-cutover-20261014.md)、
+> [数据保护批量任务双实例租约接管验收](../verification/protection-multi-instance-lease-takeover-20261014.md)、
+> [组织数据保护移除与投影清理记录](../verification/organization-protection-removal-20261014.md)。
+> 这些证据证明本地/本地开发环境行为，不替代目标环境验收或发布。
 
 ## 1. 方案结论
 

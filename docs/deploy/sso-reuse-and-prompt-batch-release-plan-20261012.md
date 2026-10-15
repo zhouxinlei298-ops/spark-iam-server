@@ -1,7 +1,7 @@
 # SSO 复用证据继承 + prompt 语义批次：开发/测试环境发布单
 
 日期：2026-10-12（拟）
-状态：**待执行**（发布动作需用户触发；本文档只做准备与清单）
+状态：**开发环境已发布（2026-10-15 用户确认）；测试环境与 §4 目标环境验收结果待回填**。
 范围：`spark-iam` 框架（两发行线）、`apollo-user-center` 宿主（授权服务器 + user-web-bff）
 相关：[租户认证与管理端边界计划 §6 Phase 5](../implementation-plans/tenant-auth-management-boundary-plan-20261007.md)、
 [ADR-0005 prompt 语义](../../../spark-iam/docs/adr/0005-prompt-semantics-in-orchestrated-authorization.md)、

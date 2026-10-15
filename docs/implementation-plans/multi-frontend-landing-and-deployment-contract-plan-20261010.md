@@ -6,7 +6,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 文档状态 | Implemented-in-repo；2026-10-10 已完成后端契约、默认前端登记与临时管理台编码；2026-10-11 修订 Passkey 与管理台落点决策（见 §0、§10.1），并完成 `local` 激活演练（证据见 §13：落点分支、受控异常页、Passkey 注册、协议错误状态码）；`platform-web` 与多域部署验收仍未执行 |
+| 文档状态 | Implemented-in-repo；2026-10-10 已完成后端契约、默认前端登记与临时管理台编码；2026-10-11 修订 Passkey 与管理台落点决策（见 §0、§10.1），并完成 `local` 激活演练（证据见 §13：落点分支、受控异常页、Passkey 注册、协议错误状态码）；用户于 2026-10-15 确认开发环境已发布，实际迁移版本与 Nacos 落点需只读回填；`platform-web` 与多域部署验收仍未执行 |
 | 日期 | 2026-10-10；2026-10-11 修订 |
 | 适用系统 | `apollo-user-center`（`authorization-server`、`user-web-bff`、`shared-kernel`）、`spark-user-web`、`platform-web`（后续统一前端） |
 | 本计划负责 | 部署级地址/issuer 契约（`apollo.deployment` 三属性）、由前端登记表与租户绑定决定的**页面落点**、Passkey 归属与域名约束、以及这些改动的分阶段实施与回滚 |

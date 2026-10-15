@@ -4,7 +4,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 状态 | ST1 NOT STARTED；BLOCKED by external evidence |
+| 状态 | 原记录：ST1 NOT STARTED / BLOCKED by external evidence；**2026-10-15 已由 [ST1 门禁决策记录](spark-iam-productization-st1-gate-decision-20261015.md) 调整为条件开工** |
 | 复查时间 | 2026-08-15 08:40:54 CST |
 | 复查范围 | 仅执行第一阶段人工/外部门禁证据检查；不进入 ST1 生产代码实现 |
 | 记录基线 | Apollo `e62415dc55d814b4674d0c1c62b29aa2dc1723be`；SparkIAM `087fe316f74c33a0da7f9f69a9af4bd458ceaf03`；Apollo Web `894f067ebc7d976d77cbc951f5b641c35f347f32` |
@@ -12,6 +12,9 @@
 ## 结论
 
 三项 ST1 放行门禁没有全部满足，本次不启动 `SecurityDomainRef`、`ProtocolPolicy` 或 Apollo 四条链路的生产实现。CI 状态未检查，也不作为本次阻塞项。
+
+**2026-10-15 增量**：门禁口径已更新——ADR 由 admin 记录批准，本地 candidate 作为 ST1 开发基线，
+真实性能先用临时合成基线。本文保留为 2026-08-15 的历史复查记录，不再作为当前阻塞结论。
 
 本次最重要的增量证据是：SparkIAM 本地已经存在与确认 SHA 匹配的 candidate 证据包，且 SHA-256 清单全量校验通过；但该包仍是 `LOCAL_CANDIDATE_ONLY`，不可变仓库上传、发布 URL、审批记录和 Apollo 干净 Maven 本地库解析验证仍缺失。因此它只能证明本地构建完成，不能证明发布门禁闭环。
 
