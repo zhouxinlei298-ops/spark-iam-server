@@ -54,6 +54,34 @@ Administration 后续既需要为内部 Java 微服务提供 Dubbo 调用，也�
   用于把 Apollo User Center 对外 SDK 契约与双协议客户端聚合在同一个集成模块下。
 - 初始创建的空 `oauth-client` 模块已删除；在该能力真正立项前，不保留空 artifact 和兼容路径。
 
+### 2026-10-15 调整（SDK 标准收敛实施）
+
+决策主体不变（协议无关契约 + 双协议适配 + 部署期显式选择、不自动回退），实施期补充以下落点与约束：
+
+- **令牌生命周期面退役**：`administration-api.authentication`（`TokenAdministrationOperations` 及其
+  DTO）、Dubbo/HTTP 适配器与服务端入口全部删除；协议语义（Token/UserInfo/Revoke/MFA 挑战）只走标准
+  `/oauth/**`、`/userinfo` 端点，消费方用 `iam-oauth2-client`，不再经本 SDK。
+- **适配器注册下沉到 `administration-client-dubbo`**：由 `spring.factories` 的
+  `AdministrationDubboClientAutoConfiguration`（`@ConditionalOnClass(DubboReference)` +
+  `transport=dubbo`）注册 15 个适配器 Bean，且每个 Bean 自带 `@Primary`——适配器内部持有同接口的
+  `@DubboReference` 代理，标记 primary 才能消除同类型注入歧义。宿主不再自写 Dubbo 装配；
+  starter 的 `TransportSelection` 仍负责启动期快速失败。
+- **依赖姿态**：`administration-client-dubbo` 新增两个 `provided` 依赖——`spring-boot-autoconfigure`
+  与 `sparkzxl-dubbo-starter`（后者用于识别消费侧带错误码的框架异常）。`provided` 表示只编译期可见、
+  不向 SDK 使用方传递运行时，因此"SDK 只依赖 `administration-api` + Dubbo(provided)"的边界含义变为
+  "不传递运行时依赖"，而非"零框架编译期依赖"。
+- **调用上下文绑定下沉**：`administration-spring-boot-starter` 的
+  `AdministrationInvocationContextAutoConfiguration` 用 BeanPostProcessor 包装契约 Bean，从宿主标准请求
+  上下文派生并绑定 `InvocationContext`，调用后恢复；宿主不再手工 `bind/clear`（`sparkzxl-core` 为 optional）。
+- **错误码双向对称**：生产方注册 `ExceptionCodeResolver` 使 `ADMN_*` 过 Dubbo 线；消费方
+  （`administration-client-dubbo`）把带错误码的运行时失败还原成契约异常族，HTTP 线与 Dubbo 线对消费方
+  呈现同一组异常契约。
+- **调用方识别与准入范围**：调用方按 Dubbo 应用名派生（D4，登记表默认 `apollo-iam-server-dubbo`，
+  provider 侧配置键 `apollo.administration.reveal.registered-callers`）。**管理面 Dubbo 面不做 provider 侧
+  二次鉴权**：身份信任锚收敛到消费方 HTTP 入口的会话闸门，Dubbo 线只传播已认证请求的上下文；只有受保护字段
+  明文揭示面保留 provider 侧准入。运行时前提与残留风险见
+  [Administration SDK 运行时契约](../../../deploy/administration-sdk-runtime-contract.md)。
+
 ## References
 
 - [目标模块与限界上下文](../01-target-module-boundaries.md)

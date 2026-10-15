@@ -8,6 +8,30 @@
   [apollo-auth-sdk 数据保护适配](apollo-auth-sdk-protected-data-adaptation.md)、
   [租户残余清理记录](../verification/tenant-residual-cleanup-20261014.md)。
 
+### 实施状态（2026-10-15）
+
+本文档的 §4/§5/§8.3 已按用户 2026-10-15 的实施指令落地（同一决策集，未重开）：
+
+| 项 | 结果 |
+| --- | --- |
+| S1 死代码 | `AdministrationPaths` 的 10 个 `THIRD_LOGIN_*` 常量与两行注释已删除，全仓零引用 |
+| 令牌面（D3/§4.1） | `administration-api.authentication`（5 文件）、Dubbo/HTTP 适配器、`TOKENS_*`、starter 装配、服务端 Dubbo/HTTP 入口与 `Token*CompatibilityService(Impl)`（含测试）全部删除；守卫基线下调为 main 14 / test 18（2026-10-15 实测） |
+| 揭示面（§4.2） | 契约删除 `tenantId`/`gatewayCaller`/`requesterCaller`；调用方改由服务端派生（`RevealCallerProvider` + `RevealCallerRegistry`，默认登记 `apollo-iam-server-dubbo`），provider 侧入口与应用服务双重 fail-closed；MFA 适配器改为显式进程内/系统调用方语义 |
+| InvocationContext 下沉（§8.3-10） | `administration-spring-boot-starter` 新增 `AdministrationInvocationContextAutoConfiguration`（`@ConditionalOnClass(RequestLocalContextHolder)` + BeanPostProcessor），宿主不再手工构造 |
+| 错误码（§5.6） | `AdministrationExceptionErrorCodeRegistrar` 集中注册 `ExceptionCodeResolver`，`AdministrationExceptionCodeRegistrationGuardTest` 锁死“新增子类未注册即失败” |
+| SDK 自带 Dubbo 装配（§5.2/§8.3-7） | `administration-client-dubbo` 通过 `spring.factories` 提供 `AdministrationDubboClientAutoConfiguration`，宿主只需提供运行时 |
+| 运行时契约（§5.5/§8.3-8） | 前提与门禁写入 [Administration SDK 运行时契约](../deploy/administration-sdk-runtime-contract.md)，并有 provider 侧 SPI 守卫测试 |
+| 消费侧错误码还原（§5.6 方案 c） | `AdministrationFailureTranslator` + `AdministrationFailureTranslationBeanPostProcessor` 把 `ADMN_*` 还原成契约异常族（SDK 侧，`sparkzxl-dubbo-starter` 为 `provided`） |
+| 宿主 glue 移除（对端 `apollo-iam-server`） | 已删除 `DubboAdministrationConfiguration` 与 `SparkIamUserRepository.call()` 手工 bind；`/admin/**` 身份改由 BFF 会话解析（`AdminSessionContextInterceptor`，fail-closed 401） |
+
+仍未闭环：S0 的“目标环境真实调用量确认”；揭示审计表 `gateway_caller` / `requester_caller` 两列的语义收敛（需 DDL 迁移）。
+
+**§8.3-2 已关闭（2026-10-15 决策）**：provider 侧准入**不扩展到**全部 `/admin/**` Dubbo 面。管理面的身份
+信任锚收敛到消费方 HTTP 入口的会话闸门（`apollo-iam-server` 的 `AdminSessionContextInterceptor`：BFF 会话
++ 写操作 CSRF），Dubbo 线只负责传播已认证请求的上下文；provider 侧保留的准入只有揭示面（D4 按 Dubbo 应用名
+登记）。部署前提与残留风险见
+[Administration SDK 运行时契约](../deploy/administration-sdk-runtime-contract.md) §2.2。
+
 ## 0. 结论速览
 
 `integrations` 是 User Center（`spark-iam-server`）对外的 Administration SDK：`administration-api` 是协议无关契约，

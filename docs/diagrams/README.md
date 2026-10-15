@@ -34,6 +34,7 @@
 | [mfa-strategy-and-scope-acr-model](mfa-strategy-and-scope-acr-model.drawio) | MFA 策略与 Scope/ACR 模型 |
 | [social-login-data-model](social-login-data-model.drawio) · [social-login-direct-flow](social-login-direct-flow.svg) | 社交登录数据模型与直连流程 |
 | [oauth-context-binding-consolidation](oauth-context-binding-consolidation.drawio) | OAuth 上下文绑定收敛 |
+| [administration-invocation-context-binding](administration-invocation-context-binding.drawio) | Administration SDK 的 `InvocationContext` 绑定时序：宿主标准上下文 → 代理派生/绑定 → HTTP 执行器四头 → provider 侧派生准入 → finally 恢复 |
 | [oidc-rp-initiated-logout-sequence-20261009](oidc-rp-initiated-logout-sequence-20261009.drawio) | OIDC RP-Initiated Logout 时序 |
 | [tenant-auth-management-boundary-20261007](tenant-auth-management-boundary-20261007.drawio) · [tenant-auth-interaction-recovery-sequence-20261007](tenant-auth-interaction-recovery-sequence-20261007.drawio) | 租户认证与管理端边界、失效交互恢复时序 |
 | [multi-frontend-deployment-20261010](multi-frontend-deployment-20261010.drawio) · [multi-frontend-interaction-page-routing](multi-frontend-interaction-page-routing.drawio) | 多前端部署视图与交互页路由解析 |

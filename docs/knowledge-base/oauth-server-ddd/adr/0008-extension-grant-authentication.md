@@ -23,6 +23,9 @@ SMS 当前仅用于 MFA、注册、找回密码和验证码发送，并不存在
 5. BFF 与客户端 SDK 不传递 `tenant_id`；授权服务器只在 client secret 认证成功后，从 `RegisteredClient.attributes.tenant_id` 获取租户。
 6. 删除 SparkIAM 内置 `PasswordGrantFlow`、`ResourceOwnerPasswordAuthenticator` 和默认实现；`OAuth2Grant.PASSWORD` 保留为 `@Deprecated` 常量以降低源码迁移成本。
 7. 删除 `TokenDubboService.loginByPassword`、`loginByCa`、对应 DTO 与 HTTP/Dubbo 兼容入口；非登录管理操作仍由 `TokenAdministrationOperations` 提供。
+   （2026-10-15 修订：`TokenAdministrationOperations` 已确认无消费方并按 D3 整体退役，本条的“非登录管理操作”不再由该面提供；
+   见 [Administration SDK 标准收敛评估与设计](../../../implementation-plans/administration-sdk-standard-convergence-20261014.md) §4.1 与
+   [运行时契约](../../../deploy/administration-sdk-runtime-contract.md)。）
 8. 删除 `iam-oauth2-client` 的 `SmsAuthorizationFlow`、`SmsAuthorizationRequest`、对应测试和默认 Coordinator 注册。既有短信业务能力不变。
 
 ## 备选方案

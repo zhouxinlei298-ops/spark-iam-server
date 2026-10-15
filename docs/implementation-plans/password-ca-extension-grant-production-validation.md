@@ -62,7 +62,8 @@ SMS 不是当前业务登录需求。本阶段不为未来需求预建登录端�
 - `TokenDubboService.loginByPassword`、`TokenDubboService.loginByCa` 及对应 DTO、HTTP/Dubbo 兼容端点。
 - SMS 登录客户端 Flow、请求 DTO、测试与默认 Coordinator 注册。
 
-非登录管理操作仍由 `TokenAdministrationOperations` 提供；短信的 MFA、注册、找回密码和验证码发送能力不受上述删除影响。
+~~非登录管理操作仍由 `TokenAdministrationOperations` 提供；~~（2026-10-15 更新：该面已按 D3 退役，不再提供；）
+短信的 MFA、注册、找回密码和验证码发送能力不受上述删除影响。
 
 ## 5. 客户端注册与数据迁移
 

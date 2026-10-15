@@ -13,6 +13,7 @@
 | 按阶段 0–11 逐项演练/执行并留证 | [执行步骤清单（演练 + 维护窗口）](passkey-2fa-mfa-rehearsal-checklist.md) |
 | 配置部署可信域与 Passkey RP（含 Nacos 变更） | [部署可信域统一与 Passkey RP 配置发布 Runbook](passkey-rp-config-and-trusted-domain-runbook-20260918.md) |
 | 执行 `0035` 删列前的逐项门禁签署 | [0035 删列门禁单](passkey-rp-config-and-trusted-domain-0035-gate-checklist.md) |
+| 接 Administration SDK（Dubbo/HTTP）前后核对宿主运行时前提 | [Administration SDK 运行时契约](administration-sdk-runtime-contract.md) |
 
 ## 环境与状态速查
 

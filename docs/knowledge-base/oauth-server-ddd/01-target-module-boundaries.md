@@ -432,8 +432,9 @@ ADR-0007 统一模块后，以下 Contract 的提供者（administration 子域�
   `interfaces/**`（Dubbo/HTTP 适配器）是唯一允许引用 `administration-api` 的服务端位置。
 - `administration/shared/contract/**` 不得依赖 `administration-api`（绝对规则，当前实测为 0）。
 - `administration-api` 不得再出现 `*Facade`/`*Snapshot` 命名的内部语义类型（绝对规则，当前实测为 0）。
-- 存量违规按“只减不增”棘轮记录：生产代码引用 22 次/7 个类，测试代码 14 次/4 个类（2026-09-24 校准），
-  完成迁移后必须同步下调基线。
+- 存量违规按“只减不增”棘轮记录：生产代码引用 14 次/4 个类，测试代码 18 次/5 个类（2026-10-15 校准；
+  令牌生命周期面按 D3 退役后重新实测，`AdministrationExceptionCodeRegistrationGuardTest` 为验证 `ADMN_*`
+  过线而引用契约异常族，属已登记的测试消费者），完成迁移后必须同步下调基线。
 
 | Contract | 提供者 | 消费者 | 返回值/行为 |
 | --- | --- | --- | --- |
