@@ -3,9 +3,12 @@ package org.apollo.oauth.bootstrap.config;
 import com.github.sparkzxl.iam.core.response.contract.DefaultProtocolErrorCatalog;
 import com.github.sparkzxl.iam.core.response.contract.IamErrorStatusPolicy;
 import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
+import com.github.sparkzxl.iam.core.response.contract.OAuth2ResponseContracts;
 import com.github.sparkzxl.iam.core.response.contract.ProtocolErrorCatalog;
 import com.github.sparkzxl.iam.core.response.contract.ProtocolErrorDescriptor;
 import com.github.sparkzxl.iam.core.response.contract.ProtocolErrorExposure;
+import com.github.sparkzxl.iam.core.response.contract.ProtocolResponseExtension;
+import com.github.sparkzxl.iam.core.response.contract.ProtocolResponseFieldType;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -15,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import org.apollo.oauth.iam.authentication.application.exception.PasskeyAssertionException;
 import org.apollo.oauth.iam.authentication.application.exception.PasskeyChallengeException;
+import org.apollo.oauth.iam.protocol.infrastructure.introspection.ApolloIntrospectionFieldContributor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -103,7 +107,30 @@ public class ApolloProtocolFailureRenderingConfiguration {
     @Bean
     public IamResponsePolicies apolloIamResponsePolicies(ProtocolErrorCatalog protocolErrorCatalog) {
         return new IamResponsePolicies(protocolErrorCatalog,
-                IamErrorStatusPolicy.standard(), null);
+                IamErrorStatusPolicy.standard(), protocolResponseExtensions());
+    }
+
+    /**
+     * 登记宿主要承载的协议响应扩展字段。
+     *
+     * <p>内省活跃响应的 {@code tenant_id} 与 {@code aud} 是 IAM 侧做准入绑定（client / tenant /
+     * scope / audience）必需的事实：未登记时框架渲染层按契约拒绝未知扩展，未贡献值时字段不出现，
+     * 调用方据此 fail-closed。登记本身不产生任何字段，只有
+     * {@link ApolloIntrospectionFieldContributor} 在受信调用方场景下才填入值。</p>
+     *
+     * @return 按字段名索引的扩展注册表
+     */
+    private static Map<String, ProtocolResponseExtension> protocolResponseExtensions() {
+        Map<String, ProtocolResponseExtension> extensions = new LinkedHashMap<>();
+        extensions.put(ApolloIntrospectionFieldContributor.TENANT_ID_FIELD,
+                new ProtocolResponseExtension(OAuth2ResponseContracts.INTROSPECTION_ACTIVE_ENDPOINT,
+                        ApolloIntrospectionFieldContributor.TENANT_ID_FIELD,
+                        ProtocolResponseFieldType.STRING));
+        extensions.put(ApolloIntrospectionFieldContributor.AUDIENCE_FIELD,
+                new ProtocolResponseExtension(OAuth2ResponseContracts.INTROSPECTION_ACTIVE_ENDPOINT,
+                        ApolloIntrospectionFieldContributor.AUDIENCE_FIELD,
+                        ProtocolResponseFieldType.STRING));
+        return extensions;
     }
 
     /**
