@@ -163,6 +163,14 @@ integrations/                                   # packaging=pom，User Center SD
 
 - `AdministrationPaths.java:139–151`：`// 第三方登录应用`、`// 联邦` 两行注释与 10 个 `THIRD_LOGIN_*` 常量。
 
+### 4.4 企业（Enterprise）功能面退役（另立计划）
+
+按业务决定 `spark-iam-server` 不再支持 enterprise：5 个 `Enterprise*AdministrationOperations`、
+10 个客户端适配器、33 个 `AdministrationPaths` 企业路径常量、服务端 82 个文件、5 张企业表。
+范围、耦合点（含 `UserRoleAdministrationOperations.cleanEnterpriseRoleAndReSave` 这条已发布操作）、
+CA 认证对 `sys_enterprise_ca` 的依赖、数据处置选项与阶段规划见
+[企业功能面退役计划](enterprise-capability-retirement-plan-20261015.md)；本文不再重复。
+
 ## 5. 标准 SDK 设计
 
 ### 5.1 定位与红线
@@ -264,6 +272,45 @@ host 只需提供运行时。这样 host 不必各自复制 `DubboAdministration
 - 校验：服务端对通过准入的调用方，限定其可用租户集合（或要求同时携带 Bearer token 由服务端反解，
   与 HTTP 同源）；不允许"attachment 里写什么租户就是什么租户"。
 - Dubbo 应用名可由 Dubbo 隐式参数直接取（消费端自动带上 `application`），无需 SDK 额外传导。
+
+**客户端侧现状（决定改造顺序）**：apollo-iam-server 的租户与身份来源目前都是**过渡 mock**，
+两者形态一致、位置正确、只差数据源：
+
+| 项 | 现状 | 说明 |
+| --- | --- | --- |
+| `TenantContextInterceptor` + `TenantProperties`（`apollo.iam.tenant-id`，默认 `zj-platform`） | 拦截器在 `preHandle` 写入 `RequestLocalContextHolder`，`afterCompletion`/`afterConcurrentHandlingStarted` 回收，空值 fail-closed | 位置就是最终位置；**后续从身份读取**替换固定值，接口层读取方式不变 |
+| `AdminMockIdentityInterceptor` + `AdminMockIdentityProperties` | 只在 `/admin/**` 生效，写入**标准属性**（`tenantId` / `userid` / `account` / `name` / `Authorization`），接口层经 `AdminContexts` 薄封装只读标准键，同样回收 | 自述为过渡实现，待 BFF 会话解析（`IamAdminBearerInterceptor`）接入后替换；**不引入第二种上下文路径**，键与 `IamAdminBearerInterceptor` 一致，Dubbo 传播回的就是这一份 |
+
+**InvocationContext 载体的双轨现状与收敛方向（2026-10-15 补充）**
+
+- `InvocationContextHolder`（administration-api）是 **HTTP 线**的上下文载体：
+  `HttpInvocationExecutor.buildHeaders()` 读取它生成 `Authorization` / `tenantId` / `trace_id` /
+  `X-Apollo-Actor` 四个头（token 缺 `Bearer ` 前缀时自动补）。
+- **Dubbo 线没有任何消费者**：16 个 `Dubbo*AdministrationOperations` 纯透传；传递由框架
+  `RequestContextFilter` 整包传播 `RequestLocalContextHolder` 完成。宿主手工
+  `InvocationContextHolder.bind(...)` 在 Dubbo 线是**空转**。
+- 现状宿主样板：apollo-iam-server `SparkIamUserRepository.call()` 手工
+  `new InvocationContext(tenantId, null, token, null)` —— `actor` / `traceId` 恒为空
+  （HTTP 线一旦启用会缺两个头），且每个 host 都要复制这一段。
+- **收敛决策（方案 A + SDK 收敛）**：绑定下沉到 `administration-spring-boot-starter`，宿主不再手工构造：
+  1. starter 新增自动配置（`@ConditionalOnClass(RequestLocalContextHolder)`）注册 BeanPostProcessor；
+     `sparkzxl-core` 作为 **optional** 依赖，不破坏 `administration-client-dubbo` 只依赖
+     `administration-api` 的边界；
+  2. 匹配规则：bean 实现的接口位于 `org.apollo.oauth.administration.api.*` 且以
+     `AdministrationOperations` 结尾；
+  3. JDK 动态代理包装：调用前保存旧值 → 从标准请求上下文派生并绑定 → 调用 → finally 恢复旧值/清空；
+  4. 字段映射：`tenantId ← getTenantId()`、`actor ← JWT_KEY_USER_ID`、
+     `bearerToken ← JWT_TOKEN_HEADER`（裸 token 即可，executor 自动补前缀）、
+     `traceId ← traceId()`（`"N/A"` 视为空）；
+  5. 宿主配套：删除 `SparkIamUserRepository.call()` 的手工 bind/clear。
+- 验收：starter 单测（字段映射、空值→null、`N/A`→null、恢复语义、异常路径同样恢复）；
+  宿主 `mvn -o clean install`；**Dubbo 行为不变**（仍由 `RequestContextFilter` 传播）；
+  切 HTTP transport 时四个头齐全。
+
+**顺序约束**：Dubbo attachment 传出的租户就是这两个拦截器写入 `RequestLocalContextHolder` 的值，
+因此**必须先完成"从身份读取"的来源替换，再切 Dubbo**；否则等于把一个固定 mock 租户声明给服务端，
+而服务端按 §5.5 会采信。当前 `/admin/**` 的同名请求头已不被采信（`AdminMockIdentityInterceptor` 明确声明），
+所以服务端无法自行纠正，只能由客户端先具备可信身份来源。
 
 **需要固化为部署契约的运行时前提**（因为是 host 决定的，SDK 无法保证）：
 `auto-trust-serialize-class: true`（对象 attachment 序列化）、`dubbo.provider.filter: -exception`
@@ -379,6 +426,17 @@ HTTP 契约的版本位在路径上（`/admin/api/v1`）；Dubbo 没有路径版
    `auto-trust-serialize-class`"写成部署契约，并在 host（apollo-iam-server）加断言
    —— 至少校验 `DubboReference`、适配器类、以及 `RequestContextFilter` 的 SPI 资源存在，
    避免"运行时换了一版、传播静默失效"。
+9. **客户端租户/身份来源先落地，再切 Dubbo**（§5.5）：`TenantProperties` 与
+   `AdminMockIdentityProperties` 是过渡 mock，拦截器位置已经预留；需先替换为从身份读取
+   （BFF 会话 / `SparkIamAdminBearerInterceptor`），否则 Dubbo 线会把固定 mock 租户声明给服务端。
+10. **InvocationContext 绑定下沉到 starter**（§5.5，2026-10-15 已定方案 A + SDK 收敛）：宿主不再手工
+   `new InvocationContext(...)`；`administration-spring-boot-starter` 通过
+   `@ConditionalOnClass(RequestLocalContextHolder)` 的自动配置注册 BeanPostProcessor，用 JDK 动态代理包装
+   所有 `org.apollo.oauth.administration.api.*AdministrationOperations` Bean，调用前从标准请求上下文派生
+   `InvocationContext`（tenantId / userid / Authorization / traceId）并绑定，结束后恢复旧值；
+   `sparkzxl-core` 为 optional 依赖。宿主侧删除 `SparkIamUserRepository.call()` 的手工 bind/clear。
+   收益：Dubbo 线消除空转样板；HTTP transport 切换时 `Authorization` / `tenantId` / `trace_id` /
+   `X-Apollo-Actor` 四头齐全（现状 actor/traceId 恒为空）。
 
 ## 10. 数据保护对外契约归属：统一走 `administration-api`，不新增独立数据保护 API
 

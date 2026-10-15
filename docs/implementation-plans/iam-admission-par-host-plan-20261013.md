@@ -103,7 +103,7 @@
 - `require_pushed_authorization_requests`（AS 级）：AS 是否**只接受通过 PAR 提交的授权请求数据**，缺省 `false`；
 - 同名字段还有**客户端级**版本（client metadata）：只对某个 client 生效。**落地顺序：先按客户端分级（三方 `true`、第一方 BFF 待改造期间 `false`），两个 BFF 改造完成后再评估打开 AS 级。**
 
-Discovery / JWKS 是否对第三方暴露由部署契约决定，`apollo-iam-server` 不自行提供。
+Discovery / JWKS 按 SparkIAM issuer capability 与部署契约静态决定，`apollo-iam-server` 不自行提供，也不按调用方动态隐藏同一 issuer 的协议面。默认第三方 userinfo 仍走 Apollo 投影与受信 introspection；标准 JWT/OIDC 直连是显式部署 profile。详见 [协议面能力与 Token 受众绑定设计计划](protocol-plane-token-binding-plan-20261015.md)。
 
 ## 5. 数据与存储
 

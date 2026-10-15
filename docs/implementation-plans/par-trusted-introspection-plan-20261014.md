@@ -62,9 +62,9 @@ TokenIntrospectionResponse result = introspectionHandler.introspect(token, token
 
 | 备选 | 否掉的原因 |
 | --- | --- |
-| 第三方本地验签 | 决策 D-07：不向第三方提供 Discovery / JWKS |
+| 第三方本地验签 | 默认接入契约不需要它；第三方身份使用 Apollo 字段投影，token 状态使用受信 introspection。2026-10-15 起，这不是通过按调用方隐藏同一 issuer 的 JWKS/Discovery 实现，标准 JWT/OIDC profile 的协议面由 issuer capability 决定，见 [协议面能力与 Token 受众绑定设计计划](protocol-plane-token-binding-plan-20261015.md) |
 | IAM 采信调用方自证 | 违反准入与凭据解耦原则，等于把校验权交给被校验方 |
-| IAM 改成本地验签（JWKS / RFC 9068） | 反映不了吊销、轮换与禁用，且要自建吊销感知；RFC 7662 本就是为「服务端判定」设计 |
+| IAM 对该接入形态改用无 introspection 的本地验签 | 反映不了吊销、轮换与禁用，且要自建吊销感知；RFC 7662 本就是为「服务端判定」设计。若未来启用标准 JWT profile，本地验签只能作为资源面优化，敏感操作仍 introspect |
 
 ## 2. 范围
 
