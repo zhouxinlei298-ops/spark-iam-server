@@ -46,6 +46,14 @@
             <artifactId>jackson-databind</artifactId>
             <version>2.13.5</version>
         </dependency>
+        <!-- 宿主的统一请求上下文（RequestLocalContextHolder）；optional 表示不传递给 SDK 使用方，
+             也不会破坏 administration-client-dubbo 只依赖 administration-api 的边界。
+             缺少该类时 AdministrationInvocationContextAutoConfiguration 整体跳过。 -->
+        <dependency>
+            <groupId>com.github.sparkzxl</groupId>
+            <artifactId>sparkzxl-core</artifactId>
+            <optional>true</optional>
+        </dependency>
         <!-- spring-web for RestTemplate (concrete default implementation of RestOperations) -->
         <dependency>
             <groupId>org.springframework</groupId>

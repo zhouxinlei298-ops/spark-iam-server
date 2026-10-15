@@ -28,29 +28,29 @@ class AdministrationApiRemoteBoundaryGuardTest {
             Pattern.compile("org\\.apollo\\.oauth\\.administration\\.api\\.[A-Za-z0-9_.*]+");
 
     /**
-     * 生产代码实测引用数（2026-10-14 校准；三方登录快照链路废弃后移除其契约消费者）。
+     * 生产代码实测引用数（2026-10-15 校准；令牌生命周期面按 D3 退役，移除其两个非适配器消费者后重新实测）。
      */
-    private static final int NON_ADAPTER_MAIN_REFERENCE_BASELINE = 19;
+    private static final int NON_ADAPTER_MAIN_REFERENCE_BASELINE = 14;
 
     /**
-     * 测试代码实测引用数（2026-10-14 校准）；{@code interfaces} 层测试属于适配器测试，不在此列。
+     * 测试代码实测引用数（2026-10-15 校准）；{@code interfaces} 层测试属于适配器测试，不在此列。
+     * 新增的 {@code AdministrationExceptionCodeRegistrationGuardTest} 必须引用契约异常族才能验证
+     * {@code ADMN_*} 过线，属已登记的边界决策。
      */
-    private static final int NON_ADAPTER_TEST_REFERENCE_BASELINE = 21;
+    private static final int NON_ADAPTER_TEST_REFERENCE_BASELINE = 18;
 
     private static final Set<String> REGISTERED_MAIN_CONSUMERS = unmodifiable(
             "org.apollo.oauth.administration.identity.infrastructure.adapter.ProtectedFieldMfaContactFacadeAdapter",
             "org.apollo.oauth.administration.protection.application.service.ProtectedFieldRevealApplicationService",
             "org.apollo.oauth.administration.protection.application.service.ProtectedFieldRevealAuditRecorder",
-            "org.apollo.oauth.administration.protection.application.service.ProtectedFieldRevealAuditQueryService",
-            "org.apollo.oauth.iam.federation.social.login.application.service.TokenUserInfoCompatibilityService",
-            "org.apollo.oauth.iam.federation.social.login.application.service.TokenUserInfoCompatibilityServiceImpl");
+            "org.apollo.oauth.administration.protection.application.service.ProtectedFieldRevealAuditQueryService");
 
     private static final Set<String> REGISTERED_TEST_CONSUMERS = unmodifiable(
+            "org.apollo.oauth.architecture.AdministrationExceptionCodeRegistrationGuardTest",
             "org.apollo.oauth.administration.identity.infrastructure.adapter.ProtectedFieldMfaContactFacadeAdapterTest",
             "org.apollo.oauth.administration.protection.application.service.ProtectedFieldRevealApplicationServiceTest",
             "org.apollo.oauth.administration.protection.application.service.ProtectedFieldRevealAuditQueryServiceTest",
-            "org.apollo.oauth.administration.protection.ProtectedFieldEmbeddedBusinessE2ETest",
-            "org.apollo.oauth.iam.federation.social.login.application.service.TokenUserInfoCompatibilityServiceImplTest");
+            "org.apollo.oauth.administration.protection.ProtectedFieldEmbeddedBusinessE2ETest");
 
     private static final String INTERFACES_SEGMENT = "/interfaces/";
 

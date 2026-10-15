@@ -31,6 +31,21 @@
             <version>3.3.5</version>
             <scope>provided</scope>
         </dependency>
+        <!-- SDK 自带 Dubbo 适配器装配（@ConditionalOnClass/@ConditionalOnProperty）；
+             provided 表示宿主必须自带 Spring Boot 自动配置与 Dubbo 运行时，SDK 不传递运行时。 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure</artifactId>
+            <version>2.7.18</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- 消费侧失败翻译需要识别宿主运行时抛出的带错误码异常（框架 BaseException/RpcCaptureException）。
+             provided：只编译期可见，不向 SDK 使用方传递框架运行时依赖。 -->
+        <dependency>
+            <groupId>com.github.sparkzxl</groupId>
+            <artifactId>sparkzxl-dubbo-starter</artifactId>
+            <scope>provided</scope>
+        </dependency>
         <!-- Test dependencies (versions aligned with authorization-server via Spring Boot 2.7.x) -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -54,6 +69,12 @@
             <groupId>org.springframework</groupId>
             <artifactId>spring-test</artifactId>
             <version>5.3.31</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-test</artifactId>
+            <version>2.7.18</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

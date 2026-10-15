@@ -129,27 +129,6 @@ public final class AdministrationPaths {
     public static final String AREAS_LIST = ROOT + "/areas:list";
     public static final String AREAS_TREE = ROOT + "/areas:tree";
 
-    // 认证
-    public static final String TOKENS_RESTRICT_LOGIN = ROOT + "/tokens:restrict-login";
-    public static final String TOKENS_MFA_CONFIG = ROOT + "/tokens:mfa-config";
-    public static final String TOKENS_USERINFO = ROOT + "/tokens:userinfo";
-    public static final String TOKENS_REVOKE = ROOT + "/tokens:revoke";
-    public static final String TOKENS_MFA_CHALLENGE = ROOT + "/tokens:mfa-challenge";
-
-    // 第三方登录应用
-    public static final String THIRD_LOGIN_APPLICATIONS_SAVE = ROOT + "/third-login-applications:save";
-
-    // 联邦
-    public static final String THIRD_LOGIN_USERS_PAGE = ROOT + "/third-login-users:page";
-    public static final String THIRD_LOGIN_USER_ACCOUNTS_PAGE = ROOT + "/third-login-user-accounts:page";
-    public static final String THIRD_LOGIN_USERS_LIST = ROOT + "/third-login-users:list";
-    public static final String THIRD_LOGIN_USERS_BY_PARAM = ROOT + "/third-login-users:by-param";
-    public static final String THIRD_LOGIN_USERS_BY_ID = ROOT + "/third-login-users/{id}";
-    public static final String THIRD_LOGIN_USERS_VALID_APP = ROOT + "/third-login-users:valid-app";
-    public static final String THIRD_LOGIN_USERS_SAVE = ROOT + "/third-login-users";
-    public static final String THIRD_LOGIN_USERS_UPDATE = ROOT + "/third-login-users/{id}";
-    public static final String THIRD_LOGIN_USERS_DELETE = ROOT + "/third-login-users/{id}";
-
     /**
      * 展开。
      *

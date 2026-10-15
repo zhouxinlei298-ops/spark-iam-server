@@ -113,9 +113,6 @@ class ProtectedFieldEmbeddedBusinessE2ETest {
             assertThat(found.getPhoneNumber()).doesNotContain(rawPhone);
 
             ProtectedFieldRevealCommand command = new ProtectedFieldRevealCommand();
-            command.setTenantId("master");
-            command.setGatewayCaller("apollo-auth-server");
-            command.setRequesterCaller("embedded-e2e");
             command.setOwnerType("USER");
             command.setOwnerIds(Collections.singletonList(savedUserId));
             command.setFieldCodes(Arrays.asList("PHONE", "EMAIL"));

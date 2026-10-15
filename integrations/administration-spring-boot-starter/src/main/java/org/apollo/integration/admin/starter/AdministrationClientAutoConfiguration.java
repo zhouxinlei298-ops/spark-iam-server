@@ -8,7 +8,6 @@ import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
 import org.apollo.oauth.administration.api.access.MenuAdministrationOperations;
 import org.apollo.oauth.administration.api.access.RoleAdministrationOperations;
 import org.apollo.oauth.administration.api.access.RoleAuthorityAdministrationOperations;
-import org.apollo.oauth.administration.api.authentication.TokenAdministrationOperations;
 import org.apollo.oauth.administration.api.enterprise.*;
 import org.apollo.oauth.administration.api.identity.UserAdministrationOperations;
 import org.apollo.oauth.administration.api.identity.UserRoleAdministrationOperations;
@@ -212,12 +211,6 @@ public class AdministrationClientAutoConfiguration {
         @ConditionalOnMissingBean
         MenuAdministrationOperations menuAdministrationOperations(HttpInvocationExecutor executor) {
             return new HttpMenuAdministrationOperations(executor);
-        }
-
-        @Bean
-        @ConditionalOnMissingBean
-        TokenAdministrationOperations tokenAdministrationOperations(HttpInvocationExecutor executor) {
-            return new HttpTokenAdministrationOperations(executor);
         }
 
         private static ClientHttpRequestFactory buildFactory(AdministrationTransportProperties properties) {

@@ -14,12 +14,12 @@ import org.apollo.oauth.administration.organization.domain.repository.Enterprise
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseSubjectRepository;
 import org.apollo.oauth.administration.protection.application.service.ProtectionDescriptorRegistry;
 import org.apollo.oauth.administration.protection.domain.model.ProtectionOwnerType;
+import org.apollo.oauth.administration.protection.application.port.RevealCallerProvider;
 import org.apollo.oauth.protection.read.application.ProtectedFieldRevealOperations;
 import org.apollo.oauth.protection.read.model.ProtectedProjectionView;
 import org.apollo.oauth.protection.read.model.ProtectedRevealItemCommand;
 import org.apollo.oauth.protection.read.model.ProtectedRevealItemOutcome;
 import org.apollo.oauth.protection.read.model.ProtectedRevealRequest;
-import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
 import org.apollo.protection.sdk.descriptor.ProtectionDescriptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,6 +51,7 @@ class ProtectedFieldRevealApplicationServiceTest {
 
     private static final String TENANT_ID = "tenant-a";
     private static final String PHONE_FIELD = "PHONE";
+    private static final String REGISTERED_CALLER = "apollo-iam-server-dubbo";
 
     @Mock
     private ProtectionDescriptorRegistry descriptorRegistry;
@@ -67,12 +68,16 @@ class ProtectedFieldRevealApplicationServiceTest {
     @Mock
     private ProtectedFieldRevealAuditRecorder auditRecorder;
     private ProtectedFieldRevealApplicationService service;
+    private String currentTenant = TENANT_ID;
+    private String currentCaller = REGISTERED_CALLER;
 
     @BeforeEach
     void setUp() {
         service = new ProtectedFieldRevealApplicationService(descriptorRegistry, revealOperations, userRepository,
                 enterpriseRepository, enterpriseAuthRepository, enterpriseSubjectRepository, auditRecorder,
-                "spark-iam-server", new RequestContextCurrentTenantProvider());
+                "spark-iam-server", () -> currentTenant, () -> currentCaller,
+                caller -> REGISTERED_CALLER.equals(caller)
+                        || RevealCallerProvider.IN_PROCESS_CALLER.equals(caller));
     }
 
     @Test
@@ -82,7 +87,7 @@ class ProtectedFieldRevealApplicationServiceTest {
         allowPhoneField();
         when(revealOperations.listProjections(TENANT_ID, ProtectionOwnerType.USER.getCode(), ownerIds))
                 .thenReturn(Arrays.asList(projection(101L), projection(102L)));
-        when(auditRecorder.record(any(ProtectedFieldRevealCommand.class), anyString(), anyString())).thenReturn(true);
+        when(auditRecorder.record(eq(TENANT_ID), any(ProtectedFieldRevealCommand.class), eq(REGISTERED_CALLER), anyString(), anyString())).thenReturn(true);
         when(revealOperations.decrypt(any(ProtectedRevealRequest.class))).thenReturn(Arrays.asList(
                 outcome(101L, "13800138000"), outcome(102L, "13900139000")));
 
@@ -168,16 +173,68 @@ class ProtectedFieldRevealApplicationServiceTest {
         allowPhoneField();
         when(revealOperations.listProjections(TENANT_ID, ProtectionOwnerType.USER.getCode(), Collections.singletonList(101L)))
                 .thenReturn(Collections.singletonList(projection(101L)));
-        when(auditRecorder.record(any(ProtectedFieldRevealCommand.class), anyString(), anyString())).thenReturn(true);
+        when(auditRecorder.record(eq(TENANT_ID), any(ProtectedFieldRevealCommand.class), eq(REGISTERED_CALLER), anyString(), anyString())).thenReturn(true);
         when(revealOperations.decrypt(any(ProtectedRevealRequest.class)))
                 .thenThrow(new IllegalStateException("unavailable"));
 
         ProtectedFieldRevealResult result = service.reveal(command(Collections.singletonList(101L), Collections.singletonList(PHONE_FIELD)));
 
-        assertEquals(ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE, result.getItems().get(0).getErrorCode());
         assertNull(result.getItems().get(0).getValue());
-        verify(auditRecorder).record(any(ProtectedFieldRevealCommand.class), eq("RESULT"),
-                eq(ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE.name()));
+        assertEquals(ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE, result.getItems().get(0).getErrorCode());
+        verify(auditRecorder).record(eq(TENANT_ID), any(ProtectedFieldRevealCommand.class), eq(REGISTERED_CALLER),
+                eq("RESULT"), eq(ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE.name()));
+    }
+
+    @Test
+    void rejectsUnregisteredCallerBeforeAnyLookup() {
+        currentCaller = "quota";
+
+        ProtectedFieldRevealResult result = service.reveal(command(Collections.singletonList(101L),
+                Collections.singletonList(PHONE_FIELD)));
+
+        assertEquals(ProtectedFieldRevealErrorCode.CALLER_NOT_ALLOWED, result.getItems().get(0).getErrorCode());
+        assertNull(result.getItems().get(0).getValue());
+        verifyNoInteractions(userRepository, revealOperations, auditRecorder);
+    }
+
+    @Test
+    void rejectsMissingCallerIdentityBeforeAnyLookup() {
+        currentCaller = null;
+
+        ProtectedFieldRevealResult result = service.reveal(command(Collections.singletonList(101L),
+                Collections.singletonList(PHONE_FIELD)));
+
+        assertEquals(ProtectedFieldRevealErrorCode.CALLER_NOT_ALLOWED, result.getItems().get(0).getErrorCode());
+        verifyNoInteractions(userRepository, revealOperations, auditRecorder);
+    }
+
+    @Test
+    void rejectsMissingTenantContextWithoutTenantScopedLookup() {
+        currentTenant = "   ";
+
+        ProtectedFieldRevealResult result = service.reveal(command(Collections.singletonList(101L),
+                Collections.singletonList(PHONE_FIELD)));
+
+        assertEquals(ProtectedFieldRevealErrorCode.TENANT_MISMATCH, result.getItems().get(0).getErrorCode());
+        assertNull(result.getItems().get(0).getValue());
+        verifyNoInteractions(userRepository, revealOperations, auditRecorder);
+    }
+
+    @Test
+    void refusesToRevealWhenAuditAttemptCannotBeWritten() {
+        when(userRepository.listByIds(anyCollection())).thenReturn(Collections.singletonList(user(101L, TENANT_ID)));
+        allowPhoneField();
+        when(revealOperations.listProjections(TENANT_ID, ProtectionOwnerType.USER.getCode(),
+                Collections.singletonList(101L))).thenReturn(Collections.singletonList(projection(101L)));
+        when(auditRecorder.record(eq(TENANT_ID), any(ProtectedFieldRevealCommand.class), eq(REGISTERED_CALLER),
+                eq("ATTEMPT"), eq("PENDING"))).thenReturn(false);
+
+        ProtectedFieldRevealResult result = service.reveal(command(Collections.singletonList(101L),
+                Collections.singletonList(PHONE_FIELD)));
+
+        assertEquals(ProtectedFieldRevealErrorCode.AUDIT_UNAVAILABLE, result.getItems().get(0).getErrorCode());
+        assertNull(result.getItems().get(0).getValue());
+        verify(revealOperations, never()).decrypt(any());
     }
 
     @Test
@@ -206,9 +263,6 @@ class ProtectedFieldRevealApplicationServiceTest {
 
     private ProtectedFieldRevealCommand command(List<Long> ownerIds, List<String> fieldCodes) {
         ProtectedFieldRevealCommand command = new ProtectedFieldRevealCommand();
-        command.setGatewayCaller("apollo-auth-server");
-        command.setRequesterCaller("quota");
-        command.setTenantId(TENANT_ID);
         command.setOwnerType(ProtectionOwnerType.USER.getCode());
         command.setOwnerIds(ownerIds);
         command.setFieldCodes(fieldCodes);

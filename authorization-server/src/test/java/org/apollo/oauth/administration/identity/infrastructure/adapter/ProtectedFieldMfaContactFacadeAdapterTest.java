@@ -1,12 +1,14 @@
 package org.apollo.oauth.administration.identity.infrastructure.adapter;
 
 import java.util.Collections;
+import java.util.function.Supplier;
 import org.apollo.oauth.administration.api.protection.ProtectedFieldPurpose;
 import org.apollo.oauth.administration.api.protection.ProtectedFieldRevealCommand;
 import org.apollo.oauth.administration.api.protection.ProtectedFieldRevealErrorCode;
 import org.apollo.oauth.administration.api.protection.ProtectedFieldRevealItemResult;
 import org.apollo.oauth.administration.api.protection.ProtectedFieldRevealResult;
 import org.apollo.oauth.administration.protection.application.service.ProtectedFieldRevealApplicationService;
+import org.apollo.oauth.administration.shared.application.port.RequestContextScope;
 import org.apollo.oauth.sharedkernel.identity.SubjectId;
 import org.apollo.oauth.sharedkernel.identity.TenantId;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -33,26 +36,29 @@ class ProtectedFieldMfaContactFacadeAdapterTest {
 
     @Mock
     private ProtectedFieldRevealApplicationService revealApplicationService;
+    @Mock
+    private RequestContextScope requestContextScope;
 
     private ProtectedFieldMfaContactFacadeAdapter adapter;
 
     @BeforeEach
     void setUp() {
-        adapter = new ProtectedFieldMfaContactFacadeAdapter(revealApplicationService);
+        adapter = new ProtectedFieldMfaContactFacadeAdapter(revealApplicationService, requestContextScope);
     }
 
     @Test
     void revealsPhoneThroughAuditedProtectedFieldBoundary() {
+        stubRunAsTenant();
         when(revealApplicationService.reveal(any(ProtectedFieldRevealCommand.class)))
                 .thenReturn(result("PHONE", "13800138000"));
 
         String value = adapter.revealPhoneNumber(TenantId.of("tenant-a"), SubjectId.of("42"));
 
         assertEquals("13800138000", value);
+        verify(requestContextScope).runAsTenant(eq("tenant-a"), any());
         ArgumentCaptor<ProtectedFieldRevealCommand> commandCaptor =
                 ArgumentCaptor.forClass(ProtectedFieldRevealCommand.class);
         verify(revealApplicationService).reveal(commandCaptor.capture());
-        assertEquals("tenant-a", commandCaptor.getValue().getTenantId());
         assertEquals(Collections.singletonList(42L), commandCaptor.getValue().getOwnerIds());
         assertEquals(Collections.singletonList("PHONE"), commandCaptor.getValue().getFieldCodes());
         assertEquals(ProtectedFieldPurpose.IDENTITY_VERIFICATION, commandCaptor.getValue().getPurpose());
@@ -60,6 +66,7 @@ class ProtectedFieldMfaContactFacadeAdapterTest {
 
     @Test
     void rejectsFailedProtectedFieldRevealWithoutFallback() {
+        stubRunAsTenant();
         when(revealApplicationService.reveal(any(ProtectedFieldRevealCommand.class)))
                 .thenReturn(ProtectedFieldRevealResult.builder().items(Collections.singletonList(
                                 ProtectedFieldRevealItemResult.builder().ownerId(42L).fieldCode("PHONE")
@@ -68,6 +75,12 @@ class ProtectedFieldMfaContactFacadeAdapterTest {
 
         assertThrows(IllegalStateException.class,
                 () -> adapter.revealPhoneNumber(TenantId.of("tenant-a"), SubjectId.of("42")));
+    }
+
+    @SuppressWarnings("unchecked")
+    private void stubRunAsTenant() {
+        when(requestContextScope.runAsTenant(any(), any()))
+                .thenAnswer(invocation -> ((Supplier<Object>) invocation.getArgument(1)).get());
     }
 
     private static ProtectedFieldRevealResult result(String fieldCode, String value) {

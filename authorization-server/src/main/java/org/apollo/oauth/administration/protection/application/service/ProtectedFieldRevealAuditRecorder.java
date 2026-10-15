@@ -36,15 +36,21 @@ public class ProtectedFieldRevealAuditRecorder {
     /**
      * 记录一次揭示阶段审计，只保存调用方、字段数量和原因摘要等元数据。
      *
+     * <p>调用方字段（{@code gatewayCaller} / {@code requesterCaller}）不再由请求自报，统一写入服务端派生的
+     * 调用方标识；两列语义相同，保留列是为了不改动审计表结构与其查询契约。</p>
+     *
+     * @param tenantId   服务端派生的租户标识
      * @param command    明文揭示命令
+     * @param callerId   服务端派生的调用方标识
      * @param stage      审计阶段
      * @param resultCode 稳定结果码
      * @return 是否写入成功
      */
-    public boolean record(ProtectedFieldRevealCommand command, String stage, String resultCode) {
+    public boolean record(String tenantId, ProtectedFieldRevealCommand command, String callerId,
+                          String stage, String resultCode) {
         try {
             return auditOperations.record(new ProtectedFieldRevealAuditRecordCommand(
-                    command.getTenantId(), command.getGatewayCaller(), command.getRequesterCaller(),
+                    tenantId, callerId, callerId,
                     command.getOwnerType(), command.getOwnerIds().size(), command.getFieldCodes(),
                     command.getPurpose().name(), sha256(command.getReason()), command.getCorrelationId(),
                     stage, resultCode));

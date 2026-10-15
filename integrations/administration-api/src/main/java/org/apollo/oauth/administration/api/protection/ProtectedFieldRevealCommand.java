@@ -7,8 +7,8 @@ import lombok.Data;
 /**
  * 受控批量明文揭示命令。
  *
- * <p>只有 auth-server 门面可以填充 tenantId、gatewayCaller 和 requesterCaller，
- * 对外 SDK 请求不得接收这些字段。</p>
+ * <p>调用方身份与租户均由服务端派生：调用方取传输层派生的已登记应用名，租户取服务端请求上下文；
+ * 请求不得携带租户或网关/请求方标识一类由调用方自报的身份字段。</p>
  *
  * @author zhouxinlei
  * @since 2026-10-03
@@ -17,9 +17,6 @@ import lombok.Data;
 public class ProtectedFieldRevealCommand implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private String tenantId;
-    private String gatewayCaller;
-    private String requesterCaller;
     private String ownerType;
     private List<Long> ownerIds;
     private List<String> fieldCodes;
@@ -34,8 +31,7 @@ public class ProtectedFieldRevealCommand implements Serializable {
      */
     @Override
     public String toString() {
-        return "ProtectedFieldRevealCommand{tenantId='" + tenantId + "', gatewayCaller='" + gatewayCaller
-                + "', requesterCaller='" + requesterCaller + "', ownerType='" + ownerType + "', ownerCount="
+        return "ProtectedFieldRevealCommand{ownerType='" + ownerType + "', ownerCount="
                 + (ownerIds == null ? 0 : ownerIds.size()) + ", fieldCodes=" + fieldCodes + ", purpose=" + purpose
                 + ", correlationId='" + correlationId + "', reason=***}";
     }

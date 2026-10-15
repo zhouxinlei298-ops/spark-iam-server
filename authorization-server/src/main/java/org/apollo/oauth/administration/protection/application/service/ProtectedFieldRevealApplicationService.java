@@ -22,6 +22,8 @@ import org.apollo.oauth.administration.identity.domain.repository.UserRepository
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseAuthRepository;
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseRepository;
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseSubjectRepository;
+import org.apollo.oauth.administration.protection.application.port.RevealCallerProvider;
+import org.apollo.oauth.administration.protection.application.port.RevealCallerRegistry;
 import org.apollo.oauth.administration.protection.application.service.ProtectionDescriptorRegistry;
 import org.apollo.oauth.administration.protection.domain.model.ProtectionOwnerType;
 import org.apollo.oauth.protection.read.application.ProtectedFieldRevealOperations;
@@ -47,7 +49,6 @@ public class ProtectedFieldRevealApplicationService {
 
     private static final int MAX_OWNER_IDS = 50;
     private static final int MAX_FIELD_CODES = 8;
-    private static final String TRUSTED_GATEWAY = "apollo-auth-server";
     private static final String ENVELOPE_PREFIX = "adp:v1:";
 
     private final ProtectionDescriptorRegistry descriptorRegistry;
@@ -59,6 +60,8 @@ public class ProtectedFieldRevealApplicationService {
     private final ProtectedFieldRevealAuditRecorder auditRecorder;
     private final String applicationId;
     private final CurrentTenantProvider currentTenantProvider;
+    private final RevealCallerProvider revealCallerProvider;
+    private final RevealCallerRegistry revealCallerRegistry;
 
     /**
      * ProtectedFieldRevealApplicationService构造器。
@@ -72,6 +75,8 @@ public class ProtectedFieldRevealApplicationService {
      * @param auditRecorder                   审计Recorder参数
      * @param applicationId                   应用ID
      * @param currentTenantProvider           当前租户提供方参数
+     * @param revealCallerProvider            揭示调用方读取端口
+     * @param revealCallerRegistry            揭示调用方登记表端口
      */
     public ProtectedFieldRevealApplicationService(ProtectionDescriptorRegistry descriptorRegistry,
                                                   ProtectedFieldRevealOperations revealOperations,
@@ -81,7 +86,9 @@ public class ProtectedFieldRevealApplicationService {
                                                   EnterpriseSubjectRepository enterpriseSubjectRepository,
                                                   ProtectedFieldRevealAuditRecorder auditRecorder,
                                                   @Value("${spring.application.name:spark-iam-server}") String applicationId,
-                                                  CurrentTenantProvider currentTenantProvider) {
+                                                  CurrentTenantProvider currentTenantProvider,
+                                                  RevealCallerProvider revealCallerProvider,
+                                                  RevealCallerRegistry revealCallerRegistry) {
         this.descriptorRegistry = descriptorRegistry;
         this.revealOperations = revealOperations;
         this.userRepository = userRepository;
@@ -91,22 +98,32 @@ public class ProtectedFieldRevealApplicationService {
         this.auditRecorder = auditRecorder;
         this.applicationId = applicationId;
         this.currentTenantProvider = currentTenantProvider;
+        this.revealCallerProvider = revealCallerProvider;
+        this.revealCallerRegistry = revealCallerRegistry;
     }
 
     /**
      * 执行一次显式批量明文揭示，并在成功或失败阶段写入脱敏审计。
      *
-     * @param command 已由门面填充调用方和租户上下文的揭示命令
+     * <p>调用方身份与租户都由服务端派生：调用方取传输层派生的已登记标识，租户取服务端请求上下文；
+     * 两者缺失或未登记一律 fail-closed，不下发未限定租户的查询。</p>
+     *
+     * @param command 揭示命令；不含调用方与租户等自报身份字段
      * @return 按主体和字段返回的结果
      */
     public ProtectedFieldRevealResult reveal(ProtectedFieldRevealCommand command) {
+        String callerId = revealCallerProvider.currentCallerId();
+        if (!revealCallerRegistry.isRegistered(callerId)) {
+            return rejected(command, ProtectedFieldRevealErrorCode.CALLER_NOT_ALLOWED);
+        }
+        String tenantId = currentTenantProvider.currentTenantId();
+        if (StringUtils.isBlank(tenantId)) {
+            // 租户上下文缺失按不匹配处理：任何字段查询都不得在无租户限定的前提下执行。
+            return rejected(command, ProtectedFieldRevealErrorCode.TENANT_MISMATCH);
+        }
         ProtectedFieldRevealErrorCode validation = validate(command);
         if (validation != ProtectedFieldRevealErrorCode.OK) {
             return rejected(command, validation);
-        }
-        String currentTenant = currentTenantProvider.currentTenantId();
-        if (StringUtils.isNotBlank(currentTenant) && !currentTenant.equals(command.getTenantId())) {
-            return rejected(command, ProtectedFieldRevealErrorCode.TENANT_MISMATCH);
         }
 
         List<Long> ownerIds = distinct(command.getOwnerIds());
@@ -116,7 +133,7 @@ public class ProtectedFieldRevealApplicationService {
             return rejected(command, ProtectedFieldRevealErrorCode.OWNER_NOT_FOUND);
         }
         for (Object owner : owners.values()) {
-            if (!command.getTenantId().equals(property(owner, "tenantId"))) {
+            if (!tenantId.equals(property(owner, "tenantId"))) {
                 return rejected(command, ProtectedFieldRevealErrorCode.TENANT_MISMATCH);
             }
         }
@@ -126,7 +143,7 @@ public class ProtectedFieldRevealApplicationService {
                 return rejected(command, ProtectedFieldRevealErrorCode.FIELD_NOT_ALLOWED);
             }
         }
-        List<ProtectedProjectionView> projections = revealOperations.listProjections(command.getTenantId(),
+        List<ProtectedProjectionView> projections = revealOperations.listProjections(tenantId,
                 command.getOwnerType(), ownerIds);
         Map<String, ProtectedProjectionView> projectionByKey = projections.stream().collect(Collectors.toMap(
                 value -> key(value.getOwnerId(), value.getFieldCode()), value -> value, (left, right) -> left));
@@ -142,7 +159,7 @@ public class ProtectedFieldRevealApplicationService {
             }
         }
 
-        if (!auditRecorder.record(command, "ATTEMPT", "PENDING")) {
+        if (!auditRecorder.record(tenantId, command, callerId, "ATTEMPT", "PENDING")) {
             return rejected(command, ProtectedFieldRevealErrorCode.AUDIT_UNAVAILABLE);
         }
 
@@ -163,18 +180,18 @@ public class ProtectedFieldRevealApplicationService {
                 results.addAll(toResults(fieldCode, ownerIds, outcomes));
             }
         } catch (RuntimeException ignored) {
-            auditRecorder.record(command, "RESULT", ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE.name());
+            auditRecorder.record(tenantId, command, callerId, "RESULT",
+                    ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE.name());
             return rejected(command, ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE);
         }
-        if (!auditRecorder.record(command, "RESULT", ProtectedFieldRevealErrorCode.OK.name())) {
+        if (!auditRecorder.record(tenantId, command, callerId, "RESULT", ProtectedFieldRevealErrorCode.OK.name())) {
             return rejected(command, ProtectedFieldRevealErrorCode.AUDIT_UNAVAILABLE);
         }
         return ProtectedFieldRevealResult.builder().items(results).build();
     }
 
     private ProtectedFieldRevealErrorCode validate(ProtectedFieldRevealCommand command) {
-        if (command == null || !TRUSTED_GATEWAY.equals(command.getGatewayCaller()) || StringUtils.isBlank(command.getRequesterCaller())
-                || StringUtils.isBlank(command.getTenantId()) || StringUtils.isBlank(command.getOwnerType())
+        if (command == null || StringUtils.isBlank(command.getOwnerType())
                 || command.getPurpose() == null || StringUtils.isBlank(command.getReason()) || command.getReason().trim().length() < 10
                 || StringUtils.isBlank(command.getCorrelationId()) || command.getOwnerIds() == null || command.getFieldCodes() == null) {
             return ProtectedFieldRevealErrorCode.INVALID_REQUEST;
