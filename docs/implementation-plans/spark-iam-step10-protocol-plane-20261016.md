@@ -1,7 +1,23 @@
 # Step 10：协议面与 audience 交付（2026-10-16，增量 1：SP4-1）
 
 专项方案：[协议面能力与 Token 受众绑定设计计划](protocol-plane-token-binding-plan-20261015.md)。
-状态：**SP4-1 完成；SP4-2 运行期读路径完成、受众策略判定未完成；SP4-3 / SP4-4 / SP4-6 未完成**（见 §1.2 与 §4）。
+状态：**SP4-1 完成；SP4-2 运行期读路径与受众策略判定完成，管理面只读 API 未完成；SP4-3 / SP4-4 / SP4-6 未完成**（见 §1.2、§1.3 与 §4）。
+
+## 1.3 已完成（增量 3：audience-policy 从声明变为生效）
+
+框架新增部署级受众策略端口 `AuthorizationAudiencePolicy`，**只有一个应用点**：令牌签发前
+（`TokenIssuanceSupport.issueTokens`）。授权码、刷新、client credentials 与扩展 grant 共用该判定，
+因此不存在绕过受众策略的 grant 路径；`resource` 是否属于该 client 的登记集合仍由调用方先校验。
+
+- `PASS_THROUGH`（缺省）：请求带什么签发什么，未带不写 `aud` —— 与历史行为完全一致；
+- `REQUIRED_RESOURCE`：未携带 `resource` 时抛 `invalid_target`，不签发没有受众的 JWT；
+- `DEFAULT_CLIENT`：未携带 `resource` 时回退 `aud=client_id`（资源服务器必须显式接受）。
+
+宿主 `ApolloAudiencePolicyConfiguration` 把 `spark.iam.protocol-plane.audience-policy` 映射为该端口，
+且只在显式配置 `protocol-plane.issuer` 时注册——未启用协议面契约的存量部署仍然落回历史行为。
+
+行为边界（需要对外说清）：`required-resource` 的拒绝发生在**令牌签发**时（`/oauth/token` 返回
+`invalid_target`），而不是授权端点入口；授权端点仍按既有语义校验 `resource` 的格式与登记集合。
 
 ## 1.2 已完成（增量 2：SP4-2 运行期 resource/audience 读路径贯通）
 
@@ -99,7 +115,10 @@ cd spark-iam-server && JAVA_HOME=$(/usr/libexec/java_home -v 1.8) mvn -o test -p
 | --- | --- | --- |
 | 框架 Boot2 | BUILD SUCCESS，1952 项，失败/错误/跳过 0（35.643 s） | 本增量未改框架 |
 | 框架 Boot3 | BUILD SUCCESS，2037 项，失败/错误/跳过 0（33.989 s） | 本增量未改框架 |
-| 宿主 | BUILD SUCCESS，1824 项，失败/错误 0，跳过 7 | BUILD SUCCESS，1828 项，失败/错误 0，跳过 7（1:08 min） |
+| 宿主 | BUILD SUCCESS，1824 项，失败/错误 0，跳过 7 | BUILD SUCCESS，1828 项（增量 2）/ 1832 项（增量 3），失败/错误 0，跳过 7 |
+
+增量 3：框架 Boot2 1955 项、Boot3 2040 项（各 +3 受众策略测试），宿主 1832 项（+4 策略装配测试）；
+日志 `/private/tmp/spark-step10b-*.log`。
 
 新增测试：增量 1 —— 协议面能力校验 8 项（一致组合通过、非 JWT 格式拒绝、JWT 缺 JWKS 拒绝、OIDC 缺
 Discovery 拒绝、issuer 不一致拒绝、缺 issuer 拒绝、未装配协议端点时跳过能力交叉校验、非法受众策略取值
