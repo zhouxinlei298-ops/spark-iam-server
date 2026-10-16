@@ -25,6 +25,16 @@ public enum ApolloIntrospectionScopeOutcome {
     CLIENT_ALLOW_LIST(true),
 
     /**
+     * 受信调用方绑定了该 token 的授权资源（{@code caller-audience-match}）。
+     */
+    CALLER_AUDIENCE_MATCH(true),
+
+    /**
+     * 开启了受众匹配规则，但调用方未绑定该 token 的授权资源。
+     */
+    AUDIENCE_MISMATCH(false),
+
+    /**
      * 跨租户，超出默认范围。
      */
     TENANT_MISMATCH(false),

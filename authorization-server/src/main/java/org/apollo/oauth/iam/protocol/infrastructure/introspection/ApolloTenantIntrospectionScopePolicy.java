@@ -5,6 +5,7 @@ import com.github.sparkzxl.iam.server.client.RegisteredClientNotFoundException;
 import com.github.sparkzxl.iam.server.client.RegisteredClientRepository;
 import com.github.sparkzxl.iam.server.revocation.SameClientIntrospectionScopePolicy;
 import com.github.sparkzxl.iam.server.revocation.TokenIntrospectionScopePolicy;
+import com.github.sparkzxl.iam.server.revocation.TokenIntrospectionScopeContext;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -46,6 +47,11 @@ public class ApolloTenantIntrospectionScopePolicy implements TokenIntrospectionS
     private final ApolloIntrospectionScopeProperties properties;
     private final ApolloIntrospectionRateLimiter rateLimiter;
     private final ApolloIntrospectionAuditRecorder auditRecorder;
+    /**
+     * 应用绑定只读契约；用于"caller 命中 token 受众"判定，可为空（视为不命中）。
+     */
+    private final org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileQuery
+            applicationProtocolProfileQuery;
 
     /**
      * 创建宿主范围化内省策略
@@ -59,10 +65,29 @@ public class ApolloTenantIntrospectionScopePolicy implements TokenIntrospectionS
                                                 ApolloIntrospectionScopeProperties properties,
                                                 ApolloIntrospectionRateLimiter rateLimiter,
                                                 ApolloIntrospectionAuditRecorder auditRecorder) {
+        this(registeredClientRepository, properties, rateLimiter, auditRecorder, null);
+    }
+
+    /**
+     * 创建宿主范围化内省策略（含受众匹配判定所需的绑定读取）。
+     *
+     * @param registeredClientRepository     注册客户端仓库（租户来源）
+     * @param properties                     内省范围配置
+     * @param rateLimiter                    跨客户端内省限流器
+     * @param auditRecorder                  范围判定审计记录器
+     * @param applicationProtocolProfileQuery 应用绑定只读契约；为空时受众匹配规则不生效
+     */
+    public ApolloTenantIntrospectionScopePolicy(RegisteredClientRepository registeredClientRepository,
+                                                ApolloIntrospectionScopeProperties properties,
+                                                ApolloIntrospectionRateLimiter rateLimiter,
+                                                ApolloIntrospectionAuditRecorder auditRecorder,
+                                                org.apollo.oauth.administration.shared.contract.application
+                                                        .ApplicationProtocolProfileQuery applicationProtocolProfileQuery) {
         this.registeredClientRepository = registeredClientRepository;
         this.properties = properties;
         this.rateLimiter = rateLimiter;
         this.auditRecorder = auditRecorder;
+        this.applicationProtocolProfileQuery = applicationProtocolProfileQuery;
     }
 
     @Override
@@ -75,6 +100,74 @@ public class ApolloTenantIntrospectionScopePolicy implements TokenIntrospectionS
                     callerClientId, tokenClientId, exception);
             return false;
         }
+    }
+
+    /**
+     * 基于完整授权上下文判定；在原有判定之后追加可选的"caller 命中 token 受众"依据。
+     *
+     * <p>顺序保持不变：白名单外回落默认同 client → 同 client 放行 → 限流 → allow-list（更紧）→
+     * 同租户。仅当 allow-list 未命中且 {@code caller-audience-match} 开启时，才额外检查调用方是否
+     * 绑定了该 token 的授权资源；命中即放行，仍写审计与计数。任何异常一律 fail-closed。</p>
+     *
+     * @param context 内省判定上下文（服务端事实）
+     * @return 允许时返回 {@code true}
+     */
+    @Override
+    public boolean allows(TokenIntrospectionScopeContext context) {
+        if (context == null) {
+            return false;
+        }
+        try {
+            if (decide(context.callerClientId(), context.tokenClientId())) {
+                return true;
+            }
+            if (!properties.isCallerAudienceMatch() || !isTrustedCaller(context.callerClientId())
+                    || StringUtils.isBlank(context.callerClientId())
+                    || context.callerClientId().equals(context.tokenClientId())
+                    || StringUtils.isBlank(context.authorizedResource())) {
+                return false;
+            }
+            List<String> clientAllowList = properties.getClientAllowList();
+            if (clientAllowList != null && !clientAllowList.isEmpty()) {
+                // 显式 allow-list 是更紧的分区：配了就只认该集合，受众匹配不得把它放宽。
+                return false;
+            }
+            if (!audienceMatch(context)) {
+                auditRecorder.record(context.callerClientId(),
+                        tenantIdOf(context.callerClientId()), context.tokenClientId(),
+                        tenantIdOf(context.tokenClientId()),
+                        ApolloIntrospectionScopeOutcome.AUDIENCE_MISMATCH);
+                return false;
+            }
+            auditRecorder.record(context.callerClientId(), tenantIdOf(context.callerClientId()),
+                    context.tokenClientId(), tenantIdOf(context.tokenClientId()),
+                    ApolloIntrospectionScopeOutcome.CALLER_AUDIENCE_MATCH);
+            return true;
+        } catch (RuntimeException exception) {
+            log.error("Introspection scope policy failed (fail-closed): caller={}, target={}",
+                    context.callerClientId(), context.tokenClientId(), exception);
+            return false;
+        }
+    }
+
+    /**
+     * 判断调用方是否绑定了该 token 的授权资源。
+     *
+     * <p>两侧都来自登记数据：调用方 client id 由端点认证得出，token 受众来自授权账本；
+     * 绑定集合复用运行期同一份 fail-closed 读取。读取异常或资源未登记一律视为不命中。</p>
+     *
+     * @param context 判定上下文
+     * @return 命中时返回 {@code true}
+     */
+    private boolean audienceMatch(TokenIntrospectionScopeContext context) {
+        if (applicationProtocolProfileQuery == null) {
+            return false;
+        }
+        return applicationProtocolProfileQuery.findByAppId(context.callerClientId())
+                .map(profile -> profile.getResources().stream()
+                        .anyMatch(binding -> context.authorizedResource()
+                                .equals(binding.getResourceIndicator())))
+                .orElse(false);
     }
 
     private boolean decide(String callerClientId, String tokenClientId) {

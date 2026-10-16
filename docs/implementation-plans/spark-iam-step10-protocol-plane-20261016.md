@@ -1,7 +1,28 @@
 # Step 10：协议面与 audience 交付（2026-10-16，增量 1：SP4-1）
 
 专项方案：[协议面能力与 Token 受众绑定设计计划](protocol-plane-token-binding-plan-20261015.md)。
-状态：**SP4-1 完成；SP4-2 完成（读路径、受众策略、管理面读写 API）；SP4-3 / SP4-4 / SP4-6 未完成**（见 §1.2～§1.5 与 §4）。
+状态：**SP4-1 / SP4-2 / SP4-4 完成；SP4-3 / SP4-6 未完成**（见 §1.2～§1.7 与 §4）。
+
+## 1.7 已完成（增量 7：SP4-4 内省 aud/resource 策略）
+
+框架把内省判定输入从"两个 client id"扩展为完整授权上下文，同时保持默认行为零变化：
+
+- 新增 `TokenIntrospectionScopeContext`（只有服务端事实：调用方 client、token client、`authorized_resource`、
+  scopes）；请求参数不进入该上下文，策略因此无法被调用方影响。
+- `TokenIntrospectionScopePolicy` 新增 `allows(context)` **默认方法**：缺省退化为原有两参方法，
+  既有策略与共享 golden 全部不变；`TokenIntrospectionHandler` 改为构建上下文后调用它。
+
+宿主策略新增可选规则 `iam.introspection.scope.caller-audience-match`（缺省 `false`）：
+受信调用方**已绑定该 token 的授权资源**时允许跨客户端自省，判定顺序仍是
+白名单外回落默认 → 同 client → 限流 → allow-list（更紧）→ 同租户 → 受众匹配。
+
+| 情况 | 结果 |
+| --- | --- |
+| 缺省关闭，跨租户 | 拒绝（行为与 Step 9 完全一致） |
+| 开启且调用方绑定该资源 | 放行，审计 `CALLER_AUDIENCE_MATCH` |
+| 开启但调用方未绑定该资源 | 拒绝，审计 `AUDIENCE_MISMATCH` |
+| token 未携带 `resource` | 拒绝（没有受众事实可匹配） |
+| 配置了 `client-allow-list` | 仍以 allow-list 为准，受众匹配不得放宽更紧的分区 |
 
 ## 1.5 已完成（增量 5：管理面写入 API，操作日志而非审计）
 

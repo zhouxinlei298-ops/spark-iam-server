@@ -56,9 +56,12 @@ public class ApolloIntrospectionScopeConfiguration {
             RegisteredClientRepository registeredClientRepository,
             ApolloIntrospectionScopeProperties properties,
             ApolloIntrospectionRateLimiter rateLimiter,
-            ObjectProvider<IamAuditEventPublisher> auditEventPublisherProvider) {
+            ObjectProvider<IamAuditEventPublisher> auditEventPublisherProvider,
+            ObjectProvider<org.apollo.oauth.administration.shared.contract.application
+                    .ApplicationProtocolProfileQuery> profileQueryProvider) {
         return new ApolloTenantIntrospectionScopePolicy(registeredClientRepository, properties, rateLimiter,
-                new ApolloIntrospectionAuditRecorder(auditEventPublisherProvider.getIfAvailable()));
+                new ApolloIntrospectionAuditRecorder(auditEventPublisherProvider.getIfAvailable()),
+                profileQueryProvider.getIfAvailable());
     }
 
     /**

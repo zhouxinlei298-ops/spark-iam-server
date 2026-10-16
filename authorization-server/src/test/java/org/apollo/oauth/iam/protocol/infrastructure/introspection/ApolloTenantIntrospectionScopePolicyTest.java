@@ -29,6 +29,7 @@ class ApolloTenantIntrospectionScopePolicyTest {
     private static final String THIRD_PARTY = "AP20261014103";
     private static final String SAME_TENANT_CLIENT = "same-tenant-client";
     private static final String OTHER_TENANT_CLIENT = "other-tenant-client";
+    private static final String RESOURCE = "https://api.example.com/orders";
 
     private final Map<String, RegisteredClient> clients = new HashMap<>();
     private final List<IamAuditEvent> auditEvents = new ArrayList<>();
@@ -166,6 +167,95 @@ class ApolloTenantIntrospectionScopePolicyTest {
             rateLimitChecks.incrementAndGet();
             return rateLimitAllows;
         }, new ApolloIntrospectionAuditRecorder(auditEvents::add));
+    }
+
+    @Test
+    void callerAudienceMatchIsOffByDefaultEvenWhenCallerIsBoundToTheResource() {
+        registerClient(CALLER, "t1");
+        registerClient(OTHER_TENANT_CLIENT, "t2");
+
+        assertFalse(policy().allows(context(CALLER, OTHER_TENANT_CLIENT, RESOURCE)),
+                "缺省关闭时仍按同租户判定，跨租户拒绝");
+    }
+
+    @Test
+    void callerBoundToTheTokenResourceMayIntrospectAcrossTenants() {
+        registerClient(CALLER, "t1");
+        registerClient(OTHER_TENANT_CLIENT, "t2");
+        properties.setCallerAudienceMatch(true);
+
+        assertTrue(policyWithBindings(CALLER, Collections.singletonList(RESOURCE))
+                .allows(context(CALLER, OTHER_TENANT_CLIENT, RESOURCE)));
+        assertEquals(ApolloIntrospectionScopeOutcome.CALLER_AUDIENCE_MATCH.name(),
+                lastAuditReason());
+    }
+
+    @Test
+    void callerWithoutTheBindingStaysRejectedAndIsAudited() {
+        registerClient(CALLER, "t1");
+        registerClient(OTHER_TENANT_CLIENT, "t2");
+        properties.setCallerAudienceMatch(true);
+
+        assertFalse(policyWithBindings(CALLER, Collections.singletonList("https://other.example.com"))
+                .allows(context(CALLER, OTHER_TENANT_CLIENT, RESOURCE)));
+        assertEquals(ApolloIntrospectionScopeOutcome.AUDIENCE_MISMATCH.name(), lastAuditReason());
+    }
+
+    @Test
+    void tokensWithoutAuthorizedResourceAreNeverMatchedByAudience() {
+        registerClient(CALLER, "t1");
+        registerClient(OTHER_TENANT_CLIENT, "t2");
+        properties.setCallerAudienceMatch(true);
+
+        assertFalse(policyWithBindings(CALLER, Collections.singletonList(RESOURCE))
+                .allows(context(CALLER, OTHER_TENANT_CLIENT, null)),
+                "令牌未携带 resource 时没有受众事实可匹配，必须拒绝");
+    }
+
+    @Test
+    void explicitClientAllowListStaysAuthoritativeOverAudienceMatch() {
+        registerClient(CALLER, "t1");
+        registerClient(OTHER_TENANT_CLIENT, "t2");
+        properties.setCallerAudienceMatch(true);
+        properties.setClientAllowList(Collections.singletonList("allowed-client"));
+
+        assertFalse(policyWithBindings(CALLER, Collections.singletonList(RESOURCE))
+                        .allows(context(CALLER, OTHER_TENANT_CLIENT, RESOURCE)),
+                "allow-list 是更紧的分区，受众匹配不得把它放宽");
+    }
+
+    private com.github.sparkzxl.iam.server.revocation.TokenIntrospectionScopeContext context(
+            String callerClientId, String tokenClientId, String authorizedResource) {
+        return new com.github.sparkzxl.iam.server.revocation.TokenIntrospectionScopeContext(
+                callerClientId, tokenClientId, authorizedResource, Collections.singleton("read"));
+    }
+
+    /**
+     * 构造带绑定读取的策略：调用方自身绑定给定资源集合。
+     */
+    private ApolloTenantIntrospectionScopePolicy policyWithBindings(String callerClientId,
+                                                                   List<String> boundResources) {
+        List<org.apollo.oauth.administration.shared.contract.application.ApplicationResourceBindingSnapshot>
+                bindings = new ArrayList<>();
+        for (String resource : boundResources) {
+            bindings.add(new org.apollo.oauth.administration.shared.contract.application
+                    .ApplicationResourceBindingSnapshot(resource, null, 1L));
+        }
+        org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileSnapshot snapshot =
+                new org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileSnapshot(
+                        callerClientId, "t1",
+                        org.apollo.oauth.administration.shared.contract.application
+                                .ApplicationProtocolProfileType.APOLLO_PROJECTED, 1L, bindings);
+        return new ApolloTenantIntrospectionScopePolicy(clientRepository(), properties,
+                callerClientId1 -> true, new ApolloIntrospectionAuditRecorder(auditEvents::add),
+                appId -> callerClientId.equals(appId)
+                        ? java.util.Optional.of(snapshot) : java.util.Optional.empty());
+    }
+
+    private String lastAuditReason() {
+        assertFalse(auditEvents.isEmpty(), "范围判定必须留审计");
+        return String.valueOf(auditEvents.get(auditEvents.size() - 1).attributes()
+                .get(IamAuditAttribute.REASON_CODE));
     }
 
     private RegisteredClientRepository clientRepository() {

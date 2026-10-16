@@ -46,6 +46,15 @@ public class ApolloIntrospectionScopeProperties {
     private Duration crossClientRateWindow = Duration.ofMinutes(1);
 
     /**
+     * 可选放行规则：受信调用方已绑定该 token 的授权资源时允许跨客户端自省。
+     *
+     * <p>缺省 {@code false}：跨客户端只按 allow-list 或同租户判定。开启后新增一条"caller 命中 token
+     * 受众（{@code authorized_resource}）"的依据——适用于受信资源服务器自省发给自己受众的票；
+     * caller 与目标资源都必须是登记数据，请求参数不参与判定。</p>
+     */
+    private boolean callerAudienceMatch = false;
+
+    /**
      * 获取是否启用范围化内省
      *
      * @return 启用时返回 {@code true}
@@ -133,5 +142,23 @@ public class ApolloIntrospectionScopeProperties {
      */
     public void setCrossClientRateWindow(Duration crossClientRateWindow) {
         this.crossClientRateWindow = crossClientRateWindow;
+    }
+
+    /**
+     * 获取是否启用"受信调用方命中 token 受众"放行规则
+     *
+     * @return 启用时返回 {@code true}
+     */
+    public boolean isCallerAudienceMatch() {
+        return callerAudienceMatch;
+    }
+
+    /**
+     * 设置是否启用"受信调用方命中 token 受众"放行规则
+     *
+     * @param callerAudienceMatch 是否启用
+     */
+    public void setCallerAudienceMatch(boolean callerAudienceMatch) {
+        this.callerAudienceMatch = callerAudienceMatch;
     }
 }
