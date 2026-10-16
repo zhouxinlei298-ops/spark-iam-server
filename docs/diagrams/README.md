@@ -44,3 +44,4 @@
 | [trusted-introspection-decision](trusted-introspection-decision.drawio) | 受信内省判定顺序（认证 → trusted-callers → 限流 → allow-list → 同租户 → 受众匹配）与 401/inactive 出口 |
 | [application-profile-resource-audience](application-profile-resource-audience.drawio) | APP-PROFILE、资源目录、应用绑定到运行期快照与令牌受众的贯通，含停用预检与 `invalid_target` 出口 |
 | [protocol-plane-configuration-sources](protocol-plane-configuration-sources.drawio) | 协议面配置事实来源分层（Nacos / 数据库 / 密钥）、启动期一致校验与对外契约出口 |
+| [oss-register-none-startup-order](oss-register-none-startup-order.drawio) | `oss.register: none` 的框架改动→测试→本地 install→消费方配置迁移→启动验收顺序，含顺序颠倒与静态加载两类失败出口及回滚 |

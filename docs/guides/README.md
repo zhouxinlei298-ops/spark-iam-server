@@ -23,7 +23,7 @@
 | SP9-2 PAR 宿主 + BFF 登录/恢复 | [par-and-bff-login-runbook.md](par-and-bff-login-runbook.md) | [par-request-uri-flow.drawio](../diagrams/par-request-uri-flow.drawio) |
 | SP9-3 受信 introspection | [trusted-introspection.md](trusted-introspection.md) | [trusted-introspection-decision.drawio](../diagrams/trusted-introspection-decision.drawio) |
 | SP9-4 协议面能力与受众 | [protocol-plane-and-audience.md](protocol-plane-and-audience.md) | [protocol-plane-configuration-sources.drawio](../diagrams/protocol-plane-configuration-sources.drawio) |
-| SP9-5 `oss.register: none` | 待 Step 12（见下表） | 待 Step 12 |
+| SP9-5 `oss.register: none` | [oss-register-none.md](oss-register-none.md) | [oss-register-none-startup-order.drawio](../diagrams/oss-register-none-startup-order.drawio) |
 | SP9-6 通用故障排查与错误码矩阵 | [error-matrix-and-troubleshooting.md](error-matrix-and-troubleshooting.md) | — |
 
 ## WS9 交付门禁状态（2026-10-16）
@@ -34,8 +34,8 @@
 | SP9-2 | PAR + BFF 流程与 Runbook | **已完成** | Runbook + 签发/消费机制图；目标环境多实例验收未做 |
 | SP9-3 | 受信 introspection 机制图与配置指南 | **已完成** | 指南 + 判定顺序图；登记动作属运维，未在 dev 执行 |
 | SP9-4 | 协议面能力决策图与配置样例 | **已完成** | 指南 + 事实来源/启动校验图；SP4-3、SP4-6 待目标环境 |
-| SP9-5 | `oss.register: none` 部署步骤与回滚 | **未开始（依赖 Step 12）** | 该能力本身未实现，未标记完成；方案 A 已定稿，待授权执行 |
+| SP9-5 | `oss.register: none` 部署步骤与回滚 | **已完成（本地）** | 框架侧方案 A 已实现并本地安装；指南含顺序、配置 diff、错误矩阵与回滚；框架提交/发布与 dev Nacos 清理待授权 |
 | SP9-6 | 通用故障排查与错误矩阵 | **已完成** | 汇总表含触发条件、对外表现、日志线索、处置与回滚 |
 
-门禁第 2 条（关键配置能力必须有机制图）已满足：SP9-1～SP9-4 各有一张可编辑机制图，全部通过
+门禁第 2 条（关键配置能力必须有机制图）已满足：SP9-1～SP9-5 各有一张可编辑机制图，全部通过
 `anthropic-diagram` 校验器（0 warning）并完成 PNG 目检（压字、容器标题、连线穿字、边标签压标题带四项）。

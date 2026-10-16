@@ -199,10 +199,10 @@ BFF 专项验收最低要求：
 | ID | 任务 | 状态 | 交付物 | 验收 |
 | --- | --- | --- | --- | --- |
 | SP8-0 | 方案 A / B / A+B 选型 | **已定稿：采用方案 A（2026-10-15）** | 决策记录、详细设计、执行顺序 | 方案 A 已定稿，待授权执行；B 不再作为主路径 |
-| SP8-1 | `sparkzxl-oss` 框架侧 `register: none` | 设计定稿、待授权执行；外部目标仓库 | `RegisterMode.NONE`、拒绝型 provider、自动配置校验、测试 | `register: none` 装配成功、`load()` 拒绝、列表为空；缺失 `register` 与 yaml 空 `configs` 仍 fail-fast；jdbc/file 不回归 |
-| SP8-2 | `spark-iam-server` 消费侧配置迁移 | 待开始 | `oss.register: none`、删除静态 `oss.configs`、`enabled=false` 组合 fail-fast | `OssSdkBoundaryTest`、`OssSnapshotRuntimeTest` 通过；宿主不另建第二套 factory |
-| SP8-3 | dev Nacos 清理与运行验收 | 待环境 | 删除静态存储/凭据占位；健康、beans、桶检查、附件链回归 | 变更前备份并记录 md5/Last-Modified；非授权环境不执行；不触碰生产 namespace |
-| SP8-4 | 方案 B 过渡（仅在 A 未发布时） | 备选 | 消费侧 `OssExecutorFactoryContext` + `@ConditionalOnMissingBean` | 只允许作为临时过渡；A 发布后回退 B，长期不得双装配 |
+| SP8-1 | `sparkzxl-oss` 框架侧 `register: none` | **已完成本地（2026-10-16）**；框架仓库未提交、未 deploy | `RegisterMode.NONE`、拒绝型 provider、starter 装配分支、core/starter 测试 | `register: none` 装配成功、`load()` 拒绝、列表为空；缺失 `register` 与 yaml 空 `configs` 仍 fail-fast；jdbc/file 不回归（oss 五模块 46 项全绿） |
+| SP8-2 | `spark-iam-server` 消费侧配置迁移 | **已完成（代码/文档/依赖验证）**；dev Nacos 迁移待授权环境 | 指南含精确配置 diff、失败矩阵与回滚；新增宿主边界测试 | `OssSdkBoundaryTest`、`OssSnapshotRuntimeTest` 与宿主 reactor 全绿；`OssRegisterNoneContractTest` 守住“无第二套 factory” |
+| SP8-3 | dev Nacos 清理与运行验收 | 待环境（需授权） | 删除静态存储/凭据占位；健康、beans、桶检查、附件链回归 | 变更前备份并记录 md5/Last-Modified；非授权环境不执行；不触碰生产 namespace |
+| SP8-4 | 方案 B 过渡（仅在 A 未发布时） | **不启用** | 消费侧 `OssExecutorFactoryContext` + `@ConditionalOnMissingBean` | 方案 A 已在本地落地；宿主边界测试禁止再出现自建 factory |
 
 ### WS9 配置、使用步骤与机制图示交付
 
@@ -228,10 +228,14 @@ BFF 专项验收最低要求：
 3. 图中不得出现未定义配置项、隐式默认值或前端硬编码常量；
 4. 文档中的配置键、默认值、数据库字段和实际代码必须保持一致。
 
-WS9 交付状态（2026-10-16，Step 11）：SP9-1～SP9-4、SP9-6 已交付，入口在
-[../guides/README.md](../guides/README.md)；SP9-5 依赖 Step 12（`oss.register: none` 尚未实现），未标记完成。
-四张新增/修订机制图在 [../diagrams/](../diagrams/README.md)，均通过几何校验器（0 warning）并完成 PNG 目检。
+WS9 交付状态（2026-10-16，Step 11 + Step 12）：SP9-1～SP9-6 已全部交付，入口在
+[../guides/README.md](../guides/README.md)；SP9-5 随 Step 12 补齐。五张新增/修订机制图在
+[../diagrams/](../diagrams/README.md)，均通过几何校验器（0 warning）并完成 PNG 目检。
 交付记录：`spark-iam-step11-ws9-docs-and-diagrams-20261016.md`。
+
+WS8 交付状态（2026-10-16，Step 12）：SP8-1 框架侧改动（纯加法）已落地并本地安装，SP8-2 的配置迁移、
+验证与回滚已写成指南 [../guides/oss-register-none.md](../guides/oss-register-none.md)；SP8-3（dev Nacos 清理与重启验收）
+与框架仓库提交/deploy 仍需单独授权，SP8-4 不启用。交付记录：`spark-iam-step12-oss-register-none-20261016.md`。
 
 ## 4. 阶段顺序
 
@@ -587,8 +591,8 @@ WHERE a.is_delete = 0
 | 7 | resource/audience 归属与多 resource 交互 | 阶段 C | 已定：`sys_api_resource` 资源目录 + `sys_application_resource_binding` 应用绑定；前端只消费服务端 API，不写死；issuer 只按快照校验 | 已定，待设计管理 API |
 | 8 | issuer capability 来源 | 阶段 C | 已定：部署级放 Nacos；应用 profile/resource 放数据库；密钥放文件/secret manager | 已定 |
 | 9 | 专用 introspection client 落位 | 阶段 B/C | 已定：`sys_application` + client secret 登记；trusted-callers 在 Nacos；消费方外部配置 | 已定 |
-| 10 | `oss.register: none` 框架版本策略 | 阶段 A/E | 已定：保持 `2.0.1-SNAPSHOT` 不升版本；消费方同版本同步 | 已定，待授权发布 |
-| 11 | `oss.register: none` 发布、依赖升级与 Nacos 清理顺序 | 阶段 E | 已定：框架测试 → 本地 install → 消费方测试 → dev Nacos 清理 → 重启验收；deploy 需单独授权 | 已定，待执行 |
+| 10 | `oss.register: none` 框架版本策略 | 阶段 A/E | 已定：保持 `2.0.1-SNAPSHOT` 不升版本；消费方同版本同步 | 已定并执行到本地 install（2026-10-16）；deploy 待授权 |
+| 11 | `oss.register: none` 发布、依赖升级与 Nacos 清理顺序 | 阶段 E | 已定：框架测试 → 本地 install → 消费方测试 → dev Nacos 清理 → 重启验收；deploy 需单独授权 | 已定；前 3 步已执行，dev Nacos 清理与重启验收待授权环境 |
 | 12 | Enterprise 表范围和文档残留 | 阶段 E | 表范围已定：仅 `sys_enterprise` + `sys_enterprise_ca`；历史读取描述待清理 | 表范围已定，文档待清理 |
 | 13 | ST1 临时性能基线使用的工具、数据规模、并发档位和通过阈值 | ST1 开工 | 先记录 `PROVISIONAL` 口径，用于相对回归，不冒充生产阈值 | 待执行 |
 | 14 | Kingbase/目标库脚本作废后，既有 manifest、Runbook 和测试中的引用如何标记 | 阶段 E | 统一标为“当前不适用/生产阶段重新评估”，避免残留待办 | 待清理 |
