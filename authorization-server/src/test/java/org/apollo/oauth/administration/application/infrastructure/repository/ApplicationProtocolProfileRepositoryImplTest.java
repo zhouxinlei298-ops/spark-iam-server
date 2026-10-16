@@ -5,6 +5,7 @@ import org.apollo.oauth.administration.application.infrastructure.entity.Applica
 import org.apollo.oauth.administration.application.infrastructure.entity.ProtocolResourceBindingRow;
 import org.apollo.oauth.administration.application.infrastructure.mapper.ApplicationProtocolProfileMapper;
 import org.apollo.oauth.administration.application.infrastructure.mapper.ApplicationResourceBindingMapper;
+import org.apollo.oauth.administration.application.infrastructure.mapper.ApiResourceMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
@@ -14,7 +15,8 @@ import static org.mockito.Mockito.*;
 class ApplicationProtocolProfileRepositoryImplTest {
     private final ApplicationProtocolProfileMapper profiles = mock(ApplicationProtocolProfileMapper.class);
     private final ApplicationResourceBindingMapper bindings = mock(ApplicationResourceBindingMapper.class);
-    private final ApplicationProtocolProfileRepositoryImpl repository = new ApplicationProtocolProfileRepositoryImpl(profiles, bindings);
+    private final ApiResourceMapper resources = mock(ApiResourceMapper.class);
+    private final ApplicationProtocolProfileRepositoryImpl repository = new ApplicationProtocolProfileRepositoryImpl(profiles, bindings, resources);
     private ApplicationProtocolProfile profile;
     private ProtocolResourceBindingRow binding;
 

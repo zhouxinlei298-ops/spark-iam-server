@@ -2,6 +2,8 @@ package org.apollo.oauth.administration.application.application.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.util.List;
+import org.apollo.oauth.administration.application.application.model.ApiResourceSaveDTO;
+import org.apollo.oauth.administration.application.application.model.ApplicationResourceBindingSaveDTO;
 import org.apollo.oauth.administration.application.application.model.ApiResourceVO;
 import org.apollo.oauth.administration.application.application.model.ApplicationProtocolProfileVO;
 import org.apollo.oauth.administration.application.infrastructure.entity.ApiResource;
@@ -48,4 +50,39 @@ public interface ApplicationResourceCatalogService {
      * @return 资源列表
      */
     List<ApiResourceVO> resourceList(String resourceScope);
+
+    /**
+     * 登记或更新资源目录行。
+     *
+     * @param dto 资源登记参数
+     * @return 规范化后的资源 URI
+     */
+    String saveResource(ApiResourceSaveDTO dto);
+
+    /**
+     * 启用或停用资源目录行（停用即运行期失败关闭，不删除共享绑定）。
+     *
+     * @param resourceIndicator 资源 URI
+     * @param enabled           目标状态
+     * @param expectedVersion   期望版本；为空表示不做版本校验
+     * @return 规范化后的资源 URI
+     */
+    String updateResourceStatus(String resourceIndicator, Boolean enabled, Long expectedVersion);
+
+    /**
+     * 登记或更新应用资源绑定。
+     *
+     * @param dto 绑定登记参数
+     * @return 规范化后的资源 URI
+     */
+    String saveBinding(ApplicationResourceBindingSaveDTO dto);
+
+    /**
+     * 删除应用资源绑定。
+     *
+     * @param appId             应用标识
+     * @param resourceIndicator 资源 URI
+     * @return 规范化后的资源 URI
+     */
+    String removeBinding(String appId, String resourceIndicator);
 }

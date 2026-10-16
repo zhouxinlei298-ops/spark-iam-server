@@ -2,6 +2,7 @@ package org.apollo.oauth.administration.application.interfaces;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
+import com.github.sparkzxl.log.annotation.OptLogRecord;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
@@ -11,11 +12,15 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.application.application.model.ApiResourceVO;
+import org.apollo.oauth.administration.application.application.model.ApiResourceSaveDTO;
+import org.apollo.oauth.administration.application.application.model.ApiResourceStatusDTO;
+import org.apollo.oauth.administration.application.application.model.ApplicationResourceBindingSaveDTO;
 import org.apollo.oauth.administration.application.application.model.ApplicationProtocolProfileVO;
 import org.apollo.oauth.administration.application.application.service.ApplicationResourceCatalogService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -95,5 +100,70 @@ public class ApplicationResourceCatalogController {
     public List<ApiResourceVO> resourceList(
             @RequestParam(value = "resourceScope", required = false) String resourceScope) {
         return applicationResourceCatalogService.resourceList(resourceScope);
+    }
+
+    /**
+     * 登记或更新资源目录行。
+     *
+     * @param dto 资源登记参数
+     * @return 规范化后的资源 URI
+     */
+    @ApiOperation(value = "登记或更新资源目录行", httpMethod = "POST", response = String.class)
+    @HttpRequestLog(value = "登记或更新资源目录行")
+    @OptLogRecord(category = "资源目录",
+            template = "登记或更新资源「#{[resourceIndicator]}」（范围：#{[resourceScope]}）")
+    @PostMapping("/resource/save")
+    public String saveResource(@RequestBody ApiResourceSaveDTO dto) {
+        return applicationResourceCatalogService.saveResource(dto);
+    }
+
+    /**
+     * 启用或停用资源目录行。
+     *
+     * @param dto 资源 URI、目标状态与期望版本
+     * @return 规范化后的资源 URI
+     */
+    @ApiOperation(value = "启用或停用资源目录行", httpMethod = "POST", response = String.class)
+    @HttpRequestLog(value = "启用或停用资源目录行")
+    @OptLogRecord(category = "资源目录", template = "变更资源状态「#{[resourceIndicator]}」")
+    @PostMapping("/resource/status")
+    public String updateResourceStatus(@RequestBody ApiResourceStatusDTO dto) {
+        if (dto == null) {
+            throw new IllegalArgumentException("resource status request is required");
+        }
+        return applicationResourceCatalogService.updateResourceStatus(dto.getResourceIndicator(),
+                dto.getEnabled(), dto.getExpectedVersion());
+    }
+
+    /**
+     * 登记或更新应用资源绑定。
+     *
+     * @param dto 绑定登记参数
+     * @return 规范化后的资源 URI
+     */
+    @ApiOperation(value = "登记或更新应用资源绑定", httpMethod = "POST", response = String.class)
+    @HttpRequestLog(value = "登记或更新应用资源绑定")
+    @OptLogRecord(category = "资源绑定",
+            template = "为应用「#{[appId]}」登记资源「#{[resourceIndicator]}」")
+    @PostMapping("/binding/save")
+    public String saveBinding(@RequestBody ApplicationResourceBindingSaveDTO dto) {
+        return applicationResourceCatalogService.saveBinding(dto);
+    }
+
+    /**
+     * 删除应用资源绑定。
+     *
+     * @param dto 应用标识与资源 URI
+     * @return 规范化后的资源 URI
+     */
+    @ApiOperation(value = "删除应用资源绑定", httpMethod = "POST", response = String.class)
+    @HttpRequestLog(value = "删除应用资源绑定")
+    @OptLogRecord(category = "资源绑定", template = "删除应用「#{[appId]}」的资源绑定")
+    @PostMapping("/binding/remove")
+    public String removeBinding(@RequestBody ApplicationResourceBindingSaveDTO dto) {
+        if (dto == null) {
+            throw new IllegalArgumentException("resource binding request is required");
+        }
+        return applicationResourceCatalogService.removeBinding(dto.getAppId(), dto.getResourceIndicator());
     }
 }

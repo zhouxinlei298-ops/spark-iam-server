@@ -7,12 +7,16 @@ import java.util.List;
 import java.util.Optional;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.application.application.model.ApiResourceVO;
+import org.apollo.oauth.administration.application.application.model.ApiResourceSaveDTO;
+import org.apollo.oauth.administration.application.application.model.ApplicationResourceBindingSaveDTO;
 import org.apollo.oauth.administration.application.application.model.ApplicationProtocolProfileVO;
 import org.apollo.oauth.administration.application.domain.repository.ApplicationProtocolProfileRepository;
 import org.apollo.oauth.administration.application.infrastructure.entity.ApiResource;
 import org.apollo.oauth.administration.application.infrastructure.mapper.ApiResourceMapper;
 import org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileSnapshot;
 import org.apollo.oauth.administration.shared.contract.application.ApplicationResourceBindingSnapshot;
+import org.apollo.oauth.administration.shared.contract.application.ApiResourceRegistration;
+import org.apollo.oauth.administration.shared.contract.application.ApplicationResourceBindingRegistration;
 import org.springframework.stereotype.Service;
 
 /**
@@ -129,5 +133,46 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
             result.add(vo);
         }
         return result;
+    }
+
+    @Override
+    public String saveResource(ApiResourceSaveDTO dto) {
+        if (dto == null) {
+            throw new IllegalArgumentException("resource registration is required");
+        }
+        return applicationProtocolProfileRepository.saveResource(new ApiResourceRegistration(
+                dto.getResourceIndicator(), dto.getDisplayName(), dto.getResourceType(),
+                dto.getResourceScope(), dto.getDefaultAudience(), dto.getEnabled(),
+                dto.getExpectedVersion()));
+    }
+
+    @Override
+    public String updateResourceStatus(String resourceIndicator, Boolean enabled, Long expectedVersion) {
+        if (enabled == null) {
+            throw new IllegalArgumentException("enabled is required");
+        }
+        applicationProtocolProfileRepository.updateResourceStatus(resourceIndicator, enabled,
+                expectedVersion);
+        return org.apollo.oauth.administration.shared.contract.application.ProtocolResourceUri
+                .normalize(resourceIndicator);
+    }
+
+    @Override
+    public String saveBinding(ApplicationResourceBindingSaveDTO dto) {
+        if (dto == null) {
+            throw new IllegalArgumentException("resource binding registration is required");
+        }
+        ApplicationResourceBindingRegistration registration = new ApplicationResourceBindingRegistration(
+                dto.getAppId(), dto.getResourceIndicator(), dto.getAudience(), dto.getEnabled(),
+                dto.getExpectedVersion());
+        applicationProtocolProfileRepository.saveBinding(registration);
+        return registration.getResourceIndicator();
+    }
+
+    @Override
+    public String removeBinding(String appId, String resourceIndicator) {
+        applicationProtocolProfileRepository.removeBinding(appId, resourceIndicator);
+        return org.apollo.oauth.administration.shared.contract.application.ProtocolResourceUri
+                .normalize(resourceIndicator);
     }
 }

@@ -9,6 +9,12 @@ import org.apollo.oauth.administration.application.infrastructure.entity.Applica
 import org.apollo.oauth.administration.application.infrastructure.entity.ProtocolResourceBindingRow;
 import org.apollo.oauth.administration.application.infrastructure.mapper.ApplicationProtocolProfileMapper;
 import org.apollo.oauth.administration.application.infrastructure.mapper.ApplicationResourceBindingMapper;
+import org.apollo.oauth.administration.application.infrastructure.mapper.ApiResourceMapper;
+import org.apollo.oauth.administration.application.infrastructure.entity.ApiResource;
+import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationResourceBinding;
+import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationProtocolProfile;
+import org.apollo.oauth.administration.shared.contract.application.ApiResourceRegistration;
+import org.apollo.oauth.administration.shared.contract.application.ApplicationResourceBindingRegistration;
 import org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileSnapshot;
 import org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileType;
 import org.apollo.oauth.administration.shared.contract.application.ApplicationResourceBindingSnapshot;
@@ -32,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ApplicationProtocolProfileRepositoryImpl implements ApplicationProtocolProfileRepository {
     private final ApplicationProtocolProfileMapper profileMapper;
     private final ApplicationResourceBindingMapper bindingMapper;
+    private final ApiResourceMapper apiResourceMapper;
 
     /** {@inheritDoc} */
     @Override
@@ -103,6 +110,142 @@ public class ApplicationProtocolProfileRepositoryImpl implements ApplicationProt
         }
         bindingMapper.deleteForApplication(appId, tenantId);
         profileMapper.deleteForApplication(appId, tenantId);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public String saveResource(ApiResourceRegistration registration) {
+        String indicator = registration.getResourceIndicator();
+        ApiResource existing = apiResourceMapper.selectOne(
+                com.baomidou.mybatisplus.core.toolkit.Wrappers.<ApiResource>lambdaQuery()
+                        .eq(ApiResource::getResourceIndicator, indicator));
+        if (existing == null) {
+            if (registration.getExpectedVersion() != null) {
+                throw new IllegalArgumentException("Resource is not registered: " + indicator);
+            }
+            ApiResource row = new ApiResource();
+            row.setId(com.baomidou.mybatisplus.core.toolkit.IdWorker.getId());
+            row.setResourceIndicator(indicator);
+            row.setDisplayName(registration.getDisplayName());
+            row.setResourceType(registration.getResourceType());
+            row.setResourceScope(registration.getResourceScope());
+            row.setDefaultAudience(registration.getDefaultAudience());
+            row.setEnabled(registration.getEnabled());
+            row.setVersion(1L);
+            if (apiResourceMapper.insert(row) != 1) {
+                throw new IllegalStateException("Cannot register resource: " + indicator);
+            }
+            return indicator;
+        }
+        requireVersion(existing.getVersion(), registration.getExpectedVersion(), "Resource");
+        ApiResource update = new ApiResource();
+        update.setId(existing.getId());
+        update.setDisplayName(registration.getDisplayName());
+        update.setResourceType(registration.getResourceType());
+        update.setResourceScope(registration.getResourceScope());
+        update.setDefaultAudience(registration.getDefaultAudience());
+        update.setEnabled(registration.getEnabled());
+        update.setVersion(existing.getVersion() + 1);
+        apiResourceMapper.updateById(update);
+        return indicator;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public void updateResourceStatus(String resourceIndicator, boolean enabled, Long expectedVersion) {
+        String indicator = ProtocolResourceUri.normalize(resourceIndicator);
+        ApiResource existing = apiResourceMapper.selectOne(
+                com.baomidou.mybatisplus.core.toolkit.Wrappers.<ApiResource>lambdaQuery()
+                        .eq(ApiResource::getResourceIndicator, indicator));
+        if (existing == null) {
+            throw new IllegalArgumentException("Resource is not registered: " + indicator);
+        }
+        requireVersion(existing.getVersion(), expectedVersion, "Resource");
+        ApiResource update = new ApiResource();
+        update.setId(existing.getId());
+        update.setEnabled(enabled);
+        update.setVersion(existing.getVersion() + 1);
+        apiResourceMapper.updateById(update);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public void saveBinding(ApplicationResourceBindingRegistration registration) {
+        ApplicationProtocolProfile profile = profileMapper.findForProtocol(registration.getAppId());
+        if (profile == null || !Boolean.TRUE.equals(profile.getEnabled())
+                || profile.getTenantId() == null || profile.getTenantId().trim().isEmpty()) {
+            throw new IllegalArgumentException("Application protocol profile is not registered: "
+                    + registration.getAppId());
+        }
+        ApiResource resource = apiResourceMapper.selectOne(
+                com.baomidou.mybatisplus.core.toolkit.Wrappers.<ApiResource>lambdaQuery()
+                        .eq(ApiResource::getResourceIndicator, registration.getResourceIndicator()));
+        if (resource == null || !Boolean.TRUE.equals(resource.getEnabled())) {
+            throw new IllegalArgumentException("Resource is not registered or disabled: "
+                    + registration.getResourceIndicator());
+        }
+        boolean platformShared = ApiResourceRegistration.SCOPE_PLATFORM.equals(resource.getResourceScope());
+        if (!platformShared && !profile.getTenantId().equals(resource.getTenantId())) {
+            throw new IllegalArgumentException("Tenant resource belongs to another tenant: "
+                    + registration.getResourceIndicator());
+        }
+        ApplicationResourceBinding existing = bindingMapper.selectOne(
+                com.baomidou.mybatisplus.core.toolkit.Wrappers.<ApplicationResourceBinding>lambdaQuery()
+                        .eq(ApplicationResourceBinding::getAppId, registration.getAppId())
+                        .eq(ApplicationResourceBinding::getResourceIndicator,
+                                registration.getResourceIndicator()));
+        if (existing == null) {
+            if (registration.getExpectedVersion() != null) {
+                throw new IllegalArgumentException("Binding is not registered: "
+                        + registration.getResourceIndicator());
+            }
+            ApplicationResourceBinding row = new ApplicationResourceBinding();
+            row.setId(com.baomidou.mybatisplus.core.toolkit.IdWorker.getId());
+            row.setAppId(registration.getAppId());
+            row.setTenantId(profile.getTenantId());
+            row.setResourceIndicator(registration.getResourceIndicator());
+            row.setAudience(registration.getAudience());
+            row.setEnabled(registration.getEnabled());
+            row.setVersion(1L);
+            if (bindingMapper.insert(row) != 1) {
+                throw new IllegalStateException("Cannot register resource binding");
+            }
+            return;
+        }
+        requireVersion(existing.getVersion(), registration.getExpectedVersion(), "Binding");
+        ApplicationResourceBinding update = new ApplicationResourceBinding();
+        update.setId(existing.getId());
+        update.setAudience(registration.getAudience());
+        update.setEnabled(registration.getEnabled());
+        update.setVersion(existing.getVersion() + 1);
+        bindingMapper.updateById(update);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public void removeBinding(String appId, String resourceIndicator) {
+        if (appId == null || appId.trim().isEmpty()) {
+            throw new IllegalArgumentException("appId is required");
+        }
+        String indicator = ProtocolResourceUri.normalize(resourceIndicator);
+        bindingMapper.delete(com.baomidou.mybatisplus.core.toolkit.Wrappers
+                .<ApplicationResourceBinding>lambdaQuery()
+                .eq(ApplicationResourceBinding::getAppId, appId.trim())
+                .eq(ApplicationResourceBinding::getResourceIndicator, indicator));
+    }
+
+    private static void requireVersion(Long current, Long expected, String subject) {
+        if (expected == null) {
+            throw new IllegalArgumentException(subject + " already exists; expectedVersion is required");
+        }
+        if (!expected.equals(current)) {
+            throw new IllegalArgumentException(subject + " version conflict: expected " + expected
+                    + " but was " + current);
+        }
     }
 }
 

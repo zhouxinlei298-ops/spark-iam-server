@@ -1,7 +1,26 @@
 # Step 10：协议面与 audience 交付（2026-10-16，增量 1：SP4-1）
 
 专项方案：[协议面能力与 Token 受众绑定设计计划](protocol-plane-token-binding-plan-20261015.md)。
-状态：**SP4-1 完成；SP4-2 完成（读路径、受众策略、管理面只读 API）；SP4-3 / SP4-4 / SP4-6 未完成**（见 §1.2、§1.3、§1.4 与 §4）。
+状态：**SP4-1 完成；SP4-2 完成（读路径、受众策略、管理面读写 API）；SP4-3 / SP4-4 / SP4-6 未完成**（见 §1.2～§1.5 与 §4）。
+
+## 1.5 已完成（增量 5：管理面写入 API，操作日志而非审计）
+
+按用户口径：写入面**不发 `sys_iam_audit_record` 审计事件**，用 `@OptLogRecord` 记操作日志即可。
+
+| 接口 | 语义 |
+| --- | --- |
+| `POST /resource/save` | 登记或更新资源目录行；URI 规范化、范围仅 TENANT/PLATFORM、版本 CAS |
+| `POST /resource/status` | 启用/停用资源行（停用即运行期失败关闭，不删除共享绑定） |
+| `POST /binding/save` | 为应用登记或更新资源绑定；必须命中同租户可见且已启用的资源 |
+| `POST /binding/remove` | 删除应用资源绑定（不删除共享目录行） |
+
+写入端与运行期读取共用同一套 fail-closed 规则：绑定要求应用 profile 行存在、资源已登记且启用、
+租户私有资源与绑定应用同租户（平台共享资源例外），因此不会产生"写了但运行期看不到"的行；
+版本冲突（`expectedVersion` 不匹配）按可修复错误拒绝，更新必须显式带版本，新建必须不带。
+
+操作日志：四个写端点全部声明 `@OptLogRecord`（分类 + 带业务参数占位），并新增契约测试
+`ApplicationResourceCatalogControllerOptLogTest` 强制"写端点必须有操作日志、只读端点不得有"。
+本增量不写审计事件，也不引入缓存。
 
 ## 1.4 已完成（增量 4：管理面只读 API）
 

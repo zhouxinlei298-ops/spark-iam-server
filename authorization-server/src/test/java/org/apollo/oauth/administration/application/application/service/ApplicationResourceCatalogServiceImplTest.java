@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -104,5 +105,39 @@ class ApplicationResourceCatalogServiceImplTest {
         assertEquals(1L, result.getTotal());
         assertEquals(1, result.getRecords().size());
         assertEquals(RESOURCE, result.getRecords().get(0).getResourceIndicator());
+    }
+
+    @Test
+    void registersResourceAndBindingThroughTheSameFailClosedContract() {
+        org.apollo.oauth.administration.application.application.model.ApiResourceSaveDTO resource =
+                new org.apollo.oauth.administration.application.application.model.ApiResourceSaveDTO();
+        resource.setResourceIndicator(RESOURCE);
+        resource.setResourceScope("TENANT");
+        when(applicationProtocolProfileRepository.saveResource(any()))
+                .thenReturn(RESOURCE);
+
+        assertEquals(RESOURCE, service.saveResource(resource));
+
+        org.apollo.oauth.administration.application.application.model.ApplicationResourceBindingSaveDTO binding =
+                new org.apollo.oauth.administration.application.application.model.ApplicationResourceBindingSaveDTO();
+        binding.setAppId(APP_ID);
+        binding.setResourceIndicator(RESOURCE);
+
+        assertEquals(RESOURCE, service.saveBinding(binding));
+        verify(applicationProtocolProfileRepository).saveBinding(any());
+    }
+
+    @Test
+    void rejectsIncompleteWriteRequestsBeforeTouchingTheRepository() {
+        org.apollo.oauth.administration.application.application.model.ApiResourceStatusDTO missingState =
+                new org.apollo.oauth.administration.application.application.model.ApiResourceStatusDTO();
+        missingState.setResourceIndicator(RESOURCE);
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.updateResourceStatus(RESOURCE, null, 1L));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.saveResource(null));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.saveBinding(null));
     }
 }
