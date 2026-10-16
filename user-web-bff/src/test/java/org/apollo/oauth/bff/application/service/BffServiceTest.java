@@ -9,6 +9,7 @@ import com.github.sparkzxl.iam.oauth2.client.authorization.InMemoryOAuth2Authori
 import com.github.sparkzxl.iam.oauth2.client.authorization.OAuth2AuthorizationRequestFactory;
 import com.github.sparkzxl.iam.oauth2.client.authorization.OAuth2AuthorizationSessionStore;
 import com.github.sparkzxl.iam.oauth2.client.authorization.OAuth2AuthorizationUrlBuilder;
+import com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParClient;
 import com.github.sparkzxl.iam.oauth2.client.authorization.OAuth2CallbackStateException;
 import com.github.sparkzxl.iam.oauth2.client.authorization.PkceGenerator;
 import com.github.sparkzxl.iam.oauth2.client.error.OAuth2ClientError;
@@ -54,6 +55,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -225,7 +227,43 @@ class BffServiceTest {
     }
 
     @Test
-    void loginUsesOnlyTheConfiguredRegistrationAndDoesNotAcceptTenantInput() {
+    void loginPushesAuthorizationRequestThroughParWhenRegistrationHasParEndpoint() {
+        properties.setRegistrationId("spark-user-web");
+        when(registrationRepository.findByRegistrationId("spark-user-web"))
+                .thenReturn(Optional.of(parLoginRegistration()));
+        OAuth2ParClient parClient = org.mockito.Mockito.mock(OAuth2ParClient.class);
+        when(parClient.push(any())).thenReturn(new com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParResponse(
+                "urn:ietf:params:oauth:request_uri:login-1", 60L));
+        ArgumentCaptor<com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParRequest> captured =
+                ArgumentCaptor.forClass(com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParRequest.class);
+
+        ResponseEntity<Void> response = service(oidcAuthorizationRequestService(
+                        new InMemoryOAuth2AuthorizationSessionStore()),
+                new OAuth2AuthorizationUrlBuilder(), parClient).login("/", "consent");
+
+        org.mockito.Mockito.verify(parClient).push(captured.capture());
+        java.util.Map<String, String> pushed = captured.getValue().authorizationParameters();
+        assertEquals("code", pushed.get("response_type"));
+        assertEquals("consent", pushed.get("prompt"));
+        assertNotNull(pushed.get("state"));
+        assertNotNull(pushed.get("nonce"));
+        assertEquals("S256", pushed.get("code_challenge_method"));
+        // 客户端身份由认证组件按 registration 写入，PAR 表单不再重复声明 client_id。
+        assertFalse(pushed.containsKey("client_id"));
+        assertEquals("/", sessionStore.consumeReturnTo(pushed.get("state")).orElse(null));
+
+        assertEquals(303, response.getStatusCodeValue());
+        String location = response.getHeaders().getFirst(HttpHeaders.LOCATION);
+        assertEquals("https://issuer.example.test/oauth/authorize?client_id=bff-client"
+                + "&request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3Alogin-1", location);
+        assertFalse(location.contains("state="), location);
+        assertFalse(location.contains("nonce="), location);
+        assertFalse(location.contains("code_challenge="), location);
+        assertFalse(location.contains("scope="), location);
+    }
+
+    @Test
+    void loginKeepsDirectParametersWhenRegistrationHasNoParEndpoint() {
         properties.setRegistrationId("spark-user-web");
         when(registrationRepository.findByRegistrationId("spark-user-web"))
                 .thenReturn(Optional.of(loginRegistration()));
@@ -408,9 +446,14 @@ class BffServiceTest {
 
     private BffService service(OidcAuthorizationRequestService oidcAuthorizationRequestService,
                                OAuth2AuthorizationUrlBuilder urlBuilder) {
+        return service(oidcAuthorizationRequestService, urlBuilder, null);
+    }
+
+    private BffService service(OidcAuthorizationRequestService oidcAuthorizationRequestService,
+                               OAuth2AuthorizationUrlBuilder urlBuilder, OAuth2ParClient parClient) {
         return BffTestSupport.service(properties, sessionStore,
                 BffTestSupport.cookieService(properties), registrationRepository,
-                oidcAuthorizationRequestService, urlBuilder, oidcCallbackService, evidenceStore,
+                oidcAuthorizationRequestService, urlBuilder, parClient, oidcCallbackService, evidenceStore,
                 tokenClient, tokenRevocation, observabilityListenerProvider,
                 auditIngressProvider(), null);
     }
@@ -434,6 +477,26 @@ class BffServiceTest {
                 .clientSecret("secret")
                 .authorizationEndpoint(URI.create("https://issuer.example.test/oauth/authorize"))
                 .tokenEndpoint(URI.create("https://issuer.example.test/oauth/token"))
+                .redirectUri(URI.create("https://console.example.test/api/bff/callback"))
+                .clientAuthenticationMethod("client_secret_post")
+                .defaultScopes(Collections.singleton("openid"))
+                .build();
+        return new OidcClientRegistration(oauth2, URI.create("https://issuer.example.test"),
+                URI.create("https://issuer.example.test/oauth/jwks"), "RS256");
+    }
+
+    /**
+     * 已配置 PAR 端点的登录注册：授权参数改由 PAR 提交。
+     *
+     * @return OIDC 注册
+     */
+    private OidcClientRegistration parLoginRegistration() {
+        OAuth2ClientRegistration oauth2 = OAuth2ClientRegistration.builder("spark-user-web")
+                .clientId("bff-client")
+                .clientSecret("secret")
+                .authorizationEndpoint(URI.create("https://issuer.example.test/oauth/authorize"))
+                .tokenEndpoint(URI.create("https://issuer.example.test/oauth/token"))
+                .parEndpoint(URI.create("https://issuer.example.test/oauth/par"))
                 .redirectUri(URI.create("https://console.example.test/api/bff/callback"))
                 .clientAuthenticationMethod("client_secret_post")
                 .defaultScopes(Collections.singleton("openid"))

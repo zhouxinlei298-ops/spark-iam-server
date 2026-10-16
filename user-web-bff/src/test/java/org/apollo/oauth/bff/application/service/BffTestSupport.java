@@ -5,6 +5,7 @@ import com.github.sparkzxl.iam.bff.BffCsrfTokenService;
 import com.github.sparkzxl.iam.core.observability.IamObservabilityEventListener;
 import com.github.sparkzxl.iam.oauth2.client.authorization.OAuth2AuthorizationUrlBuilder;
 import com.github.sparkzxl.iam.oauth2.client.evidence.ExternalLoginEvidenceStore;
+import com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParClient;
 import com.github.sparkzxl.iam.oauth2.client.token.OAuth2TokenClient;
 import com.github.sparkzxl.iam.oidc.client.OidcAuthorizationRequestService;
 import com.github.sparkzxl.iam.oidc.client.flow.OidcClientRegistrationRepository;
@@ -75,6 +76,7 @@ public final class BffTestSupport {
      * @param registrationRepository          注册Repository参数
      * @param oidcAuthorizationRequestService OIDC授权请求服务参数
      * @param urlBuilder                      URL构建器参数
+     * @param parClient                       PAR 客户端参数；{@code null} 表示直接参数跳转
      * @param callbackService                 回调服务参数
      * @param evidenceStore                   evidence存储参数
      * @param tokenClient                     令牌客户端参数
@@ -91,6 +93,7 @@ public final class BffTestSupport {
                                      OidcClientRegistrationRepository registrationRepository,
                                      OidcAuthorizationRequestService oidcAuthorizationRequestService,
                                      OAuth2AuthorizationUrlBuilder urlBuilder,
+                                     OAuth2ParClient parClient,
                                      BffOidcCallbackService callbackService,
                                      ExternalLoginEvidenceStore evidenceStore,
                                      OAuth2TokenClient tokenClient,
@@ -104,8 +107,8 @@ public final class BffTestSupport {
                 registrationRepository, tokenClient);
         BffAuthenticationApplicationService authenticationService =
                 new BffAuthenticationApplicationService(properties, sessionStore, cookieService,
-                        registrationRepository, oidcAuthorizationRequestService, urlBuilder, callbackService,
-                        evidenceStore, tokenRevocation, new BffCsrfTokenService(),
+                        registrationRepository, oidcAuthorizationRequestService, urlBuilder, parClient,
+                        callbackService, evidenceStore, tokenRevocation, new BffCsrfTokenService(),
                         listenerProvider == null ? null : listenerProvider.getIfAvailable(),
                         responseAssembler);
         TenantSwitchApplicationService tenantSwitchService = new TenantSwitchApplicationService(

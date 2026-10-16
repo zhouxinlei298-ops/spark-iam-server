@@ -7,6 +7,8 @@ import com.github.sparkzxl.iam.bff.BffCsrfTokenService;
 import com.github.sparkzxl.iam.core.observability.IamObservabilityEventListener;
 import com.github.sparkzxl.iam.oauth2.client.authorization.OAuth2AuthorizationUrlBuilder;
 import com.github.sparkzxl.iam.oauth2.client.evidence.ExternalLoginEvidenceStore;
+import com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParClient;
+import com.github.sparkzxl.iam.oauth2.client.par.RestTemplateOAuth2ParClient;
 import com.github.sparkzxl.iam.oauth2.client.registration.OAuth2ClientRegistrationRepository;
 import com.github.sparkzxl.iam.oauth2.client.token.OAuth2TokenClient;
 import com.github.sparkzxl.iam.oidc.client.OidcAuthorizationRequestService;
@@ -114,6 +116,21 @@ public class BffRuntimeConfiguration {
     }
 
     /**
+     * 校验 BFF 存储模式：进程内存储必须显式豁免，避免多实例部署静默退化。
+     *
+     * @param properties  BFF 配置属性（存储模式来源）
+     * @param environment 运行环境（豁免开关来源）
+     * @return 校验器；构造即校验
+     */
+    @Bean
+    public BffStorageModeContractValidator bffStorageModeContractValidator(BffProperties properties,
+                                                                          Environment environment) {
+        boolean allowInMemory = Boolean.TRUE.equals(environment.getProperty(
+                BffStorageModeContractValidator.ALLOW_IN_MEMORY_PROPERTY, Boolean.class));
+        return new BffStorageModeContractValidator(properties.getStorageMode(), allowInMemory);
+    }
+
+    /**
      * BFF令牌Revocation。
      *
      * @param properties             properties参数
@@ -126,6 +143,20 @@ public class BffRuntimeConfiguration {
                                                  OidcClientRegistrationRepository registrationRepository) {
         return new RestTemplateBffTokenRevocation(boundedOutboundRestTemplate(), registrationRepository,
                 properties.getRegistrationId());
+    }
+
+    /**
+     * PAR（RFC 9126）客户端。
+     *
+     * <p>复用与令牌撤销相同的受限出站 RestTemplate（连接/读取超时受控）；客户端认证方式由注册配置
+     * 决定，本项目第一版固定 {@code client_secret_post}。</p>
+     *
+     * @return PAR 客户端
+     */
+    @Bean
+    @ConditionalOnMissingBean(OAuth2ParClient.class)
+    public OAuth2ParClient bffParClient() {
+        return new RestTemplateOAuth2ParClient(boundedOutboundRestTemplate());
     }
 
     /**
@@ -300,6 +331,7 @@ public class BffRuntimeConfiguration {
             OidcClientRegistrationRepository registrationRepository,
             ObjectProvider<OidcAuthorizationRequestService> oidcAuthorizationRequestServiceProvider,
             ObjectProvider<OAuth2AuthorizationUrlBuilder> authorizationUrlBuilderProvider,
+            ObjectProvider<OAuth2ParClient> parClientProvider,
             BffOidcCallbackService callbackService,
             ExternalLoginEvidenceStore evidenceStore,
             BffTokenRevocation tokenRevocation,
@@ -308,7 +340,8 @@ public class BffRuntimeConfiguration {
             BffResponseAssembler responseAssembler) {
         return new BffAuthenticationApplicationService(properties, sessionStore, cookieService,
                 registrationRepository, oidcAuthorizationRequestServiceProvider.getIfAvailable(),
-                authorizationUrlBuilderProvider.getIfAvailable(), callbackService, evidenceStore,
+                authorizationUrlBuilderProvider.getIfAvailable(), parClientProvider.getIfAvailable(),
+                callbackService, evidenceStore,
                 tokenRevocation, csrfTokenService, listenerProvider.getIfAvailable(), responseAssembler);
     }
 

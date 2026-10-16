@@ -486,7 +486,7 @@ class BffControllerTest {
 
     private BffService service(BffAdminApiClient adminApiClient) {
         return BffTestSupport.service(properties, sessionStore, cookieService, registrationRepository,
-                null, null, oidcCallbackService, evidenceStore, tokenClient, tokenRevocation,
+                null, null, null, oidcCallbackService, evidenceStore, tokenClient, tokenRevocation,
                 observabilityEventListenerObjectProvider, auditIngressObjectProvider, adminApiClient);
     }
 

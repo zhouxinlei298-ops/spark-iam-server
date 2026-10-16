@@ -88,6 +88,48 @@ class BffRecoveryRetryTest {
     }
 
     @Test
+    void recoverableTimeoutDeliversRecoveryTokenThroughParWhenConfigured() {
+        com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParClient parClient =
+                org.mockito.Mockito.mock(com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParClient.class);
+        org.mockito.Mockito.when(parClient.push(any())).thenReturn(
+                new com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParResponse(
+                        "urn:ietf:params:oauth:request_uri:recovery-1", 60L));
+        BffService service = service(parClient, parRegistration());
+        sessionStore.saveReturnTo(STATE, RETURN_PATH, properties.getStateTtl());
+        when(oidcCallbackService.complete(any())).thenThrow(temporarilyUnavailable());
+        org.mockito.ArgumentCaptor<com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParRequest> captured =
+                org.mockito.ArgumentCaptor.forClass(
+                        com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParRequest.class);
+
+        ResponseEntity<Void> response = service.callback(null, STATE, "temporarily_unavailable", "expired",
+                recoveryRequest(), new MockHttpServletResponse());
+
+        org.mockito.Mockito.verify(parClient).push(captured.capture());
+        // recovery_token 只能作为 PAR 请求参数提交，不得出现在浏览器跳转地址里。
+        assertEquals(RECOVERY_TOKEN,
+                captured.getValue().authorizationParameters().get("recovery_token"));
+        assertEquals("code", captured.getValue().authorizationParameters().get("response_type"));
+        assertNotNull(captured.getValue().authorizationParameters().get("state"));
+        assertNotNull(captured.getValue().authorizationParameters().get("nonce"));
+        assertEquals("S256",
+                captured.getValue().authorizationParameters().get("code_challenge_method"));
+
+        String location = response.getHeaders().getFirst(HttpHeaders.LOCATION);
+        assertNotNull(location);
+        assertTrue(location.startsWith("https://issuer.example.test/oauth/authorize?client_id=bff-client"),
+                location);
+        assertTrue(location.contains("request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3Arecovery-1"),
+                location);
+        assertFalse(location.contains("recovery_token"), location);
+        assertFalse(location.contains("state="), location);
+        assertFalse(location.contains("nonce="), location);
+        assertFalse(location.contains("code_challenge="), location);
+        assertTrue(sessionStore.isRecoveryAttempt(
+                        captured.getValue().authorizationParameters().get("state")),
+                "PAR 模式同样要继承已用预算");
+    }
+
+    @Test
     void secondFailureDoesNotRestartAgain() {
         BffService service = service();
         sessionStore.saveReturnTo(STATE, RETURN_PATH, properties.getStateTtl());
@@ -140,15 +182,25 @@ class BffRecoveryRetryTest {
     }
 
     private BffService service() {
+        return service(null);
+    }
+
+    private BffService service(com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParClient parClient) {
+        return service(parClient, registration());
+    }
+
+    private BffService service(com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParClient parClient,
+                               OidcClientRegistration registration) {
         when(registrationRepository.findByRegistrationId("spark-user-web"))
-                .thenReturn(Optional.of(registration()));
+                .thenReturn(Optional.of(registration));
         OidcAuthorizationRequestService authorizationRequestService = new OidcAuthorizationRequestService(
                 new OAuth2AuthorizationRequestFactory(sessionStore, new PkceGenerator()),
                 new OAuth2AuthorizationUrlBuilder());
         return BffTestSupport.service(properties, sessionStore,
                 BffTestSupport.cookieService(properties), registrationRepository,
-                authorizationRequestService, new OAuth2AuthorizationUrlBuilder(), oidcCallbackService,
-                evidenceStore, tokenClient, tokenRevocation, observabilityListenerProvider, null, null);
+                authorizationRequestService, new OAuth2AuthorizationUrlBuilder(), parClient,
+                oidcCallbackService, evidenceStore, tokenClient, tokenRevocation,
+                observabilityListenerProvider, null, null);
     }
 
     private static OidcClientRegistration registration() {
@@ -157,6 +209,26 @@ class BffRecoveryRetryTest {
                 .clientSecret("secret")
                 .authorizationEndpoint(URI.create("https://issuer.example.test/oauth/authorize"))
                 .tokenEndpoint(URI.create("https://issuer.example.test/oauth/token"))
+                .redirectUri(URI.create("https://console.example.com/api/bff/callback"))
+                .clientAuthenticationMethod("client_secret_post")
+                .defaultScopes(Collections.singleton("openid"))
+                .build();
+        return new OidcClientRegistration(oauth2, URI.create("https://issuer.example.test"),
+                URI.create("https://issuer.example.test/oauth/jwks"), "RS256");
+    }
+
+    /**
+     * 已配置 PAR 端点的注册：授权参数改由 PAR 提交，浏览器只带 client_id + request_uri。
+     *
+     * @return OIDC 注册
+     */
+    private static OidcClientRegistration parRegistration() {
+        OAuth2ClientRegistration oauth2 = OAuth2ClientRegistration.builder("spark-user-web")
+                .clientId("bff-client")
+                .clientSecret("secret")
+                .authorizationEndpoint(URI.create("https://issuer.example.test/oauth/authorize"))
+                .tokenEndpoint(URI.create("https://issuer.example.test/oauth/token"))
+                .parEndpoint(URI.create("https://issuer.example.test/oauth/par"))
                 .redirectUri(URI.create("https://console.example.com/api/bff/callback"))
                 .clientAuthenticationMethod("client_secret_post")
                 .defaultScopes(Collections.singleton("openid"))

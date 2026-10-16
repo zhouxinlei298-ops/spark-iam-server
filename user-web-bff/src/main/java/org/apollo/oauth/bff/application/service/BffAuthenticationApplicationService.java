@@ -17,6 +17,11 @@ import com.github.sparkzxl.iam.oauth2.client.evidence.ExternalLoginEvidence;
 import com.github.sparkzxl.iam.oauth2.client.evidence.ExternalLoginEvidenceStore;
 import com.github.sparkzxl.iam.oidc.client.OidcAuthorizationRequestService;
 import com.github.sparkzxl.iam.oidc.client.flow.*;
+import com.github.sparkzxl.iam.oauth2.client.authorization.OAuth2AuthorizationRequest;
+import com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParClient;
+import com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParRequest;
+import com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParResponse;
+import com.github.sparkzxl.iam.oauth2.client.registration.OAuth2ClientRegistration;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.bff.domain.policy.BffObservabilityOperation;
@@ -53,6 +58,7 @@ public class BffAuthenticationApplicationService {
     private final OidcClientRegistrationRepository registrationRepository;
     private final OidcAuthorizationRequestService oidcAuthorizationRequestService;
     private final OAuth2AuthorizationUrlBuilder authorizationUrlBuilder;
+    private final OAuth2ParClient parClient;
     private final BffOidcCallbackService oidcCallbackService;
     private final ExternalLoginEvidenceStore evidenceStore;
     private final BffTokenRevocation tokenRevocation;
@@ -69,6 +75,7 @@ public class BffAuthenticationApplicationService {
      * @param registrationRepository          注册Repository参数
      * @param oidcAuthorizationRequestService OIDC授权请求服务参数
      * @param authorizationUrlBuilder         授权URL构建器参数
+     * @param parClient                       PAR 客户端；{@code null} 表示未装配 PAR 能力
      * @param oidcCallbackService             OIDC回调服务参数
      * @param evidenceStore                   evidence存储参数
      * @param tokenRevocation                 令牌Revocation参数
@@ -82,6 +89,7 @@ public class BffAuthenticationApplicationService {
                                                OidcClientRegistrationRepository registrationRepository,
                                                OidcAuthorizationRequestService oidcAuthorizationRequestService,
                                                OAuth2AuthorizationUrlBuilder authorizationUrlBuilder,
+                                               OAuth2ParClient parClient,
                                                BffOidcCallbackService oidcCallbackService,
                                                ExternalLoginEvidenceStore evidenceStore,
                                                BffTokenRevocation tokenRevocation,
@@ -94,6 +102,7 @@ public class BffAuthenticationApplicationService {
         this.registrationRepository = registrationRepository;
         this.oidcAuthorizationRequestService = oidcAuthorizationRequestService;
         this.authorizationUrlBuilder = authorizationUrlBuilder;
+        this.parClient = parClient;
         this.oidcCallbackService = oidcCallbackService;
         this.evidenceStore = evidenceStore;
         this.tokenRevocation = tokenRevocation;
@@ -132,7 +141,7 @@ public class BffAuthenticationApplicationService {
                         .build());
         bffSessionStore.saveReturnTo(authorizationRequest.state(),
                 responseAssembler.normalizeReturnTo(returnPath), properties.getStateTtl());
-        return responseAssembler.redirect(authorizationUrlBuilder.build(authorizationRequest));
+        return redirectToAuthorizationEndpoint(authorizationRequest);
     }
 
     /**
@@ -220,6 +229,36 @@ public class BffAuthenticationApplicationService {
                 responseAssembler.normalizeReturnTo(returnTo), properties.getStateTtl());
         bffSessionStore.saveRecoveryAttempt(authorizationRequest.state(), properties.getStateTtl());
         publishRecoveryAttempt(returnTo);
+        return redirectToAuthorizationEndpoint(authorizationRequest);
+    }
+
+    /**
+     * 把已建立的授权事务投递给授权端点。
+     *
+     * <p>注册配置了 PAR 端点且装配了 PAR 客户端时走 RFC 9126：授权参数（含可选的
+     * {@code recovery_token}）在推送阶段提交，浏览器只携带 {@code client_id} 与 {@code request_uri}；
+     * 否则保持既有的直接参数跳转。两条路径共用框架的授权 URL 构建器，宿主不自行拼 URL。</p>
+     *
+     * <p>日志只记录投递方式与 registrationId：{@code request_uri} 与 {@code recovery_token} 属于一次性
+     * 凭据，不得写入日志、指标或审计。</p>
+     *
+     * @param authorizationRequest 已建立并保存的授权事务
+     * @return 顶层重定向
+     */
+    private ResponseEntity<Void> redirectToAuthorizationEndpoint(
+            OAuth2AuthorizationRequest authorizationRequest) {
+        if (authorizationUrlBuilder == null) {
+            throw new IllegalStateException("OAuth2AuthorizationUrlBuilder is not available");
+        }
+        OAuth2ClientRegistration registration = authorizationRequest.registration();
+        if (parClient != null && registration != null && registration.parEndpoint() != null) {
+            OAuth2ParResponse parResponse = parClient.push(
+                    OAuth2ParRequest.fromAuthorizationRequest(authorizationRequest));
+            log.info("BFF authorization request pushed via PAR | registrationId={}",
+                    registration.registrationId());
+            return responseAssembler.redirect(
+                    authorizationUrlBuilder.buildWithRequestUri(registration, parResponse.requestUri()));
+        }
         return responseAssembler.redirect(authorizationUrlBuilder.build(authorizationRequest));
     }
 
