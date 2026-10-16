@@ -1,9 +1,11 @@
 package org.apollo.oauth.iam.protocol.infrastructure.introspection;
 
+import lombok.Data;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * <p>
@@ -17,6 +19,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @version 1.0
  * @since 2026-10-15
  */
+@Data
 @ConfigurationProperties(prefix = "iam.introspection.scope")
 public class ApolloIntrospectionScopeProperties {
 
@@ -37,11 +40,14 @@ public class ApolloIntrospectionScopeProperties {
 
     /**
      * 跨客户端自省在单个窗口内允许的最大次数；超限按 {@code active=false} 处理（fail-closed）。
+     *
      */
     private int crossClientRateLimit = 60;
 
     /**
      * 跨客户端自省限流窗口；缺省 1 分钟。
+     * -- SETTER --
+     *  设置跨客户端自省限流窗口
      */
     private Duration crossClientRateWindow = Duration.ofMinutes(1);
 
@@ -55,48 +61,12 @@ public class ApolloIntrospectionScopeProperties {
     private boolean callerAudienceMatch = false;
 
     /**
-     * 获取是否启用范围化内省
-     *
-     * @return 启用时返回 {@code true}
-     */
-    public boolean isEnabled() {
-        return enabled;
-    }
-
-    /**
-     * 设置是否启用范围化内省
-     *
-     * @param enabled 是否启用
-     */
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
-    }
-
-    /**
-     * 获取受信调用方白名单
-     *
-     * @return 受信调用方 client id 列表；永不为 {@code null}
-     */
-    public List<String> getTrustedCallers() {
-        return trustedCallers;
-    }
-
-    /**
      * 设置受信调用方白名单
      *
      * @param trustedCallers 受信调用方 client id 列表
      */
     public void setTrustedCallers(List<String> trustedCallers) {
         this.trustedCallers = trustedCallers == null ? new ArrayList<>() : trustedCallers;
-    }
-
-    /**
-     * 获取可选 client 允许集合
-     *
-     * @return client id 列表；空列表表示使用「同租户」默认范围
-     */
-    public List<String> getClientAllowList() {
-        return clientAllowList;
     }
 
     /**
@@ -108,57 +78,4 @@ public class ApolloIntrospectionScopeProperties {
         this.clientAllowList = clientAllowList == null ? new ArrayList<>() : clientAllowList;
     }
 
-    /**
-     * 获取跨客户端自省限流上限
-     *
-     * @return 单窗口允许的最大次数
-     */
-    public int getCrossClientRateLimit() {
-        return crossClientRateLimit;
-    }
-
-    /**
-     * 设置跨客户端自省限流上限
-     *
-     * @param crossClientRateLimit 单窗口允许的最大次数
-     */
-    public void setCrossClientRateLimit(int crossClientRateLimit) {
-        this.crossClientRateLimit = crossClientRateLimit;
-    }
-
-    /**
-     * 获取跨客户端自省限流窗口
-     *
-     * @return 限流窗口
-     */
-    public Duration getCrossClientRateWindow() {
-        return crossClientRateWindow;
-    }
-
-    /**
-     * 设置跨客户端自省限流窗口
-     *
-     * @param crossClientRateWindow 限流窗口
-     */
-    public void setCrossClientRateWindow(Duration crossClientRateWindow) {
-        this.crossClientRateWindow = crossClientRateWindow;
-    }
-
-    /**
-     * 获取是否启用"受信调用方命中 token 受众"放行规则
-     *
-     * @return 启用时返回 {@code true}
-     */
-    public boolean isCallerAudienceMatch() {
-        return callerAudienceMatch;
-    }
-
-    /**
-     * 设置是否启用"受信调用方命中 token 受众"放行规则
-     *
-     * @param callerAudienceMatch 是否启用
-     */
-    public void setCallerAudienceMatch(boolean callerAudienceMatch) {
-        this.callerAudienceMatch = callerAudienceMatch;
-    }
 }

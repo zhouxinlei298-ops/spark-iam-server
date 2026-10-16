@@ -5,6 +5,7 @@ import com.github.sparkzxl.iam.core.audit.IamAuditEventPublisher;
 import com.github.sparkzxl.iam.server.client.RegisteredClientRepository;
 import com.github.sparkzxl.iam.server.revocation.TokenIntrospectionScopePolicy;
 import com.github.sparkzxl.iam.server.revocation.TokenIntrospectionFieldContributor;
+import org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileQuery;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -57,8 +58,7 @@ public class ApolloIntrospectionScopeConfiguration {
             ApolloIntrospectionScopeProperties properties,
             ApolloIntrospectionRateLimiter rateLimiter,
             ObjectProvider<IamAuditEventPublisher> auditEventPublisherProvider,
-            ObjectProvider<org.apollo.oauth.administration.shared.contract.application
-                    .ApplicationProtocolProfileQuery> profileQueryProvider) {
+            ObjectProvider<ApplicationProtocolProfileQuery> profileQueryProvider) {
         return new ApolloTenantIntrospectionScopePolicy(registeredClientRepository, properties, rateLimiter,
                 new ApolloIntrospectionAuditRecorder(auditEventPublisherProvider.getIfAvailable()),
                 profileQueryProvider.getIfAvailable());

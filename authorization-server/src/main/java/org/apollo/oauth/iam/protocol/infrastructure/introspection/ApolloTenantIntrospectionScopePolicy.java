@@ -4,12 +4,14 @@ import com.github.sparkzxl.iam.server.client.RegisteredClient;
 import com.github.sparkzxl.iam.server.client.RegisteredClientNotFoundException;
 import com.github.sparkzxl.iam.server.client.RegisteredClientRepository;
 import com.github.sparkzxl.iam.server.revocation.SameClientIntrospectionScopePolicy;
-import com.github.sparkzxl.iam.server.revocation.TokenIntrospectionScopePolicy;
 import com.github.sparkzxl.iam.server.revocation.TokenIntrospectionScopeContext;
-import java.util.List;
+import com.github.sparkzxl.iam.server.revocation.TokenIntrospectionScopePolicy;
 import org.apache.commons.lang3.StringUtils;
+import org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileQuery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.List;
 
 /**
  * <p>
@@ -50,8 +52,7 @@ public class ApolloTenantIntrospectionScopePolicy implements TokenIntrospectionS
     /**
      * 应用绑定只读契约；用于"caller 命中 token 受众"判定，可为空（视为不命中）。
      */
-    private final org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileQuery
-            applicationProtocolProfileQuery;
+    private final ApplicationProtocolProfileQuery applicationProtocolProfileQuery;
 
     /**
      * 创建宿主范围化内省策略
