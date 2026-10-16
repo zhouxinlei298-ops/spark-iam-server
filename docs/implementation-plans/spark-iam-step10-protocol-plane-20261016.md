@@ -1,7 +1,25 @@
 # Step 10：协议面与 audience 交付（2026-10-16，增量 1：SP4-1）
 
 专项方案：[协议面能力与 Token 受众绑定设计计划](protocol-plane-token-binding-plan-20261015.md)。
-状态：**SP4-1 完成；SP4-2 运行期读路径与受众策略判定完成，管理面只读 API 未完成；SP4-3 / SP4-4 / SP4-6 未完成**（见 §1.2、§1.3 与 §4）。
+状态：**SP4-1 完成；SP4-2 完成（读路径、受众策略、管理面只读 API）；SP4-3 / SP4-4 / SP4-6 未完成**（见 §1.2、§1.3、§1.4 与 §4）。
+
+## 1.4 已完成（增量 4：管理面只读 API）
+
+新增 `ApplicationResourceCatalogController`（`/admin/application/resource-catalog`，走既有 `/admin/**` 安全边界）与
+只读服务 `ApplicationResourceCatalogService`：
+
+| 接口 | 语义 |
+| --- | --- |
+| `GET /profile/{appId}` | 该应用的协议 profile、版本与**当前有效资源绑定**；未登记/停用/非法配置时 `data` 为 null（fail-closed，不回落默认） |
+| `POST /page` | 资源目录分页（resourceScope / enabled / keyword 过滤） |
+| `POST /list` | 启用资源列表，供前端下拉选择 |
+
+关键设计：绑定视图**直接复用运行期同一份 fail-closed 查询**（`ApplicationProtocolProfileQuery`），
+因此"前端看到的可选资源"与"运行期允许的 `resource`"永远同源，不会出现前端列表与准入集合分叉。
+租户隔离沿用宿主既有租户行策略（三张新表都已登记为租户数据表），本实现不再叠加第二套可见范围规则。
+
+本控制器**只读**：目录与绑定的写入（含审计与版本）+ 基线清单登记属后续管理面议题；新增路由已登记进
+`PhaseZeroArchitectureBaselineTest` 的路由清单。
 
 ## 1.3 已完成（增量 3：audience-policy 从声明变为生效）
 

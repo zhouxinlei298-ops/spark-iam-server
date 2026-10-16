@@ -143,6 +143,7 @@ class PhaseZeroArchitectureBaselineTest {
                 "/admin/application/endpoint",
                 "/admin/application/mfa-trusted-device",
                 "/admin/application/resource",
+                "/admin/application/resource-catalog",
                 "/admin/api/v1",
                 "/admin/area",
                 "/admin/data-protection",
