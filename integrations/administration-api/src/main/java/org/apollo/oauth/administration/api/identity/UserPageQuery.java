@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.apollo.oauth.sharedkernel.common.AttributeCondition;
 
 /**
  * 用户分页查询对象。
@@ -38,4 +39,6 @@ public class UserPageQuery implements Serializable {
     private String avatar;
     private Boolean status;
     private Integer positionStatus;
+    /** 扩展属性查询条件。 */
+    private List<AttributeCondition> conditionList;
 }

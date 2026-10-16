@@ -1,7 +1,7 @@
 package org.apollo.oauth.administration.shared.infrastructure.query;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import org.apollo.oauth.administration.shared.domain.model.common.AttributeCondition;
+import org.apollo.oauth.sharedkernel.common.AttributeCondition;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

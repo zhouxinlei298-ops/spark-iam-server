@@ -3,15 +3,17 @@ package org.apollo.integration.admin.starter;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
  * 调用上下文绑定自动配置。
  *
- * <p>宿主持有 {@code sparkzxl-core}（标准请求上下文）时生效：注册 {@link BeanPostProcessor}，把
- * {@code InvocationContext} 的绑定下沉到 SDK，宿主不再手工构造。缺少该类时本配置整体跳过，
- * 不影响 {@code administration-client-dubbo} / {@code administration-client-http} 的使用。</p>
+ * <p>宿主持有 {@code sparkzxl-core}（标准请求上下文）且 {@code transport=http} 时生效：注册
+ * {@link BeanPostProcessor}，把 {@code InvocationContext} 的绑定下沉到 SDK，宿主不再手工构造。
+ * Dubbo 线由宿主的 {@code RequestContextFilter} 整包传播 {@code RequestLocalContextHolder}，
+ * 无需此绑定；缺少条件时本配置整体跳过，不影响 {@code administration-client-dubbo} 的使用。</p>
  *
  * @author zhouxinlei
  * @since 2026-10-15
@@ -28,6 +30,10 @@ public class AdministrationInvocationContextAutoConfiguration {
      * @return 调用上下文绑定后置处理器
      */
     @Bean
+    @ConditionalOnProperty(
+            prefix = "spark.iam-server.administration",
+            name = "transport",
+            havingValue = "http")
     public static BeanPostProcessor administrationInvocationContextBinder() {
         return new AdministrationInvocationContextBinder();
     }

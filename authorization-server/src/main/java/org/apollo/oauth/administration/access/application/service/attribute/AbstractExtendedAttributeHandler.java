@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.apollo.oauth.administration.shared.domain.model.attribute.ExtendedAttribute;
-import org.apollo.oauth.administration.shared.domain.model.common.AttributeCondition;
+import org.apollo.oauth.sharedkernel.common.AttributeCondition;
 import org.apollo.oauth.administration.shared.infrastructure.query.ExtendedAttributeQueryConditionBuilder;
 
 /**

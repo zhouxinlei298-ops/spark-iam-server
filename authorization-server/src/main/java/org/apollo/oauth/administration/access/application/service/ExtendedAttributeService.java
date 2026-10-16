@@ -1,7 +1,7 @@
 package org.apollo.oauth.administration.access.application.service;
 
 import java.util.List;
-import org.apollo.oauth.administration.shared.domain.model.common.AttributeCondition;
+import org.apollo.oauth.sharedkernel.common.AttributeCondition;
 import org.apollo.oauth.administration.shared.domain.model.dto.CustomDTO;
 
 /**

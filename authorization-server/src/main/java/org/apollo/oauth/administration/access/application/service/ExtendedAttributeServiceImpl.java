@@ -16,7 +16,7 @@ import org.apollo.oauth.administration.platform.domain.repository.TemplateReposi
 import org.apollo.oauth.administration.platform.infrastructure.entity.*;
 import org.apollo.oauth.administration.shared.domain.model.attribute.ExtendedAttribute;
 import org.apollo.oauth.administration.shared.domain.model.attribute.ExtendedAttributeField;
-import org.apollo.oauth.administration.shared.domain.model.common.AttributeCondition;
+import org.apollo.oauth.sharedkernel.common.AttributeCondition;
 import org.apollo.oauth.administration.shared.domain.model.dto.CustomDTO;
 import org.springframework.stereotype.Service;
 

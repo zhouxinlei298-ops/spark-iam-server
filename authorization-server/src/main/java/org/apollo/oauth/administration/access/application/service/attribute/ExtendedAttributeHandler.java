@@ -2,7 +2,7 @@ package org.apollo.oauth.administration.access.application.service.attribute;
 
 import java.util.List;
 import org.apollo.oauth.administration.shared.domain.model.attribute.ExtendedAttribute;
-import org.apollo.oauth.administration.shared.domain.model.common.AttributeCondition;
+import org.apollo.oauth.sharedkernel.common.AttributeCondition;
 
 /**
  * 扩展属性操作策略接口

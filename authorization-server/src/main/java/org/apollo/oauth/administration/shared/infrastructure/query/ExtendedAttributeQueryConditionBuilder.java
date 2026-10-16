@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import java.util.Arrays;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
-import org.apollo.oauth.administration.shared.domain.model.common.AttributeCondition;
-import org.apollo.oauth.administration.shared.domain.model.common.ConditionTypeEnum;
+import org.apollo.oauth.sharedkernel.common.AttributeCondition;
+import org.apollo.oauth.sharedkernel.common.ConditionTypeEnum;
 
 /**
  * Extended属性查询条件构建器。

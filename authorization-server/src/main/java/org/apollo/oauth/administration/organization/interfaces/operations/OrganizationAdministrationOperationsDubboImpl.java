@@ -1,7 +1,6 @@
 package org.apollo.oauth.administration.organization.interfaces.operations;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -153,7 +152,7 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
         dto.setDeepPath(query.getDeepPath());
         dto.setQueryDate(query.getQueryDate());
         dto.setRbacEnabled(query.getRbacEnabled());
-        dto.setConditionList(toDomainConditions(query.getConditionList()));
+        dto.setConditionList(query.getConditionList());
         return dto;
     }
 
@@ -173,7 +172,7 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
         dto.setDeepPath(query.getDeepPath());
         dto.setQueryDate(query.getQueryDate());
         dto.setRbacEnabled(query.getRbacEnabled());
-        dto.setConditionList(toDomainConditions(query.getConditionList()));
+        dto.setConditionList(query.getConditionList());
         return dto;
     }
 
@@ -252,25 +251,6 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
             return (com.alibaba.fastjson.JSONObject) customData;
         }
         return new com.alibaba.fastjson.JSONObject(customData);
-    }
-
-    private static List<org.apollo.oauth.administration.shared.domain.model.common.AttributeCondition> toDomainConditions(
-            List<org.apollo.oauth.administration.api.organization.AttributeCondition> conditions) {
-        if (conditions == null || conditions.isEmpty()) {
-            return Collections.emptyList();
-        }
-        List<org.apollo.oauth.administration.shared.domain.model.common.AttributeCondition> result = new ArrayList<>(conditions.size());
-        for (org.apollo.oauth.administration.api.organization.AttributeCondition c : conditions) {
-            org.apollo.oauth.administration.shared.domain.model.common.AttributeCondition dc =
-                    new org.apollo.oauth.administration.shared.domain.model.common.AttributeCondition();
-            dc.setFieldCode(c.getFieldCode());
-            dc.setDataType(c.getDataType());
-            dc.setCondition(c.getCondition());
-            dc.setActualValue(c.getActualValue());
-            dc.setDataKey(c.getDataKey());
-            result.add(dc);
-        }
-        return result;
     }
 
     private static UserResult toUserResult(UserVO vo) {

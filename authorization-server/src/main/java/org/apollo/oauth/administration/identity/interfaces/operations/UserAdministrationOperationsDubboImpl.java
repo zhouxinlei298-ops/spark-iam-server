@@ -1,9 +1,6 @@
 package org.apollo.oauth.administration.identity.interfaces.operations;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import java.util.Collections;
-import java.util.List;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboService;
 import org.apollo.oauth.administration.access.application.model.RBAC0DTO;
@@ -15,37 +12,12 @@ import org.apollo.oauth.administration.access.infrastructure.entity.RBAC2Data;
 import org.apollo.oauth.administration.access.infrastructure.entity.RBACData;
 import org.apollo.oauth.administration.api.access.RoleResult;
 import org.apollo.oauth.administration.api.enterprise.EnterpriseResult;
-import org.apollo.oauth.administration.api.identity.ChangePasswordCommand;
-import org.apollo.oauth.administration.api.identity.ForgotPasswordCommand;
-import org.apollo.oauth.administration.api.identity.OrganizationRoleResult;
-import org.apollo.oauth.administration.api.identity.OrganizationRoleStationCommand;
-import org.apollo.oauth.administration.api.identity.OrganizationRoleStationResult;
-import org.apollo.oauth.administration.api.identity.RBAC0Command;
-import org.apollo.oauth.administration.api.identity.RBAC0Result;
-import org.apollo.oauth.administration.api.identity.RBAC1Result;
-import org.apollo.oauth.administration.api.identity.RBAC2Command;
-import org.apollo.oauth.administration.api.identity.RBAC2Result;
-import org.apollo.oauth.administration.api.identity.RBACCommand;
-import org.apollo.oauth.administration.api.identity.RBACResult;
-import org.apollo.oauth.administration.api.identity.UserAdministrationOperations;
-import org.apollo.oauth.administration.api.identity.UserPageQuery;
-import org.apollo.oauth.administration.api.identity.UserQuery;
-import org.apollo.oauth.administration.api.identity.UserRegistrationCommand;
-import org.apollo.oauth.administration.api.identity.UserResult;
-import org.apollo.oauth.administration.api.identity.UserSaveCommand;
-import org.apollo.oauth.administration.api.identity.UserUpdateCommand;
+import org.apollo.oauth.administration.api.identity.*;
 import org.apollo.oauth.administration.api.organization.OrganizationResult;
 import org.apollo.oauth.administration.api.organization.OrganizationSaveCommand;
 import org.apollo.oauth.administration.api.organization.StationResult;
 import org.apollo.oauth.administration.api.shared.PageResult;
-import org.apollo.oauth.administration.identity.application.model.ForgotPasswordDTO;
-import org.apollo.oauth.administration.identity.application.model.UserDTO;
-import org.apollo.oauth.administration.identity.application.model.UserPageVO;
-import org.apollo.oauth.administration.identity.application.model.UserPasswordDTO;
-import org.apollo.oauth.administration.identity.application.model.UserRegistrationDTO;
-import org.apollo.oauth.administration.identity.application.model.UserSaveDTO;
-import org.apollo.oauth.administration.identity.application.model.UserUpdateDTO;
-import org.apollo.oauth.administration.identity.application.model.UserVO;
+import org.apollo.oauth.administration.identity.application.model.*;
 import org.apollo.oauth.administration.identity.application.service.UserService;
 import org.apollo.oauth.administration.organization.application.model.OrganizationRoleStationDTO;
 import org.apollo.oauth.administration.organization.application.model.OrganizationSaveDTO;
@@ -56,6 +28,10 @@ import org.apollo.oauth.administration.shared.domain.model.bo.OrganizationInfo;
 import org.apollo.oauth.administration.shared.domain.model.bo.RoleInfo;
 import org.apollo.oauth.administration.shared.domain.model.bo.StationInfo;
 import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 用户管理操作 Dubbo 实现。
@@ -238,6 +214,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
         dto.setAvatar(query.getAvatar());
         dto.setPositionStatus(query.getPositionStatus());
         dto.setStatus(query.getStatus());
+        dto.setConditionList(query.getConditionList());
         return dto;
     }
 
@@ -284,6 +261,8 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
         dto.setPositionStatus(command.getPositionStatus());
         dto.setStatus(command.getStatus());
         dto.setRbacData(toRbacDto(command.getRbacData()));
+        dto.setCustomData(command.getCustomData() == null
+                ? null : new com.alibaba.fastjson.JSONObject(command.getCustomData()));
         return dto;
     }
 

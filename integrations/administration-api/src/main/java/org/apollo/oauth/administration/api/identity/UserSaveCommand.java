@@ -1,6 +1,7 @@
 package org.apollo.oauth.administration.api.identity;
 
 import java.io.Serializable;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -37,4 +38,6 @@ public class UserSaveCommand implements Serializable {
     private Boolean status;
     private String hmac;
     private RBACCommand rbacData;
+    /** 扩展数据，用于透传注册类型等扩展属性。 */
+    private Map<String, Object> customData;
 }
