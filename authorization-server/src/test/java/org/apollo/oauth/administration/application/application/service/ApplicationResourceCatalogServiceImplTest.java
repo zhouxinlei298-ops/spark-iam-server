@@ -38,13 +38,15 @@ class ApplicationResourceCatalogServiceImplTest {
     private ApplicationProtocolProfileRepository applicationProtocolProfileRepository;
     @Mock
     private ApiResourceMapper apiResourceMapper;
+    @Mock
+    private org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider currentTenantProvider;
 
     private ApplicationResourceCatalogServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new ApplicationResourceCatalogServiceImpl(applicationProtocolProfileRepository,
-                apiResourceMapper);
+                apiResourceMapper, currentTenantProvider);
     }
 
     @Test
@@ -139,5 +141,43 @@ class ApplicationResourceCatalogServiceImplTest {
                 () -> service.saveResource(null));
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                 () -> service.saveBinding(null));
+    }
+
+    @Test
+    void platformResourcesCanOnlyBeMaintainedByTheMasterTenant() {
+        org.apollo.oauth.administration.application.application.model.ApiResourceSaveDTO platform =
+                new org.apollo.oauth.administration.application.application.model.ApiResourceSaveDTO();
+        platform.setResourceIndicator(RESOURCE);
+        platform.setResourceScope("PLATFORM");
+        when(currentTenantProvider.currentTenantId()).thenReturn("tenant-a");
+
+        IllegalArgumentException rejected = org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalArgumentException.class, () -> service.saveResource(platform));
+        assertTrue(rejected.getMessage().contains("master"), rejected.getMessage());
+
+        when(currentTenantProvider.currentTenantId()).thenReturn("master");
+        when(applicationProtocolProfileRepository.saveResource(any())).thenReturn(RESOURCE);
+        assertEquals(RESOURCE, service.saveResource(platform));
+        verify(applicationProtocolProfileRepository).saveResource(any());
+    }
+
+    @Test
+    void existingPlatformRowsCannotBeMutatedByOtherTenants() {
+        when(applicationProtocolProfileRepository.resourceScopeOf(RESOURCE))
+                .thenReturn(java.util.Optional.of("PLATFORM"));
+        when(currentTenantProvider.currentTenantId()).thenReturn("tenant-a");
+
+        IllegalArgumentException rejected = org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalArgumentException.class, () -> service.updateResourceStatus(RESOURCE, false, 1L));
+        assertTrue(rejected.getMessage().contains("master"), rejected.getMessage());
+
+        org.apollo.oauth.administration.application.application.model.ApiResourceSaveDTO tenantScopeUpdate =
+                new org.apollo.oauth.administration.application.application.model.ApiResourceSaveDTO();
+        tenantScopeUpdate.setResourceIndicator(RESOURCE);
+        tenantScopeUpdate.setResourceScope("TENANT");
+        tenantScopeUpdate.setExpectedVersion(1L);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.saveResource(tenantScopeUpdate),
+                "非 master 租户不得把平台行改成租户私有行");
     }
 }

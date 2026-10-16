@@ -70,5 +70,23 @@ public interface ApplicationProtocolProfileRepository extends ApplicationProtoco
      * @throws IllegalArgumentException 入参非法时抛出
      */
     void removeBinding(String appId, String resourceIndicator);
+
+    /**
+     * 读取资源目录行的范围（TENANT / PLATFORM），用于写入策略判定。
+     *
+     * @param resourceIndicator 资源 URI
+     * @return 资源范围；未登记时为空
+     */
+    java.util.Optional<String> resourceScopeOf(String resourceIndicator);
+
+    /**
+     * 统计仍在使用该资源的启用绑定数量（跨租户，只返回数量）。
+     *
+     * <p>停用资源前的预检：只要还有应用绑定它，停用就会让那些应用立刻失败关闭，因此必须先解除绑定。</p>
+     *
+     * @param resourceIndicator 资源 URI
+     * @return 启用状态的绑定数量
+     */
+    long countEnabledBindings(String resourceIndicator);
 }
 

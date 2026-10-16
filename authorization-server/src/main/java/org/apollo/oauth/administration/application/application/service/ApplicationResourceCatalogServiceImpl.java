@@ -17,6 +17,8 @@ import org.apollo.oauth.administration.shared.contract.application.ApplicationPr
 import org.apollo.oauth.administration.shared.contract.application.ApplicationResourceBindingSnapshot;
 import org.apollo.oauth.administration.shared.contract.application.ApiResourceRegistration;
 import org.apollo.oauth.administration.shared.contract.application.ApplicationResourceBindingRegistration;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
+import org.apollo.oauth.sharedkernel.oauth.OauthConstant;
 import org.springframework.stereotype.Service;
 
 /**
@@ -37,18 +39,22 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
 
     private final ApplicationProtocolProfileRepository applicationProtocolProfileRepository;
     private final ApiResourceMapper apiResourceMapper;
+    private final CurrentTenantProvider currentTenantProvider;
 
     /**
      * 创建只读目录服务。
      *
      * @param applicationProtocolProfileRepository 应用 profile 与绑定仓储
      * @param apiResourceMapper                    资源目录 Mapper
+     * @param currentTenantProvider                当前租户读取端口（平台资源维护权限判定）
      */
     public ApplicationResourceCatalogServiceImpl(
             ApplicationProtocolProfileRepository applicationProtocolProfileRepository,
-            ApiResourceMapper apiResourceMapper) {
+            ApiResourceMapper apiResourceMapper,
+            CurrentTenantProvider currentTenantProvider) {
         this.applicationProtocolProfileRepository = applicationProtocolProfileRepository;
         this.apiResourceMapper = apiResourceMapper;
+        this.currentTenantProvider = currentTenantProvider;
     }
 
     @Override
@@ -140,10 +146,13 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
         if (dto == null) {
             throw new IllegalArgumentException("resource registration is required");
         }
-        return applicationProtocolProfileRepository.saveResource(new ApiResourceRegistration(
+        ApiResourceRegistration registration = new ApiResourceRegistration(
                 dto.getResourceIndicator(), dto.getDisplayName(), dto.getResourceType(),
                 dto.getResourceScope(), dto.getDefaultAudience(), dto.getEnabled(),
-                dto.getExpectedVersion()));
+                dto.getExpectedVersion());
+        requirePlatformMaintainerWhenPlatformScoped(registration.getResourceIndicator(),
+                registration.getResourceScope());
+        return applicationProtocolProfileRepository.saveResource(registration);
     }
 
     @Override
@@ -151,6 +160,7 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
         if (enabled == null) {
             throw new IllegalArgumentException("enabled is required");
         }
+        requirePlatformMaintainerWhenPlatformScoped(resourceIndicator, null);
         applicationProtocolProfileRepository.updateResourceStatus(resourceIndicator, enabled,
                 expectedVersion);
         return org.apollo.oauth.administration.shared.contract.application.ProtocolResourceUri
@@ -174,5 +184,29 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
         applicationProtocolProfileRepository.removeBinding(appId, resourceIndicator);
         return org.apollo.oauth.administration.shared.contract.application.ProtocolResourceUri
                 .normalize(resourceIndicator);
+    }
+
+    /**
+     * 平台共享资源（PLATFORM 行）只能由 master 租户维护。
+     *
+     * <p>判定同时覆盖"新建/改为 PLATFORM"与"修改既有 PLATFORM 行"两种情况：否则非 master 租户可以把
+     * 平台行改成租户私有行，或反过来把租户行提升为平台共享。当前租户缺失时同样拒绝（fail-closed）。</p>
+     *
+     * @param resourceIndicator 资源 URI
+     * @param requestedScope    请求中的目标范围；为空时只看已有行的范围
+     */
+    private void requirePlatformMaintainerWhenPlatformScoped(String resourceIndicator,
+                                                             String requestedScope) {
+        boolean platformScoped = ApiResourceRegistration.SCOPE_PLATFORM.equals(requestedScope)
+                || ApiResourceRegistration.SCOPE_PLATFORM.equals(
+                applicationProtocolProfileRepository.resourceScopeOf(resourceIndicator).orElse(null));
+        if (!platformScoped) {
+            return;
+        }
+        String tenantId = currentTenantProvider == null ? null : currentTenantProvider.currentTenantId();
+        if (!OauthConstant.APP_ID_MASTER.equals(tenantId)) {
+            throw new IllegalArgumentException("Platform resources can only be maintained by the '"
+                    + OauthConstant.APP_ID_MASTER + "' tenant");
+        }
     }
 }

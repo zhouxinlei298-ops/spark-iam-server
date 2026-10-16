@@ -162,6 +162,15 @@ public class ApplicationProtocolProfileRepositoryImpl implements ApplicationProt
         if (existing == null) {
             throw new IllegalArgumentException("Resource is not registered: " + indicator);
         }
+        if (!enabled) {
+            // 停用前预检：仍被绑定的资源一旦停用，那些应用的运行期读取会立刻失败关闭。
+            long bound = bindingMapper.countEnabledForResource(indicator);
+            if (bound > 0) {
+                throw new IllegalArgumentException("Resource is still bound by " + bound
+                        + " enabled application binding(s); remove those bindings before disabling: "
+                        + indicator);
+            }
+        }
         requireVersion(existing.getVersion(), expectedVersion, "Resource");
         ApiResource update = new ApiResource();
         update.setId(existing.getId());
@@ -246,6 +255,24 @@ public class ApplicationProtocolProfileRepositoryImpl implements ApplicationProt
             throw new IllegalArgumentException(subject + " version conflict: expected " + expected
                     + " but was " + current);
         }
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<String> resourceScopeOf(String resourceIndicator) {
+        String indicator = ProtocolResourceUri.normalize(resourceIndicator);
+        ApiResource existing = apiResourceMapper.selectOne(
+                com.baomidou.mybatisplus.core.toolkit.Wrappers.<ApiResource>lambdaQuery()
+                        .eq(ApiResource::getResourceIndicator, indicator));
+        return existing == null ? Optional.empty() : Optional.ofNullable(existing.getResourceScope());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(readOnly = true)
+    public long countEnabledBindings(String resourceIndicator) {
+        return bindingMapper.countEnabledForResource(ProtocolResourceUri.normalize(resourceIndicator));
     }
 }
 

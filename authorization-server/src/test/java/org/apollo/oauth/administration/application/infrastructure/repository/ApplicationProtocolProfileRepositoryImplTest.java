@@ -30,6 +30,43 @@ class ApplicationProtocolProfileRepositoryImplTest {
         binding.setResourceVersion(1L); binding.setEnabled(true); binding.setVersion(1L); binding.setResourceEnabled(true);
         binding.setResourceScope("TENANT"); binding.setResourceTenantId("t1");
     }
+
+    @Test
+    void disablingAResourceIsRejectedWhileBindingsStillReferenceIt() {
+        org.apollo.oauth.administration.application.infrastructure.entity.ApiResource resource =
+                new org.apollo.oauth.administration.application.infrastructure.entity.ApiResource();
+        resource.setId(1L);
+        resource.setResourceIndicator("https://api.example.com/orders");
+        resource.setResourceScope("TENANT");
+        resource.setEnabled(true);
+        resource.setVersion(1L);
+        when(resources.selectOne(any())).thenReturn(resource);
+        when(bindings.countEnabledForResource("https://api.example.com/orders")).thenReturn(2L);
+
+        IllegalArgumentException rejected = org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> repository.updateResourceStatus("https://api.example.com/orders", false, 1L));
+
+        assertThat(rejected.getMessage()).contains("still bound").contains("2");
+        verify(resources, never()).updateById(any());
+    }
+
+    @Test
+    void disablingAResourceSucceedsOnceBindingsAreRemoved() {
+        org.apollo.oauth.administration.application.infrastructure.entity.ApiResource resource =
+                new org.apollo.oauth.administration.application.infrastructure.entity.ApiResource();
+        resource.setId(1L);
+        resource.setResourceIndicator("https://api.example.com/orders");
+        resource.setResourceScope("TENANT");
+        resource.setEnabled(true);
+        resource.setVersion(3L);
+        when(resources.selectOne(any())).thenReturn(resource);
+        when(bindings.countEnabledForResource("https://api.example.com/orders")).thenReturn(0L);
+
+        repository.updateResourceStatus("https://api.example.com/orders", false, 3L);
+
+        verify(resources).updateById(any());
+    }
     private void registered() {
         when(profiles.findForProtocol("app")).thenReturn(profile);
         when(bindings.findForProtocol("app")).thenReturn(Collections.singletonList(binding));

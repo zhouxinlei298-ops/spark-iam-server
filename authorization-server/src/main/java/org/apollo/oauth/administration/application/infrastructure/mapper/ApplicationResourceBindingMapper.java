@@ -38,5 +38,20 @@ public interface ApplicationResourceBindingMapper extends BaseMapper<Application
     @InterceptorIgnore(tenantLine = "true")
     @Delete("DELETE FROM sys_application_resource_binding WHERE app_id=#{appId} AND tenant_id=#{tenantId}")
     int deleteForApplication(@Param("appId") String appId, @Param("tenantId") String tenantId);
+
+    /**
+     * 统计仍在使用某个资源的启用绑定数量（跨租户，只返回数量）。
+     *
+     * <p>停用资源前必须先确认没有应用仍绑定它，否则那些应用的运行期读取会立刻失败关闭。
+     * 这里刻意只返回**数量**而不返回 appId：平台共享资源可能被其它租户绑定，返回标识会把
+     * 跨租户的应用信息泄露给执行停用的管理员。</p>
+     *
+     * @param resourceIndicator 资源 URI
+     * @return 启用状态的绑定数量
+     */
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("SELECT COUNT(1) FROM sys_application_resource_binding "
+            + "WHERE resource_indicator=#{resourceIndicator} AND enabled=1")
+    long countEnabledForResource(@Param("resourceIndicator") String resourceIndicator);
 }
 

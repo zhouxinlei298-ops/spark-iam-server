@@ -22,6 +22,16 @@
 `ApplicationResourceCatalogControllerOptLogTest` 强制"写端点必须有操作日志、只读端点不得有"。
 本增量不写审计事件，也不引入缓存。
 
+## 1.6 已完成（增量 6：写入面两条安全预检——用户 2026-10-16 决策）
+
+1. **停用前预检绑定**：`updateResourceStatus(enabled=false)` 先统计该资源仍处于启用状态的绑定数量，
+   大于 0 时拒绝并回报数量，提示先解除绑定；停用一旦生效，那些应用的运行期读取会立刻失败关闭。
+   统计**跨租户但只返回数量**：平台共享资源可能被其它租户绑定，返回 appId 会把跨租户应用信息
+   泄露给执行停用的管理员，因此刻意不返回标识。
+2. **`PLATFORM` 行仅 master 租户可维护**：判定同时覆盖"新建或改为 PLATFORM"与"修改既有 PLATFORM 行"
+   两种情况，当前租户缺失时同样拒绝（fail-closed）。否则非 master 租户既能把平台行改成租户私有行，
+   也能把租户行提升为平台共享；master 租户标识取 `OauthConstant.APP_ID_MASTER`。
+
 ## 1.4 已完成（增量 4：管理面只读 API）
 
 新增 `ApplicationResourceCatalogController`（`/admin/application/resource-catalog`，走既有 `/admin/**` 安全边界）与
