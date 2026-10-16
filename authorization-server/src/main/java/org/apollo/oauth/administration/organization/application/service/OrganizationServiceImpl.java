@@ -40,6 +40,7 @@ import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnu
 import org.apollo.oauth.administration.shared.domain.constant.enums.TemplateTypeEnum;
 import org.apollo.oauth.administration.shared.infrastructure.utils.StreamUtils;
 import org.apollo.protection.sdk.spring.ProtectedOperation;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -180,8 +181,21 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     @Override
     public List<OrganizationVO> list(OrganizationDTO organizationDto) {
+        return findList(organizationDto, false);
+    }
+
+    /** 普通管理展示列表，数据库最多返回500条；完整集合仍使用原list契约。 */
+    @Override
+    public List<OrganizationVO> listForManagement(OrganizationDTO organizationDto) {
+        return findList(organizationDto, true);
+    }
+
+    private List<OrganizationVO> findList(OrganizationDTO organizationDto, boolean managementList) {
         if (CollectionUtils.isNotEmpty(organizationDto.getIdList())) {
-            List<Organization> organizationList = organizationRepository.listByIds(organizationDto.getIdList());
+            List<Organization> organizationList = managementList
+                    ? organizationRepository.list(new QueryWrapper<Organization>().in("id", organizationDto.getIdList())
+                            .last(QueryLimiter.listLimitSql()))
+                    : organizationRepository.listByIds(organizationDto.getIdList());
             List<OrganizationVO> organizationVoList = convertOrganizationVoList(organizationList);
             return enhanceListResult(organizationVoList);
         }
@@ -219,6 +233,9 @@ public class OrganizationServiceImpl implements OrganizationService {
             } else {
                 return Collections.emptyList();
             }
+        }
+        if (managementList) {
+            queryWrapper.last(QueryLimiter.listLimitSql());
         }
         List<Organization> organizationList = organizationRepository.list(queryWrapper);
         List<OrganizationVO> organizationVoList = convertOrganizationVoList(organizationList);

@@ -19,6 +19,7 @@ import org.apollo.oauth.administration.platform.application.service.TenantSsoPol
 import org.apollo.oauth.administration.platform.domain.repository.TenantSsoPolicyRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.TenantSsoPolicy;
 import org.apollo.oauth.administration.shared.contract.sso.SsoPolicyCacheInvalidator;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -137,7 +138,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
         TenantSsoPolicy tenantSsoPolicy = convertTenantSsoPolicyListQuery(tenantSsoPolicyDto);
         QueryWrapper<TenantSsoPolicy> queryWrapper = new QueryWrapper<>(tenantSsoPolicy);
         buildListQueryWrapper(tenantSsoPolicy, queryWrapper);
-        List<TenantSsoPolicy> tenantSsoPolicyList = tenantSsoPolicyRepository.list(queryWrapper);
+        List<TenantSsoPolicy> tenantSsoPolicyList = tenantSsoPolicyRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<TenantSsoPolicyVO> tenantSsoPolicyVoList = convertTenantSsoPolicyVoList(tenantSsoPolicyList);
         return assignment(tenantSsoPolicyVoList);
     }

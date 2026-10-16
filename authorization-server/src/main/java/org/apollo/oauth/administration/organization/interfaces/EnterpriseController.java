@@ -70,7 +70,7 @@ public class EnterpriseController {
     @HttpRequestLog(value = "企业信息表列表查询")
     @PostMapping("/list")
     public List<EnterpriseVO> enterpriseList(@RequestBody EnterpriseDTO enterpriseDto) {
-        return enterpriseService.list(enterpriseDto);
+        return enterpriseService.listForManagement(enterpriseDto);
     }
 
     /**

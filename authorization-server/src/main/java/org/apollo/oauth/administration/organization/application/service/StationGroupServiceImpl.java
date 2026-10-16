@@ -22,6 +22,7 @@ import org.apollo.oauth.administration.organization.domain.repository.StationGro
 import org.apollo.oauth.administration.organization.domain.repository.StationRepository;
 import org.apollo.oauth.administration.organization.infrastructure.entity.Station;
 import org.apollo.oauth.administration.organization.infrastructure.entity.StationGroup;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -145,7 +146,7 @@ public class StationGroupServiceImpl implements StationGroupService {
         StationGroup stationGroup = convertStationGroupListQuery(stationGroupDto);
         QueryWrapper<StationGroup> queryWrapper = new QueryWrapper<>(stationGroup);
         buildListQueryWrapper(stationGroup, queryWrapper);
-        List<StationGroup> stationGroupList = stationGroupRepository.list(queryWrapper);
+        List<StationGroup> stationGroupList = stationGroupRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<StationGroupVO> stationGroupVoList = convertStationGroupVoList(stationGroupList);
         return enhanceListResult(stationGroupVoList);
     }

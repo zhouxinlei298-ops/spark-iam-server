@@ -34,6 +34,7 @@ import org.apollo.oauth.administration.identity.domain.repository.UserRoleRelati
 import org.apollo.oauth.administration.identity.infrastructure.entity.UserRoleRelation;
 import org.apollo.oauth.administration.shared.domain.constant.enums.RelationTypeEnum;
 import org.apollo.oauth.administration.shared.domain.constant.enums.TemplateTypeEnum;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -179,6 +180,16 @@ public class RoleServiceImpl implements RoleService {
      */
     @Override
     public List<RoleVO> list(RoleDTO roleDto) {
+        return findList(roleDto, false);
+    }
+
+    /** 普通管理展示列表，数据库最多返回500条；完整集合仍使用原list契约。 */
+    @Override
+    public List<RoleVO> listForManagement(RoleDTO roleDto) {
+        return findList(roleDto, true);
+    }
+
+    private List<RoleVO> findList(RoleDTO roleDto, boolean managementList) {
         queryListCheck(roleDto);
         Role role = convertRoleListQuery(roleDto);
         QueryWrapper<Role> queryWrapper = new QueryWrapper<>(role);
@@ -190,6 +201,9 @@ public class RoleServiceImpl implements RoleService {
             } else {
                 return Collections.emptyList();
             }
+        }
+        if (managementList) {
+            queryWrapper.last(QueryLimiter.listLimitSql());
         }
         List<Role> roleList = roleRepository.list(queryWrapper);
         List<RoleVO> roleVoList = convertRoleVoList(roleList);

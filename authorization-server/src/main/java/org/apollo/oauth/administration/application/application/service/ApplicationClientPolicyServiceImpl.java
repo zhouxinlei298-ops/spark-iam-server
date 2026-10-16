@@ -23,6 +23,7 @@ import org.apollo.oauth.administration.application.infrastructure.entity.Applica
 import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationClient;
 import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationClientPolicy;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -142,7 +143,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
         ApplicationClientPolicy applicationClientPolicy = convertApplicationClientPolicyListQuery(applicationClientPolicyDto);
         QueryWrapper<ApplicationClientPolicy> queryWrapper = new QueryWrapper<>(applicationClientPolicy);
         buildListQueryWrapper(applicationClientPolicy, queryWrapper);
-        List<ApplicationClientPolicy> applicationClientPolicyList = applicationClientPolicyRepository.list(queryWrapper);
+        List<ApplicationClientPolicy> applicationClientPolicyList = applicationClientPolicyRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<ApplicationClientPolicyVO> applicationClientPolicyVoList = convertApplicationClientPolicyVoList(applicationClientPolicyList);
         return assignment(applicationClientPolicyVoList);
     }

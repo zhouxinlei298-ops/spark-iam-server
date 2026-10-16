@@ -25,6 +25,7 @@ import org.apollo.oauth.administration.platform.domain.repository.TenantFlowDefi
 import org.apollo.oauth.administration.platform.infrastructure.entity.FlowResolutionAudit;
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowDefinition;
 import org.apollo.oauth.administration.platform.infrastructure.entity.TenantFlowDefinition;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -140,7 +141,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
         FlowResolutionAudit flowResolutionAudit = convertFlowResolutionAuditListQuery(flowResolutionAuditDto);
         QueryWrapper<FlowResolutionAudit> queryWrapper = new QueryWrapper<>(flowResolutionAudit);
         buildListQueryWrapper(flowResolutionAudit, queryWrapper);
-        List<FlowResolutionAudit> flowResolutionAuditList = flowResolutionAuditRepository.list(queryWrapper);
+        List<FlowResolutionAudit> flowResolutionAuditList = flowResolutionAuditRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<FlowResolutionAuditVO> flowResolutionAuditVoList = convertFlowResolutionAuditVoList(flowResolutionAuditList);
         return assignment(flowResolutionAuditVoList);
     }

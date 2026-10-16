@@ -24,6 +24,7 @@ import org.apollo.oauth.administration.platform.domain.repository.TenantInfoRepo
 import org.apollo.oauth.administration.platform.infrastructure.entity.TenantInfo;
 import org.apollo.oauth.administration.shared.application.port.RequestContextScope;
 import org.apollo.oauth.administration.shared.domain.model.TenantSlug;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -161,7 +162,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
         TenantInfo tenantInfo = convertTenantInfoListQuery(tenantInfoDto);
         QueryWrapper<TenantInfo> queryWrapper = new QueryWrapper<>(tenantInfo);
         buildListQueryWrapper(tenantInfo, queryWrapper);
-        List<TenantInfo> tenantInfoList = tenantInfoRepository.list(queryWrapper);
+        List<TenantInfo> tenantInfoList = tenantInfoRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<TenantInfoVO> tenantInfoVoList = convertTenantInfoVoList(tenantInfoList);
         return enhanceListResult(tenantInfoVoList);
     }

@@ -33,6 +33,7 @@ import org.apollo.oauth.administration.platform.application.service.LoginLogServ
 import org.apollo.oauth.administration.platform.domain.repository.LoginLogRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.LoginLog;
 import org.apollo.oauth.administration.shared.application.port.AuthenticatedUserContext;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -175,7 +176,7 @@ public class LoginLogServiceImpl implements LoginLogService {
         LoginLog loginLog = convertLoginLogListQuery(loginLogDto);
         QueryWrapper<LoginLog> queryWrapper = new QueryWrapper<>(loginLog);
         buildListQueryWrapper(loginLog, queryWrapper);
-        List<LoginLog> loginLogList = loginLogRepository.list(queryWrapper);
+        List<LoginLog> loginLogList = loginLogRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<LoginLogVO> loginLogVOList = convertLoginLogVoList(loginLogList);
         return enhanceListResult(loginLogVOList);
     }

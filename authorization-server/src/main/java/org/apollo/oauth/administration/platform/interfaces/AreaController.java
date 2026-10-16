@@ -73,7 +73,7 @@ public class AreaController {
     @HttpRequestLog(value = "地区表列表查询")
     @PostMapping("/list")
     public List<AreaVO> areaList(@RequestBody AreaDTO areaDto) {
-        return areaService.list(areaDto);
+        return areaService.listForManagement(areaDto);
     }
 
     /**

@@ -19,6 +19,7 @@ import org.apollo.oauth.administration.platform.domain.repository.OauthScopeRepo
 import org.apollo.oauth.administration.platform.domain.repository.ScopeClaimMapperRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.OauthScope;
 import org.apollo.oauth.administration.platform.infrastructure.entity.ScopeClaimMapper;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -134,7 +135,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
         ScopeClaimMapper scopeClaimMapper = convertScopeClaimMapperListQuery(scopeClaimMapperDto);
         QueryWrapper<ScopeClaimMapper> queryWrapper = new QueryWrapper<>(scopeClaimMapper);
         buildListQueryWrapper(scopeClaimMapper, queryWrapper);
-        List<ScopeClaimMapper> scopeClaimMapperList = scopeClaimMapperRepository.list(queryWrapper);
+        List<ScopeClaimMapper> scopeClaimMapperList = scopeClaimMapperRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<ScopeClaimMapperVO> scopeClaimMapperVoList = convertScopeClaimMapperVoList(scopeClaimMapperList);
         return assignment(scopeClaimMapperVoList);
     }

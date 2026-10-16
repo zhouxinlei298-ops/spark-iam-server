@@ -17,6 +17,7 @@ import org.apollo.oauth.administration.platform.domain.repository.TemplateFieldR
 import org.apollo.oauth.administration.platform.domain.repository.TemplateRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.Template;
 import org.apollo.oauth.administration.platform.infrastructure.entity.TemplateField;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -132,7 +133,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
         TemplateField templateField = convertTemplateFieldListQuery(templateFieldDto);
         QueryWrapper<TemplateField> queryWrapper = new QueryWrapper<>(templateField);
         buildListQueryWrapper(templateField, queryWrapper);
-        List<TemplateField> templateFieldList = templateFieldRepository.list(queryWrapper);
+        List<TemplateField> templateFieldList = templateFieldRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<TemplateFieldVO> templateFieldVoList = convertTemplateFieldVoList(templateFieldList);
         return enhanceListResult(templateFieldVoList);
     }

@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.platform.application.model.TenantAuthPage
 import org.apollo.oauth.administration.platform.application.service.TenantAuthPageAssetService;
 import org.apollo.oauth.administration.platform.domain.repository.TenantAuthPageAssetRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.TenantAuthPageAsset;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -130,7 +131,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
         TenantAuthPageAsset tenantAuthPageAsset = convertTenantAuthPageAssetListQuery(tenantAuthPageAssetDto);
         QueryWrapper<TenantAuthPageAsset> queryWrapper = new QueryWrapper<>(tenantAuthPageAsset);
         buildListQueryWrapper(tenantAuthPageAsset, queryWrapper);
-        List<TenantAuthPageAsset> tenantAuthPageAssetList = tenantAuthPageAssetRepository.list(queryWrapper);
+        List<TenantAuthPageAsset> tenantAuthPageAssetList = tenantAuthPageAssetRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<TenantAuthPageAssetVO> tenantAuthPageAssetVoList = convertTenantAuthPageAssetVoList(tenantAuthPageAssetList);
         return assignment(tenantAuthPageAssetVoList);
     }

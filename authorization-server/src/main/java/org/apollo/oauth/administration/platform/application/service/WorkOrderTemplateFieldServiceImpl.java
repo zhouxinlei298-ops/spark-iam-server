@@ -15,6 +15,7 @@ import org.apollo.oauth.administration.platform.application.model.WorkOrderTempl
 import org.apollo.oauth.administration.platform.application.service.WorkOrderTemplateFieldService;
 import org.apollo.oauth.administration.platform.domain.repository.WorkOrderTemplateFieldRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.WorkOrderTemplateField;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -132,7 +133,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
         WorkOrderTemplateField workOrderTemplateField = convertWorkOrderTemplateFieldListQuery(workOrderTemplateFieldDto);
         QueryWrapper<WorkOrderTemplateField> queryWrapper = new QueryWrapper<>(workOrderTemplateField);
         buildListQueryWrapper(workOrderTemplateField, queryWrapper);
-        List<WorkOrderTemplateField> workOrderTemplateFieldList = workOrderTemplateFieldRepository.list(queryWrapper);
+        List<WorkOrderTemplateField> workOrderTemplateFieldList = workOrderTemplateFieldRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<WorkOrderTemplateFieldVO> workOrderTemplateFieldVoList = convertWorkOrderTemplateFieldVoList(workOrderTemplateFieldList);
         return enhanceListResult(workOrderTemplateFieldVoList);
     }

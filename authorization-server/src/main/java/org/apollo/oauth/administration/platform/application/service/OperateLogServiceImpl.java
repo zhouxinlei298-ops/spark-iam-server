@@ -11,6 +11,7 @@ import org.apollo.oauth.administration.platform.application.model.OperateLogDTO;
 import org.apollo.oauth.administration.platform.application.model.OperateLogVO;
 import org.apollo.oauth.administration.platform.domain.repository.OperateLogRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.OperateLog;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,7 +44,7 @@ public class OperateLogServiceImpl implements OperateLogService {
      */
     @Override
     public List<OperateLogVO> list(OperateLogDTO query) {
-        return OperateLogConvert.toVOList(operateLogRepository.list(wrapper(query)));
+        return OperateLogConvert.toVOList(operateLogRepository.list(wrapper(query).last(QueryLimiter.listLimitSql())));
     }
 
     /**

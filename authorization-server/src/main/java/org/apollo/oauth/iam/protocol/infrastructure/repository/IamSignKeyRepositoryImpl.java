@@ -9,6 +9,7 @@ import org.apollo.oauth.iam.protocol.domain.IamSignKeyState;
 import org.apollo.oauth.iam.protocol.domain.repository.IamSignKeyRepository;
 import org.apollo.oauth.iam.protocol.infrastructure.entity.IamSignKey;
 import org.apollo.oauth.iam.protocol.infrastructure.mapper.IamSignKeyMapper;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -30,6 +31,14 @@ public class IamSignKeyRepositoryImpl extends ServiceImpl<IamSignKeyMapper, IamS
         return list(new LambdaQueryWrapper<IamSignKey>()
                 .eq(IamSignKey::getIssuer, issuer)
                 .orderByAsc(IamSignKey::getCreatedAt));
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<IamSignKey> listForManagementByIssuer(String issuer) {
+        return list(new LambdaQueryWrapper<IamSignKey>()
+                .eq(IamSignKey::getIssuer, issuer)
+                .orderByAsc(IamSignKey::getCreatedAt).last(QueryLimiter.listLimitSql()));
     }
 
     /**

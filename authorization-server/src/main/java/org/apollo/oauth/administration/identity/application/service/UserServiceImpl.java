@@ -52,6 +52,7 @@ import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle
 import org.apollo.protection.sdk.spring.ProtectedOperation;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaHolder;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -240,6 +241,17 @@ public class UserServiceImpl implements UserService {
     @Override
     @ProtectedOperation(ownerType = ProtectionOwnerType.Code.USER, query = true)
     public List<UserVO> list(UserDTO userDto) {
+        return findList(userDto, false);
+    }
+
+    /** 普通管理展示列表，数据库最多返回500条；完整集合仍使用原list契约。 */
+    @Override
+    @ProtectedOperation(ownerType = ProtectionOwnerType.Code.USER, query = true)
+    public List<UserVO> listForManagement(UserDTO userDto) {
+        return findList(userDto, true);
+    }
+
+    private List<UserVO> findList(UserDTO userDto, boolean managementList) {
         queryListCheck(userDto);
         User user = convertUserListQuery(userDto);
         QueryWrapper<User> queryWrapper = new QueryWrapper<>(user);
@@ -263,6 +275,9 @@ public class UserServiceImpl implements UserService {
             queryWrapper.lambda().in(User::getId, finalUserIdList);
         }
         applyProtectedQueryCriteria(queryWrapper);
+        if (managementList) {
+            queryWrapper.last(QueryLimiter.listLimitSql());
+        }
         List<User> userList = userRepository.list(queryWrapper);
         List<UserVO> userVoList = convertUserVoList(userList);
         return enhanceListResult(userVoList);

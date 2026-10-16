@@ -3,6 +3,8 @@ package org.apollo.oauth.administration.identity.application.service;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.github.sparkzxl.core.support.LoginExpireException;
 import java.time.LocalDateTime;
+import java.util.Collections;
+import org.apollo.oauth.administration.identity.application.model.UserDTO;
 import org.apollo.oauth.administration.access.application.service.ExtendedAttributeService;
 import org.apollo.oauth.administration.access.domain.repository.executor.RBACExecutorFactory;
 import org.apollo.oauth.administration.identity.application.model.PersonalInfo;
@@ -24,6 +26,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
 
 /**
  * 身份自服务个人资料查询：与管理面用户视图解耦，不加载 RBAC 数据。
@@ -44,6 +47,33 @@ class UserServiceImplTest {
             mock(UserCenterProtectionOperations.class), mock(UserProtectionService.class),
             criteriaApplier, new RequestContextCurrentTenantProvider(),
             mock(ProtectedProjectionLifecycle.class));
+
+    @Test
+    void managementListLimitsTheDatabaseQueryBeforeReadingUsers() {
+        when(userRepository.list(any(QueryWrapper.class))).thenAnswer(invocation -> {
+            QueryWrapper<User> wrapper = invocation.getArgument(0);
+            assertThat(wrapper.getSqlSegment()).endsWith("LIMIT 500");
+            return Collections.emptyList();
+        });
+
+        assertThat(userService.listForManagement(new UserDTO())).isEmpty();
+
+        verify(userRepository).list(any(QueryWrapper.class));
+        verifyNoInteractions(rbacExecutorFactory);
+    }
+
+    @Test
+    void completeListUsedByContactValidationKeepsItsOriginalQuery() {
+        when(userRepository.list(any(QueryWrapper.class))).thenAnswer(invocation -> {
+            QueryWrapper<User> wrapper = invocation.getArgument(0);
+            assertThat(wrapper.getSqlSegment()).doesNotContain("LIMIT");
+            return Collections.emptyList();
+        });
+
+        assertThat(userService.list(new UserDTO())).isEmpty();
+
+        verify(userRepository).list(any(QueryWrapper.class));
+    }
 
     @Test
     void personalInfoKeepsOnlyTheSessionProfileFieldsAndSkipsRbacLookup() {

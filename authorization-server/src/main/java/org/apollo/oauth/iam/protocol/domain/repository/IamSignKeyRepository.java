@@ -27,6 +27,13 @@ public interface IamSignKeyRepository extends IService<IamSignKey> {
     List<IamSignKey> listByIssuer(String issuer);
 
     /**
+     * 查询签名密钥管理列表，最多500条；协议密钥查询保持完整。
+     * @param issuer 签发者
+     * @return 受限的管理展示列表
+     */
+    List<IamSignKey> listForManagementByIssuer(String issuer);
+
+    /**
      * 查询指定发行方和算法当前的唯一 ACTIVE 签名密钥。
      *
      * <p>查询条件同时校验 {@code state=ACTIVE} 与 {@code active_key_marker=ACTIVE}，

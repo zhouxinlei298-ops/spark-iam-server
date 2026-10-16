@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.platform.application.model.TenantEmailCon
 import org.apollo.oauth.administration.platform.domain.repository.TenantEmailConfigRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.TenantEmailConfig;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,7 +58,7 @@ public class TenantEmailConfigServiceImpl implements TenantEmailConfigService {
     @Override
     public List<TenantEmailConfigVO> list(TenantEmailConfigDTO ignored) {
         String tenantId = currentTenantId();
-        return tenantEmailConfigRepository.list(new LambdaQueryWrapper<TenantEmailConfig>()
+        return tenantEmailConfigRepository.list(new LambdaQueryWrapper<TenantEmailConfig>().last(QueryLimiter.listLimitSql())
                         .eq(TenantEmailConfig::getTenantId, tenantId))
                 .stream().map(this::toView).collect(Collectors.toList());
     }

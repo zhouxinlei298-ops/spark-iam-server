@@ -68,7 +68,7 @@ public class StationController {
     @HttpRequestLog(value = "岗位信息列表查询")
     @PostMapping("/list")
     public List<StationVO> stationList(@RequestBody StationDTO stationDto) {
-        return stationService.list(stationDto);
+        return stationService.listForManagement(stationDto);
     }
 
     /**

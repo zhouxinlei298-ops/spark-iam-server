@@ -182,7 +182,7 @@ class VerificationCredentialManagementServiceTest {
     @Test
     void listNeverExposesSecretMaterial() {
         bindSubject();
-        when(credentialRepository.findByUser("tenant-a", 42L))
+        when(credentialRepository.findForManagementByUser("tenant-a", 42L))
                 .thenReturn(Collections.singletonList(
                         credential(7L, "TOTP", "ACTIVE", FIXED_TIMESTAMP, CIPHERTEXT, null)));
 

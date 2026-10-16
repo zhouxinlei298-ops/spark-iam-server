@@ -42,6 +42,9 @@ public interface UserService {
      */
     List<UserVO> list(UserDTO userDto);
 
+    /** 普通管理展示列表，最多返回500条主记录。 */
+    List<UserVO> listForManagement(UserDTO userDto);
+
     /**
      * 根据id查询用户信息
      *

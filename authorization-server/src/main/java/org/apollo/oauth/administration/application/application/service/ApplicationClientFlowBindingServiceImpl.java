@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.application.application.model.Application
 import org.apollo.oauth.administration.application.application.service.ApplicationClientFlowBindingService;
 import org.apollo.oauth.administration.application.domain.repository.ApplicationClientFlowBindingRepository;
 import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationClientFlowBinding;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -130,7 +131,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
         ApplicationClientFlowBinding applicationClientFlowBinding = convertApplicationClientFlowBindingListQuery(applicationClientFlowBindingDto);
         QueryWrapper<ApplicationClientFlowBinding> queryWrapper = new QueryWrapper<>(applicationClientFlowBinding);
         buildListQueryWrapper(applicationClientFlowBinding, queryWrapper);
-        List<ApplicationClientFlowBinding> applicationClientFlowBindingList = applicationClientFlowBindingRepository.list(queryWrapper);
+        List<ApplicationClientFlowBinding> applicationClientFlowBindingList = applicationClientFlowBindingRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<ApplicationClientFlowBindingVO> applicationClientFlowBindingVoList = convertApplicationClientFlowBindingVoList(applicationClientFlowBindingList);
         return assignment(applicationClientFlowBindingVoList);
     }

@@ -23,6 +23,7 @@ import org.apollo.oauth.administration.platform.domain.repository.DictRepository
 import org.apollo.oauth.administration.platform.infrastructure.entity.Dict;
 import org.apollo.oauth.administration.platform.infrastructure.entity.DictCategory;
 import org.apollo.oauth.administration.shared.infrastructure.cache.DictDataTypeCacheKeyBuilder;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -139,7 +140,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
         DictCategory dictCategory = convertDictCategoryListQuery(dictCategoryDto);
         QueryWrapper<DictCategory> queryWrapper = new QueryWrapper<>();
         buildListQueryWrapper(dictCategory, queryWrapper);
-        List<DictCategory> dictCategoryList = dictCategoryRepository.list(queryWrapper);
+        List<DictCategory> dictCategoryList = dictCategoryRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<DictCategoryVO> dictCategoryVoList = convertDictCategoryVoList(dictCategoryList);
         return enhanceListResult(dictCategoryVoList);
     }

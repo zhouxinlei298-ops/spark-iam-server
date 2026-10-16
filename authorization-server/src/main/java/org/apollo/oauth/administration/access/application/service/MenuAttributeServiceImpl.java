@@ -15,6 +15,7 @@ import org.apollo.oauth.administration.access.application.model.MenuAttributeVO;
 import org.apollo.oauth.administration.access.application.service.MenuAttributeService;
 import org.apollo.oauth.administration.access.domain.repository.MenuAttributeRepository;
 import org.apollo.oauth.administration.access.infrastructure.entity.MenuAttribute;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -129,7 +130,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
         MenuAttribute menuAttribute = convertMenuAttributeListQuery(menuAttributeDto);
         QueryWrapper<MenuAttribute> queryWrapper = new QueryWrapper<>(menuAttribute);
         buildListQueryWrapper(menuAttribute, queryWrapper);
-        List<MenuAttribute> menuAttributeList = menuAttributeRepository.list(queryWrapper);
+        List<MenuAttribute> menuAttributeList = menuAttributeRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<MenuAttributeVO> menuAttributeVoList = convertMenuAttributeVoList(menuAttributeList);
         return enhanceListResult(menuAttributeVoList);
     }

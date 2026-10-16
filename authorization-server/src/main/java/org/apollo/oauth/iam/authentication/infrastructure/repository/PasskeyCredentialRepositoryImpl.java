@@ -13,6 +13,7 @@ import org.apollo.oauth.iam.authentication.domain.repository.PasskeyCredentialRe
 import org.apollo.oauth.iam.authentication.infrastructure.entity.PasskeyCredentialEntity;
 import org.apollo.oauth.iam.authentication.infrastructure.mapper.PasskeyCredentialMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -52,6 +53,20 @@ public class PasskeyCredentialRepositoryImpl implements PasskeyCredentialReposit
                 .eq(PasskeyCredentialEntity::getTenantId, tenantId)
                 .eq(PasskeyCredentialEntity::getUserId, userId)
                 .orderByDesc(PasskeyCredentialEntity::getLastUsedAt));
+        return passkeyCredentialEntityList
+                .stream()
+                .map(PasskeyCredentialRepositoryImpl::toDomain)
+                .collect(Collectors.toList());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<PasskeyCredential> findForManagementByUser(String tenantId, long userId) {
+        List<PasskeyCredentialEntity> passkeyCredentialEntityList = credentialMapper.selectList(new LambdaQueryWrapper<PasskeyCredentialEntity>()
+                .eq(PasskeyCredentialEntity::getTenantId, tenantId)
+                .eq(PasskeyCredentialEntity::getUserId, userId)
+                .in(PasskeyCredentialEntity::getStatus, PasskeyCredential.STATUS_ACTIVE, PasskeyCredential.STATUS_DISABLED)
+                .orderByDesc(PasskeyCredentialEntity::getLastUsedAt).last(QueryLimiter.listLimitSql()));
         return passkeyCredentialEntityList
                 .stream()
                 .map(PasskeyCredentialRepositoryImpl::toDomain)

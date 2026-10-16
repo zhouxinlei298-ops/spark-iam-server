@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.platform.application.model.TenantFlowExec
 import org.apollo.oauth.administration.platform.application.service.TenantFlowExecutionService;
 import org.apollo.oauth.administration.platform.domain.repository.TenantFlowExecutionRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.TenantFlowExecution;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -130,7 +131,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
         TenantFlowExecution tenantFlowExecution = convertTenantFlowExecutionListQuery(tenantFlowExecutionDto);
         QueryWrapper<TenantFlowExecution> queryWrapper = new QueryWrapper<>(tenantFlowExecution);
         buildListQueryWrapper(tenantFlowExecution, queryWrapper);
-        List<TenantFlowExecution> tenantFlowExecutionList = tenantFlowExecutionRepository.list(queryWrapper);
+        List<TenantFlowExecution> tenantFlowExecutionList = tenantFlowExecutionRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<TenantFlowExecutionVO> tenantFlowExecutionVoList = convertTenantFlowExecutionVoList(tenantFlowExecutionList);
         return assignment(tenantFlowExecutionVoList);
     }

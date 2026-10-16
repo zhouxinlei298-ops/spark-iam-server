@@ -39,6 +39,9 @@ public interface AreaService {
      */
     List<AreaVO> list(AreaDTO areaDto);
 
+    /** 普通管理展示列表，最多返回500条主记录。 */
+    List<AreaVO> listForManagement(AreaDTO areaDto);
+
 
     /**
      * 根据id查询地区表

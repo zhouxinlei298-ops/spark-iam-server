@@ -46,6 +46,7 @@ import org.apollo.oauth.administration.platform.infrastructure.entity.WorkOrderE
 import org.apollo.oauth.administration.platform.infrastructure.entity.WorkOrderTemplate;
 import org.apollo.oauth.administration.platform.infrastructure.entity.WorkOrderTemplateField;
 import org.apollo.oauth.administration.shared.domain.constant.enums.WorkOrderOperationTypeEnum;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
@@ -199,7 +200,7 @@ public class WorkOrderServiceImpl implements WorkOrderService {
         WorkOrder workOrder = convertWorkOrderListQuery(workOrderDto);
         QueryWrapper<WorkOrder> queryWrapper = new QueryWrapper<>(workOrder);
         buildListQueryWrapper(workOrder, queryWrapper);
-        List<WorkOrder> workOrderList = workOrderRepository.list(queryWrapper);
+        List<WorkOrder> workOrderList = workOrderRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<WorkOrderVO> workOrderVoList = convertWorkOrderVoList(workOrderList);
         return enhanceListResult(workOrderVoList);
     }

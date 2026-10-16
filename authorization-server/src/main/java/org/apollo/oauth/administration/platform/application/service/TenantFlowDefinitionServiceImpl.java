@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.platform.application.model.TenantFlowDefi
 import org.apollo.oauth.administration.platform.application.service.TenantFlowDefinitionService;
 import org.apollo.oauth.administration.platform.domain.repository.TenantFlowDefinitionRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.TenantFlowDefinition;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -130,7 +131,7 @@ public class TenantFlowDefinitionServiceImpl implements TenantFlowDefinitionServ
         TenantFlowDefinition tenantFlowDefinition = convertTenantFlowDefinitionListQuery(tenantFlowDefinitionDto);
         QueryWrapper<TenantFlowDefinition> queryWrapper = new QueryWrapper<>(tenantFlowDefinition);
         buildListQueryWrapper(tenantFlowDefinition, queryWrapper);
-        List<TenantFlowDefinition> tenantFlowDefinitionList = tenantFlowDefinitionRepository.list(queryWrapper);
+        List<TenantFlowDefinition> tenantFlowDefinitionList = tenantFlowDefinitionRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<TenantFlowDefinitionVO> tenantFlowDefinitionVoList = convertTenantFlowDefinitionVoList(tenantFlowDefinitionList);
         return assignment(tenantFlowDefinitionVoList);
     }

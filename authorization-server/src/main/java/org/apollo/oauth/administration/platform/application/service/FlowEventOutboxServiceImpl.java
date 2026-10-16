@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.platform.application.model.FlowEventOutbo
 import org.apollo.oauth.administration.platform.application.service.FlowEventOutboxService;
 import org.apollo.oauth.administration.platform.domain.repository.FlowEventOutboxRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.FlowEventOutbox;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -130,7 +131,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
         FlowEventOutbox flowEventOutbox = convertFlowEventOutboxListQuery(flowEventOutboxDto);
         QueryWrapper<FlowEventOutbox> queryWrapper = new QueryWrapper<>(flowEventOutbox);
         buildListQueryWrapper(flowEventOutbox, queryWrapper);
-        List<FlowEventOutbox> flowEventOutboxList = flowEventOutboxRepository.list(queryWrapper);
+        List<FlowEventOutbox> flowEventOutboxList = flowEventOutboxRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<FlowEventOutboxVO> flowEventOutboxVoList = convertFlowEventOutboxVoList(flowEventOutboxList);
         return assignment(flowEventOutboxVoList);
     }

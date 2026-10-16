@@ -110,7 +110,7 @@ public class VerificationCredentialManagementService {
      */
     public List<VerificationCredentialView> list() {
         AuthenticatedSubject subject = subjectProvider.currentSubject();
-        return credentialRepository.findByUser(subject.tenantId(), subject.userId())
+        return credentialRepository.findForManagementByUser(subject.tenantId(), subject.userId())
                 .stream().map(VerificationCredentialManagementService::view).collect(Collectors.toList());
     }
 

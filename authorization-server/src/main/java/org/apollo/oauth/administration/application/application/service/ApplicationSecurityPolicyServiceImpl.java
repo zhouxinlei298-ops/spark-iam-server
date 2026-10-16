@@ -18,6 +18,7 @@ import org.apollo.oauth.administration.application.domain.repository.Application
 import org.apollo.oauth.administration.application.infrastructure.entity.Application;
 import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationSecurityPolicy;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,7 +61,7 @@ public class ApplicationSecurityPolicyServiceImpl implements ApplicationSecurity
     @Override
     public List<ApplicationSecurityPolicyVO> list(ApplicationSecurityPolicyDTO request) {
         String tenantId = currentTenantId();
-        return policyRepository.list(new LambdaQueryWrapper<ApplicationSecurityPolicy>()
+        return policyRepository.list(new LambdaQueryWrapper<ApplicationSecurityPolicy>().last(QueryLimiter.listLimitSql())
                         .eq(ApplicationSecurityPolicy::getTenantId, tenantId)
                         .eq(StringUtils.isNotBlank(request == null ? null : request.getAppId()),
                                 ApplicationSecurityPolicy::getAppId, request == null ? null : request.getAppId()))

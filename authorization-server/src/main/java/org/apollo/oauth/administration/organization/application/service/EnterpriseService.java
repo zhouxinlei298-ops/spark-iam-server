@@ -43,6 +43,9 @@ public interface EnterpriseService {
      */
     List<EnterpriseVO> list(EnterpriseDTO enterpriseDto);
 
+    /** 普通管理展示列表，最多返回500条主记录。 */
+    List<EnterpriseVO> listForManagement(EnterpriseDTO enterpriseDto);
+
 
     /**
      * 根据id查询企业信息表

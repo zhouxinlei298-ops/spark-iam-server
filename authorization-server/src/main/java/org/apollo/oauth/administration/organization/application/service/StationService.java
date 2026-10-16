@@ -39,6 +39,9 @@ public interface StationService {
      */
     List<StationVO> list(StationDTO stationDto);
 
+    /** 普通管理展示列表，最多返回500条主记录。 */
+    List<StationVO> listForManagement(StationDTO stationDto);
+
 
     /**
      * 根据id查询岗位信息

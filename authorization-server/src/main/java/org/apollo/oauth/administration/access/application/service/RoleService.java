@@ -38,6 +38,9 @@ public interface RoleService {
      */
     List<RoleVO> list(RoleDTO roleDto);
 
+    /** 普通管理展示列表，最多返回500条主记录。 */
+    List<RoleVO> listForManagement(RoleDTO roleDto);
+
 
     /**
      * 根据id查询角色信息

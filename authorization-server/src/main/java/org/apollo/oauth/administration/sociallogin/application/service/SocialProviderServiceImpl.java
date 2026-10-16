@@ -17,6 +17,7 @@ import org.apollo.oauth.administration.sociallogin.application.service.SocialPro
 import org.apollo.oauth.administration.sociallogin.domain.repository.SocialProviderRepository;
 import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialProvider;
 import org.apollo.oauth.iam.authentication.infrastructure.security.JustAuthSourceAllowlist;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -148,7 +149,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
         SocialProvider socialProvider = convertSocialProviderListQuery(socialProviderDto);
         QueryWrapper<SocialProvider> queryWrapper = new QueryWrapper<>(socialProvider);
         buildListQueryWrapper(socialProvider, queryWrapper);
-        List<SocialProvider> socialProviderList = socialProviderRepository.list(queryWrapper);
+        List<SocialProvider> socialProviderList = socialProviderRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<SocialProviderVO> socialProviderVoList = convertSocialProviderVoList(socialProviderList);
         return assignment(socialProviderVoList);
     }

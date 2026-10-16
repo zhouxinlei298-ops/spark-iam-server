@@ -26,6 +26,7 @@ import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
 import org.apollo.protection.sdk.spring.ProtectedOperation;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaHolder;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -147,7 +148,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
         QueryWrapper<EnterpriseAuth> queryWrapper = new QueryWrapper<>(enterpriseAuth);
         buildListQueryWrapper(enterpriseAuth, queryWrapper);
         applyProtectedQueryCriteria(queryWrapper);
-        List<EnterpriseAuth> enterpriseAuthList = enterpriseAuthRepository.list(queryWrapper);
+        List<EnterpriseAuth> enterpriseAuthList = enterpriseAuthRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<EnterpriseAuthVO> enterpriseAuthVoList = convertEnterpriseAuthVoList(enterpriseAuthList);
         return enhanceListResult(enterpriseAuthVoList);
     }

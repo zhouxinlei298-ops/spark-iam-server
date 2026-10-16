@@ -22,6 +22,7 @@ import org.apollo.oauth.administration.organization.domain.repository.Organizati
 import org.apollo.oauth.administration.organization.domain.repository.OrganizationRepository;
 import org.apollo.oauth.administration.organization.infrastructure.entity.Organization;
 import org.apollo.oauth.administration.organization.infrastructure.entity.OrganizationGroup;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -141,12 +142,25 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
      */
     @Override
     public List<OrganizationGroupVO> list(OrganizationGroupDTO organizationGroupDto) {
+        return findList(organizationGroupDto, false);
+    }
+
+    /** 普通管理展示列表，数据库最多返回500条；完整集合仍使用原list契约。 */
+    @Override
+    public List<OrganizationGroupVO> listForManagement(OrganizationGroupDTO organizationGroupDto) {
+        return findList(organizationGroupDto, true);
+    }
+
+    private List<OrganizationGroupVO> findList(OrganizationGroupDTO organizationGroupDto, boolean managementList) {
         queryListCheck(organizationGroupDto);
         OrganizationGroup organizationGroup = convertOrganizationGroupListQuery(organizationGroupDto);
         QueryWrapper<OrganizationGroup> queryWrapper = new QueryWrapper<>(organizationGroup);
         buildListQueryWrapper(organizationGroup, queryWrapper);
         queryWrapper.lambda().notIn(CollectionUtils.isNotEmpty(organizationGroupDto.getExcludeCodeList()),
                 OrganizationGroup::getCode, organizationGroupDto.getExcludeCodeList());
+        if (managementList) {
+            queryWrapper.last(QueryLimiter.listLimitSql());
+        }
         List<OrganizationGroup> organizationGroupList = organizationGroupRepository.list(queryWrapper);
         List<OrganizationGroupVO> organizationGroupVoList = convertOrganizationGroupVoList(organizationGroupList);
         return enhanceListResult(organizationGroupVoList);

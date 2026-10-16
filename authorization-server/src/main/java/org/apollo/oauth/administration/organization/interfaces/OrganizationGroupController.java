@@ -68,7 +68,7 @@ public class OrganizationGroupController {
     @HttpRequestLog(value = "组织类别列表查询")
     @PostMapping("/list")
     public List<OrganizationGroupVO> organizationGroupList(@RequestBody OrganizationGroupDTO organizationGroupDto) {
-        return organizationGroupService.list(organizationGroupDto);
+        return organizationGroupService.listForManagement(organizationGroupDto);
     }
 
     /**

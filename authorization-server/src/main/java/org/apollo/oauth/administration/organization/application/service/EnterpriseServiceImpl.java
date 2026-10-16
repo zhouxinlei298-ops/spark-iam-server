@@ -51,6 +51,7 @@ import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
 import org.apollo.protection.sdk.spring.ProtectedOperation;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaHolder;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -202,6 +203,17 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     @Override
     @ProtectedOperation(ownerType = ProtectionOwnerType.Code.ENTERPRISE, query = true)
     public List<EnterpriseVO> list(EnterpriseDTO enterpriseDto) {
+        return findList(enterpriseDto, false);
+    }
+
+    /** 普通管理展示列表，数据库最多返回500条；完整集合仍使用原list契约。 */
+    @Override
+    @ProtectedOperation(ownerType = ProtectionOwnerType.Code.ENTERPRISE, query = true)
+    public List<EnterpriseVO> listForManagement(EnterpriseDTO enterpriseDto) {
+        return findList(enterpriseDto, true);
+    }
+
+    private List<EnterpriseVO> findList(EnterpriseDTO enterpriseDto, boolean managementList) {
         queryListCheck(enterpriseDto);
         Enterprise enterprise = convertEnterpriseListQuery(enterpriseDto);
         QueryWrapper<Enterprise> queryWrapper = new QueryWrapper<>();
@@ -221,7 +233,10 @@ public class EnterpriseServiceImpl implements EnterpriseService {
         applyProtectedQueryCriteria(queryWrapper);
         boolean hasCondition = !queryWrapper.getExpression().getNormal().isEmpty();
         List<Enterprise> enterpriseList;
-        if (hasCondition) {
+        if (managementList || hasCondition) {
+            if (managementList) {
+                queryWrapper.last(QueryLimiter.listLimitSql());
+            }
             enterpriseList = enterpriseRepository.list(queryWrapper);
         } else {
             enterpriseList = enterpriseRepository.cacheList();

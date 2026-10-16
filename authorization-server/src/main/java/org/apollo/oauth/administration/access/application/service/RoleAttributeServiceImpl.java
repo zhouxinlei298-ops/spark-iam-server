@@ -15,6 +15,7 @@ import org.apollo.oauth.administration.access.application.model.RoleAttributeVO;
 import org.apollo.oauth.administration.access.application.service.RoleAttributeService;
 import org.apollo.oauth.administration.access.domain.repository.RoleAttributeRepository;
 import org.apollo.oauth.administration.access.infrastructure.entity.RoleAttribute;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -129,7 +130,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
         RoleAttribute roleAttribute = convertRoleAttributeListQuery(roleAttributeDto);
         QueryWrapper<RoleAttribute> queryWrapper = new QueryWrapper<>(roleAttribute);
         buildListQueryWrapper(roleAttribute, queryWrapper);
-        List<RoleAttribute> roleAttributeList = roleAttributeRepository.list(queryWrapper);
+        List<RoleAttribute> roleAttributeList = roleAttributeRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<RoleAttributeVO> roleAttributeVoList = convertRoleAttributeVoList(roleAttributeList);
         return enhanceListResult(roleAttributeVoList);
     }

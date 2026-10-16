@@ -32,6 +32,7 @@ import org.apollo.oauth.administration.platform.infrastructure.entity.Area;
 import org.apollo.oauth.administration.shared.domain.constant.enums.AreaLevelEnum;
 import org.apollo.oauth.administration.shared.infrastructure.client.AreaResponse;
 import org.apollo.oauth.administration.shared.infrastructure.client.ResponseEntity;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -139,12 +140,25 @@ public class AreaServiceImpl implements AreaService {
      */
     @Override
     public List<AreaVO> list(AreaDTO areaDto) {
+        return findList(areaDto, false);
+    }
+
+    /** 普通管理展示列表，数据库最多返回500条；完整集合仍使用原list契约。 */
+    @Override
+    public List<AreaVO> listForManagement(AreaDTO areaDto) {
+        return findList(areaDto, true);
+    }
+
+    private List<AreaVO> findList(AreaDTO areaDto, boolean managementList) {
         queryListCheck(areaDto);
         Area area = convertAreaListQuery(areaDto);
         QueryWrapper<Area> queryWrapper = new QueryWrapper<>(area);
         buildListQueryWrapper(area, queryWrapper);
         if (CollectionUtils.isNotEmpty(areaDto.getValueList())) {
             queryWrapper.lambda().in(Area::getValue, areaDto.getValueList());
+        }
+        if (managementList) {
+            queryWrapper.last(QueryLimiter.listLimitSql());
         }
         List<Area> areaList = areaRepository.list(queryWrapper);
         List<AreaVO> areaVOList = convertAreaVoList(areaList);

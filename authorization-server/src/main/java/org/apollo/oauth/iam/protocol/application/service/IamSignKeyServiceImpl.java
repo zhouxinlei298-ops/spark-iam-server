@@ -179,7 +179,7 @@ public class IamSignKeyServiceImpl implements IamSignKeyService {
     @Override
     public List<IamSignKeyLifecycleVO> list() {
         List<IamSignKeyLifecycleVO> result = new ArrayList<IamSignKeyLifecycleVO>();
-        for (IamSignKey key : repository.listByIssuer(issuer)) {
+        for (IamSignKey key : repository.listForManagementByIssuer(issuer)) {
             result.add(IamSignKeyLifecycleVO.from(key));
         }
         return result;

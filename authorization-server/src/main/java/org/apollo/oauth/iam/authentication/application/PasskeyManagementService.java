@@ -158,7 +158,7 @@ public class PasskeyManagementService {
     public List<PasskeyCredentialView> list() {
         AuthenticatedSubject current = subjectProvider.currentSubject();
         // 返回可管理凭据：DISABLED 仍可重新启用或撤销；REVOKED 是终态，不再暴露到管理列表。
-        return credentialRepository.findByUser(current.tenantId(), current.userId())
+        return credentialRepository.findForManagementByUser(current.tenantId(), current.userId())
                 .stream().filter(credential -> PasskeyCredential.STATUS_ACTIVE.equals(credential.status())
                         || PasskeyCredential.STATUS_DISABLED.equals(credential.status()))
                 .map(PasskeyManagementService::view).collect(Collectors.toList());

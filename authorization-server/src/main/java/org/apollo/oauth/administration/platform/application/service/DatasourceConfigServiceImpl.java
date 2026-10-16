@@ -17,6 +17,7 @@ import org.apollo.oauth.administration.platform.application.service.DatasourceCo
 import org.apollo.oauth.administration.platform.domain.repository.DatasourceConfigRepository;
 import org.apollo.oauth.administration.platform.infrastructure.datasource.DataSourceManagerFactory;
 import org.apollo.oauth.administration.platform.infrastructure.entity.DatasourceConfig;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -133,7 +134,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
         DatasourceConfig datasourceConfig = convertDatasourceConfigListQuery(datasourceConfigDto);
         QueryWrapper<DatasourceConfig> queryWrapper = new QueryWrapper<>(datasourceConfig);
         buildListQueryWrapper(datasourceConfig, queryWrapper);
-        List<DatasourceConfig> datasourceConfigList = datasourceConfigRepository.list(queryWrapper);
+        List<DatasourceConfig> datasourceConfigList = datasourceConfigRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<DatasourceConfigVO> datasourceConfigVoList = convertDatasourceConfigVoList(datasourceConfigList);
         return enhanceListResult(datasourceConfigVoList);
     }

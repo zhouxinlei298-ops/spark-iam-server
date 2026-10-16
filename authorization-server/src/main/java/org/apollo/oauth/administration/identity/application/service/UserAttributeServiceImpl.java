@@ -15,6 +15,7 @@ import org.apollo.oauth.administration.identity.application.model.UserAttributeV
 import org.apollo.oauth.administration.identity.application.service.UserAttributeService;
 import org.apollo.oauth.administration.identity.domain.repository.UserAttributeRepository;
 import org.apollo.oauth.administration.identity.infrastructure.entity.UserAttribute;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -129,7 +130,7 @@ public class UserAttributeServiceImpl implements UserAttributeService {
         UserAttribute userAttribute = convertUserAttributeListQuery(userAttributeDto);
         QueryWrapper<UserAttribute> queryWrapper = new QueryWrapper<>(userAttribute);
         buildListQueryWrapper(userAttribute, queryWrapper);
-        List<UserAttribute> userAttributeList = userAttributeRepository.list(queryWrapper);
+        List<UserAttribute> userAttributeList = userAttributeRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<UserAttributeVO> userAttributeVoList = convertUserAttributeVoList(userAttributeList);
         return enhanceListResult(userAttributeVoList);
     }

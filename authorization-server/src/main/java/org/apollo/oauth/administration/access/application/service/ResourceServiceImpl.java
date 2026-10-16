@@ -19,6 +19,7 @@ import org.apollo.oauth.administration.access.application.service.ResourceServic
 import org.apollo.oauth.administration.access.domain.repository.ResourceRepository;
 import org.apollo.oauth.administration.access.infrastructure.entity.Resource;
 import org.apollo.oauth.administration.shared.domain.constant.enums.ResourceTypeEnum;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -131,7 +132,7 @@ public class ResourceServiceImpl implements ResourceService {
         QueryWrapper<Resource> queryWrapper = new QueryWrapper<>(resource);
         buildListQueryWrapper(resource, queryWrapper);
         queryWrapper.lambda().in(CollectionUtils.isNotEmpty(resourceDto.getMenuIdList()), Resource::getMenuId, resourceDto.getMenuIdList());
-        List<Resource> resourceList = resourceRepository.list(queryWrapper);
+        List<Resource> resourceList = resourceRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<ResourceVO> resourceVoList = convertResourceVoList(resourceList);
         return enhanceListResult(resourceVoList);
     }

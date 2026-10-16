@@ -35,6 +35,7 @@ import org.apollo.oauth.administration.organization.domain.repository.StationRep
 import org.apollo.oauth.administration.organization.infrastructure.entity.Station;
 import org.apollo.oauth.administration.shared.domain.constant.enums.RelationTypeEnum;
 import org.apollo.oauth.administration.shared.domain.constant.enums.TemplateTypeEnum;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -157,6 +158,16 @@ public class StationServiceImpl implements StationService {
      */
     @Override
     public List<StationVO> list(StationDTO stationDto) {
+        return findList(stationDto, false);
+    }
+
+    /** 普通管理展示列表，数据库最多返回500条；完整集合仍使用原list契约。 */
+    @Override
+    public List<StationVO> listForManagement(StationDTO stationDto) {
+        return findList(stationDto, true);
+    }
+
+    private List<StationVO> findList(StationDTO stationDto, boolean managementList) {
         queryListCheck(stationDto);
         Station station = convertStationListQuery(stationDto);
         QueryWrapper<Station> queryWrapper = new QueryWrapper<>();
@@ -170,6 +181,9 @@ public class StationServiceImpl implements StationService {
             } else {
                 return Collections.emptyList();
             }
+        }
+        if (managementList) {
+            queryWrapper.last(QueryLimiter.listLimitSql());
         }
         List<Station> stationList = stationRepository.list(queryWrapper);
         List<StationVO> stationVoList = convertStationVoList(stationList);

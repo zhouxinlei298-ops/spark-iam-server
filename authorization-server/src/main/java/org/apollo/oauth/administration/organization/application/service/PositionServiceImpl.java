@@ -25,6 +25,7 @@ import org.apollo.oauth.administration.organization.domain.repository.Organizati
 import org.apollo.oauth.administration.organization.domain.repository.PositionRepository;
 import org.apollo.oauth.administration.organization.infrastructure.entity.Organization;
 import org.apollo.oauth.administration.organization.infrastructure.entity.Position;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -151,7 +152,7 @@ public class PositionServiceImpl implements PositionService {
         Position position = convertPositionListQuery(positionDto);
         QueryWrapper<Position> queryWrapper = new QueryWrapper<>(position);
         buildListQueryWrapper(position, queryWrapper);
-        List<Position> positionList = positionRepository.list(queryWrapper);
+        List<Position> positionList = positionRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<PositionVO> positionVoList = convertPositionVoList(positionList);
         return enhanceListResult(positionVoList);
     }

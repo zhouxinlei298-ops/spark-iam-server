@@ -68,7 +68,7 @@ public class EnterpriseQualificationController {
     @HttpRequestLog(value = "企业资质列表查询")
     @PostMapping("/list")
     public List<EnterpriseQualificationVO> enterpriseQualificationList(@RequestBody EnterpriseQualificationDTO enterpriseQualificationDto) {
-        return enterpriseQualificationService.list(enterpriseQualificationDto);
+        return enterpriseQualificationService.listForManagement(enterpriseQualificationDto);
     }
 
     /**

@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.platform.application.model.PlatformFlowEx
 import org.apollo.oauth.administration.platform.application.service.PlatformFlowExecutionService;
 import org.apollo.oauth.administration.platform.domain.repository.PlatformFlowExecutionRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowExecution;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -130,7 +131,7 @@ public class PlatformFlowExecutionServiceImpl implements PlatformFlowExecutionSe
         PlatformFlowExecution platformFlowExecution = convertPlatformFlowExecutionListQuery(platformFlowExecutionDto);
         QueryWrapper<PlatformFlowExecution> queryWrapper = new QueryWrapper<>(platformFlowExecution);
         buildListQueryWrapper(platformFlowExecution, queryWrapper);
-        List<PlatformFlowExecution> platformFlowExecutionList = platformFlowExecutionRepository.list(queryWrapper);
+        List<PlatformFlowExecution> platformFlowExecutionList = platformFlowExecutionRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<PlatformFlowExecutionVO> platformFlowExecutionVoList = convertPlatformFlowExecutionVoList(platformFlowExecutionList);
         return assignment(platformFlowExecutionVoList);
     }

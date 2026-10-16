@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.identity.application.model.PasswordBlockV
 import org.apollo.oauth.administration.identity.application.service.PasswordBlockService;
 import org.apollo.oauth.administration.identity.domain.repository.PasswordBlockRepository;
 import org.apollo.oauth.administration.identity.infrastructure.entity.PasswordBlock;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -131,7 +132,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
         PasswordBlock passwordBlock = convertPasswordBlockListQuery(passwordBlockDto);
         QueryWrapper<PasswordBlock> queryWrapper = new QueryWrapper<>(passwordBlock);
         buildListQueryWrapper(passwordBlock, queryWrapper);
-        List<PasswordBlock> passwordBlockList = passwordBlockRepository.list(queryWrapper);
+        List<PasswordBlock> passwordBlockList = passwordBlockRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<PasswordBlockVO> passwordBlockVoList = convertPasswordBlockVoList(passwordBlockList);
         return enhanceListResult(passwordBlockVoList);
     }

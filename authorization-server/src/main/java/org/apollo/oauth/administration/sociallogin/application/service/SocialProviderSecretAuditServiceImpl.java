@@ -17,6 +17,7 @@ import org.apollo.oauth.administration.sociallogin.application.model.SocialProvi
 import org.apollo.oauth.administration.sociallogin.application.service.SocialProviderSecretAuditService;
 import org.apollo.oauth.administration.sociallogin.domain.repository.SocialProviderSecretAuditRepository;
 import org.apollo.oauth.administration.sociallogin.infrastructure.entity.SocialProviderSecretAudit;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -132,7 +133,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
         SocialProviderSecretAudit socialProviderSecretAudit = convertSocialProviderSecretAuditListQuery(socialProviderSecretAuditDto);
         QueryWrapper<SocialProviderSecretAudit> queryWrapper = new QueryWrapper<>(socialProviderSecretAudit);
         buildListQueryWrapper(socialProviderSecretAudit, queryWrapper);
-        List<SocialProviderSecretAudit> socialProviderSecretAuditList = socialProviderSecretAuditRepository.list(queryWrapper);
+        List<SocialProviderSecretAudit> socialProviderSecretAuditList = socialProviderSecretAuditRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<SocialProviderSecretAuditVO> socialProviderSecretAuditVoList = convertSocialProviderSecretAuditVoList(socialProviderSecretAuditList);
         return assignment(socialProviderSecretAuditVoList);
     }

@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.platform.application.model.TenantFlowSele
 import org.apollo.oauth.administration.platform.application.service.TenantFlowSelectionService;
 import org.apollo.oauth.administration.platform.domain.repository.TenantFlowSelectionRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.TenantFlowSelection;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -130,7 +131,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
         TenantFlowSelection tenantFlowSelection = convertTenantFlowSelectionListQuery(tenantFlowSelectionDto);
         QueryWrapper<TenantFlowSelection> queryWrapper = new QueryWrapper<>(tenantFlowSelection);
         buildListQueryWrapper(tenantFlowSelection, queryWrapper);
-        List<TenantFlowSelection> tenantFlowSelectionList = tenantFlowSelectionRepository.list(queryWrapper);
+        List<TenantFlowSelection> tenantFlowSelectionList = tenantFlowSelectionRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<TenantFlowSelectionVO> tenantFlowSelectionVoList = convertTenantFlowSelectionVoList(tenantFlowSelectionList);
         return assignment(tenantFlowSelectionVoList);
     }

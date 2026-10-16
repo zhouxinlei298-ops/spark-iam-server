@@ -13,6 +13,7 @@ import org.apollo.oauth.iam.authentication.domain.repository.UserVerificationCre
 import org.apollo.oauth.iam.authentication.infrastructure.entity.UserVerificationCredentialEntity;
 import org.apollo.oauth.iam.authentication.infrastructure.mapper.UserVerificationCredentialMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -53,6 +54,16 @@ public class UserVerificationCredentialRepositoryImpl implements UserVerificatio
                         .eq(UserVerificationCredentialEntity::getTenantId, tenantId)
                         .eq(UserVerificationCredentialEntity::getUserId, userId)
                         .orderByAsc(UserVerificationCredentialEntity::getVerificationMethod))
+                .stream().map(UserVerificationCredentialRepositoryImpl::toDomain).collect(Collectors.toList());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<VerificationCredential> findForManagementByUser(String tenantId, long userId) {
+        return credentialMapper.selectList(new LambdaQueryWrapper<UserVerificationCredentialEntity>()
+                        .eq(UserVerificationCredentialEntity::getTenantId, tenantId)
+                        .eq(UserVerificationCredentialEntity::getUserId, userId)
+                        .orderByAsc(UserVerificationCredentialEntity::getVerificationMethod).last(QueryLimiter.listLimitSql()))
                 .stream().map(UserVerificationCredentialRepositoryImpl::toDomain).collect(Collectors.toList());
     }
 

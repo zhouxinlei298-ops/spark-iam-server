@@ -17,6 +17,7 @@ import org.apollo.oauth.administration.organization.application.model.Organizati
 import org.apollo.oauth.administration.organization.application.service.OrganizationAttributeService;
 import org.apollo.oauth.administration.organization.domain.repository.OrganizationAttributeRepository;
 import org.apollo.oauth.administration.organization.infrastructure.entity.OrganizationAttribute;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -130,7 +131,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
         OrganizationAttribute organizationAttribute = convertOrganizationAttributeListQuery(organizationAttributeDto);
         QueryWrapper<OrganizationAttribute> queryWrapper = new QueryWrapper<>(organizationAttribute);
         buildListQueryWrapper(organizationAttribute, queryWrapper);
-        List<OrganizationAttribute> organizationAttributeList = organizationAttributeRepository.list(queryWrapper);
+        List<OrganizationAttribute> organizationAttributeList = organizationAttributeRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<OrganizationAttributeVO> organizationAttributeVoList = convertOrganizationAttributeVoList(organizationAttributeList);
         return enhanceListResult(organizationAttributeVoList);
     }

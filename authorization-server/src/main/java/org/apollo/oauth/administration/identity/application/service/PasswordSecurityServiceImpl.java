@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.identity.application.model.PasswordSecuri
 import org.apollo.oauth.administration.identity.application.service.PasswordSecurityService;
 import org.apollo.oauth.administration.identity.domain.repository.PasswordSecurityRepository;
 import org.apollo.oauth.administration.identity.infrastructure.entity.PasswordSecurity;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -131,7 +132,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
         PasswordSecurity passwordSecurity = convertPasswordSecurityListQuery(passwordSecurityDto);
         QueryWrapper<PasswordSecurity> queryWrapper = new QueryWrapper<>(passwordSecurity);
         buildListQueryWrapper(passwordSecurity, queryWrapper);
-        List<PasswordSecurity> passwordSecurityList = passwordSecurityRepository.list(queryWrapper);
+        List<PasswordSecurity> passwordSecurityList = passwordSecurityRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<PasswordSecurityVO> passwordSecurityVoList = convertPasswordSecurityVoList(passwordSecurityList);
         return enhanceListResult(passwordSecurityVoList);
     }

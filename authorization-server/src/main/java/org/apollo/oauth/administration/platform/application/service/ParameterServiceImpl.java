@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.platform.application.model.ParameterVO;
 import org.apollo.oauth.administration.platform.application.service.ParameterService;
 import org.apollo.oauth.administration.platform.domain.repository.ParameterRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.Parameter;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -130,7 +131,7 @@ public class ParameterServiceImpl implements ParameterService {
         Parameter parameter = convertParameterListQuery(parameterDto);
         QueryWrapper<Parameter> queryWrapper = new QueryWrapper<>(parameter);
         buildListQueryWrapper(parameter, queryWrapper);
-        List<Parameter> parameterList = parameterRepository.list(queryWrapper);
+        List<Parameter> parameterList = parameterRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<ParameterVO> parameterVOList = convertParameterVoList(parameterList);
         return enhanceListResult(parameterVOList);
     }

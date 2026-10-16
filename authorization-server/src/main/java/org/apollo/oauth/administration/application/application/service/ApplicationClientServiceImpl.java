@@ -34,6 +34,7 @@ import org.apollo.oauth.administration.application.infrastructure.entity.Applica
 import org.apollo.oauth.administration.platform.domain.repository.OauthScopeRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.OauthScope;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -154,7 +155,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
         ApplicationClient applicationClient = convertApplicationClientListQuery(applicationClientDto);
         QueryWrapper<ApplicationClient> queryWrapper = new QueryWrapper<>(applicationClient);
         buildListQueryWrapper(applicationClient, queryWrapper);
-        List<ApplicationClient> applicationClientList = applicationClientRepository.list(queryWrapper);
+        List<ApplicationClient> applicationClientList = applicationClientRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<ApplicationClientVO> applicationClientVoList = convertApplicationClientVoList(applicationClientList);
         return enhanceListResult(applicationClientVoList);
     }

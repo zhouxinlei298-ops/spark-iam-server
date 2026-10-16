@@ -38,6 +38,28 @@ class UserVerificationCredentialRepositoryImplTest {
     private UserVerificationCredentialMapper credentialMapper;
 
     @Test
+    void managementListIsLimitedWhileTheCompleteUserQueryIsPreserved() {
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(
+                new org.apache.ibatis.builder.MapperBuilderAssistant(
+                        new com.baomidou.mybatisplus.core.MybatisConfiguration(), ""), UserVerificationCredentialEntity.class);
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        when(credentialMapper.selectList(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class)))
+                .thenAnswer(invocation -> {
+                    com.baomidou.mybatisplus.core.conditions.Wrapper<?> wrapper = invocation.getArgument(0);
+                    String sql = wrapper.getSqlSegment();
+                    if (calls.getAndIncrement() == 0) {
+                        assertThat(sql).endsWith("LIMIT 500");
+                    } else {
+                        assertThat(sql).doesNotContain("LIMIT");
+                    }
+                    return java.util.Collections.emptyList();
+                });
+        assertThat(repository().findForManagementByUser("tenant-a", 42L)).isEmpty();
+        assertThat(repository().findByUser("tenant-a", 42L)).isEmpty();
+        assertThat(calls.get()).isEqualTo(2);
+    }
+
+    @Test
     void pendingSecretEnrollmentOverwritesTheExistingRowInsteadOfDuplicatingIt() {
         when(credentialMapper.resetPendingEnrollment(eq("tenant-a"), eq(42L), eq("TOTP"), eq("DEFAULT"),
                 eq("ciphertext"), eq("身份验证器应用"), eq(TIMESTAMP))).thenReturn(1);

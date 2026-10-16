@@ -20,6 +20,7 @@ import org.apollo.oauth.administration.organization.domain.repository.Enterprise
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseRepository;
 import org.apollo.oauth.administration.organization.infrastructure.entity.Enterprise;
 import org.apollo.oauth.administration.organization.infrastructure.entity.EnterpriseQualification;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -133,6 +134,16 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
      */
     @Override
     public List<EnterpriseQualificationVO> list(EnterpriseQualificationDTO enterpriseQualificationDto) {
+        return findList(enterpriseQualificationDto, false);
+    }
+
+    /** 普通管理展示列表，数据库最多返回500条；完整集合仍使用原list契约。 */
+    @Override
+    public List<EnterpriseQualificationVO> listForManagement(EnterpriseQualificationDTO enterpriseQualificationDto) {
+        return findList(enterpriseQualificationDto, true);
+    }
+
+    private List<EnterpriseQualificationVO> findList(EnterpriseQualificationDTO enterpriseQualificationDto, boolean managementList) {
         queryListCheck(enterpriseQualificationDto);
         EnterpriseQualification enterpriseQualification = convertEnterpriseQualificationListQuery(enterpriseQualificationDto);
         QueryWrapper<EnterpriseQualification> queryWrapper = new QueryWrapper<>(enterpriseQualification);
@@ -141,6 +152,9 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
             queryWrapper.lambda().in(EnterpriseQualification::getSocialCreditCode, enterpriseQualificationDto.getSocialCreditCodeList());
         }
 
+        if (managementList) {
+            queryWrapper.last(QueryLimiter.listLimitSql());
+        }
         List<EnterpriseQualification> enterpriseQualificationList = enterpriseQualificationRepository.list(queryWrapper);
         List<EnterpriseQualificationVO> enterpriseQualificationVoList = convertEnterpriseQualificationVoList(enterpriseQualificationList);
         return enhanceListResult(enterpriseQualificationVoList);

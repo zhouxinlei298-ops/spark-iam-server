@@ -39,6 +39,9 @@ public interface OrganizationGroupService {
      */
     List<OrganizationGroupVO> list(OrganizationGroupDTO organizationGroupDto);
 
+    /** 普通管理展示列表，最多返回500条主记录。 */
+    List<OrganizationGroupVO> listForManagement(OrganizationGroupDTO organizationGroupDto);
+
 
     /**
      * 根据id查询组织类别

@@ -40,6 +40,9 @@ public interface OrganizationService {
      */
     List<OrganizationVO> list(OrganizationDTO organizationDto);
 
+    /** 普通管理展示列表，最多返回500条主记录。 */
+    List<OrganizationVO> listForManagement(OrganizationDTO organizationDto);
+
 
     /**
      * 根据id查询组织

@@ -22,6 +22,7 @@ import org.apollo.oauth.administration.access.domain.repository.RoleGroupReposit
 import org.apollo.oauth.administration.access.domain.repository.RoleRepository;
 import org.apollo.oauth.administration.access.infrastructure.entity.Role;
 import org.apollo.oauth.administration.access.infrastructure.entity.RoleGroup;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -145,7 +146,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
         RoleGroup roleGroup = convertRoleGroupListQuery(roleGroupDto);
         QueryWrapper<RoleGroup> queryWrapper = new QueryWrapper<>(roleGroup);
         buildListQueryWrapper(roleGroup, queryWrapper);
-        List<RoleGroup> roleGroupList = roleGroupRepository.list(queryWrapper);
+        List<RoleGroup> roleGroupList = roleGroupRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<RoleGroupVO> roleGroupVoList = convertRoleGroupVoList(roleGroupList);
         return enhanceListResult(roleGroupVoList);
     }

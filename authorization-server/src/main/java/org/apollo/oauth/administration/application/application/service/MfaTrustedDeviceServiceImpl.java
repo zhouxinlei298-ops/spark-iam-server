@@ -17,6 +17,7 @@ import org.apollo.oauth.administration.application.application.model.MfaTrustedD
 import org.apollo.oauth.administration.application.application.service.MfaTrustedDeviceService;
 import org.apollo.oauth.administration.application.domain.repository.MfaTrustedDeviceRepository;
 import org.apollo.oauth.administration.application.infrastructure.entity.MfaTrustedDevice;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -131,7 +132,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
         MfaTrustedDevice mfaTrustedDevice = convertMfaTrustedDeviceListQuery(mfaTrustedDeviceDto);
         QueryWrapper<MfaTrustedDevice> queryWrapper = new QueryWrapper<>(mfaTrustedDevice);
         buildListQueryWrapper(mfaTrustedDevice, queryWrapper);
-        List<MfaTrustedDevice> mfaTrustedDeviceList = mfaTrustedDeviceRepository.list(queryWrapper);
+        List<MfaTrustedDevice> mfaTrustedDeviceList = mfaTrustedDeviceRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<MfaTrustedDeviceVO> mfaTrustedDeviceVoList = convertMfaTrustedDeviceVoList(mfaTrustedDeviceList);
         return assignment(mfaTrustedDeviceVoList);
     }

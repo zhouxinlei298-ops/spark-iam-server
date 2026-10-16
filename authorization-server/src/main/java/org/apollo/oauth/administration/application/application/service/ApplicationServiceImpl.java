@@ -20,6 +20,7 @@ import org.apollo.oauth.administration.application.infrastructure.entity.Applica
 import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationMfa;
 import org.apollo.oauth.administration.authentication.application.service.TenantAuthenticationFlowProvisioner;
 import org.apollo.oauth.administration.platform.domain.repository.AutoSegmentSequenceRepository;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -150,7 +151,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         Application application = convertApplicationListQuery(applicationDto);
         QueryWrapper<Application> queryWrapper = new QueryWrapper<>(application);
         buildListQueryWrapper(application, queryWrapper);
-        List<Application> applicationList = applicationRepository.list(queryWrapper);
+        List<Application> applicationList = applicationRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<ApplicationVO> applicationVoList = convertApplicationVoList(applicationList);
         return enhanceListResult(applicationVoList);
     }

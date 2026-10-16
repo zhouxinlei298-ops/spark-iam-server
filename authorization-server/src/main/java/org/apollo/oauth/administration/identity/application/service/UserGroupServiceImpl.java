@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.identity.application.model.UserGroupVO;
 import org.apollo.oauth.administration.identity.application.service.UserGroupService;
 import org.apollo.oauth.administration.identity.domain.repository.UserGroupRepository;
 import org.apollo.oauth.administration.identity.infrastructure.entity.UserGroup;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -133,7 +134,7 @@ public class UserGroupServiceImpl implements UserGroupService {
         UserGroup userGroup = convertUserGroupListQuery(userGroupDto);
         QueryWrapper<UserGroup> queryWrapper = new QueryWrapper<>(userGroup);
         buildListQueryWrapper(userGroup, queryWrapper);
-        List<UserGroup> userGroupList = userGroupRepository.list(queryWrapper);
+        List<UserGroup> userGroupList = userGroupRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<UserGroupVO> userGroupVoList = convertUserGroupVoList(userGroupList);
         return enhanceListResult(userGroupVoList);
     }

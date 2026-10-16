@@ -196,7 +196,7 @@ class PasskeyManagementServiceTest {
     @Test
     void listExposesRegistrationMetadataWithoutSensitiveMaterial() {
         bindSubject("tenant-a", "42", "client-a");
-        when(credentialRepository.findByUser("tenant-a", 42L))
+        when(credentialRepository.findForManagementByUser("tenant-a", 42L))
                 .thenReturn(Collections.singletonList(readModelCredential()));
 
         List<PasskeyManagementService.PasskeyCredentialView> result = service().list();
@@ -299,7 +299,7 @@ class PasskeyManagementServiceTest {
     @Test
     void listShowsManageableCredentialsAndHidesRevokedTerminalState() {
         bindSubject("tenant-a", "42", "client-a");
-        when(credentialRepository.findByUser("tenant-a", 42L))
+        when(credentialRepository.findForManagementByUser("tenant-a", 42L))
                 .thenReturn(Arrays.asList(credential(7L, "REVOKED"), credential(8L, "ACTIVE"),
                         credential(9L, "DISABLED")));
 

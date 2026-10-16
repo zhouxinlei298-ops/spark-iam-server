@@ -68,7 +68,7 @@ public class RoleController {
     @HttpRequestLog(value = "角色信息列表查询")
     @PostMapping("/list")
     public List<RoleVO> roleList(@RequestBody RoleDTO roleDto) {
-        return roleService.list(roleDto);
+        return roleService.listForManagement(roleDto);
     }
 
     /**

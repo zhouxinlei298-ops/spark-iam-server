@@ -47,6 +47,7 @@ import org.apollo.oauth.administration.access.infrastructure.entity.Menu;
 import org.apollo.oauth.administration.access.infrastructure.entity.Resource;
 import org.apollo.oauth.administration.platform.domain.repository.AutoSegmentSequenceRepository;
 import org.apollo.oauth.administration.shared.domain.constant.enums.TemplateTypeEnum;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -189,7 +190,7 @@ public class MenuServiceImpl implements MenuService {
                 return Collections.emptyList();
             }
         }
-        List<Menu> menuList = menuRepository.list(queryWrapper);
+        List<Menu> menuList = menuRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<MenuVO> menuVoList = convertMenuVoList(menuList);
         return enhanceListResult(menuVoList);
     }

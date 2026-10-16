@@ -77,7 +77,7 @@ public class UserController {
     @HttpRequestLog(value = "用户信息列表查询")
     @PostMapping("/list")
     public List<UserVO> userList(@RequestBody UserDTO userDto) {
-        return userService.list(userDto);
+        return userService.listForManagement(userDto);
     }
 
     /**

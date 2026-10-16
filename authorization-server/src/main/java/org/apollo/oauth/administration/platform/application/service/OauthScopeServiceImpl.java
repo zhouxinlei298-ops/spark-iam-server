@@ -17,6 +17,7 @@ import org.apollo.oauth.administration.platform.application.model.OauthScopeVO;
 import org.apollo.oauth.administration.platform.domain.repository.OauthScopeRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.OauthScope;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -135,7 +136,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
         QueryWrapper<OauthScope> queryWrapper = new QueryWrapper<>(oauthScope);
         buildListQueryWrapper(oauthScope, queryWrapper);
         applyTenantScopeFilter(queryWrapper);
-        List<OauthScope> oauthScopeList = oauthScopeRepository.list(queryWrapper);
+        List<OauthScope> oauthScopeList = oauthScopeRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<OauthScopeVO> oauthScopeVoList = convertOauthScopeVoList(oauthScopeList);
         return assignment(oauthScopeVoList);
     }

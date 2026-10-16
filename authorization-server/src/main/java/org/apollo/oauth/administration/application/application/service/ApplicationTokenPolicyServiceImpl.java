@@ -17,6 +17,7 @@ import org.apollo.oauth.administration.application.application.service.Applicati
 import org.apollo.oauth.administration.application.domain.repository.ApplicationTokenPolicyRepository;
 import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationTokenPolicy;
 import org.apollo.oauth.administration.shared.contract.token.TokenPolicyCacheInvalidator;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -133,7 +134,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
         ApplicationTokenPolicy applicationTokenPolicy = convertApplicationTokenPolicyListQuery(applicationTokenPolicyDto);
         QueryWrapper<ApplicationTokenPolicy> queryWrapper = new QueryWrapper<>(applicationTokenPolicy);
         buildListQueryWrapper(applicationTokenPolicy, queryWrapper);
-        List<ApplicationTokenPolicy> applicationTokenPolicyList = applicationTokenPolicyRepository.list(queryWrapper);
+        List<ApplicationTokenPolicy> applicationTokenPolicyList = applicationTokenPolicyRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<ApplicationTokenPolicyVO> applicationTokenPolicyVoList = convertApplicationTokenPolicyVoList(applicationTokenPolicyList);
         return assignment(applicationTokenPolicyVoList);
     }

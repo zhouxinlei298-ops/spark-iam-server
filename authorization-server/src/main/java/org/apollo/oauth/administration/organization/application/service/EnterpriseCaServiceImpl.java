@@ -17,6 +17,7 @@ import org.apollo.oauth.administration.organization.application.model.Enterprise
 import org.apollo.oauth.administration.organization.application.service.EnterpriseCaService;
 import org.apollo.oauth.administration.organization.domain.repository.EnterpriseCaRepository;
 import org.apollo.oauth.administration.organization.infrastructure.entity.EnterpriseCa;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -132,7 +133,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
         EnterpriseCa enterpriseCa = convertEnterpriseCaListQuery(enterpriseCaDto);
         QueryWrapper<EnterpriseCa> queryWrapper = new QueryWrapper<>(enterpriseCa);
         buildListQueryWrapper(enterpriseCa, queryWrapper);
-        List<EnterpriseCa> enterpriseCaList = enterpriseCaRepository.list(queryWrapper);
+        List<EnterpriseCa> enterpriseCaList = enterpriseCaRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<EnterpriseCaVO> enterpriseCaVoList = convertEnterpriseCaVoList(enterpriseCaList);
         return enhanceListResult(enterpriseCaVoList);
     }

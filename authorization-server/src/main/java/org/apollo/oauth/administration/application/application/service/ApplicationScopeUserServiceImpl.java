@@ -28,6 +28,7 @@ import org.apollo.oauth.administration.application.infrastructure.entity.Applica
 import org.apollo.oauth.administration.identity.domain.repository.UserRepository;
 import org.apollo.oauth.administration.identity.infrastructure.entity.User;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -146,7 +147,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
         ApplicationScopeUser applicationScopeUser = convertApplicationScopeUserListQuery(applicationScopeUserDto);
         QueryWrapper<ApplicationScopeUser> queryWrapper = new QueryWrapper<>(applicationScopeUser);
         buildListQueryWrapper(applicationScopeUser, queryWrapper);
-        List<ApplicationScopeUser> applicationScopeUserList = applicationScopeUserRepository.list(queryWrapper);
+        List<ApplicationScopeUser> applicationScopeUserList = applicationScopeUserRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<ApplicationScopeUserVO> applicationScopeUserVoList = convertApplicationScopeUserVoList(applicationScopeUserList);
         return enhanceListResult(applicationScopeUserVoList);
     }

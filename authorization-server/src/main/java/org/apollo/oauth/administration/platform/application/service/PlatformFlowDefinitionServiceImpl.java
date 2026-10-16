@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.platform.application.model.PlatformFlowDe
 import org.apollo.oauth.administration.platform.application.service.PlatformFlowDefinitionService;
 import org.apollo.oauth.administration.platform.domain.repository.PlatformFlowDefinitionRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowDefinition;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -130,7 +131,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
         PlatformFlowDefinition platformFlowDefinition = convertPlatformFlowDefinitionListQuery(platformFlowDefinitionDto);
         QueryWrapper<PlatformFlowDefinition> queryWrapper = new QueryWrapper<>(platformFlowDefinition);
         buildListQueryWrapper(platformFlowDefinition, queryWrapper);
-        List<PlatformFlowDefinition> platformFlowDefinitionList = platformFlowDefinitionRepository.list(queryWrapper);
+        List<PlatformFlowDefinition> platformFlowDefinitionList = platformFlowDefinitionRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<PlatformFlowDefinitionVO> platformFlowDefinitionVoList = convertPlatformFlowDefinitionVoList(platformFlowDefinitionList);
         return assignment(platformFlowDefinitionVoList);
     }

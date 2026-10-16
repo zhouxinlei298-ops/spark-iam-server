@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.platform.application.model.TemplateVO;
 import org.apollo.oauth.administration.platform.application.service.TemplateService;
 import org.apollo.oauth.administration.platform.domain.repository.TemplateRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.Template;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -130,7 +131,7 @@ public class TemplateServiceImpl implements TemplateService {
         Template template = convertTemplateListQuery(templateDto);
         QueryWrapper<Template> queryWrapper = new QueryWrapper<>(template);
         buildListQueryWrapper(template, queryWrapper);
-        List<Template> templateList = templateRepository.list(queryWrapper);
+        List<Template> templateList = templateRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<TemplateVO> templateVoList = convertTemplateVoList(templateList);
         return enhanceListResult(templateVoList);
     }

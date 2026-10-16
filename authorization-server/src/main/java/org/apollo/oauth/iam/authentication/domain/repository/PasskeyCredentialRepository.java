@@ -30,6 +30,14 @@ public interface PasskeyCredentialRepository {
     List<PasskeyCredential> findByUser(String tenantId, long userId);
 
     /**
+     * 查询当前用户的管理列表，数据库最多返回500条；完整认证数据继续使用findByUser。
+     * @param tenantId 可信租户ID
+     * @param userId 当前用户ID
+     * @return 受限的管理展示列表
+     */
+    List<PasskeyCredential> findForManagementByUser(String tenantId, long userId);
+
+    /**
      * 按 credentialId 查询用户凭据。
      *
      * @param tenantId     租户 ID

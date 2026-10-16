@@ -39,6 +39,9 @@ public interface EnterpriseQualificationService {
      */
     List<EnterpriseQualificationVO> list(EnterpriseQualificationDTO enterpriseQualificationDto);
 
+    /** 普通管理展示列表，最多返回500条主记录。 */
+    List<EnterpriseQualificationVO> listForManagement(EnterpriseQualificationDTO enterpriseQualificationDto);
+
 
     /**
      * 根据id查询企业资质

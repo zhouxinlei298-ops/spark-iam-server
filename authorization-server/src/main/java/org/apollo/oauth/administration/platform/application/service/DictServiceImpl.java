@@ -17,6 +17,7 @@ import org.apollo.oauth.administration.platform.application.model.*;
 import org.apollo.oauth.administration.platform.domain.model.oss.OssPurposeDictionaryPolicy;
 import org.apollo.oauth.administration.platform.domain.repository.DictRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.Dict;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -150,7 +151,7 @@ public class DictServiceImpl implements DictService {
         queryListCheck(dictDto);
         Dict dict = convertDictListQuery(dictDto);
         QueryWrapper<Dict> queryWrapper = buildListQueryWrapper(dict, dictDto);
-        List<Dict> dictList = dictRepository.list(queryWrapper);
+        List<Dict> dictList = dictRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<DictVO> dictVoList = convertDictVoList(dictList);
         return enhanceListResult(dictVoList);
     }
