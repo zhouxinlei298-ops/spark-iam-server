@@ -85,14 +85,13 @@
 4. 跨 client introspect 必须有 trusted caller、allow-list/audience/resource 规则、限流和审计。
 5. introspection 授权策略不得采信请求参数中的 `client_id`、`tenant_id`。
 
-### 3.3 opaque-only profile
+### 3.3 introspection-only profile
 
-如果某个接入形态要求“调用方只能 introspect、不能本地验签”：
+以总体实施方案 §10.2 / §10.3 的冻结决策为准：
 
-1. 使用 opaque access token profile，或使用独立 issuer/独立部署面承载该契约。
-2. 不在同一 issuer 上签发 JWT 后只对部分调用方隐藏 JWKS/Discovery。
-3. opaque profile 的 token 撤销、会话、客户端禁用状态由授权账本统一判定。
-4. 该 profile 仍必须有 client、tenant/resource、scope 和 endpoint 绑定。
+1. profile 名称固定为 `introspection-only`，禁止本地验签，授权判断必须调用 introspection。
+2. token 格式仍为 JWT，本期不实现 opaque token 第二格式，不通过按 caller 隐藏 JWKS/Discovery 实现该访问策略。
+3. introspection 仍必须校验已登记的 client、tenant/resource、scope 和 endpoint 绑定。
 
 ## 4. `spark-iam-server` 侧设计
 
@@ -102,7 +101,7 @@
 
 - issuer / protocol capability 配置；
 - 标准端点语义；
-- JWT/OIDC 与 opaque profile 的 token 格式选择；
+- JWT token 格式与应用接入 profile 的访问策略；
 - JWKS/Discovery 静态暴露；
 - client 的 resource/audience 登记与签发策略；
 - introspection 的 client 认证和宿主范围策略。
@@ -120,7 +119,7 @@ spark:
       issuer: https://iam.example.com
       oauth-metadata: true
       oidc-enabled: true
-      access-token-format: jwt         # jwt | opaque
+      access-token-format: jwt         # 本期仅 JWT，不引入 opaque 第二格式
       jwks-enabled: true               # jwt 时必须 true
       discovery-enabled: true          # oidc-enabled=true 时必须 true
       audience-policy: required-resource # required-resource | default-client
@@ -216,7 +215,7 @@ spark:
 | --- | --- | --- | --- |
 | `apollo-projected`（默认第三方） | Apollo `/api/oauth/**`；不要求直连 SparkIAM | Apollo 使用 introspection client | 准入签名 + introspection + client/tenant/scope/aud/resource 绑定 + userinfo 投影 |
 | `standard-jwt-oidc` | 部署契约允许直接访问或经网关透明路由访问 SparkIAM Discovery/JWKS | 本地 JWT 验签 + 高敏操作 introspect | 只做 Apollo 业务准入/投影，不在应用内代理、改写或复写协议核心 |
-| `opaque-introspection-only` | 只能调用受允许的 Apollo/issuer introspection 面 | 必须 introspect | 禁止本地验签；配置缺 introspection client 时 fail-closed |
+| `introspection-only` | 只能调用受允许的 Apollo/issuer introspection 面 | 必须 introspect | 禁止本地验签；配置缺 introspection client 时 fail-closed |
 
 默认第三方 SDK 和接入文档按 `apollo-projected` 描述。`standard-jwt-oidc` 必须是显式部署契约，不能因为 JWKS 可访问就自动允许业务直接解析 token。
 
@@ -300,7 +299,7 @@ apollo:
 
 | 阶段 | 归属 | 任务 | 验收 |
 | --- | --- | --- | --- |
-| P0 | 共同 | 确认 issuer/部署面划分；确认哪些调用方属于 `apollo-projected`、`standard-jwt-oidc`、`opaque-introspection-only` | 每个 appId 都有 profile |
+| P0 | 共同 | 确认 issuer/部署面划分；确认哪些调用方属于 `apollo-projected`、`standard-jwt-oidc`、`introspection-only` | 每个 appId 都有 profile |
 | P1 | `spark-iam-server` | 协议 capability 配置与启动期一致性校验设计 | 非法组合拒绝启动；issuer/JWKS/Discovery 一致 |
 | P2 | `spark-iam-server` | client 登记 `resource-indicators`、`required-resource`、`default-audience` | 缺/非法 resource 按策略失败；授权码/refresh 不改变 audience |
 | P3 | `spark-iam-server` | JWKS/Discovery 契约测试：公钥-only、`jwks_uri`、`introspection_endpoint`、key overlap；如启用统一域名路由，另测边缘透明代理不改变 issuer/JWK Set | Metadata/JWKS 契约测试通过 |
@@ -318,7 +317,7 @@ apollo:
 | --- | --- |
 | `apollo-iam-server/docs/implementation-plans/apollo-iam-server-implementation-plan-20261013.md` D-07 | 从“第三方不获取 Discovery / JWKS”修正为“默认第三方不使用本地验签；标准协议面暴露由 issuer capability 决定，不按 caller 隐藏” |
 | `apollo-iam-server/docs/adr/0005-third-party-userinfo-projection.md` | 后续评审通过时，把“拒绝本地验签”的理由改为“Apollo 投影与 introspection 更符合字段最小化/撤销感知”，不再表述为 JWKS 必须不可见 |
-| `spark-iam/docs/23-token-introspection-runtime-contract.md` | 修正 opaque/JWT 混述：按 token profile 描述 opaque 与 JWT，分别说明 Discovery/JWKS 与 introspection |
+| `spark-iam/docs/23-token-introspection-runtime-contract.md` | 修正 token 格式与访问策略混述：本期仅 JWT；introspection-only 禁止本地验签，说明 Discovery/JWKS 与 introspection 的职责 |
 | PAR 受信内省计划 | 修正 §1.3 中对 Discovery/JWKS 的绝对化否定，并引用本计划 |
 
 ## 8. 验收矩阵
@@ -361,7 +360,7 @@ apollo:
 2. 现有 client 是否需要保留“未携带 resource 时 `aud=client_id`”的兼容期。
 3. Apollo introspection client 认证方式是否第一版继续 `client_secret_post`，后续何时升级 `private_key_jwt`/mTLS。
 4. `tenant_id` 是否需要进入 access token/introspection 扩展，还是仅保留在 ID Token 与 Apollo 登记映射；当前 Apollo ClaimMapper 只把它映射到 ID Token。
-5. opaque profile 是否有明确业务需求；如无，先只保留 JWT profile + 受信 introspection，不实现第二 token 格式。
+5. 已冻结：仅保留 JWT token 格式；`introspection-only` 是禁止本地验签的访问策略，本期不实现第二 token 格式。
 
 ## 11. 关联
 

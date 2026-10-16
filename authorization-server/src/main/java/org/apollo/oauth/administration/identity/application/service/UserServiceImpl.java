@@ -546,10 +546,13 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * 修改用户信息
+     * 修改用户基本资料，并在同一事务中维护受保护字段、扩展属性和RBAC关联。
      *
-     * @param userUpdateDto 用户信息修改Dto
-     * @return boolean
+     * <p>租户和乐观锁版本取自当前用户记录，基本资料的SQL更新由仓储执行；
+     * 保护写入或版本校验失败时抛出异常，回滚本次修改。</p>
+     *
+     * @param userUpdateDto 用户资料、权限模型及受保护字段清空指令
+     * @return 已修改用户的ID
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -596,6 +599,14 @@ public class UserServiceImpl implements UserService {
         return Boolean.TRUE.equals(outcome.getValue());
     }
 
+    /**
+     * 编排受保护字段写入及旧数据投影补齐，基本资料始终在保护回调中持久化。
+     *
+     * @param user 已绑定可信租户和当前版本的用户资料
+     * @param protectedClearFieldCodes 调用方明确要求清空的受保护字段编码
+     * @return 保护写入和基本资料更新均成功时为true
+     * @throws IllegalStateException 基本资料更新未命中当前版本时抛出，交由外层事务回滚
+     */
     private boolean updateUserWithProtection(User user, Collection<String> protectedClearFieldCodes) {
         Set<String> clearFieldCodes = clearFieldCodes(protectedClearFieldCodes);
         if (requiresProjectionBootstrap(user.getTenantId(), user.getId(), user)) {
@@ -619,30 +630,28 @@ public class UserServiceImpl implements UserService {
         return Boolean.TRUE.equals(outcome.getValue());
     }
 
+    /**
+     * 将保护计划转换为显式的联系方式变更，再由仓储更新基本资料。
+     *
+     * @param user 已绑定可信租户和当前版本的用户资料
+     * @param plan 保护流程产生的字段写入计划
+     * @return 当前版本匹配且更新成功时为true
+     */
     private boolean updateUser(User user, ProtectionWritePlan plan) {
-        LambdaUpdateWrapper<User> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.eq(User::getId, user.getId());
-        updateWrapper.eq(User::getVersion, user.getVersion());
-        updateWrapper.set(User::getUserType, user.getUserType());
-        updateWrapper.set(User::getRbacModel, user.getRbacModel());
-        updateWrapper.set(User::getUsername, user.getUsername());
-        updateWrapper.set(User::getName, user.getName());
-        updateWrapper.set(User::getNickname, user.getNickname());
-        updateWrapper.set(plan.shouldWrite(ProtectedFieldCode.USER_EMAIL), User::getEmail, user.getEmail());
-        updateWrapper.set(plan.shouldClear(ProtectedFieldCode.USER_EMAIL), User::getEmail, null);
-        updateWrapper.set(User::getBirthdate, user.getBirthdate());
-        updateWrapper.set(User::getGender, user.getGender());
-        updateWrapper.set(plan.shouldWrite(ProtectedFieldCode.USER_PHONE), User::getPhoneNumber, user.getPhoneNumber());
-        updateWrapper.set(plan.shouldClear(ProtectedFieldCode.USER_PHONE), User::getPhoneNumber, null);
-        updateWrapper.set(User::getAddress, user.getAddress());
-        updateWrapper.set(User::getAvatar, user.getAvatar());
-        updateWrapper.set(User::getStatus, user.getStatus());
-        updateWrapper.set(User::getOrganizationId, user.getOrganizationId());
-        updateWrapper.set(User::getVersion, user.getVersion() + 1);
-        if (ObjectUtils.isNotEmpty(user.getPositionStatus())) {
-            updateWrapper.set(User::getPositionStatus, user.getPositionStatus());
+        Map<String, String> contactUpdates = new HashMap<>();
+        if (plan.shouldWrite(ProtectedFieldCode.USER_EMAIL)) {
+            contactUpdates.put(ProtectedFieldCode.USER_EMAIL, user.getEmail());
         }
-        return userRepository.update(updateWrapper);
+        if (plan.shouldClear(ProtectedFieldCode.USER_EMAIL)) {
+            contactUpdates.put(ProtectedFieldCode.USER_EMAIL, null);
+        }
+        if (plan.shouldWrite(ProtectedFieldCode.USER_PHONE)) {
+            contactUpdates.put(ProtectedFieldCode.USER_PHONE, user.getPhoneNumber());
+        }
+        if (plan.shouldClear(ProtectedFieldCode.USER_PHONE)) {
+            contactUpdates.put(ProtectedFieldCode.USER_PHONE, null);
+        }
+        return userRepository.updateProfile(user, contactUpdates);
     }
 
     /**
@@ -875,30 +884,28 @@ public class UserServiceImpl implements UserService {
         return current.getId();
     }
 
+    /**
+     * 持久化首次补齐保护投影后的基本资料，未提交的联系方式保留原值。
+     *
+     * @param user 保护流程处理后的用户资料及当前版本
+     * @param clearFieldCodes 明确清空的受保护字段编码，清空优先于写入
+     * @return 当前版本匹配且更新成功时为true
+     */
     private boolean updateBootstrappedUser(User user, Set<String> clearFieldCodes) {
-        LambdaUpdateWrapper<User> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.eq(User::getId, user.getId());
-        updateWrapper.eq(User::getVersion, user.getVersion());
-        updateWrapper.set(User::getUserType, user.getUserType());
-        updateWrapper.set(User::getRbacModel, user.getRbacModel());
-        updateWrapper.set(User::getUsername, user.getUsername());
-        updateWrapper.set(User::getName, user.getName());
-        updateWrapper.set(User::getNickname, user.getNickname());
-        updateWrapper.set(StringUtils.isNotBlank(user.getEmail()), User::getEmail, user.getEmail());
-        updateWrapper.set(clearFieldCodes.contains(ProtectedFieldCode.USER_EMAIL), User::getEmail, null);
-        updateWrapper.set(User::getBirthdate, user.getBirthdate());
-        updateWrapper.set(User::getGender, user.getGender());
-        updateWrapper.set(StringUtils.isNotBlank(user.getPhoneNumber()), User::getPhoneNumber, user.getPhoneNumber());
-        updateWrapper.set(clearFieldCodes.contains(ProtectedFieldCode.USER_PHONE), User::getPhoneNumber, null);
-        updateWrapper.set(User::getAddress, user.getAddress());
-        updateWrapper.set(User::getAvatar, user.getAvatar());
-        updateWrapper.set(User::getStatus, user.getStatus());
-        updateWrapper.set(User::getOrganizationId, user.getOrganizationId());
-        updateWrapper.set(User::getVersion, user.getVersion() + 1);
-        if (ObjectUtils.isNotEmpty(user.getPositionStatus())) {
-            updateWrapper.set(User::getPositionStatus, user.getPositionStatus());
+        Map<String, String> contactUpdates = new HashMap<>();
+        if (StringUtils.isNotBlank(user.getEmail())) {
+            contactUpdates.put(ProtectedFieldCode.USER_EMAIL, user.getEmail());
         }
-        return userRepository.update(updateWrapper);
+        if (clearFieldCodes.contains(ProtectedFieldCode.USER_EMAIL)) {
+            contactUpdates.put(ProtectedFieldCode.USER_EMAIL, null);
+        }
+        if (StringUtils.isNotBlank(user.getPhoneNumber())) {
+            contactUpdates.put(ProtectedFieldCode.USER_PHONE, user.getPhoneNumber());
+        }
+        if (clearFieldCodes.contains(ProtectedFieldCode.USER_PHONE)) {
+            contactUpdates.put(ProtectedFieldCode.USER_PHONE, null);
+        }
+        return userRepository.updateProfile(user, contactUpdates);
     }
 
     private boolean requiresProjectionBootstrap(String tenantId, Long ownerId, User user) {

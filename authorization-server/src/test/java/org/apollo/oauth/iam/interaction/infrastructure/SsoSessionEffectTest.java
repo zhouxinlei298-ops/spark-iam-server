@@ -75,7 +75,7 @@ class SsoSessionEffectTest {
     @Test
     void applyCreateCreatesSessionAndWritesCookie() {
         SsoSession session = session("new-session");
-        when(ssoSessionService.create(identity)).thenReturn(session);
+        when(ssoSessionService.create(identity, null, null)).thenReturn(session);
 
         effect.applyCreate(response, identity);
         verify(response).addHeader(eq("Set-Cookie"), anyString());
@@ -85,7 +85,7 @@ class SsoSessionEffectTest {
     void applyCreateUsesServerValidatedRememberMeLifetime() {
         SsoSession session = session("persistent-session");
         Duration lifetime = Duration.ofDays(30);
-        when(ssoSessionService.create(identity, lifetime)).thenReturn(session);
+        when(ssoSessionService.create(identity, null, lifetime)).thenReturn(session);
 
         effect.applyCreate(response, identity, lifetime);
         verify(response).addHeader(eq("Set-Cookie"), anyString());
@@ -95,7 +95,7 @@ class SsoSessionEffectTest {
     @Test
     void applyCreateRevokesOnCookieWriteFailure() {
         SsoSession session = session("compensated-session");
-        when(ssoSessionService.create(identity)).thenReturn(session);
+        when(ssoSessionService.create(identity, null, null)).thenReturn(session);
         doThrow(new RuntimeException("cookie write failed"))
                 .when(response).addHeader(eq("Set-Cookie"), anyString());
 

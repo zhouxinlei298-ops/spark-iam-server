@@ -50,6 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -234,7 +235,7 @@ class AuthorizationInteractionControllerContextBindingTest {
 
         controller.resume(request, new MockHttpServletResponse());
 
-        verify(ssoSessionEffect).applyCreate(any(), any(), any());
+        verify(ssoSessionEffect).applyCreate(any(), any(), eq(java.util.Collections.emptyList()), isNull());
     }
 
     @Test

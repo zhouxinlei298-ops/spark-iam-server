@@ -16,6 +16,17 @@ import org.apollo.oauth.administration.identity.infrastructure.entity.User;
 public interface UserRepository extends SuperCacheService<User> {
 
     /**
+     * 按用户ID和当前版本更新基本资料，成功时将数据库版本递增一次。
+     *
+     * <p>不修改密码、用户编码、租户或联系方式验证状态。职位状态未提交时保留原值。</p>
+     *
+     * @param user 已读取并校验的用户资料，携带当前版本
+     * @param contactUpdates 保护流程确认的EMAIL/PHONE变更；缺少键表示保留，值为null表示清空
+     * @return 更新成功为true；记录不存在或版本不匹配为false
+     */
+    boolean updateProfile(User user, Map<String, String> contactUpdates);
+
+    /**
      * 获取租户IDAnd用户名。
      *
      * @param tenantId 租户ID

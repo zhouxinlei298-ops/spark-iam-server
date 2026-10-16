@@ -2,6 +2,7 @@ package org.apollo.oauth.administration.identity.infrastructure.repository;
 
 import cn.hutool.core.convert.Convert;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.github.sparkzxl.core.entity.cache.CacheKey;
 import com.github.sparkzxl.core.entity.cache.CacheKeyBuilder;
 import com.github.sparkzxl.mybatis.base.service.impl.SuperCacheServiceImpl;
@@ -18,6 +19,7 @@ import org.apollo.oauth.administration.identity.domain.repository.UserRepository
 import org.apollo.oauth.administration.identity.infrastructure.entity.User;
 import org.apollo.oauth.administration.identity.infrastructure.mapper.UserMapper;
 import org.apollo.oauth.administration.organization.infrastructure.entity.TenantUser;
+import org.apollo.oauth.administration.protection.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
 import org.apollo.oauth.administration.shared.infrastructure.cache.UserCacheKeyBuilder;
 import org.apollo.oauth.administration.shared.infrastructure.cache.UserCodeCacheKeyBuilder;
@@ -33,6 +35,32 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class UserRepositoryImpl extends SuperCacheServiceImpl<UserMapper, User> implements UserRepository {
+
+    /** {@inheritDoc} */
+    @Override
+    public boolean updateProfile(User user, Map<String, String> contactUpdates) {
+        LambdaUpdateWrapper<User> update = new LambdaUpdateWrapper<>();
+        update.eq(User::getId, user.getId());
+        update.eq(User::getVersion, user.getVersion());
+        update.set(User::getUserType, user.getUserType());
+        update.set(User::getRbacModel, user.getRbacModel());
+        update.set(User::getUsername, user.getUsername());
+        update.set(User::getName, user.getName());
+        update.set(User::getNickname, user.getNickname());
+        update.set(contactUpdates.containsKey(ProtectedFieldCode.USER_EMAIL), User::getEmail,
+                contactUpdates.get(ProtectedFieldCode.USER_EMAIL));
+        update.set(User::getBirthdate, user.getBirthdate());
+        update.set(User::getGender, user.getGender());
+        update.set(contactUpdates.containsKey(ProtectedFieldCode.USER_PHONE), User::getPhoneNumber,
+                contactUpdates.get(ProtectedFieldCode.USER_PHONE));
+        update.set(User::getAddress, user.getAddress());
+        update.set(User::getAvatar, user.getAvatar());
+        update.set(User::getStatus, user.getStatus());
+        update.set(User::getOrganizationId, user.getOrganizationId());
+        update.set(User::getVersion, user.getVersion() + 1);
+        update.set(user.getPositionStatus() != null, User::getPositionStatus, user.getPositionStatus());
+        return update(update);
+    }
 
     /**
      * {@inheritDoc}

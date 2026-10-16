@@ -42,7 +42,11 @@ public interface UserService {
      */
     List<UserVO> list(UserDTO userDto);
 
-    /** 普通管理展示列表，最多返回500条主记录。 */
+    /**
+     * 普通管理展示列表，最多返回500条主记录。
+     * @param userDto 用户信息DTO查询对象
+     * @return List<UserVO>
+     */
     List<UserVO> listForManagement(UserDTO userDto);
 
     /**
@@ -103,10 +107,10 @@ public interface UserService {
 
 
     /**
-     * 修改用户信息
+     * 在同一事务中修改用户基本资料、受保护字段、扩展属性和RBAC关联。
      *
-     * @param userUpdateDto 用户信息修改DTO
-     * @return Long
+     * @param userUpdateDto 用户资料、权限模型及受保护字段清空指令
+     * @return 已修改用户的ID
      */
     Long updateById(UserUpdateDTO userUpdateDto);
 
