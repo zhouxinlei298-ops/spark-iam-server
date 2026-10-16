@@ -40,3 +40,7 @@
 | [multi-frontend-deployment-20261010](multi-frontend-deployment-20261010.drawio) · [multi-frontend-interaction-page-routing](multi-frontend-interaction-page-routing.drawio) | 多前端部署视图与交互页路由解析 |
 | [oss-storage-audit-archive-20261006](oss-storage-audit-archive-20261006.drawio) | OSS 存储与审计归档 |
 | [frontend-application-detail-layout](frontend-application-detail-layout.drawio) | 前端应用详情页布局 |
+| [par-request-uri-flow](par-request-uri-flow.drawio) | PAR 签发（恢复预算原子消费）与 `/authorize` 只消费 `request_uri` 的两阶段边界、错误出口 |
+| [trusted-introspection-decision](trusted-introspection-decision.drawio) | 受信内省判定顺序（认证 → trusted-callers → 限流 → allow-list → 同租户 → 受众匹配）与 401/inactive 出口 |
+| [application-profile-resource-audience](application-profile-resource-audience.drawio) | APP-PROFILE、资源目录、应用绑定到运行期快照与令牌受众的贯通，含停用预检与 `invalid_target` 出口 |
+| [protocol-plane-configuration-sources](protocol-plane-configuration-sources.drawio) | 协议面配置事实来源分层（Nacos / 数据库 / 密钥）、启动期一致校验与对外契约出口 |

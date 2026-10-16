@@ -1,0 +1,88 @@
+# 错误矩阵与故障排查（SP9-6）
+
+把 Step 1～Step 10 所有受控失败收在一张表里：**触发条件、对外表现、日志线索、处置、回滚**。
+逐能力的细节在各自指南里；本文件用来快速定位“这是 fail-closed 还是 bug”。
+
+## 1. 三步定位
+
+1. **先分端点**：`/oauth/par`、`/oauth/authorize`、`/oauth/token`、`/oauth/introspect`、`/oauth/revoke`、
+   `/admin/application/resource-catalog/**`、`/.well-known/*`——不同端点的错误契约不同，先确认打的是哪个。
+2. **再看是不是启动期**：启动期失败（`IllegalStateException: Protocol plane capability contract violated`、
+   `PAR requires Redis`、`BFF in-memory storage is not allowed`）说明配置不一致，跟运行流量无关；
+   不要用“先关校验”来绕过。
+3. **最后看是不是 fail-closed**：`invalid_target`、`invalid_request`、`active=false`、
+   `oauth2_introspection_request_failed` 都是**按设计拒绝**。判定依据：拒绝理由不随请求内容变化、
+   错误描述统一、日志里有对应的策略或校验记录。fail-closed 的正确处置是修登记/配置，而不是放宽校验。
+
+## 2. 宿主与框架协议面错误矩阵
+
+| 端点 | 触发条件 | 对外表现 | 日志/审计线索 | 处置 | 回滚 |
+| --- | --- | --- | --- | --- | --- |
+| `/oauth/par` | 未携带或缺少客户端凭据 | `401 invalid_client`（Basic 附 `WWW-Authenticate`） | 客户端认证失败事件（与 token 端点同一链路） | 检查凭据与登记 | — |
+| `/oauth/par` | 密钥错误 / 客户端未知或停用 | `401 invalid_client`（不区分原因） | 同上；连续失败触发临时锁定 | 修正凭据，勿反复重试 | — |
+| `/oauth/par` | 混用 Basic 与表单凭据 | `400 invalid_request` | 参数校验 | 客户端统一一种认证方式 | — |
+| `/oauth/par` | `response_type` 缺失/不支持、回调未登记、PKCE 非 S256 | `400 invalid_request` / `unsupported_response_type` | `AuthorizationRequestValidator` 统一不回显入参 | 按登记修请求 | — |
+| `/oauth/par` | scope 超登记、`resource` 为空 | `400 invalid_scope` / `invalid_target` | 同上 | 先改登记 | — |
+| `/oauth/par` | Redis 不可用 | `500 server_error`（通用描述，不泄漏内部码） | 存储异常栈 | 恢复 Redis；不返还恢复预算 | 关 `par.enabled` |
+| `/oauth/authorize` | 带 `request_uri` 又带其它参数、重复引用、未知/过期/重放/跨 client/跨租户、PAR 未装配 | 统一 `400 invalid_request` | 不创建 interaction；错误 caller 不销毁合法引用 | 前端不要重放或拼参 | 关 `par.enabled` |
+| `/oauth/authorize` | PAR 存储不可用 | `500` + 通用描述 + `iam_error_code=server_error` | 存储异常栈 | 恢复 Redis | 同上 |
+| `/oauth/authorize`、`/oauth/token` | `resource` 不在应用绑定集合 | `400 invalid_target` | 资源目录 fail-closed 读取 | 先绑定资源 | — |
+| `/oauth/token` | `required-resource` 下缺 `resource` | `400 invalid_target`，不签发无受众 JWT | 受众策略出口 | 补 `resource` 或显式改 `default-client` | `audience-policy=default-client` |
+| `/oauth/token` | refresh 更换 `resource` | `400 invalid_target` | 受众不得改变校验 | 复用原 `resource` | — |
+| `/oauth/introspect` | 范围外/未知/过期/撤销/无权自省 | `200 + active:false`（逐字节不可区分） | 审计结果枚举（见 §4） | 属预期，不尝试区分原因 | 见内省指南 |
+| `/oauth/introspect` | 调用方认证失败 | `401`，不透露令牌存在性 | 客户端认证失败事件 | 检查登记与凭据 | — |
+| `/admin/.../resource-catalog/**` | 未认证/无权限、非法入参、CAS 冲突、URI 冲突、平台行越权、停用仍有绑定 | 见资源目录指南的错误矩阵 | `@OptLogRecord` 操作日志（写操作） | 按登记口径修 | 见资源目录指南 |
+| 启动期 | `Protocol plane capability contract violated: [...]` | 拒绝启动 | 异常消息列出全部不一致项 | 逐条修正 issuer/开关/格式/枚举 | 删除 `spark.iam.protocol-plane.issuer` 回到历史行为 |
+| 启动期 | `PAR requires Redis: ...` | 拒绝启动 | 异常消息指明缺少 `RedisOps` | 提供 Redis 或关闭 PAR | `par.enabled=false` |
+| 启动期 | `BFF in-memory storage is not allowed: ...` | 拒绝启动 | 异常消息指明 `allow-in-memory` | 生产用 `storage-mode=redis` | 改回 `redis` |
+
+## 3. 框架客户端（消费方）失败路径
+
+内省客户端（`spark-iam/docs/07-introspection-client.md`）：
+
+| 场景 | 客户端结果 | 调用方处置 |
+| --- | --- | --- |
+| `200` + `active:false` | 正常 inactive；附加声明丢弃 | 拒绝访问；不得外泄未知/过期/撤销原因 |
+| `200` + `active:true` | 不可变 claims | 校验准入所需字段；缺字段即拒绝 |
+| `active` 缺失/null/类型错误，或 `active=true` 的字段类型错误、空响应、含 `error` 的成功响应 | `oauth2_invalid_introspection_response` | 拒绝访问 |
+| 4xx 且是合法 OAuth error | `OAuth2ClientException` 保留原生错误码 | 按 `invalid_client` 等处理，不降级认证 |
+| 非 OAuth HTTP 错误、JSON 解析失败、连接/读取失败 | `oauth2_introspection_request_failed` | 拒绝访问；客户端不自动重试 |
+| 重定向 | 共享处理器 `redirected_endpoint` | 修正最终端点 URL |
+| 非 loopback 的 HTTP 端点 | `insecure_http_endpoint` | 修正端点配置 |
+| 超大 body | 传输上限拒绝；绝不返回 inactive | 查服务端响应，不放宽上限 |
+
+撤销客户端（`spark-iam/docs/08-revocation-client.md`）：`200` 后忽略响应体；`400 unsupported_token_type` 与
+`401 invalid_client` 保留原生错误字段；非 OAuth 4xx/5xx/网络失败与任何非 `200`（含 `204`）都是
+`oauth2_revocation_request_failed`——**状态不确定，不能报告已撤销**，也不自动重试。
+
+两个客户端共用 transport policy：连接超时 5 秒、读取超时 10 秒、响应上限 1 MiB、禁止重定向、
+HTTP 默认只允许 loopback；不缓存结果、不记录 token、不把 HTTP 原文挂进异常链。
+
+## 4. 日志与审计线索
+
+| 线索 | 含义 | 在哪里 |
+| --- | --- | --- |
+| `Introspection scope policy failed (fail-closed): caller=..., target=...` | 内省策略内部异常，已收敛为 `active=false` | 授权服务器 error 日志 |
+| 内省审计结果枚举 | `SAME_TENANT`、`CLIENT_ALLOW_LIST`、`TENANT_MISMATCH`、`OUTSIDE_SCOPE`、`UNKNOWN_CLIENT`、`RATE_LIMITED`、`CALLER_AUDIENCE_MATCH`、`AUDIENCE_MISMATCH` | 审计记录；按枚举白名单统计的看板需同步新增项 |
+| `@OptLogRecord` 操作日志 | 资源目录/资源绑定的写入动作（登记、状态变更、绑定、解绑） | 操作日志（本轮不新增审计事件） |
+| 客户端认证失败事件 | PAR 与 token 端点共用 | 与 `/oauth/token` 相同的安全事件流 |
+| golden 向量差异 | Discovery/JWKS/错误体形状变化 | `OAuth2ProtocolMvcGoldenTest`（两线都有） |
+
+## 5. 禁止用来“绕过失败”的手段
+
+1. 不放宽 `aud`/`resource`/audience 绑定校验，不为了兼容旧客户端改成 `default-client` 之外的第三种语义；
+2. 不关闭 JWKS/Discovery 声明、不改 issuer 来让启动校验通过；
+3. 不把 PAR/BFF 存储退回进程内实现（多实例会随机失败，且破坏一次性语义）；
+4. 不给内省响应增加“原因字段”，不把 `active=false` 细化成可区分的错误；
+5. 不在错误响应里回显参数、令牌、客户端密钥或租户清单。
+
+## 6. 验证命令
+
+```sh
+# 框架两线
+JAVA_HOME=$(/usr/libexec/java_home -v 1.8) mvn -o test -pl iam-core,iam-authorization-server,iam-client-configuration,iam-oauth2-client,iam-oidc-client,iam-spring-boot2-parent/iam-spring-web,iam-spring-boot2-parent/iam-spring-boot-autoconfigure -am
+mvn -o test -pl iam-core,iam-authorization-server,iam-spring-boot3-parent/iam-spring-web-jakarta,iam-spring-boot3-parent/iam-spring-boot3-autoconfigure -am
+
+# 宿主
+JAVA_HOME=$(/usr/libexec/java_home -v 1.8) mvn -o test -pl authorization-server,user-web-bff -am
+```
