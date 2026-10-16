@@ -1,0 +1,102 @@
+package org.apollo.oauth.administration.application.infrastructure.repository;
+
+import java.util.Collections;
+import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationProtocolProfile;
+import org.apollo.oauth.administration.application.infrastructure.entity.ProtocolResourceBindingRow;
+import org.apollo.oauth.administration.application.infrastructure.mapper.ApplicationProtocolProfileMapper;
+import org.apollo.oauth.administration.application.infrastructure.mapper.ApplicationResourceBindingMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+/** 缺失、停用、非法、孤儿或跨租户配置不得回落放行，平台资源可以共享。 */
+class ApplicationProtocolProfileRepositoryImplTest {
+    private final ApplicationProtocolProfileMapper profiles = mock(ApplicationProtocolProfileMapper.class);
+    private final ApplicationResourceBindingMapper bindings = mock(ApplicationResourceBindingMapper.class);
+    private final ApplicationProtocolProfileRepositoryImpl repository = new ApplicationProtocolProfileRepositoryImpl(profiles, bindings);
+    private ApplicationProtocolProfile profile;
+    private ProtocolResourceBindingRow binding;
+
+    @BeforeEach
+    void setUp() {
+        profile = new ApplicationProtocolProfile();
+        profile.setAppId("app"); profile.setTenantId("t1"); profile.setEnabled(true);
+        profile.setProtocolProfile("apollo-projected"); profile.setProfileVersion(1L);
+        binding = new ProtocolResourceBindingRow();
+        binding.setTenantId("t1"); binding.setResourceIndicator("https://api.example.com/orders");
+        binding.setResourceVersion(1L); binding.setEnabled(true); binding.setVersion(1L); binding.setResourceEnabled(true);
+        binding.setResourceScope("TENANT"); binding.setResourceTenantId("t1");
+    }
+    private void registered() {
+        when(profiles.findForProtocol("app")).thenReturn(profile);
+        when(bindings.findForProtocol("app")).thenReturn(Collections.singletonList(binding));
+    }
+    @Test
+    void missingOrDisabledProfileDoesNotReadResourcesOrInventADefault() {
+        assertThat(repository.findByAppId("app")).isEmpty();
+        profile.setEnabled(false); when(profiles.findForProtocol("app")).thenReturn(profile);
+        assertThat(repository.findByAppId("app")).isEmpty();
+        verifyNoInteractions(bindings);
+    }
+    @Test
+    void acceptsSameTenantAndSharedPlatformResourcesAndReadsEachInputOnce() {
+        registered();
+        binding.setResourceScope("PLATFORM"); binding.setResourceTenantId("platform-owner");
+        assertThat(repository.findByAppId("app").get().getResources().get(0).getAudience())
+                .isEqualTo("https://api.example.com/orders");
+        verify(profiles, times(1)).findForProtocol("app");
+        verify(bindings, times(1)).findForProtocol("app");
+    }
+    @Test
+    void rejectsForeignTenantOrDisabledOrOrphanResourceAndUnknownProfile() {
+        registered(); binding.setResourceTenantId("t2");
+        assertThat(repository.findByAppId("app")).isEmpty();
+        binding.setResourceTenantId("t1"); binding.setResourceEnabled(false);
+        assertThat(repository.findByAppId("app")).isEmpty();
+        binding.setResourceEnabled(null);
+        assertThat(repository.findByAppId("app")).isEmpty();
+        binding.setResourceEnabled(true); profile.setProtocolProfile("unknown");
+        assertThat(repository.findByAppId("app")).isEmpty();
+    }
+    @Test
+    void rejectsCrossTenantBindingNonCanonicalUriAndInvalidVersion() {
+        registered(); binding.setTenantId("t2");
+        assertThat(repository.findByAppId("app")).isEmpty();
+        binding.setTenantId("t1"); binding.setResourceIndicator("HTTPS://API.example.com/orders");
+        assertThat(repository.findByAppId("app")).isEmpty();
+        binding.setResourceIndicator("https://api.example.com/orders"); profile.setProfileVersion(0L);
+        assertThat(repository.findByAppId("app")).isEmpty();
+    }
+    @Test
+    void ignoresExplicitlyDisabledBindingsButRejectsUnknownStatusAndDirectoryVersion() {
+        registered(); binding.setEnabled(false); binding.setResourceEnabled(false);
+        assertThat(repository.findByAppId("app").get().getResources()).isEmpty();
+        binding.setEnabled(null);
+        assertThat(repository.findByAppId("app")).isEmpty();
+        binding.setEnabled(true); binding.setResourceEnabled(true); binding.setResourceVersion(0L);
+        assertThat(repository.findByAppId("app")).isEmpty();
+    }
+    @Test
+    void removesOnlyBindingsAndProfileForTheTrustedApplicationTenant() {
+        repository.removeForApplication("app", "t1");
+        org.mockito.InOrder order = inOrder(bindings, profiles);
+        order.verify(bindings).deleteForApplication("app", "t1");
+        order.verify(profiles).deleteForApplication("app", "t1");
+        assertThatThrownBy(() -> repository.removeForApplication("app", null))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+    @Test
+    void databaseFailurePropagatesAndDefaultInsertFailureRollsBack() {
+        when(profiles.findForProtocol("app")).thenThrow(new IllegalStateException("database unavailable"));
+        assertThatThrownBy(() -> repository.findByAppId("app")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> repository.createDefault("app", "t1", 1L)).isInstanceOf(IllegalStateException.class);
+        when(profiles.insertDefault(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.eq("app"), org.mockito.ArgumentMatchers.eq("t1"), org.mockito.ArgumentMatchers.eq(1L))).thenReturn(1);
+        repository.createDefault("app", "t1", 1L);
+        org.mockito.ArgumentCaptor<Long> id = org.mockito.ArgumentCaptor.forClass(Long.class);
+        org.mockito.Mockito.verify(profiles, org.mockito.Mockito.atLeastOnce()).insertDefault(id.capture(),
+                org.mockito.ArgumentMatchers.eq("app"), org.mockito.ArgumentMatchers.eq("t1"),
+                org.mockito.ArgumentMatchers.eq(1L));
+        assertThat(id.getValue()).isPositive();
+    }
+}

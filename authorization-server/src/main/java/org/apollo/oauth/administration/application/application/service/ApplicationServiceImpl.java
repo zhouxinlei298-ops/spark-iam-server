@@ -46,6 +46,7 @@ import java.util.Set;
 public class ApplicationServiceImpl implements ApplicationService {
 
     private final ApplicationRepository applicationRepository;
+    private final ApplicationProtocolProfileRepository applicationProtocolProfileRepository;
     private final ApplicationClientRepository applicationClientRepository;
     private final ApplicationClientSecretRepository applicationClientSecretRepository;
     private final ApplicationMfaRepository applicationMfaRepository;
@@ -298,6 +299,7 @@ public class ApplicationServiceImpl implements ApplicationService {
                 clientSecret == null ? Collections.emptySet() : Collections.singleton(clientSecret.getSecretHash()));
         boolean saved = applicationRepository.save(application);
         if (saved) {
+            applicationProtocolProfileRepository.createDefault(application.getAppId(), application.getTenantId(), application.getCreatedBy());
             applicationClientRepository.save(applicationClient);
             tenantAuthenticationFlowProvisioner.bindClient(application, applicationClient);
             applicationClientScopeRepository.replaceByAppId(application.getTenantId(), applicationId, scopeCodes);
@@ -402,6 +404,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         Application application = applicationRepository.getById(id);
         boolean removed = applicationRepository.removeById(id);
         if (removed) {
+            applicationProtocolProfileRepository.removeForApplication(application.getAppId(), application.getTenantId());
             applicationClientRepository.removeByAppId(application.getAppId());
             applicationMfaRepository.removeByAppId(application.getAppId());
             applicationResourceRepository.removeByAppId(application.getAppId());

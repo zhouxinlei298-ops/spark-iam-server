@@ -223,6 +223,9 @@ class PhaseZeroArchitectureBaselineTest {
     private Set<String> expectedTables() {
         return sorted(
                 "auto_segment_sequence",
+                "sys_api_resource",
+                "sys_application_protocol_profile",
+                "sys_application_resource_binding",
                 "sys_application",
                 "sys_application_client",
                 "sys_application_client_flow_binding",
