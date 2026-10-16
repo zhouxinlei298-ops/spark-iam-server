@@ -167,17 +167,35 @@ PAR 端点必须要求客户端认证：
 
 | 阶段 | 任务 | 交付物 | 验收 |
 | --- | --- | --- | --- |
-| S0 | PAR ADR 与契约冻结 | ADR、接口、错误码 | 评审通过 |
-| S1 | `request_uri` 存储 | Store、TTL、一次性 | 并发与重放测试通过 |
-| S2 | `/oauth/par` | Controller、校验、响应 | 正向与负向矩阵通过 |
-| S3 | `/oauth/authorize` 消费 | `request_uri` 解析 | 授权码流程通过 |
-| S4 | Discovery | 元数据字段 | Discovery 契约测试通过 |
-| S5 | interaction 衔接 | 页面落点、Consent、MFA | E2E 通过 |
+| S0 | PAR ADR 与契约冻结 | [R-07 逻辑契约已冻结](par-recovery-r07-contract-step4-20261016.md)；TTL/拓扑已在 Step 5 用户确认；端点错误映射已在 Step 6 冻结 | SP2-0 文档完成；存储/端点见 S1/S2 |
+| S1 | `request_uri` 存储 | Step 5 框架 Store、TTL、一次性本地完成；宿主接线待后续 | 两线及临时真实 Redis 并发/重放测试通过，见 [交付记录](spark-iam-step5-par-storage-20261016.md) |
+| S2 | `/oauth/par` | Step 6 框架侧完成 Controller、客户端认证、共享校验与响应/错误契约；宿主存储接线待 Step 7，见 [交付记录](spark-iam-step6-par-endpoint-20261016.md) | 两线各 15 项正向/负向矩阵通过；宿主未开端点 |
+| S3 | `/oauth/authorize` 消费 | Step 7 框架侧完成：只允许 `client_id` + `request_uri`、原子消费、失败统一 invalid_request、存储故障受控 500；见 [交付记录](spark-iam-step7-authorize-consumption-20261016.md) | 两线各 8 项端到端矩阵通过；宿主未接线 |
+| S4 | Discovery | Step 6 完成 `pushed_authorization_request_endpoint` / `require_pushed_authorization_requests` 条件发布（仅端点注册时出现） | 两线共用 golden 向量与未激活集合负向断言通过 |
+| S5 | interaction 衔接 | Step 7 完成：交互上下文与页面解析使用已消费快照，PAR lineage 继承 `recovery_attempt`，直接参数链路不变 | 既有 Consent/Flow/编排/golden 测试回归通过 |
 | S6 | 灰度与审计 | 开关、指标、日志 | 预发验收通过 |
 | S7 | 客户端 PAR 要求登记（方案 A） | `sys_application_client_policy` 新列、管理面 CRUD、快照与组装字段 | 缺行回落 `false`；按 client 分级生效 |
 | S8 | 第一方 BFF 改造 | `user-web-bff` 走 PAR（`apollo-iam-server` 的 BFF 同批改造，见其计划） | BFF 登录链路 E2E 通过；两个 BFF 均不再依赖裸 authorize |
 
 **S8 前置条件（避免遗漏）**
+
+**2026-10-16 已批准口径（不再重新讨论）**
+
+1. **公开客户端不使用 PAR**：PAR 必须完成客户端认证，`client_type=none` 的客户端不支持该流程；放开属独立议题。
+2. **客户端级强制 PAR 分两步**：登记面（`sys_application_client_policy.require_pushed_authorization_requests`、
+   框架服务端 `RegisteredClient` 有类型字段、`/authorize` 判定）可以先落地，缺行回落 `false`；强制按 client
+   逐个开启，开启时机在两个 BFF 改造完成之后。AS 级 `require_pushed_authorization_requests=true` 在此之前
+   仍由启动期拒绝。
+3. **旧 `recovery_token` 直接入口先观测后退役**：两个 BFF 迁移完成后统计非 PAR 客户端使用量，再由用户决定
+   退役版本；PAR 路径已拒绝 `recovery_token`，共存不违反 R-07。
+4. **宿主 PAR 存储接线是 Step 8 的第一个动作**：复用 Step 5 的 Redis 适配器注册存储 Bean，Redis 不可用时
+   fail-closed，不回落内存实现。
+
+**S8 前置条件的现状修正（2026-10-16 核实）**：原记录称"`user-web-bff` 目前没有客户端凭据"，但本仓 BFF 的
+`RestTemplateBffTokenRevocation` 已在用 `OAuth2ClientRegistration.clientSecret()` 做客户端认证
+（`OAuth2ClientRegistration` 同时已具备 `parEndpoint` / `requirePar` 字段）。因此 S8 要确认的不是"从零加凭据"，
+而是"登录侧注册与撤销侧注册同源，且已配置 PAR 端点与客户端凭据"；当前登录侧仍走
+`OAuth2AuthorizationUrlBuilder` 直接拼授权 URL，改造点在这里。
 
 - 客户端侧采用 **B1：复用框架客户端**（见 `spark-iam` 客户端能力计划 D-07）——BFF 不再自己拼授权 URL，
   改用框架的 `OAuth2ParClient` + `OAuth2ClientRegistration`；

@@ -85,34 +85,34 @@
 
 | ID | 任务 | 状态 | 交付物 | 验收 |
 | --- | --- | --- | --- | --- |
-| SP0-1 | `sys_application.app_id` 扩展表设计 | 已定，待迁移 | `sys_application_protocol_profile` 字段、默认值、版本、启停 | 存量应用默认 `apollo-projected`；非法配置 fail-closed |
-| SP0-2 | 三种 profile 语义冻结 | 已定 | `apollo-projected`、`standard-jwt-oidc`、`introspection-only` 契约 | 每个 appId 只能命中一个 profile；`standard-jwt-oidc` 显式登记 |
-| SP0-3 | 应用绑定、client policy、resource/audience 职责边界 | 已定 | `sys_application_resource_binding`；client policy 只保留 client 级协议策略 | 不复制第二套绑定事实 |
-| SP0-4 | 管理面契约、缓存与失效设计 | 待设计 | 管理 API、版本/失效策略 | 变更可审计、可回滚 |
+| SP0-1 | `sys_application.app_id` 扩展表设计 | Step 1 代码/单测完成；MySQL 0008/0009 已准备、未执行 | `sys_application_protocol_profile` 字段、默认值、版本、启停 | 存量应用默认 `apollo-projected`；非法配置 fail-closed |
+| SP0-2 | 三种 profile 语义冻结 | 已定；严格类型与失败关闭查询已实现 | `apollo-projected`、`standard-jwt-oidc`、`introspection-only` 契约 | 每个 appId 只能命中一个 profile；`standard-jwt-oidc` 显式登记 |
+| SP0-3 | 应用绑定、client policy、resource/audience 职责边界 | 数据基础/只读契约完成；运行期贯通见 SP4-2 | `sys_application_resource_binding`；client policy 只保留 client 级协议策略 | 不复制第二套绑定事实 |
+| SP0-4 | 管理面契约、缓存与失效设计 | Step 1 已有契约草案、无缓存读取；CRUD 与启动校验待 Step 10 | 管理 API、版本/失效策略 | 变更可审计、可回滚 |
 
 ### WS1 `spark-iam` 协议客户端能力收尾
 
 | ID | 任务 | 状态 | 交付物 | 验收 |
 | --- | --- | --- | --- | --- |
-| SP1-1 | 实现 `OAuth2IntrospectionClient` | 待开始 | 接口、请求/响应模型、错误映射、测试 | RFC 7662 契约通过；不依赖服务端类型 |
-| SP1-2 | 实现 `OAuth2RevocationClient` | 待开始 | 接口、请求/响应模型、错误映射、测试 | RFC 7009 契约通过；未知 token 撤销返回成功语义 |
+| SP1-1 | 实现 `OAuth2IntrospectionClient` | Step 2 代码/双线测试完成，未提交/发布；见 [交付记录](spark-iam-step2-introspection-client-20261016.md) | 接口、请求/响应模型、错误映射、测试 | RFC 7662 契约通过；不依赖服务端类型 |
+| SP1-2 | 实现 `OAuth2RevocationClient` | Step 3 代码/双线测试完成，未提交/发布；见 [交付记录](spark-iam-step3-revocation-client-20261016.md) | 接口、请求/响应模型、错误映射、测试 | RFC 7009 契约通过；未知 token 撤销返回成功语义 |
 | SP1-3 | 完成 PAR / introspection / revocation 文档与样例 | 部分完成 | 接入文档、示例、错误说明 | 可被 SDK 直接组合；示例可编译 |
-| SP1-4 | 第一方 BFF 复用框架客户端 | 待开始 | `BffLoginCoordinator` 改走 PAR；BFF 接入客户端凭据；Boot2/Boot3 对称 | 框架内只剩一处授权 URL 构造；两线测试通过 |
+| SP1-4 | 第一方 BFF 复用框架客户端 | Step 8 完成：框架只保留一处授权 URL 构造（`OAuth2AuthorizationUrlBuilder`，含 PAR 模式），BFF core 经渲染端口复用；见 [交付记录](spark-iam-step8-bff-par-20261016.md) | `BffLoginCoordinator` 改走 PAR；BFF 接入客户端凭据；Boot2/Boot3 对称 | 两线 BFF 模块测试通过；框架内无第二处 URL 构造 |
 | SP1-5 | 对上述能力补跨线契约测试 | 待开始 | Boot2/Boot3 对称测试 | 同源字段、错误模型和超时边界一致 |
 
 ### WS2 `spark-iam-server` PAR 宿主
 
 | ID | 任务 | 状态 | 交付物 | 验收 |
 | --- | --- | --- | --- | --- |
-| SP2-0 | `request_uri` 与 `recovery_token` 共存状态机 | 已定：恢复 token 在 PAR 阶段绑定；待冻结 ADR | 交互状态机更新、ADR/补充说明 | 按 §10.1 冻结后才进入实现 |
-| SP2-1 | `request_uri` 存储与生命周期 | 待开始 | Store、TTL、一次性消费、重放控制 | 并发、过期、重放、跨 client 测试通过 |
-| SP2-2 | `POST /oauth/par` | 待开始 | Controller、客户端认证、错误契约 | RFC 9126 正向/负向矩阵通过 |
-| SP2-3 | `/oauth/authorize` 消费 `request_uri` | 待开始 | 参数解析、交互衔接 | Authorization Code + PKCE S256 通过 |
-| SP2-4 | Discovery 元数据 | 待开始 | PAR endpoint 与 require 字段 | Discovery 契约稳定 |
-| SP2-5 | interaction / Consent / MFA / Recovery 衔接 | 待开始 | 页面落点与恢复链回归 | 现有交互链路不回归 |
+| SP2-0 | `request_uri` 与 `recovery_token` 共存状态机 | Step 4 逻辑契约已冻结；[状态机与接口草案](par-recovery-r07-contract-step4-20261016.md)；运行期切换待 Step 5～8 | 交互状态机更新、ADR/补充说明 | 按 §10.1 冻结后才进入实现 |
+| SP2-1 | `request_uri` 存储与生命周期 | Step 5 本地代码及两线测试完成；未接端点/发布 | Store、TTL、一次性消费、重放控制；见 [交付记录](spark-iam-step5-par-storage-20261016.md) | 真实临时 Redis 并发、过期、重放、跨 client/tenant 测试通过；Cluster/Sentinel 运行验收未执行 |
+| SP2-2 | `POST /oauth/par` | Step 6 框架侧完成（端点/认证/校验/错误契约），宿主接线待 Step 7；见 [交付记录](spark-iam-step6-par-endpoint-20261016.md) | Controller、客户端认证、错误契约 | 两线 15+15 项正向/负向矩阵通过；宿主未开端点 |
+| SP2-3 | `/oauth/authorize` 消费 `request_uri` | Step 7 框架侧完成（解析/原子消费/参数严格性/恢复 lineage 继承），宿主接线待 Step 8；见 [交付记录](spark-iam-step7-authorize-consumption-20261016.md) | 参数解析、交互衔接 | 两线各 8 项端到端矩阵通过（含重放/过期/跨绑定/存储故障）；宿主未开端点 |
+| SP2-4 | Discovery 元数据 | Step 6 完成框架侧字段与条件发布；AS 级强制开启被启动期拒绝；见 [交付记录](spark-iam-step6-par-endpoint-20261016.md) | PAR endpoint 与 require 字段 | 两线共用 golden 向量 `discovery-par-enabled`；未注册时不发布 |
+| SP2-5 | interaction / Consent / MFA / Recovery 衔接 | Step 7 完成框架侧衔接：快照作为唯一参数来源、页面解析用已验证请求、PAR lineage 继承 `recovery_attempt`；见 [交付记录](spark-iam-step7-authorize-consumption-20261016.md) | 页面落点与恢复链回归 | 既有 Consent/Flow/编排/golden 测试全部通过，无回归 |
 | SP2-6 | 审计、指标、灰度开关 | 待开始 | 事件、计数器、开关 | 可区分签发、消费、过期、拒绝原因 |
 | SP2-7 | 客户端级 PAR 强制登记 | 待开始 | `sys_application_client_policy` 新列、CRUD、快照组装 | 缺行回落 `false`；按 client 分级生效 |
-| SP2-8 | `spark-iam-server` 自己的 BFF 走 PAR | 待开始 | `user-web-bff` 走 PAR；其他宿主按契约接入（外部依赖） | 关闭裸 authorize 后本仓 BFF 不回归 |
+| SP2-8 | `spark-iam-server` 自己的 BFF 走 PAR | Step 8 完成：`user-web-bff` 登录与恢复链经 PAR（`client_secret_post`），浏览器只带 `client_id` + `request_uri`；生产强制共享存储；见 [交付记录](spark-iam-step8-bff-par-20261016.md) | `user-web-bff` 走 PAR；其他宿主按契约接入（外部依赖） | 宿主 reactor 1806 项通过；多实例/回调/过期/重放见交付记录 |
 
 #### WS2.BFF 第一方 BFF PAR 专项设计
 
@@ -128,7 +128,7 @@
 | 浏览器跳转 | `/oauth/authorize` 只携带 `client_id` + `request_uri`；secret、PKCE verifier、nonce 和事务详情不得进入浏览器 |
 | 回调 | 校验本地事务、state、code 和 client_id；再兑换 token、建立 BFF 会话、一次性消费事务 |
 | `request_uri` TTL | 只要求覆盖到 `/authorize` 接收请求；用户登录、MFA 和 Consent 的耗时由 interaction 状态管理，不受 `request_uri` TTL 影响 |
-| 交互恢复 | 带 `recovery_token` 重启时重新走 PAR，生成新的 state / nonce / PKCE，并同时携带新的 `request_uri` 与原 `recovery_token`；按 R-07 原子消费 |
+| 交互恢复 | 带 `recovery_token` 重启时重新走 PAR，生成新的 state / nonce / PKCE，将 `recovery_token` 作为 PAR 扩展参数提交并在 PAR 阶段绑定、消费；浏览器到 `/authorize` 仅携带 `client_id` + 新 `request_uri`，不携带 `recovery_token`（见 §10.1） |
 | 多实例 | BFF 事务和恢复记录必须走共享存储；不得依赖单实例内存；重复回调、并发恢复和实例切换要有幂等/CAS 测试 |
 | 灰度顺序 | 先按客户端级 `requirePushedAuthorizationRequests=false` 过渡；BFF 完成后逐个打开；两个 BFF 均完成后才评估 AS 级强制 |
 | 错误与回退 | PAR 4xx / issuer 不可达时不得静默回落裸 `authorize`；失败保留受控异常页和原生 OAuth 错误 |
@@ -145,9 +145,9 @@ BFF 专项验收最低要求：
 
 | ID | 任务 | 状态 | 交付物 | 验收 |
 | --- | --- | --- | --- | --- |
-| SP3-1 | 登记专用 introspection client | 待开始 | 独立 confidential client + 凭据 | 不复用 BFF client；`trusted-callers` 显式登记 |
-| SP3-2 | 本仓 `trusted-callers` / 配置契约和 `sub` 解析 | 部分完成 | `spark-iam-server` 配置契约、调用方白名单；消费方配置由外部任务完成 | 受信调用方可在本仓配置；`client_id` / `tenant_id` / `scope` / `aud` / `sub` 可校验 |
-| SP3-3 | 真实内省联调与负向矩阵 | 待开始 | 证据记录 | 范围外、未知、过期、撤销 `200 + active:false`；认证失败 401；`Cache-Control: no-store` |
+| SP3-1 | 登记专用 introspection client | Step 9 交付登记说明与只读校验脚本（`0010-introspection-client-verify-mysql.sql`，manifest 登记为 MANUAL）；**dev 环境实登记待运维执行**；见 [交付记录](spark-iam-step9-trusted-introspection-20261016.md) | 独立 confidential client + 凭据 | 登记清单已冻结；不复用 BFF client；`trusted-callers` 显式登记 |
+| SP3-2 | 本仓 `trusted-callers` / 配置契约和 `sub` 解析 | Step 9 完成本仓配置契约、白名单与 `tenant_id` / `aud` 贡献（`sub` 由框架响应提供）并补宿主级契约测试；消费方配置由外部任务完成 | `spark-iam-server` 配置契约、调用方白名单；消费方配置由外部任务完成 | 受信调用方可在本仓配置；`client_id` / `tenant_id` / `scope` / `aud` / `sub` 已在端点契约测试中校验 |
+| SP3-3 | 真实内省联调与负向矩阵 | Step 9 完成本地端点级矩阵（10 项，含逐字节一致性断言）；真实跨仓库联调待授权环境 | 证据记录 | 范围外、未知、过期、撤销 `200 + active:false`；认证失败 401；`Cache-Control: no-store` |
 | SP3-4 | PAR 强制开关登记 | 与 SP2-7 合并 | 同上 | 与 SP2-7 一次性交付 |
 | SP3-5 | BFF PAR 切换 | 与 SP2-8 合并 | 同上 | 与 SP2-8 一次性交付 |
 
@@ -392,12 +392,12 @@ Profile 语义：
 - `standard-jwt-oidc`：显式开启本地 JWT 验签；必须配置 issuer、resource/audience 和高敏操作 introspect 策略；
 - `introspection-only`：禁止本地验签；JWT token 仍可存在，但授权判断必须走 introspection。
 
-默认与迁移 SQL 草案（需并入实际迁移编号）：
+默认与迁移 SQL（已准备 MySQL 0008 / 0009，尚未执行；见 [Step 1 交付记录](application-protocol-profile-step1-20261016.md)）：
 
 ```sql
 INSERT INTO sys_application_protocol_profile
-  (app_id, protocol_profile, enabled, profile_version, created_at, updated_at)
-SELECT a.app_id, 'apollo-projected', 1, 1, NOW(3), NOW(3)
+  (id, app_id, tenant_id, protocol_profile, enabled, profile_version, created_at, updated_at)
+SELECT a.id, a.app_id, a.tenant_id, 'apollo-projected', 1, 1, NOW(3), NOW(3)
 FROM sys_application a
 WHERE a.is_delete = 0
   AND NOT EXISTS (
@@ -415,6 +415,8 @@ WHERE a.is_delete = 0
 以及 `app_id` 重复或孤儿绑定的迁移校验。
 
 #### Resource / audience 登记模型（服务端动态）
+
+2026-10-16 用户确认：resource URI 全局唯一，目录项记录所属租户；平台资源可供租户绑定，租户私有资源只允许所属租户应用绑定。
 
 **不是固定单一列表，也不是前端写死。** 设计为服务端维护的资源目录 + 应用绑定：
 
@@ -591,4 +593,9 @@ WHERE a.is_delete = 0
 | 18 | `spark-iam` F2/F3 是否为 P4 的前置，还是可后置的 SDK 能力 | 阶段 B/C | 若 P4 不依赖客户端，F2/F3 可降级为并行项 | 待决策 |
 | 19 | 新增消费方（`apollo-platform-server`）的登记动作与责任侧 | 新消费方接入前 | 已定：见 §10.10；非揭示面**无需** provider 登记，仅揭示面按 Dubbo 应用名写入 `apollo.administration.reveal.registered-callers` | 已定，待执行 |
 | 20 | 揭示审计查询面（Dubbo）缺少调用方登记 | 新消费方接入前 | 建议纳入 §10.10 同一套登记；不作则需显式接受残留风险并写入运行时契约 | 待决策 |
+| 21 | 公开客户端（`client_type=none`）是否允许使用 PAR | 阶段 B/C | 已定（2026-10-16 用户批准）：PAR 必须完成客户端认证，公开客户端不支持；放开属独立议题，需重新冻结口径 | 已定 |
+| 22 | 客户端级强制 PAR 的登记面与开启时机 | 阶段 B/C | 已定（2026-10-16 用户批准）：登记面（`sys_application_client_policy` 新列 + 框架服务端 `RegisteredClient` 有类型字段 + `/authorize` 判定）先落地且缺行回落 `false`；强制按 client 逐个开启，时机在两个 BFF 改造完成之后 | 已定，待实现 |
+| 23 | 旧 `recovery_token` 直接入口何时退役 | 阶段 B/E | 已定（2026-10-16 用户批准）：先观测非 PAR 客户端使用量，两个 BFF 迁移完成后由用户决定退役版本；PAR 路径已拒绝该参数，共存不违反 R-07 | 已定，待观测 |
+| 24 | 宿主侧 PAR 存储接线的落点与顺序 | 阶段 B | 已定（2026-10-16 用户批准）：作为 Step 8 的第一个动作，复用 Step 5 Redis 适配器注册存储 Bean；Redis 不可用 fail-closed，不回落内存实现 | 已定，待实现 |
+| 25 | 发布前的部署参数清单与对现有部署的影响评估 | 发布前（Step 11） | 用户 2026-10-16 明确要求：整份计划完成后必须产出"部署参数清单 + 对现在的影响"，否则无法发布；清单需覆盖框架/宿主两侧新增或变更的配置键、默认值、启动校验与回滚方式 | 待产出 |
 
