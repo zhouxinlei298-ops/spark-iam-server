@@ -89,6 +89,8 @@ public class RegisteredClientSnapshotAssembler {
                 .redirectUris(snapshot.getRedirectUris())
                 .postLogoutRedirectUris(snapshot.getPostLogoutRedirectUris())
                 .scopes(snapshot.getScopes())
+                // 资源受众来自服务端资源目录与应用绑定；空集合表示该客户端不得指定 resource。
+                .resourceIndicators(snapshot.getResourceIndicators())
                 .authorizationCodeTtl(policyOverride.authorizationCodeTtl())
                 .accessTokenTtl(policyOverride.accessTokenTtl())
                 .refreshTokenTtl(policyOverride.refreshTokenTtl())

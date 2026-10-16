@@ -8,6 +8,7 @@ import org.apollo.oauth.administration.application.domain.repository.Application
 import org.apollo.oauth.administration.application.domain.repository.ApplicationClientRepository;
 import org.apollo.oauth.administration.application.domain.repository.ApplicationClientScopeRepository;
 import org.apollo.oauth.administration.application.domain.repository.ApplicationClientSecretRepository;
+import org.apollo.oauth.administration.application.domain.repository.ApplicationProtocolProfileRepository;
 import org.apollo.oauth.administration.application.domain.repository.ApplicationRepository;
 import org.apollo.oauth.administration.application.infrastructure.entity.Application;
 import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationClient;
@@ -51,17 +52,77 @@ class DatabaseRegisteredClientSnapshotQueryAdapterTest {
     private ApplicationClientSecretRepository applicationClientSecretRepository;
     @Mock
     private ApplicationClientPolicyRepository applicationClientPolicyRepository;
+    @Mock
+    private ApplicationProtocolProfileRepository applicationProtocolProfileRepository;
 
     private DatabaseRegisteredClientSnapshotQueryAdapter adapter;
 
     @BeforeEach
     void setUp() {
         adapter = new DatabaseRegisteredClientSnapshotQueryAdapter(applicationRepository, applicationClientRepository,
-                applicationClientScopeRepository, applicationClientSecretRepository, applicationClientPolicyRepository);
+                applicationClientScopeRepository, applicationClientSecretRepository, applicationClientPolicyRepository,
+                applicationProtocolProfileRepository);
     }
 
     @Test
     void buildsSnapshotFromMigratedScopesAndUsableSecretVerifiers() {
+        Application application = new Application().setId(2L).setAppId("service").setTenantId("tenant-a")
+                .setAppName("Service").setAppType("server").setStatus(Boolean.TRUE);
+        when(applicationRepository.getByAppId("service")).thenReturn(application);
+        when(applicationProtocolProfileRepository.findByAppId("service")).thenReturn(
+                java.util.Optional.of(new org.apollo.oauth.administration.shared.contract.application
+                        .ApplicationProtocolProfileSnapshot("service", "tenant-a",
+                        org.apollo.oauth.administration.shared.contract.application
+                                .ApplicationProtocolProfileType.APOLLO_PROJECTED, 1L,
+                        Arrays.asList(
+                                new org.apollo.oauth.administration.shared.contract.application
+                                        .ApplicationResourceBindingSnapshot("https://api.example.test/orders",
+                                        null, 1L),
+                                new org.apollo.oauth.administration.shared.contract.application
+                                        .ApplicationResourceBindingSnapshot("https://api.example.test/refunds",
+                                        "https://audience.example.test", 2L)))));
+        when(applicationClientRepository.getByAppIdForProtocol("service")).thenReturn(
+                new ApplicationClient().setAppId("service").setTenantId("tenant-a")
+                        .setAvailable(Boolean.TRUE).setGrantTypes("client_credentials")
+                        .setResponseTypes("code").setEnablePkce(Boolean.FALSE));
+        when(applicationClientScopeRepository.listByAppIdForProtocol("service"))
+                .thenReturn(Collections.<ApplicationClientScope>emptyList());
+        when(applicationClientSecretRepository.listUsableByAppIdForProtocol(eq("service"), any(LocalDateTime.class)))
+                .thenReturn(Collections.<ApplicationClientSecret>emptyList());
+
+        RegisteredClientSnapshot snapshot = adapter.findByApplicationId(ApplicationId.of("service"))
+                .orElseThrow(() -> new AssertionError("snapshot must exist"));
+
+        assertEquals(new LinkedHashSet<>(Arrays.asList("https://api.example.test/orders",
+                        "https://api.example.test/refunds")), snapshot.getResourceIndicators(),
+                "绑定资源必须进入客户端快照，运行期才可能校验 resource ∈ 绑定集合");
+    }
+
+    @Test
+    void keepsEmptyResourceIndicatorsWhenNoProfileIsRegistered() {
+        Application application = new Application().setId(3L).setAppId("legacy").setTenantId("tenant-a")
+                .setAppName("Legacy").setAppType("server").setStatus(Boolean.TRUE);
+        when(applicationRepository.getByAppId("legacy")).thenReturn(application);
+        when(applicationProtocolProfileRepository.findByAppId("legacy"))
+                .thenReturn(java.util.Optional.empty());
+        when(applicationClientRepository.getByAppIdForProtocol("legacy")).thenReturn(
+                new ApplicationClient().setAppId("legacy").setTenantId("tenant-a")
+                        .setAvailable(Boolean.TRUE).setGrantTypes("authorization_code")
+                        .setResponseTypes("code").setEnablePkce(Boolean.TRUE));
+        when(applicationClientScopeRepository.listByAppIdForProtocol("legacy"))
+                .thenReturn(Collections.<ApplicationClientScope>emptyList());
+        when(applicationClientSecretRepository.listUsableByAppIdForProtocol(eq("legacy"), any(LocalDateTime.class)))
+                .thenReturn(Collections.<ApplicationClientSecret>emptyList());
+
+        RegisteredClientSnapshot snapshot = adapter.findByApplicationId(ApplicationId.of("legacy"))
+                .orElseThrow(() -> new AssertionError("snapshot must exist"));
+
+        assertTrue(snapshot.getResourceIndicators().isEmpty(),
+                "未登记 profile 的存量应用不得被拒绝，只是不允许指定 resource");
+    }
+
+    @Test
+    void buildsSnapshotWithExistingFixtures() {
         Application application = new Application().setId(2L).setAppId("service").setTenantId("tenant-a")
                 .setAppName("Service").setAppType("server").setStatus(Boolean.TRUE);
         when(applicationRepository.getByAppId("service")).thenReturn(application);

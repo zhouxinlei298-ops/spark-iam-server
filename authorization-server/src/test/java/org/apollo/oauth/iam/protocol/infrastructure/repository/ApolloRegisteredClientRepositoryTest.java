@@ -130,6 +130,43 @@ class ApolloRegisteredClientRepositoryTest {
 
     @Test
     void serverClientPassesAllConfiguredCredentialVerifiersToSparkIam() {
+        stub("resource-bound", serverSnapshotBuilder("resource-bound")
+                .applicationType("server")
+                .applicationEnabled(true)
+                .clientEnabled(true)
+                .clientCredentialConfigured(true)
+                .clientCredentialVerifier("{sha256}derived-verifier")
+                .clientCredentialVerifiers(values("{sha256}derived-verifier"))
+                .grantTypes(values("client_credentials"))
+                .responseTypes(Collections.singleton("code"))
+                .redirectUris(Collections.singleton("https://client.example.com/callback"))
+                .postLogoutRedirectUris(Collections.emptySet())
+                .scopes(values("openid"))
+                .pkceRequired(false)
+                .resourceIndicator("https://api.example.com/orders")
+                .resourceIndicator("https://api.example.com/refunds")
+                .build());
+
+        RegisteredClient client = repository.findByClientId("resource-bound");
+
+        assertEquals(new LinkedHashSet<>(Arrays.asList("https://api.example.com/orders",
+                        "https://api.example.com/refunds")), client.resourceIndicators(),
+                "应用绑定必须进入框架 RegisteredClient，授权与签发才能按绑定集合校验 resource");
+    }
+
+    @Test
+    void clientWithoutResourceBindingsGetsEmptyIndicatorSet() {
+        stub("no-bindings", snapshot("no-bindings", "server", true, true, "{sha256}derived-verifier",
+                "client_credentials", false, null, true));
+
+        RegisteredClient client = repository.findByClientId("no-bindings");
+
+        assertTrue(client.resourceIndicators().isEmpty(),
+                "没有绑定时不得回落默认受众，只能是空集合（任何 resource 都会被拒绝）");
+    }
+
+    @Test
+    void serverClientPassesAllConfiguredCredentialVerifiersToSparkIamFixtureBody() {
         RegisteredClientSnapshot snapshot = RegisteredClientSnapshot.builder()
                 .applicationId(ApplicationId.of("multi-secret"))
                 .tenantId(TenantId.of("tenant-a"))

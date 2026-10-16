@@ -51,6 +51,16 @@ public final class RegisteredClientSnapshot implements Serializable {
     private final Set<String> postLogoutRedirectUris;
     @Singular("scope")
     private final Set<String> scopes;
+    /**
+     * 该应用已绑定的资源受众标识（RFC 8707 resource）。
+     *
+     * <p>来源是服务端资源目录与应用绑定，不是请求参数：前端只能在管理面读取目录后按绑定发起，
+     * 运行期请求里的 {@code resource} 必须命中该集合，否则 {@code invalid_target}。
+     * 没有绑定（含尚未执行 profile 种子脚本的部署）时为空集合，表示"该客户端不得指定 resource"，
+     * 不会因此拒绝客户端本身。</p>
+     */
+    @Singular("resourceIndicator")
+    private final Set<String> resourceIndicators;
     private final boolean pkceRequired;
     private final String codeChallengeMethod;
     private final Long authorizationCodeTtlSeconds;

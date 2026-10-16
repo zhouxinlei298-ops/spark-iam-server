@@ -6,6 +6,7 @@ import org.apollo.oauth.administration.application.domain.repository.Application
 import org.apollo.oauth.administration.application.domain.repository.ApplicationClientRepository;
 import org.apollo.oauth.administration.application.domain.repository.ApplicationClientScopeRepository;
 import org.apollo.oauth.administration.application.domain.repository.ApplicationClientSecretRepository;
+import org.apollo.oauth.administration.application.domain.repository.ApplicationProtocolProfileRepository;
 import org.apollo.oauth.administration.application.domain.repository.ApplicationRepository;
 import org.apollo.oauth.administration.application.infrastructure.mapper.ApplicationClientScopeMapper;
 import org.apollo.oauth.administration.application.infrastructure.mapper.ApplicationClientSecretMapper;
@@ -32,7 +33,9 @@ class RegisteredClientSnapshotQueryAdapterConfigurationTest {
             .withBean(ApplicationClientRepository.class, () -> mock(ApplicationClientRepository.class))
             .withBean(ApplicationClientScopeRepository.class, () -> mock(ApplicationClientScopeRepository.class))
             .withBean(ApplicationClientSecretRepository.class, () -> mock(ApplicationClientSecretRepository.class))
-            .withBean(ApplicationClientPolicyRepository.class, () -> mock(ApplicationClientPolicyRepository.class));
+            .withBean(ApplicationClientPolicyRepository.class, () -> mock(ApplicationClientPolicyRepository.class))
+            .withBean(ApplicationProtocolProfileRepository.class,
+                    () -> mock(ApplicationProtocolProfileRepository.class));
 
     @Test
     void defaultsToDatabaseAdapterAfterMigration() {

@@ -156,7 +156,7 @@ BFF 专项验收最低要求：
 | ID | 任务 | 状态 | 交付物 | 验收 |
 | --- | --- | --- | --- | --- |
 | SP4-1 | issuer / capability 配置 | Step 10 增量 1 完成：框架 JWKS/Discovery 能力开关 + 宿主 `spark.iam.protocol-plane.*` 与启动校验；见 [交付记录](spark-iam-step10-protocol-plane-20261016.md) | `issuer`、`oauth-metadata`、`oidc-enabled`、`access-token-format`、`jwks-enabled`、`discovery-enabled`、`audience-policy` | 非法组合启动失败；Discovery/JWKS 与配置一致（两线 + 宿主测试通过） |
-| SP4-2 | 服务端 resource 目录、app 绑定与 audience 贯通 | Step 1 已完成数据模型与只读契约；运行期贯通**未实现**（快照未映射 `resourceIndicators`，缺 `invalid_target` 判定） | `sys_api_resource`、`sys_application_resource_binding`、管理 API、`RegisteredClientSnapshot` 映射 `resourceIndicators`；`required-resource`、`default-audience` | 前端不写死 resource；缺/非法/未绑定 resource 失败；授权码/refresh 不改变 audience |
+| SP4-2 | 服务端 resource 目录、app 绑定与 audience 贯通 | Step 10 增量 2 完成运行期读路径（绑定 → 快照 → 框架 `resourceIndicators`，框架已按绑定集合强制 `invalid_target`）；`required-resource`/`default-client` 受众策略判定与管理面只读 API 未做；见 [交付记录](spark-iam-step10-protocol-plane-20261016.md) | `sys_api_resource`、`sys_application_resource_binding`、管理 API、`RegisteredClientSnapshot` 映射 `resourceIndicators`；`required-resource`、`default-audience` | 未绑定/非法 resource 已是 `invalid_target`；前端不写死 resource 待管理面 API；授权码/refresh 不改变 audience 待策略判定 |
 | SP4-3 | JWKS / Discovery 契约与轮换 | 部分完成 | 公钥-only、`jwks_uri`、`introspection_endpoint`、`kid` overlap | 契约测试通过；统一域名透明代理不改 issuer/JWK Set |
 | SP4-4 | introspection aud/resource 策略 | 未实现（仍以同租户为跨客户端依据） | 宿主策略增强或通用 authorization context 端口 | 受信 caller 按 aud/resource 放行；范围外 inactive |
 | SP4-5 | `introspection-only` profile 决策 | 已定：保留 JWT，禁止本地验签 | 不引入 opaque token；禁止本地验签 | 无业务需求时不引入第二 token 格式 |

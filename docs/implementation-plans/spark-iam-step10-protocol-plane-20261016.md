@@ -1,7 +1,27 @@
 # Step 10：协议面与 audience 交付（2026-10-16，增量 1：SP4-1）
 
 专项方案：[协议面能力与 Token 受众绑定设计计划](protocol-plane-token-binding-plan-20261015.md)。
-状态：**SP4-1 完成；SP4-2 / SP4-3 / SP4-4 / SP4-6 未完成**（落点已核实，见 §4）。
+状态：**SP4-1 完成；SP4-2 运行期读路径完成、受众策略判定未完成；SP4-3 / SP4-4 / SP4-6 未完成**（见 §1.2 与 §4）。
+
+## 1.2 已完成（增量 2：SP4-2 运行期 resource/audience 读路径贯通）
+
+核实结论：框架侧**已经**强制 `resource` 必须是绝对 URI、不含 fragment 且落在
+`RegisteredClient.resourceIndicators()` 内，否则 `invalid_target`（`AuthorizationEndpointRoute.validateResourceIndicator`
+与 token 侧 `ScopeResolver.resolveResourceIndicator`）；Step 1 也已交付 fail-closed 的绑定读取契约
+（`ApplicationProtocolProfileQuery`，读取时校验租户、启停、版本与资源可见范围）。缺的只是宿主侧接线，
+本次补齐：
+
+- `RegisteredClientSnapshot` 新增 `resourceIndicators`（来源必须是服务端目录与绑定，不接受请求参数）；
+- `DatabaseRegisteredClientSnapshotQueryAdapter` 注入 `ApplicationProtocolProfileRepository`，把应用绑定映射进
+  快照；**profile 行缺失时返回空集合而不是拒绝客户端**——存量部署可能尚未执行种子脚本，此语义等价于
+  "该客户端不得指定 resource"，与框架默认一致；
+- `RegisteredClientSnapshotAssembler` 把 `resourceIndicators` 映射到框架 `RegisteredClient`；
+- 测试：适配器 2 项（绑定进入快照、无 profile 时为空集合且不拒绝）、装配链 2 项（框架客户端携带绑定集合、
+  无绑定时为空集合不回落默认受众）。
+
+发布影响：这是 SP4-2 的**兼容性分水岭**。此前宿主从不映射 `resourceIndicators`，因此任何携带 `resource`
+的授权请求都会被框架拒绝（fail-closed）；本增量之后，只有"已绑定该 resource"的客户端才能成功携带它。
+上线前必须为每个需要资源的应用登记绑定，否则这些应用的 `resource` 请求仍是 `invalid_target`。
 
 ## 1. 已完成（SP4-1 issuer / capability 配置与启动校验）
 
@@ -75,15 +95,15 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) mvn -o test -pl iam-core,iam-authoriza
 cd spark-iam-server && JAVA_HOME=$(/usr/libexec/java_home -v 1.8) mvn -o test -pl authorization-server,user-web-bff -am
 ```
 
-| 范围 | 结果 |
-| --- | --- |
-| 框架 Boot2 | BUILD SUCCESS，1952 项，失败/错误/跳过 0（35.643 s） |
-| 框架 Boot3 | BUILD SUCCESS，2037 项，失败/错误/跳过 0（33.989 s） |
-| 宿主 | BUILD SUCCESS，1824 项，失败/错误 0，跳过 7（1:12 min） |
+| 范围 | 结果（增量 1） | 结果（增量 2） |
+| --- | --- | --- |
+| 框架 Boot2 | BUILD SUCCESS，1952 项，失败/错误/跳过 0（35.643 s） | 本增量未改框架 |
+| 框架 Boot3 | BUILD SUCCESS，2037 项，失败/错误/跳过 0（33.989 s） | 本增量未改框架 |
+| 宿主 | BUILD SUCCESS，1824 项，失败/错误 0，跳过 7 | BUILD SUCCESS，1828 项，失败/错误 0，跳过 7（1:08 min） |
 
-新增测试：协议面能力校验 8 项（一致组合通过、非 JWT 格式拒绝、JWT 缺 JWKS 拒绝、OIDC 缺 Discovery 拒绝、
-issuer 不一致拒绝、缺 issuer 拒绝、未装配协议端点时跳过能力交叉校验、非法受众策略取值拒绝）；
-两线注册器能力开关各 1 项。
+新增测试：增量 1 —— 协议面能力校验 8 项（一致组合通过、非 JWT 格式拒绝、JWT 缺 JWKS 拒绝、OIDC 缺
+Discovery 拒绝、issuer 不一致拒绝、缺 issuer 拒绝、未装配协议端点时跳过能力交叉校验、非法受众策略取值
+拒绝）、两线注册器能力开关各 1 项；增量 2 —— 适配器 2 项、装配链 2 项。
 
 ## 6. 变更文件清单
 

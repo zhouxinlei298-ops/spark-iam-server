@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.application.domain.repository.Application
 import org.apollo.oauth.administration.application.domain.repository.ApplicationClientRepository;
 import org.apollo.oauth.administration.application.domain.repository.ApplicationClientScopeRepository;
 import org.apollo.oauth.administration.application.domain.repository.ApplicationClientSecretRepository;
+import org.apollo.oauth.administration.application.domain.repository.ApplicationProtocolProfileRepository;
 import org.apollo.oauth.administration.application.domain.repository.ApplicationRepository;
 import org.apollo.oauth.administration.application.infrastructure.entity.Application;
 import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationClient;
@@ -24,6 +25,8 @@ import org.apollo.oauth.administration.application.infrastructure.entity.Applica
 import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationClientSecret;
 import org.apollo.oauth.administration.shared.contract.application.RegisteredClientSnapshot;
 import org.apollo.oauth.administration.shared.contract.application.RegisteredClientSnapshotQuery;
+import org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileSnapshot;
+import org.apollo.oauth.administration.shared.contract.application.ApplicationResourceBindingSnapshot;
 import org.apollo.oauth.sharedkernel.application.ApplicationId;
 import org.apollo.oauth.sharedkernel.identity.TenantId;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -46,6 +49,7 @@ public class DatabaseRegisteredClientSnapshotQueryAdapter implements RegisteredC
     private final ApplicationClientScopeRepository applicationClientScopeRepository;
     private final ApplicationClientSecretRepository applicationClientSecretRepository;
     private final ApplicationClientPolicyRepository applicationClientPolicyRepository;
+    private final ApplicationProtocolProfileRepository applicationProtocolProfileRepository;
 
     /**
      * DatabaseRegisteredClientSnapshotQueryAdapter构造器。
@@ -55,17 +59,20 @@ public class DatabaseRegisteredClientSnapshotQueryAdapter implements RegisteredC
      * @param applicationClientScopeRepository  应用客户端作用域Repository参数
      * @param applicationClientSecretRepository 应用客户端密钥Repository参数
      * @param applicationClientPolicyRepository 应用客户端策略Repository参数
+     * @param applicationProtocolProfileRepository 应用协议 profile 与资源绑定仓储
      */
     public DatabaseRegisteredClientSnapshotQueryAdapter(ApplicationRepository applicationRepository,
                                                         ApplicationClientRepository applicationClientRepository,
                                                         ApplicationClientScopeRepository applicationClientScopeRepository,
                                                         ApplicationClientSecretRepository applicationClientSecretRepository,
-                                                        ApplicationClientPolicyRepository applicationClientPolicyRepository) {
+                                                        ApplicationClientPolicyRepository applicationClientPolicyRepository,
+                                                        ApplicationProtocolProfileRepository applicationProtocolProfileRepository) {
         this.applicationRepository = applicationRepository;
         this.applicationClientRepository = applicationClientRepository;
         this.applicationClientScopeRepository = applicationClientScopeRepository;
         this.applicationClientSecretRepository = applicationClientSecretRepository;
         this.applicationClientPolicyRepository = applicationClientPolicyRepository;
+        this.applicationProtocolProfileRepository = applicationProtocolProfileRepository;
     }
 
     /**
@@ -136,7 +143,36 @@ public class DatabaseRegisteredClientSnapshotQueryAdapter implements RegisteredC
                 .defaultAcrValues(policy == null ? Collections.emptySet() : values(policy.getDefaultAcrValues()))
                 .minimumAcrValue(policy == null ? null : policy.getMinimumAcrValue())
                 .acrLoaMap(acrLoaMap)
+                .resourceIndicators(boundResourceIndicators(application.getAppId()))
                 .build());
+    }
+
+    /**
+     * 读取该应用已绑定的资源标识。
+     *
+     * <p>绑定来自服务端资源目录（Step 1 的只读契约，读取时已对租户、启停与版本做 fail-closed 校验）。
+     * profile 行缺失时返回空集合而不是拒绝客户端：存量部署可能尚未执行种子脚本，此时语义是
+     * "该客户端不得指定 resource"，与框架默认行为一致（任何 {@code resource} 都会被拒绝）。</p>
+     *
+     * @param appId 可信应用标识
+     * @return 已绑定资源标识集合；无绑定或未登记 profile 时为空
+     */
+    private Set<String> boundResourceIndicators(String appId) {
+        if (StringUtils.isBlank(appId)) {
+            return Collections.emptySet();
+        }
+        Optional<ApplicationProtocolProfileSnapshot> profile =
+                applicationProtocolProfileRepository.findByAppId(appId);
+        if (!profile.isPresent()) {
+            return Collections.emptySet();
+        }
+        Set<String> indicators = new LinkedHashSet<>();
+        for (ApplicationResourceBindingSnapshot binding : profile.get().getResources()) {
+            if (binding != null && StringUtils.isNotBlank(binding.getResourceIndicator())) {
+                indicators.add(binding.getResourceIndicator());
+            }
+        }
+        return indicators;
     }
 
     /**
