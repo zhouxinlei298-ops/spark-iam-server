@@ -24,7 +24,14 @@ scripts/sql/v1/
 | 0005 | `0005-protection-organization-projection-cleanup-mysql.sql` | `MANUAL` | 组织数据保护下线后，删除 `sys_protected_field_value` 中 `owner_type = 'ORGANIZATION'` 的孤儿投影行 |
 | 0006 | `0006-legacy-third-login-and-retry-backup-cleanup-mysql.sql` | `MANUAL` | 人工确认三方登录快照与组织范围链路已删除后，废弃 `sys_third_login_user`、`sys_third_login_user_binding`、`sys_organization_scope` 与旧迁移重试备份表 `sys_pfi_iso_ws7_retry_backup` |
 
-`0002`、`0005` 和 `0006` 是 `MANUAL` 步骤，不得自动执行，也不得由迁移工具批量执行。
+| 0007 | `0007-protection-task-verification-reason-mysql.sql` | `REQUIRED` | 保护任务字段失败原因码 |
+| 0008 | `0008-application-protocol-profile-mysql.sql` | `REQUIRED` | profile、全局唯一资源目录与应用绑定三表 |
+| 0009 | `0009-application-protocol-profile-seed-mysql.sql` | `REQUIRED` | 存量有效应用缺失 profile 时登记 apollo-projected；不覆盖显式登记 |
+| 0010 | `0010-introspection-client-verify-mysql.sql` | `MANUAL` | 只读：内省专用客户端登记结果核对（应用/客户端/策略/密钥/同租户/准入绑定）；不写入、不回显密钥 hash |
+
+`0002`、`0005`、`0006` 和 `0010` 是 `MANUAL` 步骤，不得自动执行，也不得由迁移工具批量执行。
+其中 `0010` 是**只读校验**：登记动作本身通过管理面完成（密钥由服务端计算并只返回一次 hint），
+该脚本只用于核对登记结果，不产生任何写入。
 
 `0002` 是旧库遗留步骤，只对仍带历史迁移辅助表的数据库有意义；新建的 spark-iam-server 数据库上所有 `DROP` 都是空操作，
 不会创建、迁移或读取这些表。

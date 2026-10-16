@@ -58,6 +58,24 @@
           "file": "0007-protection-task-verification-reason-mysql.sql",
           "executionClass": "REQUIRED",
           "gate": "Bulk task tables already exist. Adds only failure_reason_code to sys_protected_field_bulk_task_field; no task row, cursor, business row, projection, or mode-state change. Repeat-safe structure checks must return no anomalies."
+        },
+        {
+          "step": 8,
+          "file": "0008-application-protocol-profile-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Prechecks empty; create profile, global URI resource directory and application binding tables; all structure postchecks empty. No automatic migration execution authorized."
+        },
+        {
+          "step": 9,
+          "file": "0009-application-protocol-profile-seed-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Step 8 verified; maintenance window without concurrent application writes; duplicates and orphan prechecks empty; seed missing active applications as apollo-projected only, preserve explicit registrations."
+        },
+        {
+          "step": 10,
+          "file": "0010-introspection-client-verify-mysql.sql",
+          "executionClass": "MANUAL",
+          "gate": "Read-only verification: run only after the dedicated introspection client has been registered through the management API (app_type=server, grant client_credentials, token_endpoint_auth_method=client_secret_post, client secret issued). Expects application/client/policy rows present, an active unexpired secret, same tenant as the introspected token clients, and zero rows in sys_application_resource_binding for this app_id. Never writes data, never echoes secret_hash."
         }
       ]
     }

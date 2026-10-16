@@ -65,12 +65,12 @@ class SparkIamMigrationExecutionManifestContractTest {
             assertThat(plan.classes)
                     .as("%s v1 execution classes", database)
                     .containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED", "MANUAL", "MANUAL",
-                            "REQUIRED");
+                            "REQUIRED", "REQUIRED", "REQUIRED", "MANUAL");
         }
     }
 
     /**
-     * 校验历史迁移目录已归档，v1 只有保护状态、批量任务和两处人工清理步骤。
+     * 校验历史迁移目录已归档，profile 增量脚本按序登记，人工清理类别保持不变。
      */
     @Test
     void v1KeepsOnlyMysqlAndManualStepsStayManual() {
@@ -91,9 +91,12 @@ class SparkIamMigrationExecutionManifestContractTest {
                 "0004-protection-bulk-task-field-mysql.sql",
                 "0005-protection-organization-projection-cleanup-mysql.sql",
                 "0006-legacy-third-login-and-retry-backup-cleanup-mysql.sql",
-                "0007-protection-task-verification-reason-mysql.sql");
+                "0007-protection-task-verification-reason-mysql.sql",
+                "0008-application-protocol-profile-mysql.sql",
+                "0009-application-protocol-profile-seed-mysql.sql",
+                "0010-introspection-client-verify-mysql.sql");
         assertThat(plan.classes).containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED",
-                "MANUAL", "MANUAL", "REQUIRED");
+                "MANUAL", "MANUAL", "REQUIRED", "REQUIRED", "REQUIRED", "MANUAL");
     }
 
     /**
