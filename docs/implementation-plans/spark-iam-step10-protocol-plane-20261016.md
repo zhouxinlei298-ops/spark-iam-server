@@ -1,0 +1,101 @@
+# Step 10：协议面与 audience 交付（2026-10-16，增量 1：SP4-1）
+
+专项方案：[协议面能力与 Token 受众绑定设计计划](protocol-plane-token-binding-plan-20261015.md)。
+状态：**SP4-1 完成；SP4-2 / SP4-3 / SP4-4 / SP4-6 未完成**（落点已核实，见 §4）。
+
+## 1. 已完成（SP4-1 issuer / capability 配置与启动校验）
+
+框架（`spark-iam`）：
+
+- `AuthorizationServerWebSettings` 新增 `jwksEnabled` / `discoveryEnabled`（缺省 `true`），版本无关配置
+  `spark-iam.authorization-server.jwks-enabled` / `.discovery-enabled`；
+- 两条发行线的 MVC 注册器按能力跳过 JWKS / Discovery 路由，Discovery 文档仅在 JWKS 能力开启时发布
+  `jwks_uri`——避免"配置说关闭、端点仍在发布"的静默分叉；
+- 两线各补 1 项注册器测试（能力关闭时只剩 userinfo 路由）。
+
+宿主（`spark-iam-server`）：
+
+- 新增 `spark.iam.protocol-plane.*` 配置（`issuer` / `oauth-metadata` / `oidc-enabled` /
+  `access-token-format` / `audience-policy`），作为**部署级**能力声明；
+- 新增 `ApolloProtocolPlaneContractValidator`：强制"JWT 必须发布 JWKS""OIDC 必须发布 Discovery"
+  "protocol-plane issuer 必须等于框架生效 issuer""token 格式只支持 jwt"；任一不一致阻断启动；
+- 校验器只在 `spark.iam.protocol-plane.issuer` 显式配置时生效，存量部署零影响（新增配置块即启用契约）。
+
+```yaml
+spark:
+  iam:
+    protocol-plane:
+      issuer: https://iam.example.com     # 必须等于 spark-iam.authorization-server.issuer
+      oauth-metadata: true
+      oidc-enabled: true
+      access-token-format: jwt            # 本期仅 jwt
+      audience-policy: required-resource  # required-resource | default-client
+```
+
+## 2. 未完成
+
+- **SP4-2**：resource 目录/应用绑定 → 运行期 `resourceIndicators` 贯通与 `invalid_target` 判定未实现；
+  管理面只读 API（前端不写死 resource）未实现。
+- **SP4-3**：`kid` overlap 与统一域名透明代理的验收证据属部署阶段；框架侧公钥-only 与 Discovery 契约
+  已由既有 golden 覆盖，本增量只补能力开关一致性。
+- **SP4-4**：introspection 策略仍以"同租户"为跨客户端依据，未引入 `aud` / `resource` 命中判定。
+- **SP4-6**：协议面负向矩阵的真实环境联调未执行。
+- 未 commit（本轮增量尚未提交）、未发布、未改 Nacos。
+
+## 3. 风险
+
+- 能力开关是**部署级**的：同一 issuer 不得按调用方（`client_id`、来源 IP、Header）返回不同的 JWKS/Discovery，
+  否则会出现"同一 URL 对不同逻辑调用方表现为不同协议面"。网关只能做透明路由，不能改内容。
+- 开启 `spark.iam.protocol-plane` 配置块即启用启动校验：若环境的 `spark-iam.authorization-server.issuer`
+  与实际对外地址不一致，会直接拒绝启动（这是期望行为，但需要在发布前核对 Nacos 值）。
+- `audience-policy` 目前只是声明，尚未参与签发判定（SP4-2 落地后才生效）；在 SP4-2 完成前不要对外承诺
+  "缺少 resource 会被拒绝"。
+
+## 4. 下一步（落地已核实的缺口）
+
+1. **SP4-2（运行期贯通）**：
+   - `RegisteredClientSnapshotAssembler` 目前只映射 scope/grant/重定向等字段，**未映射 `resourceIndicators`**；
+     需要把 `sys_application_resource_binding`（Step 1 已建表）读入快照并映射到框架 `RegisteredClient`；
+   - `DatabaseRegisteredClientSnapshotQueryAdapter` 需要补绑定表 join（`ApiResource.defaultAudience` 列已存在）；
+   - 框架侧在授权请求校验增加"`resource` 必须落在 `resourceIndicators` 内"的判定，未命中返回
+     `invalid_target`（当前只拒绝空 `resource`）；`audience-policy=required-resource` 时缺 `resource`
+     同样拒绝；
+   - 管理面只读 API 暴露资源目录与绑定，前端不写死 resource。
+2. **SP4-4**：给内省策略增加 authorization context 输入（token `aud` / `authorized_resource` / scopes），
+   支持"caller 命中 token audience"作为跨客户端放行依据（默认仍关闭、仍 fail-closed）。
+3. **SP4-3 / SP4-6**：随发布在目标环境做 `kid` overlap 与统一域名透明代理验收、跑协议面负向矩阵。
+
+## 5. 验证命令与结果
+
+```sh
+# 框架两线
+cd spark-iam && JAVA_HOME=$(/usr/libexec/java_home -v 1.8) mvn -o test -pl iam-core,iam-authorization-server,iam-client-configuration,iam-oauth2-client,iam-oidc-client,iam-spring-boot2-parent/iam-spring-web,iam-spring-boot2-parent/iam-spring-boot-autoconfigure -am
+JAVA_HOME=$(/usr/libexec/java_home -v 21) mvn -o test -pl iam-core,iam-authorization-server,iam-spring-boot3-parent/iam-spring-web-jakarta,iam-spring-boot3-parent/iam-spring-boot3-autoconfigure -am -Dspark.test.redis-server=/private/tmp/redis-7.2.7/src/redis-server
+# 宿主
+cd spark-iam-server && JAVA_HOME=$(/usr/libexec/java_home -v 1.8) mvn -o test -pl authorization-server,user-web-bff -am
+```
+
+| 范围 | 结果 |
+| --- | --- |
+| 框架 Boot2 | BUILD SUCCESS，1952 项，失败/错误/跳过 0（35.643 s） |
+| 框架 Boot3 | BUILD SUCCESS，2037 项，失败/错误/跳过 0（33.989 s） |
+| 宿主 | BUILD SUCCESS，1824 项，失败/错误 0，跳过 7（1:12 min） |
+
+新增测试：协议面能力校验 8 项（一致组合通过、非 JWT 格式拒绝、JWT 缺 JWKS 拒绝、OIDC 缺 Discovery 拒绝、
+issuer 不一致拒绝、缺 issuer 拒绝、未装配协议端点时跳过能力交叉校验、非法受众策略取值拒绝）；
+两线注册器能力开关各 1 项。
+
+## 6. 变更文件清单
+
+框架：`iam-web-core` 的 `AuthorizationServerWebSettings` / `AuthorizationServerWebConfiguration` /
+`AuthorizationServerConfigurationSettings` / `AuthorizationServerWebCoreInfrastructureFactory`，
+两条发行线的 `AuthorizationServerMvcEndpointRegistrar` 与 `AuthorizationServerMetadataService` 及其测试。
+
+宿主：`ApolloProtocolPlaneProperties`、`ApolloProtocolPlaneContractValidator`（新增），
+`ApolloProtocolCoreConfiguration` 注册属性绑定，`ApolloProtocolPlaneContractValidatorTest`（新增）。
+
+## 7. 未决事项及影响
+
+发布参数新增：`spark.iam.protocol-plane.{issuer,oauth-metadata,oidc-enabled,access-token-format,audience-policy}`
+与 `spark-iam.authorization-server.{jwks-enabled,discovery-enabled}`；其中协议面配置块**只在新环境显式配置**，
+不配置即维持现状（无启动校验）。`audience-policy` 在 SP4-2 完成前不产生运行期效果，需在发布说明中明确。

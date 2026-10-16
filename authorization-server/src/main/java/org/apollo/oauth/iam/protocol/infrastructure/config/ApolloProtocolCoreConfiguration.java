@@ -39,7 +39,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 @ConditionalOnProperty(prefix = "spark-iam", name = "enabled", havingValue = "true")
-@EnableConfigurationProperties(ApolloProtocolPolicyProperties.class)
+@EnableConfigurationProperties({ApolloProtocolPolicyProperties.class, ApolloProtocolPlaneProperties.class})
 public class ApolloProtocolCoreConfiguration {
 
     /**
