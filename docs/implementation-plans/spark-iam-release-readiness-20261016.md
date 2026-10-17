@@ -10,24 +10,24 @@
 
 ### 1.1 框架 `spark-iam`（`spark-iam.authorization-server.*`）
 
-| 键 | 默认 | 校验 | 开启后的效果 | 回滚 |
-| --- | --- | --- | --- | --- |
-| `endpoints.par` | `/oauth/par` | 空白回落默认；纳入协议端点范围与安全链放行 | 仅定义路径，端点是否可达取决于宿主是否装配 PAR 存储 | 删除即回默认路径 |
-| `par.request-uri-ttl-seconds` | `60` | 非整数由 Binder 拒绝；越界（10～300）启动失败 | 引用在 `/authorize` 的消费窗口 | 调回默认值 |
-| `par.require-pushed-authorization-requests` | `false` | 置 `true` **启动失败**（授权端点尚未消费前不得声明强制 PAR） | 无（当前不可开启） | 保持 `false` |
-| `jwks-enabled` | `true` | — | JWKS 路由是否注册、Discovery 是否发布 `jwks_uri` | 置回 `true`（JWT 部署必须为 true） |
-| `discovery-enabled` | `true` | — | Discovery 路由是否注册 | 置回 `true`（OIDC 部署必须为 true） |
+| 键                                           | 默认           | 校验                                     | 开启后的效果                                | 回滚                         |
+| ------------------------------------------- | ------------ | -------------------------------------- | ------------------------------------- | -------------------------- |
+| `endpoints.par`                             | `/oauth/par` | 空白回落默认；纳入协议端点范围与安全链放行                  | 仅定义路径，端点是否可达取决于宿主是否装配 PAR 存储          | 删除即回默认路径                   |
+| `par.request-uri-ttl-seconds`               | `60`         | 非整数由 Binder 拒绝；越界（10～300）启动失败          | 引用在 `/authorize` 的消费窗口                | 调回默认值                      |
+| `par.require-pushed-authorization-requests` | `false`      | 置 `true` **启动失败**（授权端点尚未消费前不得声明强制 PAR） | 无（当前不可开启）                             | 保持 `false`                 |
+| `jwks-enabled`                              | `true`       | —                                      | JWKS 路由是否注册、Discovery 是否发布 `jwks_uri` | 置回 `true`（JWT 部署必须为 true）  |
+| `discovery-enabled`                         | `true`       | —                                      | Discovery 路由是否注册                      | 置回 `true`（OIDC 部署必须为 true） |
 
 ### 1.2 宿主 `spark-iam-server`（协议面与 PAR）
 
-| 键 | 默认 | 校验 | 开启后的效果 | 回滚 |
-| --- | --- | --- | --- | --- |
-| `spark-iam.authorization-server.par.enabled` | `false` | `true` 且无 Redis → **启动失败**（不回落内存） | 注册 Redis PAR 存储；PAR 端点、Discovery 字段、`/authorize` 的 `request_uri` 消费同时生效 | 置 `false`（端点与字段一起消失） |
-| `spark.iam.protocol-plane.issuer` | 未配置 | 配置后启用协议面契约校验：必须等于 `spark-iam.authorization-server.issuer` | 同时**激活受众策略**（见下条） | 删除该键即关闭校验与受众策略 |
-| `spark.iam.protocol-plane.oauth-metadata` | `true` | — | 声明发布 OAuth 元数据 | 保持默认 |
-| `spark.iam.protocol-plane.oidc-enabled` | `true` | `true` 时要求 `discovery-enabled=true` | OIDC 能力声明 | 按需 |
-| `spark.iam.protocol-plane.access-token-format` | `jwt` | 仅支持 `jwt`（其它值启动失败） | 一期不引入 opaque token | 保持 `jwt` |
-| `spark.iam.protocol-plane.audience-policy` | `required-resource` | 取值仅 `required-resource` / `default-client` | `required-resource`：缺 `resource` 时换令牌返回 `invalid_target`；`default-client`：回退 `aud=client_id` | 显式设 `default-client` 可回到宽松形态 |
+| 键                                              | 默认                  | 校验                                                        | 开启后的效果                                                                                       | 回滚                           |
+| ---------------------------------------------- | ------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------- |
+| `spark-iam.authorization-server.par.enabled`   | `false`             | `true` 且无 Redis → **启动失败**（不回落内存）                         | 注册 Redis PAR 存储；PAR 端点、Discovery 字段、`/authorize` 的 `request_uri` 消费同时生效                      | 置 `false`（端点与字段一起消失）         |
+| `spark.iam.protocol-plane.issuer`              | 未配置                 | 配置后启用协议面契约校验：必须等于 `spark-iam.authorization-server.issuer` | 同时**激活受众策略**（见下条）                                                                            | 删除该键即关闭校验与受众策略               |
+| `spark.iam.protocol-plane.oauth-metadata`      | `true`              | —                                                         | 声明发布 OAuth 元数据                                                                               | 保持默认                         |
+| `spark.iam.protocol-plane.oidc-enabled`        | `true`              | `true` 时要求 `discovery-enabled=true`                       | OIDC 能力声明                                                                                    | 按需                           |
+| `spark.iam.protocol-plane.access-token-format` | `jwt`               | 仅支持 `jwt`（其它值启动失败）                                        | 一期不引入 opaque token                                                                           | 保持 `jwt`                     |
+| `spark.iam.protocol-plane.audience-policy`     | `required-resource` | 取值仅 `required-resource` / `default-client`                | `required-resource`：缺 `resource` 时换令牌返回 `invalid_target`；`default-client`：回退 `aud=client_id` | 显式设 `default-client` 可回到宽松形态 |
 
 > **必须成对配置**：只设 `protocol-plane.issuer` 而不设 `audience-policy` 会启用代码默认值
 > `required-resource`，即"缺 `resource` 的客户端开始换不到令牌"。发布前务必显式写出期望值。
@@ -149,3 +149,24 @@
 | PAR 存储 | 真实 Cluster / Sentinel 故障切换与多实例切换 |
 | 内省联调 | `apollo-iam-server` 侧专用 client 登记 + 受信调用方真实链路 |
 | 内省专用客户端 | 管理面签发凭据并执行 0010 核对（本仓只交付只读校验脚本） |
+
+### 2026-10-17 Step 12 本地启动补充
+
+- dev 原始 Nacos 属性优先于命令行：正式切换须在配置源落实 `oss.register: none` 并删除 configs，
+  不能仅凭命令行声明完成切换。旧框架 JAR 必须先升级。
+- 本地 dev 需要显式 `apollo.oss.runtime.environment=dev`；环境编码必须与有效发布快照一致。
+- 本地隔离副本已确认拒绝 provider 与无 configs 可启动，但 health 为 503：缺少 OSS 首次发布快照。
+  **暂不满足 OSS 运行发布门禁**；需合法快照、原始构件 health UP、桶检查与附件链证据。
+- 本轮关闭发布、桶检查、密钥物料初始化与服务注册；这些覆盖项不代表目标环境最终开关。
+- 临时去除 bootstrap marker 的启动副本仅作配置隔离实验，不得用于正式发布。
+- 未 deploy、未执行数据库迁移、未显式修改远程 Nacos。完整证据见 Step 12 记录 §9。
+
+### 2026-10-17 dev Nacos 配置迁移已执行
+
+用户授权后，dev `spark-iam-server.yaml` 已切换 `oss.register=none`、删除 configs，
+新增 `apollo.oss.runtime.environment=dev`。原始构件本地启动成功，实际装配拒绝 provider；
+属性来源确认为 dev Nacos，已不依赖临时去 marker 副本。
+配置已备份并回读核验，详见 Step 12 §10。
+**health 仍为 503：缺少有效 OSS 首次发布快照，完整运行发布门禁尚未满足。**
+未 deploy 到远程仓库，未执行数据库迁移。旧版框架实例在此配置下重启会绑定失败，
+目标实例必须先具备包含 NONE 的框架 JAR；本轮仅验证本机原始构件。

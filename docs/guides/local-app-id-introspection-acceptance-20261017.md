@@ -95,3 +95,7 @@ iam:
 证据：`/private/tmp/spark-local-par-20261017/bff-continuous-recovery-result.json` 与 `bff-continuous-recovery-success.png`。此前“未追加恢复后凭据认证成功 callback”的限制已由本次连续浏览器验收补齐。结论限于 SparkIAM 自身本地 BFF，不代表 Apollo IAM 宿主或开发环境验收完成。
 
 提交前回归：后端选定测试合计 136 项通过（BFF 19、授权服务 117），无失败/错误/跳过；前端相关 Vitest 23 项通过，type-check、受影响文件 ESLint 与 diff 检查通过。
+
+## Apollo 本地对接状态更新（2026-10-17）
+
+用户随后授权将开发回调改为本地回调。仅本地 `platform-iam` 的 `AP20261016101`、`AP20261016102` 已对齐 `http://localhost:5174/api/bff/callback` 与 `/api/bff/logout-callback`。Apollo 本地 runtime 的 browser-origin、管理 HTTP 地址及传输已对齐本机；专用内省身份、凭据和同租户范围未扩大。此前“仍登记开发回调、Apollo 未启动”仅描述本指南前一验收时点。当前 Apollo 8705 已启动，实际 PAR → authorize → localhost:5174/auth/login 已通过；完整用户 callback、会话及注销仍待验收。详见 Apollo `docs/implementation-plans/local-bff-par-acceptance-20261017.md`。未操作开发环境。

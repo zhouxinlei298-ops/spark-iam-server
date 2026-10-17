@@ -57,11 +57,11 @@
 ## 3. 风险
 
 1. **SNAPSHOT 就地覆盖**：三个消费方（`spark-iam-server`、`apollo-user-center`、`apollo-iam-server`）共用 `2.0.1-SNAPSHOT`。
-   未配置 `register: none` 的服务行为不变，但覆盖发生在共用本地仓库；本轮已记录被覆盖 jar 的 sha256 供定位回滚
+   未配置 `register: none` 的服务行为不变，但覆盖发生在共用本地仓库；本轮已记录安装后新 jar 的 sha256 供版本定位；未保存覆盖前旧 jar，摘要不能作为旧版恢复备份
    （core `f5f62c4d…c3cd6`、starter `413c2053…2f804`）。团队/CI 场景若要走 Nexus，需在同一窗口协调。
 2. **顺序风险**：旧 jar 没有 `NONE`，先改配置会让服务直接启动失败；已由指南首条前置条件与新增边界测试双重守住。
-3. **构建竞态**：本轮第一次宿主 reactor 运行出现大面积 `NoClassDefFoundError`，复核确认是运行期间
-   `authorization-server/target` 被并发清空（IDE 重建/并发构建），并非代码回归；原样重跑即全绿。
+3. **构建竞态**：本轮第一次宿主 reactor 运行出现大面积 `NoClassDefFoundError`，失败后检查发现 `authorization-server/target` 产物缺失；原样重跑全绿。
+   IDE 重建或并发构建只是可能原因，未取得进程证据，不能据此确定归因。
    后续在同一工作区跑 reactor 前应确认没有 IDE 构建或第二个 Maven 进程。
 4. 文档已写明 `register: none` + `oss.enabled: false` 的组合语义；若宿主强行关闭 starter 又需要工厂，
    表现为启动期缺 bean 失败，属预期而非缺陷。
@@ -71,7 +71,7 @@
 1. 请确认是否授权：① 框架仓库提交（`sparkzxl-oss` 纯加法改动）；② deploy 到 hznexus；③ dev Nacos 配置迁移与重启验收。
    三项互相独立，可分开授权。
 2. 授权后按指南 §3 执行 ⑤⑥ 步，并回填运行验收证据（health/beans/桶检查/附件链）。
-3. WS8 收口后，双仓库总体方案只剩目标环境验收类未决项（SP4-3、SP4-6、多实例/Cluster、内省联调）。
+3. WS8 收口后，仍须逐项核对总体方案，包括 profile 写 API、standard profile 全库启动校验及 WS5/6/7 待办；不得将剩余工作统称为环境验收。
 
 ## 5. 实际检查结果
 
@@ -125,3 +125,84 @@ python3 <skills>/anthropic-diagram/scripts/validate_drawio.py docs/diagrams/oss-
 3. 运行验收未做 → “配置改为 none 后服务真的起得来、桶检查与附件链正常”尚无环境证据，不得对外声明完成发布。
 4. 方案 B 的边界靠测试守护而非审计 → 若后续有人为临时排障而关闭 starter 自建工厂，`OssRegisterNoneContractTest`
    会在 CI 中失败，需按新决策显式调整测试并留下记录，而不是静默通过。
+
+## 9. 2026-10-17 本地连接 dev 配置启动验证
+
+授权范围：本机加载 dev YAML 并验证；不 deploy、不修改远程 Nacos、不提交框架仓库。
+
+### 9.1 实际结果与证据边界
+
+- JDK 8：`mvn -o package -pl authorization-server -am -DskipTests` 成功；此命令不代表本轮重新运行单测。
+  日志 `/private/tmp/spark-step12-local-package.log`。
+- 原始产物连接 dev Nacos 后成功启动，但远程 `oss.register=yaml` 优先于命令行 `none`，
+  实际仍为 `YamlOssConfigProvider`，不能作为 none 验收证据。
+- 只读下载 dev 的六份 shared YAML 与 `spark-iam-server.yaml`，合并为权限 0600 的临时副本；
+  将副本 OSS 段替换为 `enabled: true / register: none`，完全移除 configs；远程配置未作显式修改。
+- Spring Cloud 3.1.8 的 bootstrap marker 使 `spring.cloud.bootstrap.enabled=false` 无法禁用 bootstrap。
+  为隔离远程属性覆盖，从临时启动副本中仅移除 `spring-cloud-starter-bootstrap-3.1.8.jar`，
+  显式加载原有 bootstrap/dev/mybatis/knife4j 配置，保留 NacosConfigManager 与 dev 依赖。
+  仓库 POM 与原始构建产物未改；**此副本仅用于本地隔离验证，不是可发布构件**。
+- 最终日志 `/private/tmp/spark-step12-local-dev-startup10.log`：`Started IamServerApplication`；无启动失败。
+  `/actuator/beans` 确认 `RejectingOssConfigProvider`、`OssExecutorFactoryContext`、`OssPublishedRuntime`；
+  无 `YamlOssConfigProvider`、无桶检查 worker。
+- `/actuator/env/oss.register` 仅有命令行和本地副本的 none；`oss.configs` 不存在。
+- `/actuator/health`：HTTP 503 / OUT_OF_SERVICE；db、redis、nacosConfig、nacosDiscovery 为 UP，
+  `apolloOssRuntimeHealth` 为 OUT_OF_SERVICE。日志明确首次 OSS 发布文档缺失；未伪造快照或放宽健康校验。
+- 未执行桶检查、上传、下载或签名地址回归；无有效快照时文件能力不可用。
+- 验证 JVM PID 52548 已发送 TERM 停止；此前本轮创建的残留 JVM 也已定向停止。
+  含 dev 配置的临时 YAML 已删除；启动日志设为 0600，不在报告输出原始配置或敏感日志。
+
+### 9.2 本地覆盖参数及发布影响
+
+| 参数 | 本轮值 | 用途与发布注意事项 |
+| --- | --- | --- |
+| `oss.enabled` / `oss.register` | true / none | 必须先安装包含 NONE 的框架 JAR；正式配置需删除整个 configs |
+| `apollo.oss.runtime.enabled` | true | 保持快照边界；缺少有效发布时健康失败 |
+| `apollo.oss.runtime.environment` | dev | dev 原配置缺失，显式补齐；必须与真实快照环境一致 |
+| `apollo.oss.publication.enabled` | false | 本轮不发布 OSS 配置；正式发布者按部署职责设置 |
+| `apollo.oss.bucket-check.enabled` | false | 本轮不执行桶检查；完整运行验收仍待进行 |
+| `protection.key-material-bootstrap.enabled` | false | 最终隔离验证禁用密钥物料初始化；依赖已有合法物料 |
+| `spring.cloud.nacos.discovery.register-enabled` | false | 本轮避免注册本地实例 |
+| `dubbo.registry.register` | false | 本轮避免注册本地 Dubbo 实例 |
+| `logging.file.path` | 本机临时目录 | dev 的 `/data/work/logs` 不适用于当前本机 |
+| `APOLLO_SECURITY_KEY_DIR` | 仓库既有 security 目录 | 只引用现有挂载，不输出或生成密钥 |
+
+结论：**本地 none 装配验证通过；正式原始产物的配置迁移验收和 OSS 健康验收未通过/未完成。**
+下一次须先准备合法的 dev OSS 发布快照并明确发布操作授权，再用原始产物完成配置迁移、health UP、桶检查和附件链验收。
+本轮不 deploy，也不将临时去 marker 的副本交付发布。总体部署参数与影响清单继续维护在
+`spark-iam-release-readiness-20261016.md`；现有其它工作区改动保留，未并入本轮修改。
+
+## 10. 2026-10-17 dev Nacos 授权迁移与原始构件验证
+
+用户明确授权修改 dev Nacos 的 `spark-iam-server.yaml`。本轮仅修改
+`172.16.200.201:8848` / namespace `998b79c4-8597-47ac-851b-b459f2428ad6` /
+`DEFAULT_GROUP` / `spark-iam-server.yaml`：
+
+- `oss.enabled: true`；`oss.register: yaml → none`；删除整个 `oss.configs`。
+- 新增 `apollo.oss.runtime.environment: dev`；未在远程打开 runtime 或发布开关。
+- 解析前后 YAML 对象对比确认其它配置值未变；保留正文其余部分与注释。
+- 备份目录 `/private/tmp/spark-step12-nacos-backup-20261017-083338`，目录 0700、配置文件 0600。
+  含 before.yaml / after.yaml / metadata.json，不提交仓库，不输出正文。
+- 修改前 MD5：`78c2d143bd9d4f34035cd6761aba8ef8`；Last-Modified：2026-10-15 07:58:59 GMT。
+- 写入前重新读取确认未并发修改，并携带 casMd5；返回 true，回读内容逐字节一致。
+- 修改后 MD5：`42b3325285b7e61a8f8b6b3899c04f3b`；Last-Modified：2026-10-17 00:33:48 GMT。
+
+用未去除 bootstrap marker 的原始 `authorization-server/target/spark-iam-server.jar` 本机启动：
+JDK 8、dev profile；本地显式启用 runtime，关闭 publication/bucket-check/key-material-bootstrap/
+discovery 注册/Dubbo 注册，引用现有 security 目录。未传 `oss.register` 或 runtime environment 覆盖值。
+
+- `Started IamServerApplication`，无启动失败。
+- `/actuator/env/oss.register`：值 none，来源 `bootstrapProperties-spark-iam-server.yaml,DEFAULT_GROUP`。
+- `/actuator/env/apollo.oss.runtime.environment`：值 dev，来源同上；`oss.configs` 不存在。
+- beans：`RejectingOssConfigProvider`、原有 `OssExecutorFactoryContext`、`OssPublishedRuntime` 均存在。
+- health：HTTP 503 / OUT_OF_SERVICE；db、redis、nacosConfig、nacosDiscovery 均 UP。
+  OSS 首次发布文档仍缺失，`apolloOssRuntimeHealth` 为 OUT_OF_SERVICE；没有放宽校验。
+- 日志 `/private/tmp/spark-step12-dev-nacos-original.log`（0600）；验证进程 PID 52759 已发送 TERM 停止。
+
+因此 §9 中“原始构件 none 配置源装配尚未验证”已由本节补齐；**完整 OSS 运行验收仍未通过**。
+未发布构件、未提交、未执行数据库迁移、未上传/下载、未触发桶检查。
+
+回滚：仅在需要撤回此次配置迁移时，将受保护备份 before.yaml 恢复到相同 namespace/group/DataId，
+恢复前核对当前 MD5，避免覆盖后续变更；恢复后回读并重启受影响实例。
+若框架 JAR 也需回退，必须先恢复 yaml 配置再回退 JAR；备份包含敏感配置，禁止放入版本库。
+后续需要有效 dev OSS 发布快照及桶检查/附件链验收，另行确认环境写入范围。
