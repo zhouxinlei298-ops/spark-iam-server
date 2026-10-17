@@ -83,3 +83,15 @@ iam:
 验证：27 项客户端服务、默认创建、应用创建与准入相关单元测试通过；前端 type-check 与受影响 Vue 文件 ESLint 通过。真实本地 HTTP 在清理数据库字段后再次验证机器令牌签发、内省 active、未知令牌 inactive、错误 secret/旧 app secret 拒绝、撤销后 inactive 均通过。
 
 边界：上述数据库清理已生效，但本次尚未重新打包、重启部署新增管理面源码；HTTP 回归由原运行进程读取新数据库配置完成，不能替代新版本保存接口部署验收。本次没有新增真实浏览器 callback 或 recovery 预算验证证据，先前证据保持原有范围；未操作开发环境。
+
+## 后续验收：最新构建与连续恢复登录（2026-10-17）
+
+已在代码提交后重新执行本地 `authorization-server -am -DskipTests package`，BUILD SUCCESS，并使用同样的本地维护防写保护启动最新产物；此结果更新上节“尚未打包、重启”的时间点状态，不代表管理保存接口已增加浏览器验收。
+
+通过 Chrome 专用标签页，从真实 `/api/bff/login?return_path=%2F&prompt=login` 进入 master 交互，等待超过 2 分钟自然超时，然后刷新页面触发恢复。浏览器经已登记的恢复错误 callback 重新 PAR，新交互 ID 与原交互不同。随后在新交互使用用户提供的本地测试账号认证，授权码 callback 成功建会话并返回首页；再次刷新仍保持 master 登录及管理员资料。
+
+本次独立运行日志脱敏计数：PAR 投递 2 次、超时恢复重启 1 次、BFF 会话创建 1 次，无第三次 PAR。没有改 Redis TTL、伪造 state/code/recovery token，也没有修改其他客户端回调或授权范围。凭据未写入脚本、验收记录或仓库。
+
+证据：`/private/tmp/spark-local-par-20261017/bff-continuous-recovery-result.json` 与 `bff-continuous-recovery-success.png`。此前“未追加恢复后凭据认证成功 callback”的限制已由本次连续浏览器验收补齐。结论限于 SparkIAM 自身本地 BFF，不代表 Apollo IAM 宿主或开发环境验收完成。
+
+提交前回归：后端选定测试合计 136 项通过（BFF 19、授权服务 117），无失败/错误/跳过；前端相关 Vitest 23 项通过，type-check、受影响文件 ESLint 与 diff 检查通过。

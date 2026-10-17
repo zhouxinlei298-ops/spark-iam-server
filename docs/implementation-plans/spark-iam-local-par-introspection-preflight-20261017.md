@@ -135,3 +135,7 @@ spark:
 ## 后续授权：本地显式应用 ID 与内省登记已执行
 
 用户随后授权本地库和本地 Nacos，选择登记 `platform-iam / apollo-iam-introspection` 且不授予跨租户目标范围。唯一索引迁移、新后端启动、应用服务登记、独立凭据写入本地 runtime 和真实 HTTP 协议验证已完成。详细范围、证据、现有 platform-iam 回调准入问题与开发覆盖门禁见 [本地执行验收记录](../guides/local-app-id-introspection-acceptance-20261017.md)。此记录更新此前“尚未登记/仅自动生成”的时间点描述，不改变此前 PAR 恢复预算验收边界，也不表示开发环境已覆盖。
+
+### 增量：恢复后重新认证成功的连续浏览器回归
+
+2026-10-17 已部署本地最新构建，并完成此前待补组合场景：真实 BFF/PAR → 自然超时 → 恢复错误 callback → 重新 PAR → 新交互凭据认证 → 授权码 callback 建会话 → 首页 → 刷新保持。独立日志计数 PAR=2、恢复重启=1、建会话=1，无第三次 PAR。详细证据与边界见[本地验收记录](../guides/local-app-id-introspection-acceptance-20261017.md#后续验收最新构建与连续恢复登录2026-10-17)。不将该结果扩大为 Apollo IAM 或开发环境验收。
