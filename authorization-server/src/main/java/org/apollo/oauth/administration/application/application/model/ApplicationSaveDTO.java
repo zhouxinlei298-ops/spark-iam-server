@@ -28,6 +28,9 @@ public class ApplicationSaveDTO implements Serializable {
 
     private static final long serialVersionUID = 1693094969742795504L;
 
+    @ApiModelProperty("应用标识（OAuth Client ID），留空自动生成，全局唯一且创建后不可修改")
+    private String appId;
+
     @ApiModelProperty("所属租户ID")
     @OptLogParam("tenantId")
     private String tenantId;

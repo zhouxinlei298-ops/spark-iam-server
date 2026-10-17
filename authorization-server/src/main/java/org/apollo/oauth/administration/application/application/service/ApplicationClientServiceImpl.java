@@ -7,6 +7,7 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.core.util.StrPool;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2PkceMethods;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ResponseTypes;
+import com.github.sparkzxl.iam.core.oauth2.OAuth2Grant;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -274,11 +275,11 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
                     ? splitScopes(applicationClientVo.getScopes())
                     : associations.stream().map(ApplicationClientScope::getScopeCode).collect(Collectors.toList());
             applicationClientVo.setScopeList(scopeList);
-            List<String> grantTypeList = Arrays.asList(StringUtils.split(applicationClientVo.getGrantTypes(), StrPool.SPACE));
+            List<String> grantTypeList = splitScopes(applicationClientVo.getGrantTypes());
             applicationClientVo.setGrantTypeList(grantTypeList);
-            List<String> responseTypeList = Arrays.asList(StringUtils.split(applicationClientVo.getResponseTypes(), StrPool.SPACE));
+            List<String> responseTypeList = splitScopes(applicationClientVo.getResponseTypes());
             applicationClientVo.setResponseTypeList(responseTypeList);
-            List<String> responseTypeCodeList = Arrays.asList(StringUtils.split(applicationClientVo.getResponseTypeCode(), StrPool.SPACE));
+            List<String> responseTypeCodeList = splitScopes(applicationClientVo.getResponseTypeCode());
             applicationClientVo.setResponseTypeCodeList(responseTypeCodeList);
         }
         return applicationClientVo;
@@ -347,6 +348,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
         updateCheck(applicationClientUpdateDto);
         ApplicationClient existing = applicationClientRepository.getById(applicationClientUpdateDto.getId());
         ArgumentAssert.notNull(existing, "应用客户端配置不存在");
+        normalizeSparkIamClient(applicationClientUpdateDto, existing);
         Application application = requireApplication(existing.getAppId());
         Set<String> scopeCodes = resolveAndValidateScopeCodes(applicationClientUpdateDto.getScopeCodeList(),
                 applicationClientUpdateDto.getScopes());
@@ -376,28 +378,34 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
         if (applicationClientUpdateDto.getGrantTypeList() != null) {
             applicationClientUpdateDto.setGrantTypes(StringUtils.join(applicationClientUpdateDto.getGrantTypeList(), StrPool.SPACE));
         }
-        normalizeSparkIamClient(applicationClientUpdateDto);
     }
 
     private void normalizeSparkIamClient(ApplicationClientSaveDTO applicationClientSaveDto) {
-        normalizeResponseType(applicationClientSaveDto.getResponseTypeCode());
-        applicationClientSaveDto.setResponseTypeCode(OAuth2ResponseTypes.CODE);
-        applicationClientSaveDto.setResponseTypes(OAuth2ResponseTypes.CODE);
+        String responseType = responseTypeForGrants(applicationClientSaveDto.getGrantTypes(),
+                applicationClientSaveDto.getResponseTypeCode());
+        applicationClientSaveDto.setResponseTypeCode(responseType);
+        applicationClientSaveDto.setResponseTypes(responseType);
         applicationClientSaveDto.setCodeChallengeMethod(normalizeCodeChallengeMethod(
                 applicationClientSaveDto.getEnablePkce(), applicationClientSaveDto.getCodeChallengeMethod()));
     }
 
-    private void normalizeSparkIamClient(ApplicationClientUpdateDTO applicationClientUpdateDto) {
-        normalizeResponseType(applicationClientUpdateDto.getResponseTypeCode());
-        applicationClientUpdateDto.setResponseTypeCode(OAuth2ResponseTypes.CODE);
-        applicationClientUpdateDto.setResponseTypes(OAuth2ResponseTypes.CODE);
+    private void normalizeSparkIamClient(ApplicationClientUpdateDTO applicationClientUpdateDto, ApplicationClient existing) {
+        String responseType = responseTypeForGrants(
+                defaultIfNull(applicationClientUpdateDto.getGrantTypes(), existing.getGrantTypes()),
+                defaultIfNull(applicationClientUpdateDto.getResponseTypeCode(), existing.getResponseTypeCode()));
+        applicationClientUpdateDto.setResponseTypeCode(responseType);
+        applicationClientUpdateDto.setResponseTypes(responseType);
         applicationClientUpdateDto.setCodeChallengeMethod(normalizeCodeChallengeMethod(
                 applicationClientUpdateDto.getEnablePkce(), applicationClientUpdateDto.getCodeChallengeMethod()));
     }
 
-    private void normalizeResponseType(String responseTypeCode) {
+    private String responseTypeForGrants(String grantTypes, String responseTypeCode) {
+        if (!splitScopes(grantTypes).contains(OAuth2Grant.AUTHORIZATION_CODE.value())) {
+            return StringUtils.EMPTY;
+        }
         ArgumentAssert.isTrue(OAuth2ResponseTypes.CODE.equalsIgnoreCase(responseTypeCode),
                 "SparkIAM仅支持授权码响应类型");
+        return OAuth2ResponseTypes.CODE;
     }
 
     private String normalizeCodeChallengeMethod(Boolean enablePkce, String codeChallengeMethod) {

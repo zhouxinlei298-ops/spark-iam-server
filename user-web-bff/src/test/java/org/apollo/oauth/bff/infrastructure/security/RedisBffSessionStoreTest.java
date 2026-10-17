@@ -105,6 +105,24 @@ class RedisBffSessionStoreTest {
     }
 
     @Test
+    void loginContextRetainsPromptAndIsConsumedAcrossStoreInstances() {
+        org.mockito.Mockito.when(redisTemplate.execute(any(RedisScript.class), anyList()))
+                .thenAnswer(invocation -> strings.remove(((List<String>) invocation.getArgument(1)).get(0)));
+        RedisBffSessionStore other = new RedisBffSessionStore(redisOps, new ObjectMapper(), null);
+        for (String prompt : java.util.Arrays.asList("login", "consent", null)) {
+            store.saveLoginContext("intent", new org.apollo.oauth.bff.domain.model.BffLoginContext("/users", prompt),
+                    Duration.ofMinutes(10));
+            org.apollo.oauth.bff.domain.model.BffLoginContext actual = other.consumeLoginContext("intent").get();
+            assertEquals("/users", actual.returnTo());
+            assertEquals(prompt, actual.prompt());
+            assertFalse(store.consumeLoginContext("intent").isPresent());
+        }
+        strings.put(OauthConstant.AUTHORIZATION_CACHE_PREFIX + "bff:return-to:legacy", "{\"returnTo\":\"/users\"}");
+        assertEquals("login", other.consumeLoginContext("legacy").get().prompt(),
+                "旧事务缺少 prompt 事实时必须收紧为重新认证");
+    }
+
+    @Test
     void saveSessionWritesSessionKeyAndSubjectIndexTogether() {
         store.saveSession(session("session-a", "sub-1", "handle-a", Instant.now().plusSeconds(300)));
 

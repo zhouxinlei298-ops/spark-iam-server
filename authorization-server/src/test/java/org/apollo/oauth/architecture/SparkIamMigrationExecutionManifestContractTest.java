@@ -65,7 +65,7 @@ class SparkIamMigrationExecutionManifestContractTest {
             assertThat(plan.classes)
                     .as("%s v1 execution classes", database)
                     .containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED", "MANUAL", "MANUAL",
-                            "REQUIRED", "REQUIRED", "REQUIRED", "MANUAL");
+                            "REQUIRED", "REQUIRED", "REQUIRED", "MANUAL", "REQUIRED");
         }
     }
 
@@ -94,9 +94,10 @@ class SparkIamMigrationExecutionManifestContractTest {
                 "0007-protection-task-verification-reason-mysql.sql",
                 "0008-application-protocol-profile-mysql.sql",
                 "0009-application-protocol-profile-seed-mysql.sql",
-                "0010-introspection-client-verify-mysql.sql");
+                "0010-introspection-client-verify-mysql.sql",
+                "0011-application-global-app-id-mysql.sql");
         assertThat(plan.classes).containsExactly("REQUIRED", "MANUAL", "REQUIRED", "REQUIRED",
-                "MANUAL", "MANUAL", "REQUIRED", "REQUIRED", "REQUIRED", "MANUAL");
+                "MANUAL", "MANUAL", "REQUIRED", "REQUIRED", "REQUIRED", "MANUAL", "REQUIRED");
     }
 
     /**

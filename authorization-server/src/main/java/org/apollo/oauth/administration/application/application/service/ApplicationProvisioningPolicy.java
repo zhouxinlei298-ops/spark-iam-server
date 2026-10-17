@@ -96,8 +96,8 @@ public class ApplicationProvisioningPolicy {
         applicationClient.setLogoutRedirectUri(StringUtils.EMPTY);
         applicationClient.setAvailable(Boolean.TRUE);
         applicationClient.setDescription(application.getDescribe());
-        applicationClient.setResponseTypeCode(OAuth2ResponseTypes.CODE);
-        applicationClient.setResponseTypes(OAuth2ResponseTypes.CODE);
+        applicationClient.setResponseTypeCode(authorizationCode ? OAuth2ResponseTypes.CODE : StringUtils.EMPTY);
+        applicationClient.setResponseTypes(authorizationCode ? OAuth2ResponseTypes.CODE : StringUtils.EMPTY);
         applicationClient.setAutoApprove(Boolean.FALSE);
         if (isServerApplication(application)) {
             applicationClient.setScopes(String.join(" ", OidcScopes.OPENID, OidcScopes.PROFILE));

@@ -27,6 +27,17 @@ class InMemoryBffSessionStoreTest {
     }
 
     @Test
+    void loginContextIsSingleUseAndExpiresWithState() {
+        store.saveLoginContext("live", new org.apollo.oauth.bff.domain.model.BffLoginContext("/users", "login"),
+                java.time.Duration.ofMinutes(10));
+        assertEquals("login", store.consumeLoginContext("live").get().prompt());
+        assertTrue(!store.consumeLoginContext("live").isPresent());
+        store.saveLoginContext("expired", new org.apollo.oauth.bff.domain.model.BffLoginContext("/users", "consent"),
+                java.time.Duration.ofSeconds(-1));
+        assertTrue(!store.consumeLoginContext("expired").isPresent());
+    }
+
+    @Test
     void sessionsAreIndexedBySubjectAndOnlyVisibleToTheirOwner() {
         store.saveSession(session("session-a", "sub-1", "handle-a", Instant.now().plusSeconds(300)));
         store.saveSession(session("session-b", "sub-2", "handle-b", Instant.now().plusSeconds(300)));

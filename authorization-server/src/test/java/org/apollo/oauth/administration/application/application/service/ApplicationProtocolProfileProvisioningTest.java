@@ -60,4 +60,79 @@ class ApplicationProtocolProfileProvisioningTest {
                 .isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(applicationClientRepository, tenantAuthenticationFlowProvisioner);
     }
+
+    @Test
+    void customIdIsTrimmedAndSharedByAllDependentProvisioningWithoutSequenceAllocation() {
+        when(applicationProvisioningPolicy.defaultClient(any())).thenAnswer(invocation ->
+                new ApplicationClient().setAppId(((Application) invocation.getArgument(0)).getAppId()));
+        when(applicationProvisioningPolicy.defaultScopeCodes(any())).thenReturn(Collections.emptySet());
+        when(applicationRepository.save(any())).thenReturn(true);
+        assertThat(service.save(new ApplicationSaveDTO().setTenantId("platform-iam")
+                .setAppId("  apollo-iam-introspection  "))).isTrue();
+        verifyNoInteractions(autoSegmentSequenceRepository);
+        verify(applicationRepository).existsByAppIdGlobally("apollo-iam-introspection");
+        verify(applicationRepository).save(argThat(app -> "apollo-iam-introspection".equals(app.getAppId())));
+        verify(applicationClientRepository).save(argThat(client -> "apollo-iam-introspection".equals(client.getAppId())));
+        verify(applicationProtocolProfileRepository).createDefault(eq("apollo-iam-introspection"), eq("platform-iam"), any());
+        verify(applicationClientScopeRepository).replaceByAppId("platform-iam", "apollo-iam-introspection", Collections.emptySet());
+        verify(applicationProvisioningPolicy).defaultMfa("apollo-iam-introspection");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.NullAndEmptySource
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"   "})
+    void absentOrBlankIdKeepsAutomaticGeneration(String requested) {
+        prepare();
+        assertThat(service.save(new ApplicationSaveDTO().setAppId(requested))).isTrue();
+        verify(applicationRepository).existsByAppIdGlobally("AP1");
+        verify(applicationRepository).save(argThat(app -> "AP1".equals(app.getAppId())));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"AP123", "ap123", "App", "app_id", "app/id", "-app",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})
+    void invalidOrReservedCustomIdFailsBeforeAnyWrite(String requested) {
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppId(requested)))
+                .isInstanceOf(RuntimeException.class);
+        verifyNoInteractions(applicationRepository, autoSegmentSequenceRepository, applicationProvisioningPolicy,
+                applicationClientRepository, applicationProtocolProfileRepository);
+    }
+
+    @Test
+    void globalConflictFailsBeforeProvisioningWithoutFallingBackToGeneratedId() {
+        when(applicationRepository.existsByAppIdGlobally("taken-id")).thenReturn(true);
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setTenantId("another-tenant").setAppId("taken-id")))
+                .isInstanceOf(RuntimeException.class).hasMessageContaining("应用标识已被使用");
+        verify(applicationRepository, never()).save(any());
+        verifyNoInteractions(autoSegmentSequenceRepository, applicationProvisioningPolicy,
+                applicationClientRepository, applicationProtocolProfileRepository);
+    }
+
+    @Test
+    void generatedCollisionFailsClosedWithoutPartialProvisioning() {
+        when(autoSegmentSequenceRepository.getSegmentSequenceId("application")).thenReturn(BigDecimal.ONE);
+        when(applicationRepository.existsByAppIdGlobally("AP1")).thenReturn(true);
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO()))
+                .isInstanceOf(RuntimeException.class).hasMessageContaining("应用标识已被使用");
+        verifyNoInteractions(applicationProvisioningPolicy, applicationClientRepository, applicationProtocolProfileRepository);
+    }
+
+    @Test
+    void insertConflictStopsAllDependentWritesAndCreationIsTransactional() throws Exception {
+        when(applicationProvisioningPolicy.defaultClient(any())).thenReturn(new ApplicationClient());
+        when(applicationProvisioningPolicy.defaultScopeCodes(any())).thenReturn(Collections.emptySet());
+        when(applicationRepository.save(any())).thenThrow(new IllegalStateException("namespace conflict"));
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppId("claimed-id")))
+                .hasMessage("namespace conflict");
+        verifyNoInteractions(applicationProtocolProfileRepository, applicationClientRepository,
+                applicationClientSecretRepository, applicationClientScopeRepository,
+                applicationMfaRepository, tenantAuthenticationFlowProvisioner);
+        org.springframework.transaction.annotation.Transactional transaction = ApplicationServiceImpl.class
+                .getMethod("save", ApplicationSaveDTO.class)
+                .getAnnotation(org.springframework.transaction.annotation.Transactional.class);
+        assertThat(transaction).isNotNull();
+        assertThat(transaction.rollbackFor()).contains(Exception.class);
+        assertThat(java.util.Arrays.stream(org.apollo.oauth.administration.application.application.model.ApplicationUpdateDTO.class
+                .getDeclaredFields()).map(java.lang.reflect.Field::getName)).doesNotContain("appId");
+    }
 }

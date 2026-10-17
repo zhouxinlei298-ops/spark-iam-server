@@ -1,5 +1,7 @@
 package org.apollo.oauth.bff.infrastructure.security;
 
+import org.apollo.oauth.bff.domain.model.BffLoginContext;
+
 import com.github.sparkzxl.iam.oauth2.client.authorization.OAuth2AuthorizationSessionStore;
 
 import java.time.Duration;
@@ -22,7 +24,24 @@ public interface BffSessionStore extends OAuth2AuthorizationSessionStore {
      * @param returnTo returnTo参数
      * @param ttl      TTL参数
      */
-    void saveReturnTo(String state, String returnTo, Duration ttl);
+    default void saveReturnTo(String state, String returnTo, Duration ttl) {
+        saveLoginContext(state, new BffLoginContext(returnTo, null), ttl);
+    }
+
+    /**
+     * 保存与 state 同寿命的可信登录意图。
+     * @param state 授权事务标识
+     * @param context 返回路径与原 prompt
+     * @param ttl 有效期
+     */
+    void saveLoginContext(String state, BffLoginContext context, Duration ttl);
+
+    /**
+     * 原子消费登录意图，防止恢复时丢失强制登录或 Consent 语义。
+     * @param state 已验证的授权事务标识
+     * @return 登录意图；缺失时不得猜测原 prompt
+     */
+    Optional<BffLoginContext> consumeLoginContext(String state);
 
     /**
      * 消费ReturnTo。
@@ -30,7 +49,9 @@ public interface BffSessionStore extends OAuth2AuthorizationSessionStore {
      * @param state state参数
      * @return 查询结果，可能为空
      */
-    Optional<String> consumeReturnTo(String state);
+    default Optional<String> consumeReturnTo(String state) {
+        return consumeLoginContext(state).map(BffLoginContext::returnTo);
+    }
 
     /**
      * 记录该 state 事务已进入"自动重启链"（预算已用一次）。

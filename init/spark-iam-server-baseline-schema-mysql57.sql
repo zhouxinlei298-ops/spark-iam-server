@@ -58,6 +58,7 @@ CREATE TABLE `sys_application` (
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   `updated_by` bigint DEFAULT '0' COMMENT '更新人id',
   PRIMARY KEY (`tenant_id`,`id`),
+  UNIQUE KEY `uk_application_app_id` (`app_id`),
   KEY `idx_app_name` (`app_name`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='应用信息';
 /*!40101 SET character_set_client = @saved_cs_client */;

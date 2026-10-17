@@ -161,6 +161,59 @@ class BffRecoveryRetryTest {
         assertTrue(location.contains("/403"), location);
     }
 
+    @Test
+    void recoveryRetainsPromptLoginAndRegeneratesProtocolMaterial() {
+        assertRecoveryRetainsPromptAndRegeneratesProtocolMaterial("login");
+    }
+
+    @Test
+    void recoveryRetainsPromptConsentAndRegeneratesProtocolMaterial() {
+        assertRecoveryRetainsPromptAndRegeneratesProtocolMaterial("consent");
+    }
+
+    @Test
+    void recoveryRetainsStandardSsoAndRegeneratesProtocolMaterial() {
+        assertRecoveryRetainsPromptAndRegeneratesProtocolMaterial(null);
+    }
+
+    private void assertRecoveryRetainsPromptAndRegeneratesProtocolMaterial(String prompt) {
+        com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParClient parClient =
+                org.mockito.Mockito.mock(com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParClient.class);
+        when(parClient.push(any())).thenReturn(
+                new com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParResponse(
+                        "urn:ietf:params:oauth:request_uri:test", 60L));
+        BffService service = service(parClient, parRegistration());
+        service.login(RETURN_PATH, prompt);
+        org.mockito.ArgumentCaptor<com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParRequest> captured =
+                org.mockito.ArgumentCaptor.forClass(
+                        com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParRequest.class);
+        org.mockito.Mockito.verify(parClient).push(captured.capture());
+        java.util.Map<String, String> original = captured.getValue().authorizationParameters();
+        when(oidcCallbackService.complete(any())).thenThrow(temporarilyUnavailable());
+
+        service.callback(null, original.get("state"), "temporarily_unavailable", "expired",
+                recoveryRequest(), new MockHttpServletResponse());
+
+        org.mockito.Mockito.verify(parClient, org.mockito.Mockito.times(2)).push(captured.capture());
+        java.util.Map<String, String> retried = captured.getValue().authorizationParameters();
+        assertEquals(prompt, retried.get("prompt"));
+        org.junit.jupiter.api.Assertions.assertNotEquals(original.get("state"), retried.get("state"));
+        org.junit.jupiter.api.Assertions.assertNotEquals(original.get("nonce"), retried.get("nonce"));
+        org.junit.jupiter.api.Assertions.assertNotEquals(
+                original.get("code_challenge"), retried.get("code_challenge"));
+        assertEquals(RECOVERY_TOKEN, retried.get("recovery_token"));
+        assertEquals(prompt, sessionStore.consumeLoginContext(retried.get("state")).get().prompt());
+    }
+
+    @Test
+    void missingTrustedLoginContextStopsRecovery() {
+        BffService service = service();
+        when(oidcCallbackService.complete(any())).thenThrow(temporarilyUnavailable());
+        ResponseEntity<Void> response = service.callback(null, STATE, "temporarily_unavailable", "expired",
+                recoveryRequest(), new MockHttpServletResponse());
+        assertTrue(response.getHeaders().getFirst(HttpHeaders.LOCATION).contains("/403"));
+    }
+
     private static MockHttpServletRequest recoveryRequest() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setParameter("recovery_token", RECOVERY_TOKEN);

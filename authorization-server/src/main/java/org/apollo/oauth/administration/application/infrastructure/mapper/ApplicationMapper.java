@@ -18,6 +18,11 @@ import org.apollo.oauth.administration.application.infrastructure.entity.Applica
 @Mapper
 public interface ApplicationMapper extends BaseMapper<Application> {
 
+    /** 已删除应用仍保留标识；显式忽略租户，禁止隐式租户过滤。 */
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("SELECT COUNT(*) FROM sys_application WHERE app_id = #{appId}")
+    long countByAppIdGlobally(@Param("appId") String appId);
+
     /**
      * 查询（按应用ID）。
      *

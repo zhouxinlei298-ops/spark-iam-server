@@ -61,7 +61,7 @@ spark-iam:
 ## 3. 开启步骤（每步都可独立停下并回滚）
 
 1. **确认 Redis 与 BFF 存储**：先按 §2 打开宿主 Redis 存储；这一步与 PAR 无关，但多实例下 BFF 事务必须先在共享存储上。
-2. **打开服务端 PAR**：`spark-iam.authorization-server.par.enabled=true` 并重启。验证 `GET /.well-known/oauth-authorization-server`
+2. **打开服务端 PAR**：`spark-iam.authorization-server.par.enabled=true` 并重启。验证 `GET /.well-known/openid-configuration`
    出现 `pushed_authorization_request_endpoint`，且 `POST /oauth/par` 用正确客户端凭据能拿到 `201`。
 3. **客户端逐个切 PAR**：给目标 registration 配 `par-endpoint`（需要强制时再配 `require-par: true`），重启该客户端所在进程。
 4. **验证浏览器地址栏**：登录跳转应只剩 `client_id` 与 `request_uri`；回调（`redirect_uri` + `code` + `state`）不变。
@@ -84,6 +84,15 @@ Header 固定 `Cache-Control: no-store`、`Pragma: no-cache`。签发前按授�
 - 引用一次性：重复消费、过期、跨 client、跨租户统一 `invalid_request`，且错误 caller 不销毁合法引用；
 - 带恢复 lineage 的引用（由 `bindRecoveryAndIssue` 签发）会让新交互继承 `recovery_attempt`，
   保证每条恢复链最多自动重启一次；`/authorize` 不会再次消费任何恢复凭据。
+
+BFF 登录意图在 PAR 快照外单独保存：`prompt=login` / `prompt=consent` 会随受控 return path 持久化；
+可恢复超时重启时消费一次并重新推送同一 prompt、全新 state/nonce/PKCE。旧版本 Redis 载荷缺少 prompt
+字段时按 `login` 收紧；明确无 prompt 用空字符串哨兵表示，不会被误升级为强制重认证。
+
+恢复验收时从登录页查询参数 `interaction_id` 取得真实 ID，不能使用路径末段 `login`。
+超过 interaction TTL 后刷新登录页，前端先读取 `/oauth/interactions/{真实ID}` 观测过期，再顶层导航
+`/oauth/interactions/{真实ID}/recovery`，由服务端回登记 callback；不要重放已消费的 PAR 引用。
+第一次恢复生成的新交互携带预算已用标记，第二次超时由 hint 直接返回登记的受控异常页。
 
 ## 5. 错误矩阵与排障
 

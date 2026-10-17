@@ -1,5 +1,7 @@
 package org.apollo.oauth.bff.infrastructure.security;
 
+import org.apollo.oauth.bff.domain.model.BffLoginContext;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.sparkzxl.cache.redis.RedisOps;
 import com.github.sparkzxl.iam.core.observability.IamEventCategory;
@@ -126,18 +128,22 @@ public final class RedisBffSessionStore implements BffSessionStore {
      * {@inheritDoc}
      */
     @Override
-    public void saveReturnTo(String state, String returnTo, Duration ttl) {
-        write(RETURN_TO_PREFIX + state, new ReturnToPayload(returnTo), ttl);
+    public void saveLoginContext(String state, BffLoginContext context, Duration ttl) {
+        write(RETURN_TO_PREFIX + state, new ReturnToPayload(context), ttl);
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Optional<String> consumeReturnTo(String state) {
+    public Optional<BffLoginContext> consumeLoginContext(String state) {
         ReturnToPayload payload = readAndDelete(RETURN_TO_PREFIX + state, ReturnToPayload.class);
-        return payload == null || payload.returnTo == null ? Optional.empty()
-                : Optional.of(payload.returnTo);
+        if (payload == null || payload.returnTo == null) {
+            return Optional.empty();
+        }
+        String prompt = payload.prompt == null || payload.prompt.isEmpty() ? null : payload.prompt;
+        return Optional.of(new BffLoginContext(payload.returnTo,
+                payload.prompt == null ? "login" : prompt));
     }
 
     /**
@@ -395,6 +401,8 @@ public final class RedisBffSessionStore implements BffSessionStore {
      */
     public static final class ReturnToPayload {
         public String returnTo;
+        /** 空字符串表示明确无 prompt；旧载荷缺字段时按 login 收紧恢复。 */
+        public String prompt;
 
         /**
          * ReturnToPayload构造器。
@@ -403,8 +411,9 @@ public final class RedisBffSessionStore implements BffSessionStore {
         public ReturnToPayload() {
         }
 
-        ReturnToPayload(String returnTo) {
-            this.returnTo = returnTo;
+        ReturnToPayload(BffLoginContext context) {
+            this.returnTo = context.returnTo();
+            this.prompt = context.prompt() == null ? "" : context.prompt();
         }
     }
 

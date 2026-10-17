@@ -76,6 +76,12 @@
           "file": "0010-introspection-client-verify-mysql.sql",
           "executionClass": "MANUAL",
           "gate": "Read-only verification: run only after the dedicated introspection client has been registered through the management API (app_type=server, grant client_credentials, token_endpoint_auth_method=client_secret_post, client secret issued). Expects application/client/policy rows present, an active unexpired secret, same tenant as the introspected token clients, and zero rows in sys_application_resource_binding for this app_id. Never writes data, never echoes secret_hash."
+        },
+        {
+          "step": 11,
+          "file": "0011-application-global-app-id-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Maintenance window without application writes. All-row global duplicates, invalid IDs, orphan client/profile rows and tenant mismatches must be empty. Install and verify the global app_id unique index before deploying optional custom IDs. Never reassign or delete historical IDs automatically."
         }
       ]
     }

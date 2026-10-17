@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2Grant;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2PkceMethods;
+import com.github.sparkzxl.iam.core.oauth2.OAuth2ResponseTypes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.application.application.convert.ApplicationConvert;
@@ -280,8 +281,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     public boolean save(ApplicationSaveDTO applicationSaveDto) {
         saveCheck(applicationSaveDto);
         Application application = convertApplicationSaveModel(applicationSaveDto);
-        BigDecimal segmentSequenceId = autoSegmentSequenceRepository.getSegmentSequenceId("application");
-        String applicationId = "AP".concat(String.valueOf(segmentSequenceId));
+        String applicationId = resolveApplicationId(applicationSaveDto.getAppId());
         application.setAppId(applicationId);
         application.setAppSecret(applicationProvisioningPolicy.appSecret(application));
         ApplicationClient applicationClient = applicationProvisioningPolicy.defaultClient(application);
@@ -290,6 +290,8 @@ public class ApplicationServiceImpl implements ApplicationService {
             applicationClient.setLogoutRedirectUri(applicationSaveDto.getLogoutRedirectUri());
             String grantTypes = String.join(" ", OAuth2Grant.AUTHORIZATION_CODE.value(), OAuth2Grant.REFRESH_TOKEN.value());
             applicationClient.setGrantTypes(grantTypes);
+            applicationClient.setResponseTypeCode(OAuth2ResponseTypes.CODE);
+            applicationClient.setResponseTypes(OAuth2ResponseTypes.CODE);
             applicationClient.setEnablePkce(Boolean.TRUE);
             applicationClient.setCodeChallengeMethod(OAuth2PkceMethods.S256);
         }
@@ -321,7 +323,23 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2023-05-05
      */
     private void saveCheck(ApplicationSaveDTO applicationSaveDto) {
+        ArgumentAssert.notNull(applicationSaveDto, "应用创建参数不能为空");
+    }
 
+    private String resolveApplicationId(String requestedId) {
+        String applicationId = requestedId == null ? "" : requestedId.trim();
+        if (applicationId.isEmpty()) {
+            BigDecimal sequence = autoSegmentSequenceRepository.getSegmentSequenceId("application");
+            applicationId = "AP" + sequence.toPlainString();
+        } else {
+            ArgumentAssert.isTrue(applicationId.matches("[a-z][a-z0-9-]{0,63}"),
+                    "应用标识须以小写字母开头，仅支持小写字母、数字和连字符，长度不超过64");
+            ArgumentAssert.isTrue(!applicationId.matches("(?i)ap[0-9]+"),
+                    "应用标识不能占用系统自动生成的AP数字命名空间");
+        }
+        ArgumentAssert.isTrue(!applicationRepository.existsByAppIdGlobally(applicationId),
+                "应用标识已被使用，请更换");
+        return applicationId;
     }
 
     /**

@@ -3,6 +3,7 @@ package org.apollo.oauth.administration.application.infrastructure.repository;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.sparkzxl.cache.service.CacheService;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.core.entity.cache.CacheKey;
 import java.io.Serializable;
 import java.util.Collection;
@@ -16,6 +17,7 @@ import org.apollo.oauth.administration.application.domain.repository.Application
 import org.apollo.oauth.administration.application.infrastructure.entity.Application;
 import org.apollo.oauth.administration.application.infrastructure.mapper.ApplicationMapper;
 import org.apollo.oauth.administration.shared.infrastructure.cache.ApplicationAppIdCacheKeyBuilder;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -31,6 +33,11 @@ import org.springframework.stereotype.Repository;
 public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Application> implements ApplicationRepository {
 
     private final CacheService cacheService;
+
+    @Override
+    public boolean existsByAppIdGlobally(String appId) {
+        return baseMapper.countByAppIdGlobally(appId) > 0;
+    }
 
     /**
      * {@inheritDoc}
@@ -96,7 +103,16 @@ public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Ap
      */
     @Override
     public boolean save(Application entity) {
-        boolean saved = super.save(entity);
+        boolean saved;
+        try {
+            saved = super.save(entity);
+        } catch (DuplicateKeyException exception) {
+            Throwable cause = exception.getMostSpecificCause();
+            if (cause.getMessage() != null && cause.getMessage().contains("uk_application_app_id")) {
+                ArgumentAssert.isTrue(false, "应用标识已被使用，请更换");
+            }
+            throw exception;
+        }
         if (saved) {
             delApplicationCache(entity.getAppId());
         }

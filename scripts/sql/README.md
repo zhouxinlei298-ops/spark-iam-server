@@ -28,6 +28,7 @@ scripts/sql/v1/
 | 0008 | `0008-application-protocol-profile-mysql.sql` | `REQUIRED` | profile、全局唯一资源目录与应用绑定三表 |
 | 0009 | `0009-application-protocol-profile-seed-mysql.sql` | `REQUIRED` | 存量有效应用缺失 profile 时登记 apollo-projected；不覆盖显式登记 |
 | 0010 | `0010-introspection-client-verify-mysql.sql` | `MANUAL` | 只读：内省专用客户端登记结果核对（应用/客户端/策略/密钥/同租户/准入绑定）；不写入、不回显密钥 hash |
+| 0011 | `0011-application-global-app-id-mysql.sql` | `REQUIRED` | 全局应用标识唯一索引，包含逻辑删除记录；发布自定义应用标识前执行 |
 
 `0002`、`0005`、`0006` 和 `0010` 是 `MANUAL` 步骤，不得自动执行，也不得由迁移工具批量执行。
 其中 `0010` 是**只读校验**：登记动作本身通过管理面完成（密钥由服务端计算并只返回一次 hint），

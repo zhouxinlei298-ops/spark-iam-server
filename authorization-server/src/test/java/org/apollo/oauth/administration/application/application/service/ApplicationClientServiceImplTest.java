@@ -67,6 +67,7 @@ class ApplicationClientServiceImplTest {
         when(oauthScopeRepository.listByScopeCodes(any()))
                 .thenReturn(Arrays.asList(activeScope("openid"), activeScope("profile")));
         ApplicationClientSaveDTO request = new ApplicationClientSaveDTO()
+                .setGrantTypes("authorization_code")
                 .setAppId("client-a")
                 .setResponseTypeCode("CODE")
                 .setResponseTypes("token")
@@ -86,6 +87,7 @@ class ApplicationClientServiceImplTest {
 
     @Test
     void updateRejectsUnsupportedResponseType() {
+        when(applicationClientRepository.getById(1L)).thenReturn(new ApplicationClient());
         ApplicationClientUpdateDTO request = updateRequest()
                 .setResponseTypeCode("token");
 
@@ -94,12 +96,54 @@ class ApplicationClientServiceImplTest {
 
     @Test
     void updateRejectsPlainPkceMethod() {
+        when(applicationClientRepository.getById(1L)).thenReturn(new ApplicationClient());
         ApplicationClientUpdateDTO request = updateRequest()
                 .setResponseTypeCode("code")
                 .setEnablePkce(Boolean.TRUE)
                 .setCodeChallengeMethod("plain");
 
         assertThrows(RuntimeException.class, () -> service.updateById(request));
+    }
+
+    @Test
+    void machineClientClearsResponseTypesWithoutRequiringCode() {
+        when(applicationClientRepository.save(any())).thenReturn(true);
+        when(applicationRepository.getByAppId("machine"))
+                .thenReturn(new Application().setAppId("machine").setTenantId("tenant-a"));
+        service.save(new ApplicationClientSaveDTO().setAppId("machine")
+                .setGrantTypes("client_credentials"));
+        ArgumentCaptor<ApplicationClient> captor = ArgumentCaptor.forClass(ApplicationClient.class);
+        verify(applicationClientRepository).save(captor.capture());
+        assertEquals("", captor.getValue().getResponseTypes());
+        assertEquals("", captor.getValue().getResponseTypeCode());
+    }
+
+    @Test
+    void partialUpdateRetainsAuthorizationCodeResponse() {
+        when(applicationClientRepository.getById(1L)).thenReturn(new ApplicationClient()
+                .setId(1L).setAppId("client-a").setGrantTypes("authorization_code")
+                .setResponseTypeCode("code"));
+        when(applicationRepository.getByAppId("client-a"))
+                .thenReturn(new Application().setAppId("client-a").setTenantId("tenant-a"));
+        ApplicationClientUpdateDTO request = new ApplicationClientUpdateDTO().setId(1L);
+        service.updateById(request);
+        assertEquals("code", request.getResponseTypes());
+    }
+
+    @Test
+    void switchingToMachineGrantClearsPreviouslyStoredCode() {
+        when(applicationClientRepository.getById(1L)).thenReturn(new ApplicationClient()
+                .setId(1L).setAppId("client-a").setGrantTypes("authorization_code")
+                .setResponseTypeCode("code"));
+        when(applicationRepository.getByAppId("client-a"))
+                .thenReturn(new Application().setAppId("client-a").setTenantId("tenant-a"));
+        ApplicationClientUpdateDTO request = new ApplicationClientUpdateDTO().setId(1L)
+                .setGrantTypeList(Collections.singletonList("client_credentials"));
+        service.updateById(request);
+        ArgumentCaptor<ApplicationClient> captor = ArgumentCaptor.forClass(ApplicationClient.class);
+        verify(applicationClientRepository).update(captor.capture(), any());
+        assertEquals("", captor.getValue().getResponseTypes());
+        assertEquals("", captor.getValue().getResponseTypeCode());
     }
 
     private ApplicationClientUpdateDTO updateRequest() {

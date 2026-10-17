@@ -17,12 +17,12 @@ import com.github.sparkzxl.iam.oauth2.client.evidence.ExternalLoginEvidence;
 import com.github.sparkzxl.iam.oauth2.client.evidence.ExternalLoginEvidenceStore;
 import com.github.sparkzxl.iam.oidc.client.OidcAuthorizationRequestService;
 import com.github.sparkzxl.iam.oidc.client.flow.*;
-import com.github.sparkzxl.iam.oauth2.client.authorization.OAuth2AuthorizationRequest;
 import com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParClient;
 import com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParRequest;
 import com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParResponse;
 import com.github.sparkzxl.iam.oauth2.client.registration.OAuth2ClientRegistration;
 import lombok.extern.slf4j.Slf4j;
+import org.apollo.oauth.bff.domain.model.BffLoginContext;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.bff.domain.policy.BffObservabilityOperation;
 import org.apollo.oauth.bff.domain.policy.BffPromptPolicy;
@@ -139,8 +139,9 @@ public class BffAuthenticationApplicationService {
                         .stateTtl(properties.getStateTtl())
                         .additionalParameters(additionalParameters)
                         .build());
-        bffSessionStore.saveReturnTo(authorizationRequest.state(),
-                responseAssembler.normalizeReturnTo(returnPath), properties.getStateTtl());
+        bffSessionStore.saveLoginContext(authorizationRequest.state(),
+                new BffLoginContext(responseAssembler.normalizeReturnTo(returnPath), normalizedPrompt),
+                properties.getStateTtl());
         return redirectToAuthorizationEndpoint(authorizationRequest);
     }
 
@@ -217,16 +218,25 @@ public class BffAuthenticationApplicationService {
         OidcClientRegistration registration = registration();
         URI redirectUri = requireUri(registration.oauth2().redirectUri(),
                 "BFF redirect URI is not configured");
-        String returnTo = bffSessionStore.consumeReturnTo(state).orElse("/");
+        Optional<BffLoginContext> savedContext = bffSessionStore.consumeLoginContext(state);
+        if (!savedContext.isPresent()) {
+            return responseAssembler.redirectFailure(BffCallbackFailure.CALLBACK_INVALID);
+        }
+        BffLoginContext loginContext = savedContext.get();
+        String returnTo = loginContext.returnTo();
         Map<String, String> additionalParameters = new HashMap<>();
         additionalParameters.put(PARAMETER_RECOVERY_TOKEN, recoveryToken);
+        if (loginContext.prompt() != null) {
+            additionalParameters.put(OAuth2ParameterNames.PROMPT, loginContext.prompt());
+        }
         OAuth2AuthorizationRequest authorizationRequest = oidcAuthorizationRequestService.authorizationRequest(
                 OidcLoginRequest.builder(registration, redirectUri)
                         .stateTtl(properties.getStateTtl())
                         .additionalParameters(additionalParameters)
                         .build());
-        bffSessionStore.saveReturnTo(authorizationRequest.state(),
-                responseAssembler.normalizeReturnTo(returnTo), properties.getStateTtl());
+        bffSessionStore.saveLoginContext(authorizationRequest.state(),
+                new BffLoginContext(responseAssembler.normalizeReturnTo(returnTo), loginContext.prompt()),
+                properties.getStateTtl());
         bffSessionStore.saveRecoveryAttempt(authorizationRequest.state(), properties.getStateTtl());
         publishRecoveryAttempt(returnTo);
         return redirectToAuthorizationEndpoint(authorizationRequest);

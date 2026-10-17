@@ -1,15 +1,11 @@
 package org.apollo.oauth.bff.infrastructure.security;
 
 import com.github.sparkzxl.iam.oauth2.client.authorization.OAuth2AuthorizationSession;
+import org.apollo.oauth.bff.domain.model.BffLoginContext;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -21,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class InMemoryBffSessionStore implements BffSessionStore {
 
     private final Map<String, OAuth2AuthorizationSession> authorizationSessions = new ConcurrentHashMap<>();
-    private final Map<String, ExpiringValue<String>> returnTargets = new ConcurrentHashMap<>();
+    private final Map<String, ExpiringValue<BffLoginContext>> returnTargets = new ConcurrentHashMap<>();
     private final Map<String, BffSession> sessions = new ConcurrentHashMap<>();
     private final Map<String, ExpiringValue<String>> refreshLocks = new ConcurrentHashMap<>();
     private final Map<String, Set<String>> subjectIndex = new ConcurrentHashMap<>();
@@ -54,16 +50,16 @@ public final class InMemoryBffSessionStore implements BffSessionStore {
      * {@inheritDoc}
      */
     @Override
-    public void saveReturnTo(String state, String returnTo, Duration ttl) {
-        returnTargets.put(state, new ExpiringValue<>(returnTo, Instant.now().plus(ttl)));
+    public void saveLoginContext(String state, BffLoginContext context, Duration ttl) {
+        returnTargets.put(state, new ExpiringValue<>(context, Instant.now().plus(ttl)));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Optional<String> consumeReturnTo(String state) {
-        ExpiringValue<String> value = state == null ? null : returnTargets.remove(state);
+    public Optional<BffLoginContext> consumeLoginContext(String state) {
+        ExpiringValue<BffLoginContext> value = state == null ? null : returnTargets.remove(state);
         return value == null || !value.expiresAt.isAfter(Instant.now())
                 ? Optional.empty() : Optional.of(value.value);
     }
@@ -104,9 +100,6 @@ public final class InMemoryBffSessionStore implements BffSessionStore {
                 .add(session.sessionId());
     }
 
-    /**
-     * {@inheritDoc}
-     */
     /**
      * {@inheritDoc}
      */
