@@ -26,10 +26,13 @@ public interface CacheKeyDefinition {
     String USER_CODE = AUTHORIZATION_CACHE_PREFIX + "user_code";
 
     /**
-     * 应用appId 前缀
-     * 完整key: spark_authorization:application_app_id:{APP_ID} -> obj
+     * 应用 appId 前缀。
+     *
+     * <p>v2 用于隔离实体包名调整前已写入 Redis 的 Java 类型化缓存；旧 key 不再反序列化，
+     * 下一次读取会从数据库回填当前类型。完整key:
+     * spark_authorization:application_app_id:v2:{APP_ID} -> obj。</p>
      */
-    String APPLICATION_APP_ID = AUTHORIZATION_CACHE_PREFIX + "application_app_id";
+    String APPLICATION_APP_ID = AUTHORIZATION_CACHE_PREFIX + "application_app_id:v2";
 
     /**
      * 应用访问授权 appId 前缀
