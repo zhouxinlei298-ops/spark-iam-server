@@ -4,6 +4,7 @@ import com.github.sparkzxl.iam.core.response.contract.DefaultProtocolErrorCatalo
 import com.github.sparkzxl.iam.core.response.contract.IamErrorStatusPolicy;
 import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
 import com.github.sparkzxl.iam.core.response.contract.OAuth2ResponseContracts;
+import com.github.sparkzxl.iam.core.response.contract.OidcResponseContracts;
 import com.github.sparkzxl.iam.core.response.contract.ProtocolErrorCatalog;
 import com.github.sparkzxl.iam.core.response.contract.ProtocolErrorDescriptor;
 import com.github.sparkzxl.iam.core.response.contract.ProtocolErrorExposure;
@@ -130,6 +131,10 @@ public class ApolloProtocolFailureRenderingConfiguration {
                 new ProtocolResponseExtension(OAuth2ResponseContracts.INTROSPECTION_ACTIVE_ENDPOINT,
                         ApolloIntrospectionFieldContributor.AUDIENCE_FIELD,
                         ProtocolResponseFieldType.STRING));
+        for (String claim : new String[] {"userType", "userTypeName"}) {
+            extensions.put(claim, new ProtocolResponseExtension(OidcResponseContracts.USER_INFO_ENDPOINT,
+                    claim, ProtocolResponseFieldType.STRING));
+        }
         return extensions;
     }
 

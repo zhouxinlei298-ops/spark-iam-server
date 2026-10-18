@@ -5,18 +5,14 @@ import com.github.sparkzxl.iam.server.oidc.claims.ClaimMapperConfigProvider;
 import com.github.sparkzxl.iam.server.oidc.claims.ClaimMapperEntry;
 import com.github.sparkzxl.iam.server.oidc.claims.ClaimSourceType;
 import com.github.sparkzxl.iam.server.oidc.claims.TokenTarget;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.shared.contract.scope.ClaimMapperQuery;
 import org.apollo.oauth.administration.shared.contract.scope.ClaimMapperSnapshot;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+
+import java.util.*;
 
 /**
  * Apollo声明Mapper配置提供者。
@@ -30,6 +26,7 @@ import org.springframework.stereotype.Component;
 public class ApolloClaimMapperConfigProvider implements ClaimMapperConfigProvider {
 
     private static final int IDENTITY_CLAIM_BASE_ORDER = Integer.MIN_VALUE;
+    private static final Set<TokenTarget> IDENTITY_CLAIM_TARGETS = Collections.unmodifiableSet(EnumSet.of(TokenTarget.ID_TOKEN, TokenTarget.USERINFO));
 
     private final ClaimMapperQuery claimMapperQuery;
 
@@ -60,22 +57,22 @@ public class ApolloClaimMapperConfigProvider implements ClaimMapperConfigProvide
                 }
             }
         }
-        // BFF 需要已认证用户的原始租户来执行租户切换。这是协议身份声明，不是客户端提供的上下文，因此每个 openid 流程都应在 ID Token 中暴露它。
+        // BFF 需要已认证用户的原始租户与用户类型执行协议准入。这是身份声明，不是客户端提供的上下文，因此每个 openid 流程都应在 ID Token 与 UserInfo 中暴露。
         if (containsScope(scopes, OidcScopes.OPENID)) {
             entries.add(openidIdentityClaim("tenant_id", ClaimSourceType.USER_PROPERTY, "tenant_id",
-                    IDENTITY_CLAIM_BASE_ORDER));
+                    IDENTITY_CLAIM_BASE_ORDER, EnumSet.of(TokenTarget.ID_TOKEN)));
             entries.add(openidIdentityClaim("userType", ClaimSourceType.USER_ATTRIBUTE, "userType",
-                    IDENTITY_CLAIM_BASE_ORDER + 1));
+                    IDENTITY_CLAIM_BASE_ORDER + 1, IDENTITY_CLAIM_TARGETS));
             entries.add(openidIdentityClaim("userTypeName", ClaimSourceType.USER_ATTRIBUTE, "userTypeName",
-                    IDENTITY_CLAIM_BASE_ORDER + 2));
+                    IDENTITY_CLAIM_BASE_ORDER + 2, IDENTITY_CLAIM_TARGETS));
         }
         return entries.isEmpty() ? Collections.emptyList() : entries;
     }
 
     private ClaimMapperEntry openidIdentityClaim(String claimName, ClaimSourceType sourceType,
-                                                 String sourceExpr, int sortOrder) {
+                                                 String sourceExpr, int sortOrder, Set<TokenTarget> tokenTargets) {
         return new ClaimMapperEntry(OidcScopes.OPENID, claimName, sourceType, sourceExpr,
-                Collections.singleton(TokenTarget.ID_TOKEN), false, sortOrder);
+                tokenTargets, false, sortOrder);
     }
 
     private boolean containsScope(Set<String> scopes, String expected) {

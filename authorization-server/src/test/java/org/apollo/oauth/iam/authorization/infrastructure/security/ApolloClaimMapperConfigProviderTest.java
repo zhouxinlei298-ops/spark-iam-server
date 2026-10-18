@@ -5,6 +5,7 @@ import com.github.sparkzxl.iam.server.oidc.claims.ClaimSourceType;
 import com.github.sparkzxl.iam.server.oidc.claims.TokenTarget;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -71,18 +72,19 @@ class ApolloClaimMapperConfigProviderTest {
         assertEquals("openid", tenantEntry.scopeCode());
         assertEquals(ClaimSourceType.USER_PROPERTY, tenantEntry.sourceType());
         assertEquals("tenant_id", tenantEntry.sourceExpr());
-        assertEquals(Collections.singleton(TokenTarget.ID_TOKEN), tenantEntry.tokenTargets());
+        assertEquals(EnumSet.of(TokenTarget.ID_TOKEN), tenantEntry.tokenTargets());
 
         ClaimMapperEntry userTypeEntry = entries.stream().filter(item -> "userType".equals(item.claimName())).findFirst().get();
         assertEquals(ClaimSourceType.USER_ATTRIBUTE, userTypeEntry.sourceType());
         assertEquals("userType", userTypeEntry.sourceExpr());
-        assertEquals(Collections.singleton(TokenTarget.ID_TOKEN), userTypeEntry.tokenTargets());
+        assertEquals(EnumSet.of(TokenTarget.ID_TOKEN, TokenTarget.USERINFO), userTypeEntry.tokenTargets());
 
         ClaimMapperEntry userTypeNameEntry = entries.stream()
                 .filter(item -> "userTypeName".equals(item.claimName())).findFirst().get();
         assertEquals(ClaimSourceType.USER_ATTRIBUTE, userTypeNameEntry.sourceType());
         assertEquals("userTypeName", userTypeNameEntry.sourceExpr());
-        assertEquals(Collections.singleton(TokenTarget.ID_TOKEN), userTypeNameEntry.tokenTargets());
+        assertEquals(EnumSet.of(TokenTarget.ID_TOKEN, TokenTarget.USERINFO),
+                userTypeNameEntry.tokenTargets());
     }
 
     @Test
