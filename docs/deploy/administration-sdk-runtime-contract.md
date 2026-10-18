@@ -1,6 +1,6 @@
 # Administration SDK 运行时契约（provider / consumer 双侧前提）
 
-- 状态：**Active（2026-10-15）**，由「Administration SDK 标准收敛与旧消费方专有适配清理」实施落地。
+- 状态：**Active（2026-10-18）**，由「Administration SDK 标准收敛与旧消费方专有适配清理」实施落地。
 - 适用仓库：`spark-iam-server`（提供方，`integrations` + `authorization-server`）。
 - 关联材料：[Administration SDK 标准收敛评估与设计](../implementation-plans/administration-sdk-standard-convergence-20261014.md) §5.2/§5.5/§5.6/§8.3、
   [ADR-0006](../knowledge-base/oauth-server-ddd/adr/0006-administration-multi-protocol-clients.md)。
@@ -27,7 +27,7 @@
 | 错误码过线 | `AdministrationException` 的每个具体子类在启动期注册到 `ExceptionCodeResolver`，映射到自身 `ADMN_*` 错误码 | `AdministrationExceptionErrorCodeRegistrar` + `AdministrationExceptionErrorCodeConfiguration`；`AdministrationExceptionCodeRegistrationGuardTest` 锁死“新增子类未注册即失败” |
 | 内置 `ExceptionFilter` 关闭 | `dubbo.provider.filter: -exception`，由框架 `ExceptionEnhancedFilter` 接管错误码附件 | 部署配置（Nacos），不在本仓固化 |
 | 对象 attachment 序列化 | `auto-trust-serialize-class: true` | 部署配置（Nacos） |
-| 揭示面调用方准入 | 登记表 `apollo.administration.reveal.registered-callers`，缺省只登记 `apollo-iam-server-dubbo` | `RevealCallerProperties` + `RevealCallerProvider`（provider 侧从 Dubbo 应用名派生）+ 应用服务与 Dubbo 入口双重 fail-closed 校验 |
+| 揭示/揭示审计调用方准入 | 登记表 `apollo.administration.reveal.registered-callers`，缺省只登记 `apollo-iam-server-dubbo` | `RevealCallerProperties` + `RevealCallerProvider`（provider 侧从 Dubbo 应用名派生）；明文揭示由应用服务与 Dubbo 入口双重校验，审计查询由 Dubbo 入口在进入查询服务前校验 |
 
 ### 2.1 揭示面调用方登记
 
@@ -40,9 +40,9 @@
   只需其入口自建等价会话闸门；若启用揭示面，则须在本表新增其 Dubbo 应用名
   `apollo-platform-server-dubbo`（该面必须走 Dubbo，HTTP 线派生不出调用方标识）。
   完整清单与责任侧见 [总体实施方案 §10.10](../implementation-plans/spark-iam-overall-implementation-plan-20261015.md)。
-- **已知不对称（待收口）**：揭示**审计查询**面 `ProtectedFieldRevealAuditAdministrationOperations.page`
-  （Dubbo）当前**没有**调用方登记校验，只有 HTTP 路径受 `ProtectedFieldRevealAuditAdminAccessInterceptor`
-  保护；开放第二个消费方前建议纳入同一套登记，或显式接受该残留风险。
+- **审计查询已收口（2026-10-18）**：`ProtectedFieldRevealAuditAdministrationOperations.page` 的 Dubbo 入口复用
+  `RevealCallerProvider` + `RevealCallerRegistry`，未登记调用方在进入查询服务前返回 `ADMN_403`；
+  HTTP 管理路径仍由 `ProtectedFieldRevealAuditAdminAccessInterceptor` 保护。
 
 ### 2.2 管理面 Dubbo 准入范围（2026-10-15 已定，不得重开）
 
@@ -75,7 +75,7 @@
 
 ### 3.1 调用上下文派生规则
 
-starter 用 JDK 动态代理包装实现 `org.apollo.oauth.administration.api.*AdministrationOperations` 的 Bean，
+starter 用 JDK 动态代理包装实现 `org.apollo.integration.admin.api.**.AdministrationOperations` 的 Bean，
 每次调用前从宿主标准请求上下文派生并绑定 `InvocationContext`，调用结束后恢复旧值（异常路径同样恢复）：
 
 | 字段 | 来源 | 归一化 |

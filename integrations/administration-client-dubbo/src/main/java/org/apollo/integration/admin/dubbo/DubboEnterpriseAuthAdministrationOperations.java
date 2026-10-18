@@ -1,14 +1,15 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseAuthActionResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAuthAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAuthPageQuery;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAuthResult;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAuthSaveCommand;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAuthUpdateCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAuthAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.query.EnterpriseAuthPageQuery;
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseAuthResult;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseAuthSaveCommand;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseAuthUpdateCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 import org.springframework.stereotype.Component;
 
 /**
@@ -76,7 +77,7 @@ public class DubboEnterpriseAuthAdministrationOperations implements EnterpriseAu
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveEnterpriseAuth(EnterpriseAuthSaveCommand command) {
+    public EnterpriseAuthActionResult saveEnterpriseAuth(EnterpriseAuthSaveCommand command) {
         return delegate.saveEnterpriseAuth(command);
     }
 
@@ -84,7 +85,7 @@ public class DubboEnterpriseAuthAdministrationOperations implements EnterpriseAu
      * {@inheritDoc}
      */
     @Override
-    public Boolean updateEnterpriseAuth(EnterpriseAuthUpdateCommand command) {
+    public EnterpriseAuthActionResult updateEnterpriseAuth(EnterpriseAuthUpdateCommand command) {
         return delegate.updateEnterpriseAuth(command);
     }
 }

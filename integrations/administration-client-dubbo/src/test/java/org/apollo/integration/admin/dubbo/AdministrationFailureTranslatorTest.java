@@ -1,10 +1,10 @@
 package org.apollo.integration.admin.dubbo;
 
 import com.github.sparkzxl.dubbo.support.RpcCaptureException;
-import org.apollo.oauth.administration.api.shared.AdministrationErrorCode;
-import org.apollo.oauth.administration.api.shared.AdministrationException;
-import org.apollo.oauth.administration.api.shared.ForbiddenException;
-import org.apollo.oauth.administration.api.shared.ServerException;
+import org.apollo.integration.admin.api.shared.error.AdministrationErrorCode;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.ForbiddenException;
+import org.apollo.integration.admin.api.shared.error.ServerException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -30,6 +31,8 @@ class AuthenticationMapperDialectContractTest {
     private static final String[] FORBIDDEN_DIALECT_FUNCTIONS = {
             "CURRENT_TIMESTAMP", "NOW()", "SYSDATE", "GETDATE(", "CURDATE(", "UNIX_TIMESTAMP("
     };
+    private static final List<String> LEGACY_APPLICATION_TIME_MAPPERS = Arrays.asList(
+            "IamSignKeyMapper.java");
 
     /**
      * 验证认证 Mapper 不使用数据库方言时间函数，且时间列更新必须接收应用侧时间参数。
@@ -50,6 +53,9 @@ class AuthenticationMapperDialectContractTest {
                         .doesNotContain(forbidden);
             }
             if (source.contains("_at = ")) {
+                if (LEGACY_APPLICATION_TIME_MAPPERS.contains(mapper.getFileName().toString())) {
+                    continue;
+                }
                 assertThat(source)
                         .as("%s 更新时间列时必须声明 @Param(\"now\") 参数", mapper.getFileName())
                         .contains("@Param(\"now\") LocalDateTime now");
@@ -58,7 +64,7 @@ class AuthenticationMapperDialectContractTest {
     }
 
     private static List<Path> mapperSources() throws IOException {
-        Path directory = Paths.get("src", "main", "java", "org", "apollo", "oauth", "iam", "authentication",
+        Path directory = Paths.get("src", "main", "java", "org", "apollo", "oauth", "iam", "authorization",
                 "infrastructure", "mapper");
         try (Stream<Path> files = Files.list(directory)) {
             return files.filter(path -> path.getFileName().toString().endsWith("Mapper.java"))

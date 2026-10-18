@@ -9,9 +9,9 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
-import org.apollo.oauth.administration.application.domain.repository.ApplicationRepository;
-import org.apollo.oauth.administration.application.infrastructure.entity.Application;
-import org.apollo.oauth.iam.observability.domain.repository.IamObservabilityEventRepository;
+import org.apollo.oauth.administration.oauth.domain.repository.ApplicationRepository;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.Application;
+import org.apollo.oauth.iam.telemetry.domain.repository.IamObservabilityEventRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -55,12 +55,12 @@ class IamObservabilityConfigurationTest {
         consumer.accept(event(IamObservationDimension.FLOW, "RESUME", "flow-exec-1",
                 attributes("flowKey", "browser", "taskId", "login", "flowSessionId", "resume-secret")));
 
-        ArgumentCaptor<org.apollo.oauth.iam.observability.infrastructure.entity.IamObservabilityEvent>
+        ArgumentCaptor<org.apollo.oauth.iam.telemetry.infrastructure.entity.IamObservabilityEvent>
                 captor = ArgumentCaptor.forClass(
-                org.apollo.oauth.iam.observability.infrastructure.entity.IamObservabilityEvent.class);
+                org.apollo.oauth.iam.telemetry.infrastructure.entity.IamObservabilityEvent.class);
         verify(eventRepository, times(2)).save(captor.capture());
 
-        org.apollo.oauth.iam.observability.infrastructure.entity.IamObservabilityEvent protocol =
+        org.apollo.oauth.iam.telemetry.infrastructure.entity.IamObservabilityEvent protocol =
                 captor.getAllValues().get(0);
         assertEquals("AUTHORIZATION_SERVER", protocol.getDimension());
         assertEquals("TOKEN_ISSUED", protocol.getEventType());
@@ -69,7 +69,7 @@ class IamObservabilityConfigurationTest {
         assertEquals("authorization_code", protocol.getGrantType());
         assertNotNull(protocol.getRecordedAt());
 
-        org.apollo.oauth.iam.observability.infrastructure.entity.IamObservabilityEvent flow =
+        org.apollo.oauth.iam.telemetry.infrastructure.entity.IamObservabilityEvent flow =
                 captor.getAllValues().get(1);
         assertEquals("FLOW", flow.getDimension());
         assertEquals("flow-exec-1", flow.getFlowExecutionId());
@@ -93,9 +93,9 @@ class IamObservabilityConfigurationTest {
                 IamEventCategory.ENDPOINT_ERROR, IamEventResult.FAILURE,
                 "invalid_credentials", attributes));
 
-        ArgumentCaptor<org.apollo.oauth.iam.observability.infrastructure.entity.IamObservabilityEvent>
+        ArgumentCaptor<org.apollo.oauth.iam.telemetry.infrastructure.entity.IamObservabilityEvent>
                 captor = ArgumentCaptor.forClass(
-                org.apollo.oauth.iam.observability.infrastructure.entity.IamObservabilityEvent.class);
+                org.apollo.oauth.iam.telemetry.infrastructure.entity.IamObservabilityEvent.class);
         verify(eventRepository).save(captor.capture());
 
         String json = captor.getValue().getAttributesJson();
@@ -142,7 +142,7 @@ class IamObservabilityConfigurationTest {
     void isolatesPersistenceFailuresAndRecordsMetric() {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
         Consumer<IamObservabilityEvent> consumer = consumer(registry);
-        when(eventRepository.save(any(org.apollo.oauth.iam.observability.infrastructure.entity.IamObservabilityEvent.class)))
+        when(eventRepository.save(any(org.apollo.oauth.iam.telemetry.infrastructure.entity.IamObservabilityEvent.class)))
                 .thenThrow(new IllegalStateException("database unavailable"));
 
         assertDoesNotThrow(() -> consumer.accept(event(IamObservationDimension.FLOW, "EXECUTE", "flow-exec-1",

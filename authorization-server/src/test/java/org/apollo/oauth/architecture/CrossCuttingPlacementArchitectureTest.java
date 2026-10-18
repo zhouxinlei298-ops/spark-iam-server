@@ -32,7 +32,7 @@ public class CrossCuttingPlacementArchitectureTest {
                     + "|(org\\.apollo\\.oauth\\.bff\\.interfaces\\.advice(\\..*)?)";
     private static final String EXCEPTION_ALLOWED =
             "(org\\.apollo\\.oauth\\.administration\\.shared\\.contract(\\..*)?)"
-                    + "|(org\\.apollo\\.oauth\\.administration\\.api\\.shared(\\..*)?)"
+                    + "|(org\\.apollo\\.integration\\.admin\\.api\\.shared(\\..*)?)"
                     + "|(org\\.apollo\\.oauth\\..*\\.application\\.exception(\\..*)?)"
                     + "|(org\\.apollo\\.oauth\\..*\\.domain\\.(exception|model)(\\..*)?)"
                     + "|(org\\.apollo\\.oauth\\..*\\.infrastructure(\\..*)?)"

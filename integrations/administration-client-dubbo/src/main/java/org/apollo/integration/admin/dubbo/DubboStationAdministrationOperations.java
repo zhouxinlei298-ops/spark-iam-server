@@ -1,16 +1,17 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.organization.result.StationActionResult;
+import org.apollo.integration.admin.api.principal.organization.result.StationWriteResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.identity.UserResult;
-import org.apollo.oauth.administration.api.organization.StationAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.StationPageQuery;
-import org.apollo.oauth.administration.api.organization.StationQuery;
-import org.apollo.oauth.administration.api.organization.StationResult;
-import org.apollo.oauth.administration.api.organization.StationSaveCommand;
-import org.apollo.oauth.administration.api.organization.StationUpdateCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.organization.StationAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.query.StationPageQuery;
+import org.apollo.integration.admin.api.principal.organization.query.StationQuery;
+import org.apollo.integration.admin.api.principal.organization.result.StationResult;
+import org.apollo.integration.admin.api.principal.organization.command.StationSaveCommand;
+import org.apollo.integration.admin.api.principal.organization.command.StationUpdateCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 import org.springframework.stereotype.Component;
 
 /**
@@ -54,7 +55,7 @@ public class DubboStationAdministrationOperations implements StationAdministrati
      * {@inheritDoc}
      */
     @Override
-    public Long saveStation(StationSaveCommand command) {
+    public StationWriteResult saveStation(StationSaveCommand command) {
         return delegate.saveStation(command);
     }
 
@@ -62,7 +63,7 @@ public class DubboStationAdministrationOperations implements StationAdministrati
      * {@inheritDoc}
      */
     @Override
-    public Long updateStation(StationUpdateCommand command) {
+    public StationWriteResult updateStation(StationUpdateCommand command) {
         return delegate.updateStation(command);
     }
 
@@ -70,15 +71,8 @@ public class DubboStationAdministrationOperations implements StationAdministrati
      * {@inheritDoc}
      */
     @Override
-    public Boolean deleteStationById(Long id) {
+    public StationActionResult deleteStationById(Long id) {
         return delegate.deleteStationById(id);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public List<UserResult> stationUserList(StationQuery query) {
-        return delegate.stationUserList(query);
-    }
 }

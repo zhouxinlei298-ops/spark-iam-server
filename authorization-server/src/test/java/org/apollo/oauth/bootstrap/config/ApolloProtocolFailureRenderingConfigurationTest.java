@@ -14,8 +14,8 @@ import com.github.sparkzxl.iam.spring.web.failure.IamWebFailureContext;
 import com.github.sparkzxl.iam.spring.web.failure.IamWebResponseContract;
 import java.util.Locale;
 import java.util.Map;
-import org.apollo.oauth.iam.authentication.application.exception.PasskeyAssertionException;
-import org.apollo.oauth.iam.authentication.application.exception.PasskeyChallengeException;
+import org.apollo.oauth.iam.authorization.application.exception.PasskeyAssertionException;
+import org.apollo.oauth.iam.authorization.application.exception.PasskeyChallengeException;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

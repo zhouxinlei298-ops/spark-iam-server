@@ -8,8 +8,8 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import org.apollo.oauth.administration.api.shared.InvocationContext;
-import org.apollo.oauth.administration.api.shared.InvocationContextHolder;
+import org.apollo.integration.admin.api.shared.invocation.InvocationContext;
+import org.apollo.integration.admin.api.shared.invocation.InvocationContextHolder;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.util.ClassUtils;
 import org.springframework.util.StringUtils;
@@ -17,7 +17,7 @@ import org.springframework.util.StringUtils;
 /**
  * 管理调用上下文绑定器：把宿主线程上下文派生的 {@link InvocationContext} 绑定到契约 Bean 的每次调用。
  *
- * <p>SDK 契约 Bean（实现 {@code org.apollo.oauth.administration.api.*AdministrationOperations}）被本后置处理器
+ * <p>SDK 契约 Bean（实现 {@code org.apollo.integration.admin.api.*AdministrationOperations}）被本后置处理器
  * 用 JDK 动态代理包装：调用前保存旧值 → 从宿主标准请求上下文派生并绑定 → 调用 → finally 恢复旧值/清空，
  * 异常路径同样恢复。宿主不再手工 {@code new InvocationContext(...)}。</p>
  *
@@ -38,7 +38,7 @@ public class AdministrationInvocationContextBinder implements BeanPostProcessor 
     /**
      * 契约接口所在包前缀。
      */
-    private static final String CONTRACT_PACKAGE_PREFIX = "org.apollo.oauth.administration.api.";
+    private static final String CONTRACT_PACKAGE_PREFIX = "org.apollo.integration.admin.api.";
 
     /**
      * 契约接口名称后缀。

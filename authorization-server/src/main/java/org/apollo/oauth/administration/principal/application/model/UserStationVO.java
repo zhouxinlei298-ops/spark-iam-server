@@ -1,0 +1,37 @@
+package org.apollo.oauth.administration.principal.application.model;
+
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import java.io.Serializable;
+import lombok.*;
+import lombok.experimental.Accessors;
+
+/**
+ * <p>
+ * 用户岗位绑定VO对象
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2023-08-30
+ */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Accessors(chain = true)
+@ToString(callSuper = true)
+@EqualsAndHashCode(callSuper = false)
+@ApiModel(value = "UserStationVO", description = "用户岗位绑定VO对象")
+public class UserStationVO implements Serializable {
+
+    private static final long serialVersionUID = -4725217546936085186L;
+    @ApiModelProperty(value = "主键ID", example = "1")
+    private Long id;
+
+    @ApiModelProperty(value = "用户ID", example = "1")
+    private Long userId;
+
+    @ApiModelProperty(value = "岗位ID", example = "1")
+    private Long stationId;
+
+
+}

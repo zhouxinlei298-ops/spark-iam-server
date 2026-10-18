@@ -30,15 +30,12 @@ public final class AdministrationPaths {
     public static final String USERS_BY_CODE = ROOT + "/users:by-code";
     public static final String USERS_BY_USERNAME = ROOT + "/users:by-username";
     public static final String USERS_BY_PHONE = ROOT + "/users:by-phone";
-    public static final String USERS_BY_PHONE_AND_ORG = ROOT + "/users:by-phone-and-organization";
     public static final String USERS_SAVE = ROOT + "/users";
     public static final String USERS_UPDATE = ROOT + "/users/{id}";
     public static final String USERS_CHANGE_PASSWORD = ROOT + "/users/{id}:change-password";
     public static final String USERS_FORGOT_PASSWORD = ROOT + "/users:forgot-password";
-    public static final String USERS_CUSTOM_DATA = ROOT + "/users/{id}:custom-data";
     public static final String USERS_DELETE = ROOT + "/users/{id}";
     public static final String USERS_DELETE_PHYSICAL = ROOT + "/users/{id}:physical";
-    public static final String USERS_REGISTER = ROOT + "/users:register";
 
     public static final String USER_ROLES_ENTERPRIRE_RESET = ROOT + "/user-roles:reset-enterprise";
 
@@ -53,7 +50,6 @@ public final class AdministrationPaths {
     public static final String ORGANIZATIONS_SAVE = ROOT + "/organizations";
     public static final String ORGANIZATIONS_UPDATE = ROOT + "/organizations/{id}";
     public static final String ORGANIZATIONS_DELETE = ROOT + "/organizations/{id}";
-    public static final String ORGANIZATIONS_USERS = ROOT + "/organizations:users";
 
     public static final String ORG_GROUPS_PAGE = ROOT + "/organization-groups:page";
     public static final String ORG_GROUPS_LIST = ROOT + "/organization-groups:list";
@@ -69,7 +65,6 @@ public final class AdministrationPaths {
     public static final String STATIONS_SAVE = ROOT + "/stations";
     public static final String STATIONS_UPDATE = ROOT + "/stations/{id}";
     public static final String STATIONS_DELETE = ROOT + "/stations/{id}";
-    public static final String STATIONS_USERS = ROOT + "/stations:users";
 
     // 企业
     public static final String ENTERPRISES_PAGE = ROOT + "/enterprises:page";

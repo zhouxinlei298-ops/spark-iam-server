@@ -87,29 +87,31 @@ Entity 和 Mapper。
 - 字典、参数、数据源、文件、模板和工单等平台辅助能力。
 - 当前阶段留在 Administration 中；达到独立演进条件后再拆出。
 
-### 3.7 当前结构
+### 3.7 目标结构
 
-Administration 采用子域优先的组织方式。Identity、Organization、Access 等子域作为模块内一级目录，
-每个子域内部各持一套 `interfaces`/`application`/`domain`/`infrastructure` 四层；进程级装配（启动类、
-Web/调度/BFF 配置、全局异常等横切）位于 `authorization-server` 模块根装配区，不塞进业务子域。
+Administration 收敛为五个一级业务域：`principal` 承接 Identity、Organization、Access 和 SocialLogin；
+`oauth` 承接 Application/OAuth Client 与 OAuth 安全策略；`authentication` 承接认证策略；`platform`
+承接平台辅助能力与 Protection；`shared` 只承载跨域稳定契约和横切支撑。一级业务域之下只保留
+`interfaces`/`application`/`domain`/`infrastructure`；进程级装配（启动类、Web/调度/BFF 配置、全局异常
+等横切）位于 `authorization-server` 模块根装配区，不塞进业务域。
 
 ```text
 authorization-server/
 └── src/main/java/org/apollo/oauth/administration/
-    ├── identity/
+    ├── principal/
     │   ├── interfaces/{http,dubbo,operations}
     │   ├── application/{service,model,convert}
     │   ├── domain/{model,repository}
     │   └── infrastructure/{entity,mapper,repository,adapter,security}
-    ├── organization/            # 同结构，按需增减 application/event、infrastructure/job 等
-    ├── access/
-    ├── application/             # 应用/OAuth Client 子域
-    ├── sociallogin/
+    ├── oauth/
+    ├── authentication/
     ├── platform/
     └── shared/                  # 管理面共享内核：contract（供授权运行时消费的 Snapshot/Query 端口）、constant、model、cache、utils
 ```
 
-上述各子域内的职责目录按实际代码需要创建，不要求每个子域齐备四层、不要求为了目录对称建立空包。
+旧目录 `identity`、`organization`、`access`、`application`、`sociallogin` 和 `protection` 是迁移来源，
+只允许按领域包收敛计划分批消除；禁止新增同名业务域或更细的嵌套业务域包。各业务域内的技术/能力目录按
+实际代码需要创建，不要求每个域齐备四层、不要求为了目录对称建立空包。
 
 ### 3.8 落位约定
 
@@ -137,7 +139,7 @@ authorization-server/
   `RequestLocalContextHolder`（`RequestContextIsolationTest` 守卫），端口与绑定契约由
   `RequestContextPortBindingTest` 固定。
 - 拦截器归属按"它守护谁"判定：守护单个子域前缀的守卫留在该子域（如只守 `/admin/platform/**` 的
-  `platform/infrastructure/security/TenantAuthPageAssetGeneratedCrudGuard`）；守护全部 `/admin/**` 且不依赖任何
+  `authentication/infrastructure/security/TenantAuthPageAssetGeneratedCrudGuard`）；守护全部 `/admin/**` 且不依赖任何
   子域实现的横切边界组件落在 `shared/infrastructure/security`；拦截器的**注册**（路径前缀、order、启用条件）
   属于进程装配，只放在 `bootstrap`（`SpringWebConfiguration`）。不要把装配配置误当成组件归属，
   也不要把横切边界组件塞进某个业务子域。
@@ -231,32 +233,25 @@ Authorization Server 同样采用子域优先的组织方式，Protocol、Intera
 ```text
 authorization-server/
 └── src/main/java/org/apollo/oauth/iam/
-    ├── authentication/          # 主体认证与附加验证：PASSWORD/PASSKEY/SOCIAL、TOTP/SMS_OTP/RECOVERY_CODE
+    ├── authorization/           # OAuth/OIDC、交互、认证运行时与 Federation Runtime 的统一授权域
+    │   ├── interfaces/{http}
     │   ├── application/{service,command,event}
-    │   ├── domain/{model}
-    │   ├── infrastructure/{config,handler,mapper,entity,repository,security}
-    │   └── interfaces/{http}
-    ├── federation/
-    │   ├── oauth2/
-    │   ├── oidc/
-    │   └── social/{application,domain,infrastructure}
-    ├── interaction/
-    │   ├── application/{service,model}
-    │   ├── domain/{model}
-    │   └── interfaces/{http}
-    ├── protocol/
-    │   ├── application/{service}
     │   ├── domain/{model,repository}
-    │   └── infrastructure/{config,repository,security}
-    ├── audit/                   # 安全审计 Outbox 与投递（横切支撑能力，非业务子域）
-    ├── observability/           # IAM 可观测事件采集与留存（横切支撑能力，非业务子域）
+    │   └── infrastructure/{config,handler,mapper,entity,repository,security,flow}
+    ├── telemetry/               # 安全审计 Outbox、投递、协议观测、指标与追踪支撑
+    │   ├── interfaces/{http}
+    │   ├── application/{service,event}
+    │   ├── domain/{model}
+    │   └── infrastructure/{entity,mapper,repository,handler}
     └── shared/                  # 横切共享基础件，只放无独立生命周期的内容
         ├── context/             # 可信 tenant/OAuth context 绑定与执行
         ├── contract/            # 少量稳定的跨子域模型契约
         └── security/            # 通用密钥生成与摘要工具
 ```
 
-上述各子域内的职责目录同样按需创建，不要求所有子域机械拥有完全相同的目录集合。
+旧目录 `authentication`、`federation`、`interaction`、`protocol`、`audit` 和 `observability` 是迁移来源，
+只允许按领域包收敛计划分批消除；禁止新增同名业务域或更细的嵌套业务域包。上述职责目录按需创建，不要求
+机械拥有完全相同的目录集合。
 
 ### 4.8 对外数据模型统一契约
 
@@ -416,7 +411,7 @@ ADR-0007 统一模块后，以下 Contract 的提供者（administration 子域�
 | `UserIdentityQuery` | Administration | Authorization Server | `AuthenticatedIdentitySnapshot` |
 | `CredentialVerificationAuthenticator` | SparkIAM | Administration 实现、Authorization Server 调用 | `Optional<AuthenticatedIdentity>` |
 | `RegisteredClientSnapshotQuery` | Administration | Authorization Server | `RegisteredClientSnapshot` |
-| `TenantLoginPolicyQuery` | Administration Platform | Authorization Server | `LoginPolicySnapshot` |
+| `TenantLoginPolicyQuery` | Administration Authentication | Authorization Server | `LoginPolicySnapshot` |
 | `FederationProviderQuery` | Administration | Authorization Server | `FederationProviderSnapshot` |
 | `PermissionSnapshotQuery` | Administration | Admin Resource API | `PermissionSnapshot` |
 

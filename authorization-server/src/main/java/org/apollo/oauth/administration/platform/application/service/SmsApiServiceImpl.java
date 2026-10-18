@@ -18,7 +18,7 @@ import org.apollo.oauth.administration.platform.domain.repository.SmsRecordRepos
 import org.apollo.oauth.administration.platform.infrastructure.entity.SmsRecord;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.administration.shared.domain.constant.SmsParamConstant;
-import org.apollo.oauth.iam.authentication.infrastructure.properties.SmsPlatformProperties;
+import org.apollo.oauth.iam.authorization.infrastructure.properties.SmsPlatformProperties;
 import org.apollo.oauth.sharedkernel.messaging.PhoneNumberUtil;
 import org.apollo.oauth.sharedkernel.messaging.SmsApiService;
 import org.apollo.oauth.sharedkernel.messaging.SmsPlatformEnum;

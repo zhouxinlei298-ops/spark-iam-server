@@ -30,7 +30,7 @@ class PhaseZeroArchitectureBaselineTest {
         actualRoutes.addAll(annotatedValues(
                 "org.apollo.oauth.administration", RestController.class, RequestMapping.class));
         actualRoutes.addAll(annotatedValues(
-                "org.apollo.oauth.iam.observability", RestController.class, RequestMapping.class));
+                "org.apollo.oauth.iam.telemetry", RestController.class, RequestMapping.class));
         assertEquals(expectedControllerBaseRoutes(), actualRoutes);
     }
 
@@ -40,8 +40,8 @@ class PhaseZeroArchitectureBaselineTest {
                 "org.apollo.oauth.infrastructure.entity", TableName.class, TableName.class);
         actualTables.addAll(annotatedValues("org.apollo.oauth.administration", TableName.class, TableName.class));
         actualTables.addAll(annotatedValues("org.apollo.oauth.protection", TableName.class, TableName.class));
-        actualTables.addAll(annotatedValues("org.apollo.oauth.iam.audit", TableName.class, TableName.class));
-        actualTables.addAll(annotatedValues("org.apollo.oauth.iam.observability", TableName.class, TableName.class));
+        actualTables.addAll(annotatedValues("org.apollo.oauth.iam.telemetry", TableName.class, TableName.class));
+        actualTables.addAll(annotatedValues("org.apollo.oauth.iam.telemetry", TableName.class, TableName.class));
         assertEquals(expectedTables(), actualTables);
     }
 
@@ -240,6 +240,8 @@ class PhaseZeroArchitectureBaselineTest {
                 "sys_application_scope_user",
                 "sys_application_security_policy",
                 "sys_application_token_policy",
+                // Phase 4B moves the existing IAM-owned table into the scanned Administration scope.
+                "sys_application_verification_policy",
                 "sys_area",
                 "sys_oss_upload_record",
                 "sys_oss_upload_session",

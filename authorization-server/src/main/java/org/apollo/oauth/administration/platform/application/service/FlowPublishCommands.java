@@ -18,7 +18,7 @@ import java.util.Map;
  * @version 1.0
  * @since 2026-09-19
  */
-final class FlowPublishCommands {
+public final class FlowPublishCommands {
 
     private FlowPublishCommands() {
     }
@@ -29,7 +29,7 @@ final class FlowPublishCommands {
      * @author zhouxinlei
      * @since 2026-09-19
      */
-    interface Scope<D> {
+    public interface Scope<D> {
         /**
          * 校验草稿存在、处于 DRAFT 且锁版本匹配，返回定义实体。
          *
@@ -127,7 +127,7 @@ final class FlowPublishCommands {
         Map<String, Object> versionInfo(D draft, String contentHash, LocalDateTime now);
     }
 
-    static <D> Map<String, Object> publish(Scope<D> scope, FlowValidationPipeline pipeline,
+    public static <D> Map<String, Object> publish(Scope<D> scope, FlowValidationPipeline pipeline,
                                            FlowContentHashCalculator hashCalculator,
                                            Long draftId, Integer lockVersion) {
         D draft = scope.requireDraft(draftId, lockVersion);

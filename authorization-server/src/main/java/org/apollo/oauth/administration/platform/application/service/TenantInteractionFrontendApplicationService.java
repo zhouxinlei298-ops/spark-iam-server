@@ -11,9 +11,9 @@ import org.apollo.oauth.administration.platform.application.model.InteractionFro
 import org.apollo.oauth.administration.platform.application.model.InteractionFrontendVO;
 import org.apollo.oauth.administration.platform.application.model.TenantInteractionFrontendSaveCommand;
 import org.apollo.oauth.administration.platform.application.model.TenantInteractionFrontendVO;
-import org.apollo.oauth.administration.platform.domain.repository.TenantInfoRepository;
+import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
 import org.apollo.oauth.administration.platform.domain.repository.TenantInteractionFrontendRepository;
-import org.apollo.oauth.administration.platform.infrastructure.entity.TenantInfo;
+import org.apollo.oauth.administration.principal.infrastructure.entity.TenantInfo;
 import org.apollo.oauth.administration.platform.infrastructure.entity.TenantInteractionFrontend;
 import org.apollo.oauth.administration.shared.domain.model.InteractionFrontendRegistry;
 import org.apollo.oauth.administration.shared.domain.model.TenantFrontendBindingStatus;

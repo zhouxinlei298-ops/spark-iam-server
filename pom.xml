@@ -28,6 +28,7 @@
         <archunit.version>1.2.1</archunit.version>
         <javafaker.version>1.0.2</javafaker.version>
         <data-gateway-sdk.version>1.0-SNAPSHOT</data-gateway-sdk.version>
+        <shared-kernel.version>1.0.0-SNAPSHOT</shared-kernel.version>
         <administration-sdk.version>1.0.0-SNAPSHOT</administration-sdk.version>
     </properties>
 
@@ -107,7 +108,7 @@
             <dependency>
                 <groupId>org.apollo</groupId>
                 <artifactId>shared-kernel</artifactId>
-                <version>${administration-sdk.version}</version>
+                <version>${shared-kernel.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.apollo</groupId>

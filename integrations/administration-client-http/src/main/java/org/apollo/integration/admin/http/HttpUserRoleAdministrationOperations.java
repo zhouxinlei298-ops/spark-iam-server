@@ -1,9 +1,10 @@
 package org.apollo.integration.admin.http;
 
+import org.apollo.integration.admin.api.principal.access.result.UserRoleActionResult;
 import org.apollo.integration.admin.http.internal.AdministrationPaths;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.identity.UserRoleAdministrationOperations;
-import org.apollo.oauth.administration.api.identity.UserRoleSaveCommand;
+import org.apollo.integration.admin.api.principal.access.UserRoleAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.command.UserRoleSaveCommand;
 
 /**
  * HTTP用户角色管理Operations。
@@ -28,7 +29,7 @@ public class HttpUserRoleAdministrationOperations implements UserRoleAdministrat
      * {@inheritDoc}
      */
     @Override
-    public Boolean cleanEnterpriseRoleAndReSave(UserRoleSaveCommand command) {
-        return executor.postForObject(AdministrationPaths.USER_ROLES_ENTERPRIRE_RESET, command, Boolean.class);
+    public UserRoleActionResult cleanEnterpriseRoleAndReSave(UserRoleSaveCommand command) {
+        return UserRoleActionResult.of(executor.postForObject(AdministrationPaths.USER_ROLES_ENTERPRIRE_RESET, command, Boolean.class));
     }
 }

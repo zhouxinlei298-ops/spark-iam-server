@@ -1,6 +1,6 @@
 package org.apollo.oauth.bootstrap.config;
 
-import org.apollo.oauth.administration.platform.infrastructure.security.TenantAuthPageAssetGeneratedCrudGuard;
+import org.apollo.oauth.administration.authentication.infrastructure.security.TenantAuthPageAssetGeneratedCrudGuard;
 import org.apollo.oauth.administration.shared.infrastructure.security.ProtectedFieldRevealAuditAdminAccessInterceptor;
 import org.apollo.oauth.administration.shared.infrastructure.security.IamAdminBearerInterceptor;
 import org.apollo.oauth.bootstrap.interceptor.SeataHandlerInterceptor;

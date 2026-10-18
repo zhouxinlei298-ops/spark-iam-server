@@ -33,8 +33,8 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apollo.oauth.administration.shared.contract.application.OAuthClientContextSnapshot;
 import org.apollo.oauth.administration.shared.contract.application.OAuthClientContextSnapshotQuery;
-import org.apollo.oauth.iam.authentication.infrastructure.security.ApolloUserDetailsService;
-import org.apollo.oauth.iam.protocol.infrastructure.policy.ApolloProtocolPolicyService;
+import org.apollo.oauth.iam.authorization.infrastructure.security.ApolloUserDetailsService;
+import org.apollo.oauth.iam.authorization.infrastructure.policy.ApolloProtocolPolicyService;
 import org.apollo.oauth.iam.shared.context.ApolloOauthContextBinder;
 import org.apollo.oauth.sharedkernel.application.ApplicationId;
 import org.apollo.oauth.sharedkernel.identity.TenantId;
@@ -311,9 +311,9 @@ class SparkIamAuthorizationServerAssemblyTest {
                         && mapping.getMethodsCondition().getMethods().contains(method));
     }
 
-    private org.apollo.oauth.iam.protocol.infrastructure.policy.ApolloProtocolPolicyService disabledPolicyService() {
-        return new org.apollo.oauth.iam.protocol.infrastructure.policy.ApolloProtocolPolicyService(
-                new org.apollo.oauth.iam.protocol.infrastructure.policy.ApolloProtocolPolicyProperties(),
+    private org.apollo.oauth.iam.authorization.infrastructure.policy.ApolloProtocolPolicyService disabledPolicyService() {
+        return new org.apollo.oauth.iam.authorization.infrastructure.policy.ApolloProtocolPolicyService(
+                new org.apollo.oauth.iam.authorization.infrastructure.policy.ApolloProtocolPolicyProperties(),
                 request -> com.github.sparkzxl.iam.server.policy.ProtocolPolicyDecision.allow());
     }
 
@@ -339,7 +339,7 @@ class SparkIamAuthorizationServerAssemblyTest {
         @Bean
         com.github.sparkzxl.iam.spring.web.server.client.OauthClientContextSource apolloClientContextSource(
                 OAuthClientContextSnapshotQuery clientContextSnapshotQuery) {
-            return new org.apollo.oauth.iam.protocol.infrastructure.security.ApolloClientContextSource(
+            return new org.apollo.oauth.iam.authorization.infrastructure.security.ApolloClientContextSource(
                     clientContextSnapshotQuery);
         }
     }

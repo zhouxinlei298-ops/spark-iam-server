@@ -1,20 +1,11 @@
 package org.apollo.oauth.administration.authentication.application.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.github.sparkzxl.iam.core.oauth2.ExtensionOAuth2Grant;
-import com.github.sparkzxl.iam.core.oauth2.OAuth2Grant;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
-import org.apollo.oauth.administration.application.domain.repository.ApplicationClientFlowBindingRepository;
-import org.apollo.oauth.administration.application.infrastructure.entity.Application;
-import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationClient;
-import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationClientFlowBinding;
-import org.apollo.oauth.administration.platform.domain.repository.TenantFlowSelectionRepository;
-import org.apollo.oauth.administration.platform.infrastructure.entity.TenantFlowSelection;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantFlowSelectionRepository;
+import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantFlowSelection;
 import org.springframework.stereotype.Service;
 
 /**
@@ -28,7 +19,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-public class TenantAuthenticationFlowProvisioner {
+public class TenantAuthenticationFlowProvisioner implements org.apollo.oauth.administration.authentication.application.port.AuthenticationFlowProvisioningPort {
 
     private static final String BROWSER_FLOW_TYPE = "browser";
     private static final String DIRECT_GRANT_FLOW_TYPE = "direct-grant";
@@ -45,7 +36,6 @@ public class TenantAuthenticationFlowProvisioner {
     };
 
     private final TenantFlowSelectionRepository tenantFlowSelectionRepository;
-    private final ApplicationClientFlowBindingRepository applicationClientFlowBindingRepository;
 
     /**
      * 为新租户批量创建 INHERIT_DEFAULT 选择状态。
@@ -55,9 +45,9 @@ public class TenantAuthenticationFlowProvisioner {
      * @param tenantId 租户 ID
      */
     public void initializeDefaultFlows(String tenantId) {
-        List<org.apollo.oauth.administration.platform.infrastructure.entity.TenantFlowSelection> selections = new ArrayList<>();
+        List<org.apollo.oauth.administration.authentication.infrastructure.entity.TenantFlowSelection> selections = new ArrayList<>();
         for (String flowType : ALL_FLOW_TYPES) {
-            selections.add(new org.apollo.oauth.administration.platform.infrastructure.entity.TenantFlowSelection()
+            selections.add(new org.apollo.oauth.administration.authentication.infrastructure.entity.TenantFlowSelection()
                     .setTenantId(tenantId)
                     .setFlowType(flowType)
                     .setSelectionMode("INHERIT_DEFAULT")
@@ -77,28 +67,6 @@ public class TenantAuthenticationFlowProvisioner {
         }
     }
 
-    /**
-     * 为新客户端创建 INHERIT_TENANT 绑定，不指定自定义 Flow。
-     *
-     * <p>V2 模型下客户端默认继承租户级选择。
-     * 只有显式需求才创建客户端级覆盖（CUSTOM）。</p>
-     *
-     * @param application 应用主数据
-     * @param client      应用客户端
-     */
-    public void bindClient(Application application, ApplicationClient client) {
-        if (application == null || client == null || StringUtils.isBlank(application.getTenantId())) {
-            return;
-        }
-        if (supports(client, OAuth2Grant.AUTHORIZATION_CODE.value())) {
-            ensureBinding(application.getTenantId(), application.getAppId(), BROWSER_FLOW_TYPE);
-        }
-        if (supports(client, ExtensionOAuth2Grant.EXTENSION_PASSWORD.value())
-                || supports(client, ExtensionOAuth2Grant.EXTENSION_CA.value())) {
-            ensureBinding(application.getTenantId(), application.getAppId(), DIRECT_GRANT_FLOW_TYPE);
-        }
-    }
-
     private void ensureSelection(String tenantId, String flowType) {
         TenantFlowSelection existing =
                 tenantFlowSelectionRepository.getOne(new LambdaQueryWrapper<TenantFlowSelection>()
@@ -113,26 +81,4 @@ public class TenantAuthenticationFlowProvisioner {
         }
     }
 
-    private void ensureBinding(String tenantId, String clientId, String flowType) {
-        ApplicationClientFlowBinding existing = applicationClientFlowBindingRepository.getOne(
-                new LambdaQueryWrapper<ApplicationClientFlowBinding>()
-                        .eq(ApplicationClientFlowBinding::getTenantId, tenantId)
-                        .eq(ApplicationClientFlowBinding::getClientId, clientId)
-                        .eq(ApplicationClientFlowBinding::getFlowType, flowType));
-        if (existing == null) {
-            applicationClientFlowBindingRepository.save(new ApplicationClientFlowBinding()
-                    .setTenantId(tenantId)
-                    .setClientId(clientId)
-                    .setFlowType(flowType)
-                    .setSelectionMode("INHERIT_TENANT")
-                    .setLockVersion(0));
-        }
-    }
-
-    private boolean supports(ApplicationClient client, String grantType) {
-        if (StringUtils.isBlank(client.getGrantTypes())) {
-            return false;
-        }
-        return Arrays.asList(client.getGrantTypes().toLowerCase(Locale.ROOT).split("[\\s,]+")).contains(grantType);
-    }
 }

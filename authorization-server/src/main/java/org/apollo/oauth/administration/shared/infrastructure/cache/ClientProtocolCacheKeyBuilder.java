@@ -1,5 +1,7 @@
 package org.apollo.oauth.administration.shared.infrastructure.cache;
 
+import org.apollo.oauth.administration.principal.infrastructure.entity.TenantInfo;
+
 import com.github.sparkzxl.core.entity.cache.CacheKeyBuilder;
 import org.apollo.oauth.sharedkernel.oauth.CacheKeyDefinition;
 import org.jetbrains.annotations.NotNull;

@@ -13,6 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.platform.application.convert.DictConvert;
+import org.apollo.oauth.administration.authentication.application.model.*;
+import org.apollo.oauth.administration.oauth.application.model.*;
 import org.apollo.oauth.administration.platform.application.model.*;
 import org.apollo.oauth.administration.platform.domain.model.oss.OssPurposeDictionaryPolicy;
 import org.apollo.oauth.administration.platform.domain.repository.DictRepository;

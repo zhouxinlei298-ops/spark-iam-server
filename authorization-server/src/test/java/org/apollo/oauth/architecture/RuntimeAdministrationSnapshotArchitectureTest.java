@@ -1,0 +1,25 @@
+package org.apollo.oauth.architecture;
+
+import java.io.IOException;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+class RuntimeAdministrationSnapshotArchitectureTest {
+    /** 2026-10-18: legacy service/config edges, named with removal conditions in runtime.tsv. */
+    private static final int LEGACY_NON_CONTRACT_EDGES = 14;
+
+    @Test
+    void noNewRuntimeDependencyOutsideStableContracts() throws IOException {
+        ConsolidationArchitectureSupport.assertDebt("runtime", LEGACY_NON_CONTRACT_EDGES);
+    }
+
+    @Test
+    void iamCannotReferenceAdministrationPersistence() throws IOException {
+        for (Map.Entry<String, String> entry : ConsolidationArchitectureSupport.sources().entrySet()) {
+            if (!entry.getKey().startsWith("org.apollo.oauth.iam.")) { continue; }
+            assertFalse(java.util.regex.Pattern.compile("\\borg\\.apollo\\.oauth\\.administration\\.[A-Za-z0-9_.]+\\.(infrastructure\\.(entity|mapper|repository)|domain\\.repository)\\.[A-Za-z0-9_*]+")
+                    .matcher(entry.getValue()).find(), entry.getKey());
+        }
+    }
+}

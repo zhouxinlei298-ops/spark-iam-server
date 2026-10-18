@@ -14,7 +14,7 @@ import org.apollo.oauth.administration.platform.application.model.FlowDraftGraph
  * @version 1.0
  * @since 2026-09-19
  */
-final class FlowDraftGraphCommands {
+public final class FlowDraftGraphCommands {
 
     private FlowDraftGraphCommands() {
     }
@@ -25,7 +25,7 @@ final class FlowDraftGraphCommands {
      * @author zhouxinlei
      * @since 2026-09-19
      */
-    interface UpdateScope {
+    public interface UpdateScope {
         /**
          * 组定义先落库（保存图后的内容摘要才能覆盖本次提交的组结构）。
          *
@@ -85,7 +85,7 @@ final class FlowDraftGraphCommands {
                                  List<Map<String, Object>> groups);
     }
 
-    static boolean updateGraph(UpdateScope scope, Long draftId, FlowDraftGraphUpdateDTO graph) {
+    public static boolean updateGraph(UpdateScope scope, Long draftId, FlowDraftGraphUpdateDTO graph) {
         FlowDraftGraphSupport.assertCompleteGraph(graph);
         FlowDraftGraphSupport.assertStableFlowNodeKeys(graph.getExecutions());
         // 组定义先落库，保存图时计算的内容摘要才能覆盖本次提交的组结构；二者同属一个事务。

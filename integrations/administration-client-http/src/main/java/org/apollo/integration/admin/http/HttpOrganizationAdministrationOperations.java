@@ -1,17 +1,20 @@
 package org.apollo.integration.admin.http;
 
+import org.apollo.integration.admin.api.principal.organization.result.OrganizationActionResult;
+import org.apollo.integration.admin.api.principal.organization.result.OrganizationWriteResult;
+import org.apollo.integration.admin.api.principal.organization.result.OrganizationCountResult;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.util.List;
 import org.apollo.integration.admin.http.internal.AdministrationPaths;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.identity.UserResult;
-import org.apollo.oauth.administration.api.organization.OrganizationAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.OrganizationPageQuery;
-import org.apollo.oauth.administration.api.organization.OrganizationQuery;
-import org.apollo.oauth.administration.api.organization.OrganizationResult;
-import org.apollo.oauth.administration.api.organization.OrganizationSaveCommand;
-import org.apollo.oauth.administration.api.organization.OrganizationUpdateCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.user.result.UserResult;
+import org.apollo.integration.admin.api.principal.organization.OrganizationAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.query.OrganizationPageQuery;
+import org.apollo.integration.admin.api.principal.organization.query.OrganizationQuery;
+import org.apollo.integration.admin.api.principal.organization.result.OrganizationResult;
+import org.apollo.integration.admin.api.principal.organization.command.OrganizationSaveCommand;
+import org.apollo.integration.admin.api.principal.organization.command.OrganizationUpdateCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 
 /**
  * HTTP组织管理Operations。
@@ -70,8 +73,8 @@ public class HttpOrganizationAdministrationOperations implements OrganizationAdm
      * {@inheritDoc}
      */
     @Override
-    public Long countOrganizations(OrganizationQuery query) {
-        return executor.postForObject(AdministrationPaths.ORGANIZATIONS_COUNT, query, Long.class);
+    public OrganizationCountResult countOrganizations(OrganizationQuery query) {
+        return OrganizationCountResult.of(executor.postForObject(AdministrationPaths.ORGANIZATIONS_COUNT, query, Long.class));
     }
 
     /**
@@ -107,36 +110,28 @@ public class HttpOrganizationAdministrationOperations implements OrganizationAdm
      * {@inheritDoc}
      */
     @Override
-    public Long saveOrganization(OrganizationSaveCommand command) {
-        return executor.postForObject(AdministrationPaths.ORGANIZATIONS_SAVE, command, Long.class);
+    public OrganizationWriteResult saveOrganization(OrganizationSaveCommand command) {
+        return OrganizationWriteResult.of(executor.postForObject(AdministrationPaths.ORGANIZATIONS_SAVE, command, Long.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Long updateOrganization(OrganizationUpdateCommand command) {
-        return executor.postForObject(
+    public OrganizationWriteResult updateOrganization(OrganizationUpdateCommand command) {
+        return OrganizationWriteResult.of(executor.postForObject(
                 AdministrationPaths.expand(AdministrationPaths.ORGANIZATIONS_UPDATE, "id", idOf(command)),
-                command, Long.class);
+                command, Long.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean deleteOrganizationById(Long id) {
-        return executor.deleteForObject(
+    public OrganizationActionResult deleteOrganizationById(Long id) {
+        return OrganizationActionResult.of(executor.deleteForObject(
                 AdministrationPaths.expand(AdministrationPaths.ORGANIZATIONS_DELETE, "id", id),
-                Boolean.class, null);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public List<UserResult> organizationUserList(OrganizationQuery query) {
-        return executor.postForObject(AdministrationPaths.ORGANIZATIONS_USERS, query, USER_LIST);
+                Boolean.class, null));
     }
 
     private static long idOf(OrganizationUpdateCommand command) {

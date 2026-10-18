@@ -9,9 +9,9 @@ import org.apollo.oauth.administration.platform.application.service.FlowContentH
 import org.apollo.oauth.administration.platform.domain.repository.PlatformFlowDefinitionRepository;
 import org.apollo.oauth.administration.platform.domain.repository.PlatformFlowEdgeRepository;
 import org.apollo.oauth.administration.platform.domain.repository.PlatformFlowExecutionRepository;
-import org.apollo.oauth.administration.platform.domain.repository.TenantFlowDefinitionRepository;
-import org.apollo.oauth.administration.platform.domain.repository.TenantFlowEdgeRepository;
-import org.apollo.oauth.administration.platform.domain.repository.TenantFlowExecutionRepository;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantFlowDefinitionRepository;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantFlowEdgeRepository;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantFlowExecutionRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowDefinition;
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowEdge;
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowExecution;
@@ -41,7 +41,7 @@ class DatabaseVersionedFlowCatalogTest {
             mock(org.apollo.oauth.administration.platform.domain.repository.PlatformFlowGroupRepository.class),
             mock(TenantFlowDefinitionRepository.class),
             mock(TenantFlowExecutionRepository.class), mock(TenantFlowEdgeRepository.class),
-            mock(org.apollo.oauth.administration.platform.domain.repository.TenantFlowGroupRepository.class),
+            mock(org.apollo.oauth.administration.authentication.domain.repository.TenantFlowGroupRepository.class),
             new FlowContentHashCalculator(),
             org.apollo.oauth.administration.support.CacheServiceTestSupport.passThrough());
 
@@ -53,7 +53,7 @@ class DatabaseVersionedFlowCatalogTest {
             mock(org.apollo.oauth.administration.platform.domain.repository.PlatformFlowGroupRepository.class),
             mock(TenantFlowDefinitionRepository.class),
             mock(TenantFlowExecutionRepository.class), mock(TenantFlowEdgeRepository.class),
-            mock(org.apollo.oauth.administration.platform.domain.repository.TenantFlowGroupRepository.class),
+            mock(org.apollo.oauth.administration.authentication.domain.repository.TenantFlowGroupRepository.class),
             new FlowContentHashCalculator(),
             org.apollo.oauth.administration.support.CacheServiceTestSupport.inMemory());
 

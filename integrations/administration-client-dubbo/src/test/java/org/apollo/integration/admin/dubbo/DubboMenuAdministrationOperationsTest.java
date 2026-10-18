@@ -2,8 +2,8 @@ package org.apollo.integration.admin.dubbo;
 
 import java.util.Collections;
 import java.util.List;
-import org.apollo.oauth.administration.api.access.MenuAdministrationOperations;
-import org.apollo.oauth.administration.api.access.MenuInfoTreeResult;
+import org.apollo.integration.admin.api.principal.access.MenuAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.result.MenuInfoTreeResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,18 +1,18 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseActionResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAndQualificationSaveCommand;
-import org.apollo.oauth.administration.api.enterprise.EnterprisePageQuery;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseQuery;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseResult;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseSaveCommand;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseUpdateCommand;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseUserRegisterCommand;
-import org.apollo.oauth.administration.api.identity.UserResult;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseAndQualificationSaveCommand;
+import org.apollo.integration.admin.api.principal.enterprise.query.EnterprisePageQuery;
+import org.apollo.integration.admin.api.principal.enterprise.query.EnterpriseQuery;
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseResult;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseSaveCommand;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseUpdateCommand;
+import org.apollo.integration.admin.api.principal.user.ref.UserRef;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 import org.springframework.stereotype.Component;
 
 /**
@@ -64,7 +64,7 @@ public class DubboEnterpriseAdministrationOperations implements EnterpriseAdmini
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveEnterprise(EnterpriseSaveCommand command) {
+    public EnterpriseActionResult saveEnterprise(EnterpriseSaveCommand command) {
         return delegate.saveEnterprise(command);
     }
 
@@ -72,7 +72,7 @@ public class DubboEnterpriseAdministrationOperations implements EnterpriseAdmini
      * {@inheritDoc}
      */
     @Override
-    public Boolean updateEnterprise(EnterpriseUpdateCommand command) {
+    public EnterpriseActionResult updateEnterprise(EnterpriseUpdateCommand command) {
         return delegate.updateEnterprise(command);
     }
 
@@ -80,7 +80,7 @@ public class DubboEnterpriseAdministrationOperations implements EnterpriseAdmini
      * {@inheritDoc}
      */
     @Override
-    public Boolean registerEnterprise(EnterpriseSaveCommand command) {
+    public EnterpriseActionResult registerEnterprise(EnterpriseSaveCommand command) {
         return delegate.registerEnterprise(command);
     }
 
@@ -88,23 +88,17 @@ public class DubboEnterpriseAdministrationOperations implements EnterpriseAdmini
      * {@inheritDoc}
      */
     @Override
-    public List<UserResult> enterpriseUserList(EnterpriseQuery query) {
+    public List<UserRef> enterpriseUserList(EnterpriseQuery query) {
         return delegate.enterpriseUserList(query);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public EnterpriseResult registerEnterpriseUser(EnterpriseUserRegisterCommand command) {
-        return delegate.registerEnterpriseUser(command);
-    }
+
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveEnterpriseAndQualificationBatch(List<EnterpriseAndQualificationSaveCommand> commands) {
+    public EnterpriseActionResult saveEnterpriseAndQualificationBatch(List<EnterpriseAndQualificationSaveCommand> commands) {
         return delegate.saveEnterpriseAndQualificationBatch(commands);
     }
 }

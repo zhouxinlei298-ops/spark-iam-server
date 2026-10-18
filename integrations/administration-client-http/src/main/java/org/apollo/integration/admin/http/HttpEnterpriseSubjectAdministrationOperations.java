@@ -1,13 +1,14 @@
 package org.apollo.integration.admin.http;
 
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseSubjectActionResult;
 import java.util.HashMap;
 import java.util.Map;
 import org.apollo.integration.admin.http.internal.AdministrationPaths;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseSubjectAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseSubjectResult;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseSubjectSaveCommand;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseSubjectUpdateCommand;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseSubjectAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseSubjectResult;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseSubjectSaveCommand;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseSubjectUpdateCommand;
 
 /**
  * HTTP企业主体管理Operations。
@@ -53,18 +54,18 @@ public class HttpEnterpriseSubjectAdministrationOperations implements Enterprise
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveEnterpriseSubject(EnterpriseSubjectSaveCommand command) {
-        return executor.postForObject(AdministrationPaths.ENTERPRISE_SUBJECTS_SAVE, command, Boolean.class);
+    public EnterpriseSubjectActionResult saveEnterpriseSubject(EnterpriseSubjectSaveCommand command) {
+        return EnterpriseSubjectActionResult.of(executor.postForObject(AdministrationPaths.ENTERPRISE_SUBJECTS_SAVE, command, Boolean.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean updateEnterpriseSubject(EnterpriseSubjectUpdateCommand command) {
-        return executor.postForObject(
+    public EnterpriseSubjectActionResult updateEnterpriseSubject(EnterpriseSubjectUpdateCommand command) {
+        return EnterpriseSubjectActionResult.of(executor.postForObject(
                 AdministrationPaths.expand(AdministrationPaths.ENTERPRISE_SUBJECTS_UPDATE, "id", idOf(command)),
-                command, Boolean.class);
+                command, Boolean.class));
     }
 
     private static long idOf(EnterpriseSubjectUpdateCommand command) {

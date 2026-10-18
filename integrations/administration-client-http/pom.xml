@@ -10,6 +10,7 @@
     </parent>
 
     <artifactId>administration-client-http</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
     <description>通过同步 HTTP 调用实现 administration-api 的 Administration Operations，默认基于 RestOperations</description>
 
     <properties>

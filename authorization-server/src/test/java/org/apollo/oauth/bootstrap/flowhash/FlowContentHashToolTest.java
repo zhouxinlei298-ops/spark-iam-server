@@ -10,8 +10,8 @@ import java.util.Collections;
 import java.util.List;
 import org.apollo.oauth.administration.platform.application.model.FlowContentHashRecalculationResult;
 import org.apollo.oauth.administration.platform.application.service.FlowContentHashRecalculationService;
-import org.apollo.oauth.administration.platform.domain.repository.TenantInfoRepository;
-import org.apollo.oauth.administration.platform.infrastructure.entity.TenantInfo;
+import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
+import org.apollo.oauth.administration.principal.infrastructure.entity.TenantInfo;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 

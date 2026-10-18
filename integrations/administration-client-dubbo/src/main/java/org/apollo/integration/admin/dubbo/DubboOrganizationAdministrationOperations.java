@@ -1,16 +1,18 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.organization.result.OrganizationActionResult;
+import org.apollo.integration.admin.api.principal.organization.result.OrganizationWriteResult;
+import org.apollo.integration.admin.api.principal.organization.result.OrganizationCountResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.identity.UserResult;
-import org.apollo.oauth.administration.api.organization.OrganizationAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.OrganizationPageQuery;
-import org.apollo.oauth.administration.api.organization.OrganizationQuery;
-import org.apollo.oauth.administration.api.organization.OrganizationResult;
-import org.apollo.oauth.administration.api.organization.OrganizationSaveCommand;
-import org.apollo.oauth.administration.api.organization.OrganizationUpdateCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.organization.OrganizationAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.query.OrganizationPageQuery;
+import org.apollo.integration.admin.api.principal.organization.query.OrganizationQuery;
+import org.apollo.integration.admin.api.principal.organization.result.OrganizationResult;
+import org.apollo.integration.admin.api.principal.organization.command.OrganizationSaveCommand;
+import org.apollo.integration.admin.api.principal.organization.command.OrganizationUpdateCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 import org.springframework.stereotype.Component;
 
 /**
@@ -54,7 +56,7 @@ public class DubboOrganizationAdministrationOperations implements OrganizationAd
      * {@inheritDoc}
      */
     @Override
-    public Long countOrganizations(OrganizationQuery query) {
+    public OrganizationCountResult countOrganizations(OrganizationQuery query) {
         return delegate.countOrganizations(query);
     }
 
@@ -86,7 +88,7 @@ public class DubboOrganizationAdministrationOperations implements OrganizationAd
      * {@inheritDoc}
      */
     @Override
-    public Long saveOrganization(OrganizationSaveCommand command) {
+    public OrganizationWriteResult saveOrganization(OrganizationSaveCommand command) {
         return delegate.saveOrganization(command);
     }
 
@@ -94,7 +96,7 @@ public class DubboOrganizationAdministrationOperations implements OrganizationAd
      * {@inheritDoc}
      */
     @Override
-    public Long updateOrganization(OrganizationUpdateCommand command) {
+    public OrganizationWriteResult updateOrganization(OrganizationUpdateCommand command) {
         return delegate.updateOrganization(command);
     }
 
@@ -102,15 +104,8 @@ public class DubboOrganizationAdministrationOperations implements OrganizationAd
      * {@inheritDoc}
      */
     @Override
-    public Boolean deleteOrganizationById(Long id) {
+    public OrganizationActionResult deleteOrganizationById(Long id) {
         return delegate.deleteOrganizationById(id);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public List<UserResult> organizationUserList(OrganizationQuery query) {
-        return delegate.organizationUserList(query);
-    }
 }

@@ -4,8 +4,8 @@ import com.github.sparkzxl.cache.serializer.RedisObjectSerializer;
 import com.github.sparkzxl.cache.service.CacheService;
 import java.lang.reflect.Modifier;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationClient;
-import org.apollo.oauth.administration.application.infrastructure.entity.ApplicationClientPolicy;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClient;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClientPolicy;
 import org.apollo.oauth.administration.support.CacheServiceTestSupport;
 import org.junit.jupiter.api.Test;
 

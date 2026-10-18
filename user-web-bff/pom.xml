@@ -24,7 +24,7 @@
         <dependency>
             <groupId>org.apollo</groupId>
             <artifactId>shared-kernel</artifactId>
-            <version>${administration-sdk.version}</version>
+            <version>${shared-kernel.version}</version>
         </dependency>
         <dependency>
             <groupId>com.github.sparkzxl</groupId>

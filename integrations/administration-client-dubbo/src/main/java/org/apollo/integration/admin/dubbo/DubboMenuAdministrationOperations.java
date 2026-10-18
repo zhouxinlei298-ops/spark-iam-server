@@ -3,8 +3,8 @@ package org.apollo.integration.admin.dubbo;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.access.MenuAdministrationOperations;
-import org.apollo.oauth.administration.api.access.MenuInfoTreeResult;
+import org.apollo.integration.admin.api.principal.access.MenuAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.result.MenuInfoTreeResult;
 import org.springframework.stereotype.Component;
 
 /**

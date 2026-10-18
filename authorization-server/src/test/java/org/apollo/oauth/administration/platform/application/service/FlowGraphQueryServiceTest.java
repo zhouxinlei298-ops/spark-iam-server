@@ -4,6 +4,7 @@ import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.iam.flow.task.FlowTaskRegistry;
 import java.util.Arrays;
 import java.util.Collections;
+import org.apollo.oauth.administration.authentication.application.service.TenantFlowAdministrationService;
 import org.apollo.oauth.administration.platform.application.blueprint.BrowserFlowBlueprintContributor;
 import org.apollo.oauth.administration.platform.application.blueprint.DirectGrantFlowBlueprintContributor;
 import org.apollo.oauth.administration.platform.application.model.FlowGraphVO;
@@ -11,16 +12,16 @@ import org.apollo.oauth.administration.platform.domain.repository.PlatformFlowDe
 import org.apollo.oauth.administration.platform.domain.repository.PlatformFlowEdgeRepository;
 import org.apollo.oauth.administration.platform.domain.repository.PlatformFlowExecutionRepository;
 import org.apollo.oauth.administration.platform.domain.repository.PlatformFlowGroupRepository;
-import org.apollo.oauth.administration.platform.domain.repository.TenantFlowDefinitionRepository;
-import org.apollo.oauth.administration.platform.domain.repository.TenantFlowEdgeRepository;
-import org.apollo.oauth.administration.platform.domain.repository.TenantFlowExecutionRepository;
-import org.apollo.oauth.administration.platform.domain.repository.TenantFlowGroupRepository;
-import org.apollo.oauth.administration.platform.domain.repository.TenantFlowSelectionRepository;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantFlowDefinitionRepository;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantFlowEdgeRepository;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantFlowExecutionRepository;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantFlowGroupRepository;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantFlowSelectionRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowDefinition;
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowEdge;
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowExecution;
-import org.apollo.oauth.administration.platform.infrastructure.entity.TenantFlowDefinition;
-import org.apollo.oauth.administration.platform.infrastructure.entity.TenantFlowSelection;
+import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantFlowDefinition;
+import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantFlowSelection;
 import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentSubjectProvider;
 import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
 import org.junit.jupiter.api.Test;
@@ -255,7 +256,7 @@ class FlowGraphQueryServiceTest {
                     mock(TenantFlowGroupRepository.class),
                     tenantSelections, platformDefinitions, platformExecutions, platformEdges,
                     mock(FlowContentHashCalculator.class), mock(FlowPublishValidator.class),
-                    mock(FlowEventOutboxPublisher.class), mock(org.apollo.oauth.iam.audit.application.service.FlowPublicationSecurityAuditPublisher.class), mock(FlowMetricsRecorder.class),
+                    mock(FlowEventOutboxPublisher.class), mock(org.apollo.oauth.iam.telemetry.application.service.FlowPublicationSecurityAuditPublisher.class), mock(FlowMetricsRecorder.class),
                     new FlowTaskRegistry(Collections.emptyList(), Collections.emptyList()), service,
                     mock(FlowTopologyCompilationService.class),
                     mock(FlowDraftImpactAnalyzer.class), new RequestContextCurrentTenantProvider(), new RequestContextCurrentSubjectProvider());

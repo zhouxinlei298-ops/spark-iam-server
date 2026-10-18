@@ -7,12 +7,13 @@ import com.github.sparkzxl.web.support.ResponseResultAdvice;
 import java.util.Collections;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import org.apollo.oauth.administration.api.platform.AreaQuery;
-import org.apollo.oauth.administration.api.platform.AreaResult;
-import org.apollo.oauth.administration.api.platform.AreaTreeResult;
-import org.apollo.oauth.administration.api.platform.DictionaryEntryResult;
-import org.apollo.oauth.administration.api.platform.DictionaryQuery;
-import org.apollo.oauth.administration.api.platform.PlatformAdministrationOperations;
+import org.apollo.integration.admin.api.platform.area.query.AreaQuery;
+import org.apollo.integration.admin.api.platform.area.result.AreaResult;
+import org.apollo.integration.admin.api.platform.area.result.AreaTreeResult;
+import org.apollo.integration.admin.api.platform.dictionary.result.DictionaryEntryResult;
+import org.apollo.integration.admin.api.platform.dictionary.query.DictionaryQuery;
+import org.apollo.integration.admin.api.platform.area.AreaAdministrationOperations;
+import org.apollo.integration.admin.api.platform.dictionary.DictionaryAdministrationOperations;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -36,15 +37,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class PlatformAdministrationOperationsHttpControllerTest {
 
-    private PlatformAdministrationOperations operations;
+    private AreaAdministrationOperations areaOperations;
+    private DictionaryAdministrationOperations dictionaryOperations;
     private MockMvc mockMvc;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
     void setUp() {
-        operations = mock(PlatformAdministrationOperations.class);
+        areaOperations = mock(AreaAdministrationOperations.class);
+        dictionaryOperations = mock(DictionaryAdministrationOperations.class);
         PlatformAdministrationOperationsHttpController controller =
-                new PlatformAdministrationOperationsHttpController(operations);
+                new PlatformAdministrationOperationsHttpController(areaOperations, dictionaryOperations);
         // 生产环境中，RequestContextInnerInterceptor 从处理器读取 @ResponseResult 注解，并设置 RESPONSE_RESULT_ANN 请求属性，ResponseResultAdvice
         // 再据此决定是否包装响应体。本测试注册一个执行同样属性设置步骤的最小拦截器，使通知逻辑触发，从而贴近真实请求流程。
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
@@ -65,7 +68,7 @@ class PlatformAdministrationOperationsHttpControllerTest {
     void listDictionariesRoutesAndWrapsInEnvelope() throws Exception {
         DictionaryEntryResult entry = DictionaryEntryResult.builder()
                 .dataType("user_status").dataCode("1").build();
-        when(operations.listDictionaries(any(DictionaryQuery.class)))
+        when(dictionaryOperations.listDictionaries(any(DictionaryQuery.class)))
                 .thenReturn(Collections.singletonList(entry));
 
         mockMvc.perform(post("/admin/api/v1/dictionaries:list")
@@ -77,12 +80,12 @@ class PlatformAdministrationOperationsHttpControllerTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.result[0].dataCode").value("1"));
 
-        verify(operations).listDictionaries(any(DictionaryQuery.class));
+        verify(dictionaryOperations).listDictionaries(any(DictionaryQuery.class));
     }
 
     @Test
     void areaTreeGetBuildsQueryFromParamsAndWrapsResult() throws Exception {
-        when(operations.areaTree(any(AreaQuery.class)))
+        when(areaOperations.areaTree(any(AreaQuery.class)))
                 .thenReturn(Collections.singletonList(AreaTreeResult.builder().id(1L).build()));
 
         mockMvc.perform(get("/admin/api/v1/areas:tree").param("level", "1"))
@@ -90,12 +93,12 @@ class PlatformAdministrationOperationsHttpControllerTest {
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.result[0].id").value(1));
 
-        verify(operations).areaTree(any(AreaQuery.class));
+        verify(areaOperations).areaTree(any(AreaQuery.class));
     }
 
     @Test
     void listAreasPostsBodyToOperation() throws Exception {
-        when(operations.listAreas(any(AreaQuery.class)))
+        when(areaOperations.listAreas(any(AreaQuery.class)))
                 .thenReturn(Collections.singletonList(AreaResult.builder().id(2L).build()));
 
         mockMvc.perform(post("/admin/api/v1/areas:list")

@@ -1,11 +1,12 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.organization.result.OrganizationWriteResult;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import org.apollo.oauth.administration.api.organization.OrganizationAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.OrganizationQuery;
-import org.apollo.oauth.administration.api.organization.OrganizationResult;
+import org.apollo.integration.admin.api.principal.organization.OrganizationAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.query.OrganizationQuery;
+import org.apollo.integration.admin.api.principal.organization.result.OrganizationResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,12 +52,12 @@ class DubboOrganizationAdministrationOperationsTest {
 
     @Test
     void saveOrganizationDelegatesToServer() {
-        org.apollo.oauth.administration.api.organization.OrganizationSaveCommand command =
-                org.apollo.oauth.administration.api.organization.OrganizationSaveCommand.builder()
+        org.apollo.integration.admin.api.principal.organization.command.OrganizationSaveCommand command =
+                org.apollo.integration.admin.api.principal.organization.command.OrganizationSaveCommand.builder()
                         .label("新部门").organizationType("dept").build();
-        when(delegate.saveOrganization(command)).thenReturn(10L);
+        when(delegate.saveOrganization(command)).thenReturn(OrganizationWriteResult.of(10L));
 
-        Long result = operations.saveOrganization(command);
+        Long result = operations.saveOrganization(command).getId();
 
         assertThat(result).isEqualTo(10L);
         verify(delegate).saveOrganization(command);

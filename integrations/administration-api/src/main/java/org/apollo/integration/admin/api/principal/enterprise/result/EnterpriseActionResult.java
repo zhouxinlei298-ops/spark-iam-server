@@ -1,0 +1,21 @@
+package org.apollo.integration.admin.api.principal.enterprise.result;
+
+import java.io.Serializable;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/** 原操作成功状态；保留 false 和 null，不将失败转换为成功。 */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class EnterpriseActionResult implements Serializable {
+    private static final long serialVersionUID = 1L;
+    private Boolean success;
+
+    public static EnterpriseActionResult of(Boolean value) {
+        return new EnterpriseActionResult(value);
+    }
+}

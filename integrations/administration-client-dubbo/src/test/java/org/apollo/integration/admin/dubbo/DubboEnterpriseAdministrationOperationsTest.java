@@ -1,7 +1,7 @@
 package org.apollo.integration.admin.dubbo;
 
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseResult;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

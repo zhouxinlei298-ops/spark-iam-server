@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import org.apollo.oauth.administration.api.shared.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
 import org.apollo.oauth.administration.shared.interfaces.dubbo.AdministrationExceptionErrorCodeRegistrar;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
@@ -149,7 +149,7 @@ class AdministrationExceptionCodeRegistrationGuardTest {
                     .getProtectionDomain().getCodeSource().getLocation().toURI()).toAbsolutePath().normalize();
             Path moduleRoot = testClasses.getParent().getParent();
             return moduleRoot.getParent().resolve(
-                    "integrations/administration-api/src/main/java/org/apollo/oauth/administration/api/shared");
+                    "integrations/administration-api/src/main/java/org/apollo/integration/admin/api/shared/error");
         } catch (URISyntaxException exception) {
             throw new IllegalStateException("Cannot resolve architecture test module root", exception);
         }

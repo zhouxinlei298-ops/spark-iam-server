@@ -47,8 +47,8 @@ public class ApiModelPlacementArchitectureTest {
      * 必须同步从本清单删除，避免清单与代码长期不一致。</p>
      */
     private static final List<String> LEGACY_HTTP_MODELS_IN_DOMAIN_MODEL = Arrays.asList(
-            "org.apollo.oauth.administration.access.domain.model.LoginUserInfo",
-            "org.apollo.oauth.administration.access.domain.model.RoleMenuResource",
+            "org.apollo.oauth.administration.principal.domain.model.LoginUserInfo",
+            "org.apollo.oauth.administration.principal.domain.model.RoleMenuResource",
             "org.apollo.oauth.administration.shared.domain.model.attribute.ExtendedAttribute",
             "org.apollo.oauth.administration.shared.domain.model.attribute.ExtendedAttributeField",
             "org.apollo.oauth.administration.shared.domain.model.bo.ApplicationResourceBO",

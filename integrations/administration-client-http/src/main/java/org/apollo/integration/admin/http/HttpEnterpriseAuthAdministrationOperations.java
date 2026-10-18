@@ -1,17 +1,18 @@
 package org.apollo.integration.admin.http;
 
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseAuthActionResult;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.apollo.integration.admin.http.internal.AdministrationPaths;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAuthAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAuthPageQuery;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAuthResult;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAuthSaveCommand;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAuthUpdateCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAuthAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.query.EnterpriseAuthPageQuery;
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseAuthResult;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseAuthSaveCommand;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseAuthUpdateCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 
 /**
  * HTTP企业认证管理Operations。
@@ -101,18 +102,18 @@ public class HttpEnterpriseAuthAdministrationOperations implements EnterpriseAut
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveEnterpriseAuth(EnterpriseAuthSaveCommand command) {
-        return executor.postForObject(AdministrationPaths.ENTERPRISE_AUTHS_SAVE, command, Boolean.class);
+    public EnterpriseAuthActionResult saveEnterpriseAuth(EnterpriseAuthSaveCommand command) {
+        return EnterpriseAuthActionResult.of(executor.postForObject(AdministrationPaths.ENTERPRISE_AUTHS_SAVE, command, Boolean.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean updateEnterpriseAuth(EnterpriseAuthUpdateCommand command) {
-        return executor.postForObject(
+    public EnterpriseAuthActionResult updateEnterpriseAuth(EnterpriseAuthUpdateCommand command) {
+        return EnterpriseAuthActionResult.of(executor.postForObject(
                 AdministrationPaths.expand(AdministrationPaths.ENTERPRISE_AUTHS_UPDATE, "id", idOf(command)),
-                command, Boolean.class);
+                command, Boolean.class));
     }
 
     private static long idOf(EnterpriseAuthUpdateCommand command) {

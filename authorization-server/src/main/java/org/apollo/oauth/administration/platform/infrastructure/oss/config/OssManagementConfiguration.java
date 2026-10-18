@@ -3,7 +3,7 @@ package org.apollo.oauth.administration.platform.infrastructure.oss.config;
 import com.alibaba.cloud.nacos.NacosConfigManager;
 import org.apollo.oauth.administration.platform.application.port.oss.OssManagementEnvironment;
 import org.apollo.oauth.administration.platform.application.service.DictService;
-import org.apollo.oauth.administration.platform.domain.repository.TenantInfoRepository;
+import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
 import org.apollo.oauth.administration.platform.infrastructure.oss.management.OssManagementEnvironmentAdapter;
 import org.apollo.oauth.administration.platform.infrastructure.oss.secret.OssSealedCredentialStore;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

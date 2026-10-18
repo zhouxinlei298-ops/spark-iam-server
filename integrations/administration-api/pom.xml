@@ -19,10 +19,27 @@
     </properties>
 
     <dependencies>
+        <!-- 父 POM 为服务端模块全局提供 MapStruct；发布 API 不携带该运行时依赖。 -->
         <dependency>
-            <groupId>org.apollo</groupId>
-            <artifactId>shared-kernel</artifactId>
-            <version>${administration-sdk.version}</version>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct</artifactId>
+            <version>${mapstruct.version}</version>
+            <scope>provided</scope>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct-jdk8</artifactId>
+            <version>${mapstruct.version}</version>
+            <scope>provided</scope>
+            <optional>true</optional>
+        </dependency>
+        <!-- API 不发布配置注解处理器。 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+            <scope>provided</scope>
+            <optional>true</optional>
         </dependency>
     </dependencies>
     <build>

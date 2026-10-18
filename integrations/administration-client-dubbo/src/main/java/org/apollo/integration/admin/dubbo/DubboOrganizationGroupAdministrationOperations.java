@@ -1,15 +1,16 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.organization.result.OrganizationGroupActionResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.organization.OrganizationGroupAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.OrganizationGroupPageQuery;
-import org.apollo.oauth.administration.api.organization.OrganizationGroupQuery;
-import org.apollo.oauth.administration.api.organization.OrganizationGroupResult;
-import org.apollo.oauth.administration.api.organization.OrganizationGroupSaveCommand;
-import org.apollo.oauth.administration.api.organization.OrganizationGroupUpdateCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.organization.OrganizationGroupAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.query.OrganizationGroupPageQuery;
+import org.apollo.integration.admin.api.principal.organization.query.OrganizationGroupQuery;
+import org.apollo.integration.admin.api.principal.organization.result.OrganizationGroupResult;
+import org.apollo.integration.admin.api.principal.organization.command.OrganizationGroupSaveCommand;
+import org.apollo.integration.admin.api.principal.organization.command.OrganizationGroupUpdateCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 import org.springframework.stereotype.Component;
 
 /**
@@ -53,7 +54,7 @@ public class DubboOrganizationGroupAdministrationOperations implements Organizat
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveOrganizationGroup(OrganizationGroupSaveCommand command) {
+    public OrganizationGroupActionResult saveOrganizationGroup(OrganizationGroupSaveCommand command) {
         return delegate.saveOrganizationGroup(command);
     }
 
@@ -61,7 +62,7 @@ public class DubboOrganizationGroupAdministrationOperations implements Organizat
      * {@inheritDoc}
      */
     @Override
-    public Boolean updateOrganizationGroup(OrganizationGroupUpdateCommand command) {
+    public OrganizationGroupActionResult updateOrganizationGroup(OrganizationGroupUpdateCommand command) {
         return delegate.updateOrganizationGroup(command);
     }
 
@@ -69,7 +70,7 @@ public class DubboOrganizationGroupAdministrationOperations implements Organizat
      * {@inheritDoc}
      */
     @Override
-    public Boolean deleteOrganizationGroupById(Long id) {
+    public OrganizationGroupActionResult deleteOrganizationGroupById(Long id) {
         return delegate.deleteOrganizationGroupById(id);
     }
 }

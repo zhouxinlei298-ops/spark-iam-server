@@ -25,15 +25,19 @@ class StageOneArchitectureGuardTest {
     private static final int PHASE_TWO_MANAGEMENT_MIGRATION_BASELINE = 0;
     private static final int PHASE_TWO_MANAGEMENT_IMPORT_BASELINE = 0;
     /**
-     * 当前实测引用数（2026-09-14 校准）。
+     * 当前实测引用数（2026-10-18 Phase 5.3 Flow/Social 清零批次校准）。
      *
      * <p>本仓库把仓储<b>接口</b>放在 {@code administration.*.domain.repository}、实现放在
      * {@code administration.*.infrastructure}，因此模式必须同时覆盖两处；只匹配
      * {@code infrastructure} 会漏掉全部仓储接口引用（实测 10 处），使“只减不增”形同空转。
      * 基线取实测值，任何新增直读（含新增消费者）立即变红；还债后同步下调。</p>
      */
-    private static final int IAM_ADMINISTRATION_PERSISTENCE_REFERENCE_BASELINE = 21;
-    private static final int ADMINISTRATION_IAM_RUNTIME_REFERENCE_BASELINE = 0;
+    private static final int IAM_ADMINISTRATION_PERSISTENCE_REFERENCE_BASELINE = 0;
+    /**
+     * Phase 1 机械搬包后暴露的 Administration -> IAM 反向 import 基线（2026-10-18 实测）。
+     * 旧 protocol/interaction 口径保持 0；新 authorization/telemetry 口径先冻结，只允许减少。
+     */
+    private static final int ADMINISTRATION_IAM_RUNTIME_REFERENCE_BASELINE = 17;
     private static final Pattern IMPORT_PATTERN = Pattern.compile(
             "^import org\\.apollo\\.oauth\\.infrastructure\\.(entity|repository)\\.",
             Pattern.MULTILINE);
@@ -42,19 +46,24 @@ class StageOneArchitectureGuardTest {
                     + "\\.(infrastructure\\.(entity|mapper|repository)|domain\\.repository)"
                     + "\\.[A-Za-z0-9_]+\\b");
     private static final Pattern ADMINISTRATION_IAM_RUNTIME_PATTERN = Pattern.compile(
-            "\\borg\\.apollo\\.oauth\\.iam\\.(protocol|interaction)\\.[A-Za-z0-9_.]+\\b");
-    private static final Set<String> LEGACY_IAM_ADMINISTRATION_PERSISTENCE_CONSUMERS = Collections.unmodifiableSet(
+            "\\borg\\.apollo\\.oauth\\.iam\\.(protocol|interaction|authorization|telemetry)\\.[A-Za-z0-9_.]+\\b");
+    private static final Set<String> LEGACY_IAM_ADMINISTRATION_PERSISTENCE_CONSUMERS = Collections.emptySet();
+    private static final Set<String> ADMINISTRATION_IAM_RUNTIME_CONSUMERS = Collections.unmodifiableSet(
             new LinkedHashSet<>(Arrays.asList(
-                    "org.apollo.oauth.iam.authentication.infrastructure.flow.V2FlowSelectionResolver",
-                    "org.apollo.oauth.iam.authentication.infrastructure.password.PasswordGrantProductionConfiguration",
-                    "org.apollo.oauth.iam.federation.social.login.infrastructure.flow.spi.ApolloSocialPrincipalResolver",
-                    "org.apollo.oauth.iam.interaction.application.service.AuthorizationInteractionServiceImpl",
-                    "org.apollo.oauth.iam.protocol.infrastructure.security.ApolloApplicationTokenPolicyResolver",
-                    "org.apollo.oauth.iam.protocol.infrastructure.security.ApolloClaimMapperConfigProvider",
-                    "org.apollo.oauth.iam.protocol.infrastructure.security.ApolloDiscoveryScopeProvider",
-                    "org.apollo.oauth.iam.protocol.infrastructure.security.ApolloScopeConsentPolicy",
-                    "org.apollo.oauth.iam.protocol.infrastructure.security.ApolloSsoSessionPolicyResolver")));
-    private static final Set<String> LEGACY_ADMINISTRATION_IAM_RUNTIME_CONSUMERS = Collections.emptySet();
+                    "org.apollo.oauth.administration.principal.application.service.PublicRegistrationAuditPublisher",
+                    "org.apollo.oauth.administration.principal.application.service.SelfContactChangeApplicationService",
+                    "org.apollo.oauth.administration.principal.application.service.SelfPasswordChangeApplicationService",
+                    "org.apollo.oauth.administration.principal.infrastructure.adapter.AdministrationCredentialVerificationAuthenticator",
+                    "org.apollo.oauth.administration.platform.application.event.LoginListener",
+                    "org.apollo.oauth.administration.platform.application.service.ClientConfigDriftApplicationService",
+                    "org.apollo.oauth.administration.platform.application.service.PlatformFlowAdministrationService",
+                    "org.apollo.oauth.administration.platform.application.service.SmsApiServiceImpl",
+                    "org.apollo.oauth.administration.authentication.application.service.TenantFlowAdministrationService",
+                    "org.apollo.oauth.administration.authentication.application.service.TenantPasskeyRpConfigApplicationService",
+                    "org.apollo.oauth.administration.principal.application.service.SocialProviderConfigSecretService",
+                    "org.apollo.oauth.administration.principal.application.service.SocialProviderConfigServiceImpl",
+                    "org.apollo.oauth.administration.principal.application.service.SocialProviderServiceImpl",
+                    "org.apollo.oauth.administration.principal.interfaces.SocialProviderController")));
 
     private static final Path SOURCE_ROOT = resolveSourceRoot();
 
@@ -81,9 +90,9 @@ class StageOneArchitectureGuardTest {
         assertDependencyDebtDoesNotGrow(
                 SOURCE_ROOT.resolve("org/apollo/oauth/administration"),
                 ADMINISTRATION_IAM_RUNTIME_PATTERN,
-                LEGACY_ADMINISTRATION_IAM_RUNTIME_CONSUMERS,
+                ADMINISTRATION_IAM_RUNTIME_CONSUMERS,
                 ADMINISTRATION_IAM_RUNTIME_REFERENCE_BASELINE,
-                "Administration IAM protocol/interaction");
+                "Administration IAM authorization/telemetry");
     }
 
     @Test

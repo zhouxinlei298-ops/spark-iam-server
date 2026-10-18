@@ -1,14 +1,23 @@
 package org.apollo.integration.admin.http;
 
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseActionResult;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseAndQualificationSaveCommand;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseSaveCommand;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseUpdateCommand;
+import org.apollo.integration.admin.api.principal.enterprise.query.EnterprisePageQuery;
+import org.apollo.integration.admin.api.principal.enterprise.query.EnterpriseQuery;
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseResult;
+
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.apollo.integration.admin.http.internal.AdministrationPaths;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.enterprise.*;
-import org.apollo.oauth.administration.api.identity.UserResult;
-import org.apollo.oauth.administration.api.shared.PageResult;
+
+import org.apollo.integration.admin.api.principal.user.ref.UserRef;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 
 /**
  * HTTP企业管理Operations。
@@ -25,8 +34,8 @@ public class HttpEnterpriseAdministrationOperations implements EnterpriseAdminis
     private static final TypeReference<List<EnterpriseResult>> LIST =
             new TypeReference<List<EnterpriseResult>>() {
             };
-    private static final TypeReference<List<UserResult>> USER_LIST =
-            new TypeReference<List<UserResult>>() {
+    private static final TypeReference<List<UserRef>> USER_LIST =
+            new TypeReference<List<UserRef>>() {
             };
 
     private final HttpInvocationExecutor executor;
@@ -80,50 +89,44 @@ public class HttpEnterpriseAdministrationOperations implements EnterpriseAdminis
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveEnterprise(EnterpriseSaveCommand command) {
-        return executor.postForObject(AdministrationPaths.ENTERPRISES_SAVE, command, Boolean.class);
+    public EnterpriseActionResult saveEnterprise(EnterpriseSaveCommand command) {
+        return EnterpriseActionResult.of(executor.postForObject(AdministrationPaths.ENTERPRISES_SAVE, command, Boolean.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean updateEnterprise(EnterpriseUpdateCommand command) {
-        return executor.postForObject(
+    public EnterpriseActionResult updateEnterprise(EnterpriseUpdateCommand command) {
+        return EnterpriseActionResult.of(executor.postForObject(
                 AdministrationPaths.expand(AdministrationPaths.ENTERPRISES_UPDATE, "id", idOf(command)),
-                command, Boolean.class);
+                command, Boolean.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean registerEnterprise(EnterpriseSaveCommand command) {
-        return executor.postForObject(AdministrationPaths.ENTERPRISES_REGISTER, command, Boolean.class);
+    public EnterpriseActionResult registerEnterprise(EnterpriseSaveCommand command) {
+        return EnterpriseActionResult.of(executor.postForObject(AdministrationPaths.ENTERPRISES_REGISTER, command, Boolean.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public List<UserResult> enterpriseUserList(EnterpriseQuery query) {
+    public List<UserRef> enterpriseUserList(EnterpriseQuery query) {
         return executor.postForObject(AdministrationPaths.ENTERPRISES_USERS, query, USER_LIST);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public EnterpriseResult registerEnterpriseUser(EnterpriseUserRegisterCommand command) {
-        return executor.postForObject(AdministrationPaths.ENTERPRISES_REGISTER_USER, command, EnterpriseResult.class);
-    }
+
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveEnterpriseAndQualificationBatch(List<EnterpriseAndQualificationSaveCommand> commands) {
-        return executor.postForObject(AdministrationPaths.ENTERPRISES_QUALIFICATION_BATCH, commands, Boolean.class);
+    public EnterpriseActionResult saveEnterpriseAndQualificationBatch(List<EnterpriseAndQualificationSaveCommand> commands) {
+        return EnterpriseActionResult.of(executor.postForObject(AdministrationPaths.ENTERPRISES_QUALIFICATION_BATCH, commands, Boolean.class));
     }
 
     private static long idOf(EnterpriseUpdateCommand command) {

@@ -13,8 +13,8 @@ import org.apollo.oauth.administration.platform.application.port.oss.OssPublicat
 import org.apollo.oauth.administration.platform.application.service.DictService;
 import org.apollo.oauth.administration.platform.domain.model.oss.OssOptionDictionaryEnum;
 import org.apollo.oauth.administration.platform.domain.model.oss.OssTenantScopeEnum;
-import org.apollo.oauth.administration.platform.domain.repository.TenantInfoRepository;
-import org.apollo.oauth.administration.platform.infrastructure.entity.TenantInfo;
+import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
+import org.apollo.oauth.administration.principal.infrastructure.entity.TenantInfo;
 import org.apollo.oauth.administration.platform.infrastructure.oss.config.ApolloOssProperties;
 import org.apollo.oauth.administration.platform.infrastructure.oss.secret.OssCredentials;
 import org.apollo.oauth.administration.platform.infrastructure.oss.secret.OssSealedCredentialStore;

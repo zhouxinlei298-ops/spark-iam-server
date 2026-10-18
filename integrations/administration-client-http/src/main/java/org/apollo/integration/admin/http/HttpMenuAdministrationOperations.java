@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Map;
 import org.apollo.integration.admin.http.internal.AdministrationPaths;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.access.MenuAdministrationOperations;
-import org.apollo.oauth.administration.api.access.MenuInfoTreeResult;
+import org.apollo.integration.admin.api.principal.access.MenuAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.result.MenuInfoTreeResult;
 
 /**
  * HTTP菜单管理Operations。

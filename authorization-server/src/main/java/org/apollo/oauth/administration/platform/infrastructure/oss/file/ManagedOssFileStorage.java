@@ -19,6 +19,8 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
+import org.apollo.oauth.administration.authentication.application.model.*;
+import org.apollo.oauth.administration.oauth.application.model.*;
 import org.apollo.oauth.administration.platform.application.model.*;
 import org.apollo.oauth.administration.platform.application.port.oss.OssFileStorage;
 import org.apollo.oauth.administration.platform.domain.model.oss.*;

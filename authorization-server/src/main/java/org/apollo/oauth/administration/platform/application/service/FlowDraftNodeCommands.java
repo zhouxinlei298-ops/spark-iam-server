@@ -19,7 +19,7 @@ import org.apollo.oauth.administration.platform.application.model.FlowDraftNodeI
  * @version 1.0
  * @since 2026-09-19
  */
-final class FlowDraftNodeCommands {
+public final class FlowDraftNodeCommands {
 
     private FlowDraftNodeCommands() {
     }
@@ -30,7 +30,7 @@ final class FlowDraftNodeCommands {
      * @author zhouxinlei
      * @since 2026-09-19
      */
-    interface Scope {
+    public interface Scope {
         /**
          * 校验草稿存在且为 DRAFT，返回 flowType 与展示字段。
          *
@@ -68,31 +68,31 @@ final class FlowDraftNodeCommands {
      * @author zhouxinlei
      * @since 2026-09-19
      */
-    static final class DraftMeta {
+    public static final class DraftMeta {
         private final String flowType;
         private final String displayName;
         private final String description;
 
-        DraftMeta(String flowType, String displayName, String description) {
+        public DraftMeta(String flowType, String displayName, String description) {
             this.flowType = flowType;
             this.displayName = displayName;
             this.description = description;
         }
 
-        String flowType() {
+        public String flowType() {
             return flowType;
         }
 
-        String displayName() {
+        public String displayName() {
             return displayName;
         }
 
-        String description() {
+        public String description() {
             return description;
         }
     }
 
-    static void insert(FlowTaskRegistry taskRegistry, Scope scope, Long draftId,
+    public static void insert(FlowTaskRegistry taskRegistry, Scope scope, Long draftId,
                        FlowDraftNodeInsertDTO command) {
         DraftMeta meta = scope.requireDraft(draftId);
         ArgumentAssert.isTrue(!FlowDraftGraphSupport.isBlank(command.getTaskId()), "taskId 不能为空");
@@ -111,7 +111,7 @@ final class FlowDraftNodeCommands {
                 meta.displayName(), meta.description());
     }
 
-    static void remove(Scope scope, Long draftId, String flowNodeKey, Integer lockVersion) {
+    public static void remove(Scope scope, Long draftId, String flowNodeKey, Integer lockVersion) {
         DraftMeta meta = scope.requireDraft(draftId);
         ArgumentAssert.isTrue(!FlowDraftGraphSupport.isBlank(flowNodeKey), "flowNodeKey 不能为空");
         List<Map<String, Object>> executions = scope.loadExecutions(draftId, meta.flowType());
@@ -121,7 +121,7 @@ final class FlowDraftNodeCommands {
                 meta.displayName(), meta.description());
     }
 
-    static void updateCondition(Scope scope, Long draftId, String flowNodeKey,
+    public static void updateCondition(Scope scope, Long draftId, String flowNodeKey,
                                 String conditionEvaluatorId, Integer lockVersion) {
         DraftMeta meta = scope.requireDraft(draftId);
         ArgumentAssert.isTrue(!FlowDraftGraphSupport.isBlank(flowNodeKey), "flowNodeKey 不能为空");

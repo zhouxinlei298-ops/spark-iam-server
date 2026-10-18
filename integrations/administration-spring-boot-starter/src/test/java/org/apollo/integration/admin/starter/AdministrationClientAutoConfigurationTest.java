@@ -1,8 +1,9 @@
 package org.apollo.integration.admin.starter;
 
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.identity.UserAdministrationOperations;
-import org.apollo.oauth.administration.api.platform.PlatformAdministrationOperations;
+import org.apollo.integration.admin.api.principal.user.UserAdministrationOperations;
+import org.apollo.integration.admin.api.platform.area.AreaAdministrationOperations;
+import org.apollo.integration.admin.api.platform.dictionary.DictionaryAdministrationOperations;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -32,9 +33,13 @@ class AdministrationClientAutoConfigurationTest {
                 .run(context -> {
                     assertThat(context).hasSingleBean(HttpInvocationExecutor.class);
                     assertThat(context).hasSingleBean(RestOperations.class);
-                    assertThat(context).hasSingleBean(PlatformAdministrationOperations.class);
+                    assertThat(context).hasSingleBean(AreaAdministrationOperations.class);
+                    assertThat(context).hasSingleBean(DictionaryAdministrationOperations.class);
+                    assertThat(context.getBean(DictionaryAdministrationOperations.class).getClass().getSimpleName())
+                            .startsWith("Http");
                     assertThat(context).hasSingleBean(UserAdministrationOperations.class);
-                    assertThat(context.getBean(PlatformAdministrationOperations.class).getClass().getSimpleName())
+                    assertThat(context).hasSingleBean(org.apollo.integration.admin.api.principal.onboarding.EnterpriseOnboardingAdministrationOperations.class);
+                    assertThat(context.getBean(AreaAdministrationOperations.class).getClass().getSimpleName())
                             .startsWith("Http");
                     assertThat(context.getBean(AdministrationClientAutoConfiguration.TransportSelection.class)
                             .getTransport())

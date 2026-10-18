@@ -1,12 +1,13 @@
 package org.apollo.integration.admin.http;
 
+import org.apollo.integration.admin.api.principal.access.result.RoleAuthorityActionResult;
 import java.util.HashMap;
 import java.util.Map;
 import org.apollo.integration.admin.http.internal.AdministrationPaths;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.access.RoleAuthorityAdministrationOperations;
-import org.apollo.oauth.administration.api.access.RoleAuthoritySaveCommand;
-import org.apollo.oauth.administration.api.access.RoleResourceResult;
+import org.apollo.integration.admin.api.principal.access.RoleAuthorityAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.command.RoleAuthoritySaveCommand;
+import org.apollo.integration.admin.api.principal.access.result.RoleResourceResult;
 
 /**
  * HTTP角色权限管理Operations。
@@ -42,7 +43,7 @@ public class HttpRoleAuthorityAdministrationOperations implements RoleAuthorityA
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveRoleAuthorityBatch(RoleAuthoritySaveCommand command) {
-        return executor.postForObject(AdministrationPaths.ROLE_AUTHORITY_BATCH_SAVE, command, Boolean.class);
+    public RoleAuthorityActionResult saveRoleAuthorityBatch(RoleAuthoritySaveCommand command) {
+        return RoleAuthorityActionResult.of(executor.postForObject(AdministrationPaths.ROLE_AUTHORITY_BATCH_SAVE, command, Boolean.class));
     }
 }

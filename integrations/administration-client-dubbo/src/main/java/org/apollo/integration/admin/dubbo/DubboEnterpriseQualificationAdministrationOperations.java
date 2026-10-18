@@ -1,15 +1,16 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseQualificationActionResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseQualificationAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseQualificationPageQuery;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseQualificationQuery;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseQualificationResult;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseQualificationSaveCommand;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseQualificationUpdateCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseQualificationAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.query.EnterpriseQualificationPageQuery;
+import org.apollo.integration.admin.api.principal.enterprise.query.EnterpriseQualificationQuery;
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseQualificationResult;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseQualificationSaveCommand;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseQualificationUpdateCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 import org.springframework.stereotype.Component;
 
 /**
@@ -53,7 +54,7 @@ public class DubboEnterpriseQualificationAdministrationOperations implements Ent
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveEnterpriseQualification(EnterpriseQualificationSaveCommand command) {
+    public EnterpriseQualificationActionResult saveEnterpriseQualification(EnterpriseQualificationSaveCommand command) {
         return delegate.saveEnterpriseQualification(command);
     }
 
@@ -61,7 +62,7 @@ public class DubboEnterpriseQualificationAdministrationOperations implements Ent
      * {@inheritDoc}
      */
     @Override
-    public Boolean updateEnterpriseQualification(EnterpriseQualificationUpdateCommand command) {
+    public EnterpriseQualificationActionResult updateEnterpriseQualification(EnterpriseQualificationUpdateCommand command) {
         return delegate.updateEnterpriseQualification(command);
     }
 
@@ -69,7 +70,7 @@ public class DubboEnterpriseQualificationAdministrationOperations implements Ent
      * {@inheritDoc}
      */
     @Override
-    public Boolean deleteEnterpriseQualificationById(Long id) {
+    public EnterpriseQualificationActionResult deleteEnterpriseQualificationById(Long id) {
         return delegate.deleteEnterpriseQualificationById(id);
     }
 }

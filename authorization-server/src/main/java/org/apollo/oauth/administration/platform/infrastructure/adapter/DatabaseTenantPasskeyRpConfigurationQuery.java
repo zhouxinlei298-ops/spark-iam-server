@@ -10,11 +10,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.apollo.oauth.administration.platform.domain.repository.TenantPasskeyConfigRepository;
-import org.apollo.oauth.administration.platform.infrastructure.entity.TenantPasskeyConfig;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantPasskeyConfigRepository;
+import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantPasskeyConfig;
 import org.apollo.oauth.administration.shared.contract.application.PasskeyRpConfigurationSnapshot;
 import org.apollo.oauth.administration.shared.contract.application.TenantPasskeyRpConfigurationQuery;
-import org.apollo.oauth.administration.platform.domain.model.TenantPasskeyWebAuthnPolicy;
+import org.apollo.oauth.administration.authentication.domain.model.TenantPasskeyWebAuthnPolicy;
 import org.apollo.oauth.administration.shared.infrastructure.cache.AuthCacheKey;
 import org.springframework.stereotype.Component;
 

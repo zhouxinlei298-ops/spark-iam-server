@@ -1,15 +1,16 @@
 package org.apollo.integration.admin.http;
 
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseCaActionResult;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.util.List;
 import org.apollo.integration.admin.http.internal.AdministrationPaths;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseCaAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseCaPageQuery;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseCaQuery;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseCaResult;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseCaSaveCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseCaAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.query.EnterpriseCaPageQuery;
+import org.apollo.integration.admin.api.principal.enterprise.query.EnterpriseCaQuery;
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseCaResult;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseCaSaveCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 
 /**
  * HTTP企业CA管理Operations。
@@ -65,17 +66,17 @@ public class HttpEnterpriseCaAdministrationOperations implements EnterpriseCaAdm
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveEnterpriseCa(EnterpriseCaSaveCommand command) {
-        return executor.postForObject(AdministrationPaths.ENTERPRISE_CAS_SAVE, command, Boolean.class);
+    public EnterpriseCaActionResult saveEnterpriseCa(EnterpriseCaSaveCommand command) {
+        return EnterpriseCaActionResult.of(executor.postForObject(AdministrationPaths.ENTERPRISE_CAS_SAVE, command, Boolean.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean deleteEnterpriseCaById(Long id) {
-        return executor.deleteForObject(
+    public EnterpriseCaActionResult deleteEnterpriseCaById(Long id) {
+        return EnterpriseCaActionResult.of(executor.deleteForObject(
                 AdministrationPaths.expand(AdministrationPaths.ENTERPRISE_CAS_DELETE, "id", id),
-                Boolean.class, null);
+                Boolean.class, null));
     }
 }

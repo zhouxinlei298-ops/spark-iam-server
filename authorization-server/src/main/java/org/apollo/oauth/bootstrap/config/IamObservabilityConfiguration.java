@@ -13,9 +13,9 @@ import java.util.Map;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.apollo.oauth.administration.application.domain.repository.ApplicationRepository;
-import org.apollo.oauth.administration.application.infrastructure.entity.Application;
-import org.apollo.oauth.iam.observability.domain.repository.IamObservabilityEventRepository;
+import org.apollo.oauth.administration.oauth.domain.repository.ApplicationRepository;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.Application;
+import org.apollo.oauth.iam.telemetry.domain.repository.IamObservabilityEventRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -87,12 +87,12 @@ public class IamObservabilityConfiguration {
         };
     }
 
-    private org.apollo.oauth.iam.observability.infrastructure.entity.IamObservabilityEvent toRecord(
+    private org.apollo.oauth.iam.telemetry.infrastructure.entity.IamObservabilityEvent toRecord(
             IamObservabilityEvent event) {
         String clientId = event.attributes().get("clientId");
         Application application = resolveApplication(clientId);
         Map<String, String> attributes = approvedAttributes(event, application);
-        return new org.apollo.oauth.iam.observability.infrastructure.entity.IamObservabilityEvent()
+        return new org.apollo.oauth.iam.telemetry.infrastructure.entity.IamObservabilityEvent()
                 .setEventId(event.eventId())
                 .setDimension(event.dimension().name())
                 .setEventType(event.eventType())

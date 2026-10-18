@@ -1,14 +1,15 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseCaActionResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseCaAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseCaPageQuery;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseCaQuery;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseCaResult;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseCaSaveCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseCaAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.query.EnterpriseCaPageQuery;
+import org.apollo.integration.admin.api.principal.enterprise.query.EnterpriseCaQuery;
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseCaResult;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseCaSaveCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 import org.springframework.stereotype.Component;
 
 /**
@@ -52,7 +53,7 @@ public class DubboEnterpriseCaAdministrationOperations implements EnterpriseCaAd
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveEnterpriseCa(EnterpriseCaSaveCommand command) {
+    public EnterpriseCaActionResult saveEnterpriseCa(EnterpriseCaSaveCommand command) {
         return delegate.saveEnterpriseCa(command);
     }
 
@@ -60,7 +61,7 @@ public class DubboEnterpriseCaAdministrationOperations implements EnterpriseCaAd
      * {@inheritDoc}
      */
     @Override
-    public Boolean deleteEnterpriseCaById(Long id) {
+    public EnterpriseCaActionResult deleteEnterpriseCaById(Long id) {
         return delegate.deleteEnterpriseCaById(id);
     }
 }

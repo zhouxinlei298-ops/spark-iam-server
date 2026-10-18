@@ -1,0 +1,97 @@
+package org.apollo.oauth.iam.authorization.infrastructure.config;
+
+import com.github.sparkzxl.iam.spring.boot.autoconfigure.server.IamAuthorizationServerProperties;
+import com.github.sparkzxl.iam.server.jwk.AuthorizationServerJwkSource;
+import org.apollo.oauth.iam.authorization.domain.repository.IamSignKeyRepository;
+import org.apollo.oauth.iam.authorization.infrastructure.security.DatabaseManagedSigningKeyProvider;
+import org.apollo.oauth.iam.authorization.infrastructure.security.FileManagedAuthorizationServerJwkProvider;
+import org.apollo.oauth.iam.authorization.infrastructure.security.ManagedAuthorizationServerJwkProvider;
+import org.apollo.oauth.iam.authorization.infrastructure.security.ManagedAuthorizationServerJwkSource;
+import org.apollo.oauth.iam.authorization.infrastructure.security.ManagedSigningKeyProperties;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * <p>
+ * 签名密钥装配：{@code key-mode=provided} 下只提供"宿主给定密钥"这一条路径，不做 classpath 或生成密钥兜底。
+ * </p>
+ *
+ * <p>两条互斥分支：</p>
+ * <ul>
+ *   <li>{@code apollo.authorization-server.signing-key.managed.enabled=false}：文件托管的
+ *       {@link ManagedAuthorizationServerJwkProvider} 与 {@link AuthorizationServerJwkSource}；</li>
+ *   <li>{@code ...managed.enabled=true}：数据库托管密钥（{@link DatabaseManagedSigningKeyProvider}）与
+ *       {@link AuthorizationServerJwkSource}。</li>
+ * </ul>
+ *
+ * <p>原 {@code SparkIamAuthorizationServerConfiguration} 与
+ * {@code ManagedAuthorizationServerJwkConfiguration} 各只描述上述分支的一半，合并后同一处即可看出
+ * "哪种模式装配哪个 provider 与 jwk source"。</p>
+ *
+ * @author zhouxinlei
+ * @version 1.0
+ * @since 2026-09-12 15:30:00
+ */
+@Configuration
+@ConditionalOnProperty(prefix = "spark-iam", name = "enabled", havingValue = "true")
+public class ApolloSigningKeyConfiguration {
+
+    /**
+     * 非数据库托管模式下的文件密钥提供器。
+     *
+     * @param jwkSetFile JWK Set 文件位置
+     * @return 文件托管 JWK 提供器
+     */
+    @Bean
+    @ConditionalOnExpression("'${spark-iam.authorization-server.key-mode:}'.equals('provided') && !${apollo.authorization-server.signing-key.managed.enabled:false}")
+    public ManagedAuthorizationServerJwkProvider managedAuthorizationServerJwkProvider(
+            @Value("${apollo.authorization-server.signing-key.jwk-set-file}") String jwkSetFile) {
+        return new FileManagedAuthorizationServerJwkProvider(jwkSetFile);
+    }
+
+    /**
+     * 非数据库托管模式下的 JWK 源。
+     *
+     * @param managedAuthorizationServerJwkProvider 文件托管 JWK 提供器
+     * @return 授权服务器 JWK 源
+     */
+    @Bean
+    @ConditionalOnExpression("'${spark-iam.authorization-server.key-mode:}'.equals('provided') && !${apollo.authorization-server.signing-key.managed.enabled:false}")
+    public AuthorizationServerJwkSource authorizationServerJwkSource(
+            ManagedAuthorizationServerJwkProvider managedAuthorizationServerJwkProvider) {
+        return new ManagedAuthorizationServerJwkSource(managedAuthorizationServerJwkProvider);
+    }
+
+    /**
+     * 数据库托管模式下的签名密钥提供器。
+     *
+     * @param repository 签名密钥仓储
+     * @param properties 托管密钥属性
+     * @param serverProperties SparkIAM 授权服务器配置
+     * @return 数据库托管签名密钥提供器
+     */
+    @Bean
+    @ConditionalOnExpression("'${spark-iam.authorization-server.key-mode:}'.equals('provided') && ${apollo.authorization-server.signing-key.managed.enabled:false}")
+    public DatabaseManagedSigningKeyProvider databaseManagedSigningKeyProvider(IamSignKeyRepository repository,
+                                                                               ManagedSigningKeyProperties properties,
+                                                                               IamAuthorizationServerProperties serverProperties) {
+        return new DatabaseManagedSigningKeyProvider(repository, serverProperties.getIssuer(),
+                properties.requirePrivateKeyRoot());
+    }
+
+    /**
+     * 数据库托管模式下的 JWK 源。
+     *
+     * @param provider 数据库托管签名密钥提供器
+     * @return 授权服务器 JWK 源
+     */
+    @Bean
+    @ConditionalOnExpression("'${spark-iam.authorization-server.key-mode:}'.equals('provided') && ${apollo.authorization-server.signing-key.managed.enabled:false}")
+    public AuthorizationServerJwkSource managedDatabaseAuthorizationServerJwkSource(
+            DatabaseManagedSigningKeyProvider provider) {
+        return new ManagedAuthorizationServerJwkSource(provider);
+    }
+}

@@ -1,21 +1,24 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.onboarding.EnterpriseOnboardingAdministrationOperations;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.access.MenuAdministrationOperations;
-import org.apollo.oauth.administration.api.access.RoleAdministrationOperations;
-import org.apollo.oauth.administration.api.access.RoleAuthorityAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAuthAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseCaAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseQualificationAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseSubjectAdministrationOperations;
-import org.apollo.oauth.administration.api.identity.UserAdministrationOperations;
-import org.apollo.oauth.administration.api.identity.UserRoleAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.OrganizationAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.OrganizationGroupAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.StationAdministrationOperations;
-import org.apollo.oauth.administration.api.platform.PlatformAdministrationOperations;
-import org.apollo.oauth.administration.api.protection.ProtectedFieldRevealAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.MenuAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.RoleAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.RoleAuthorityAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAuthAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseCaAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseQualificationAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseSubjectAdministrationOperations;
+import org.apollo.integration.admin.api.principal.user.UserAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.UserRoleAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.OrganizationAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.OrganizationGroupAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.StationAdministrationOperations;
+import org.apollo.integration.admin.api.platform.area.AreaAdministrationOperations;
+import org.apollo.integration.admin.api.platform.dictionary.DictionaryAdministrationOperations;
+import org.apollo.integration.admin.api.platform.protection.ProtectedFieldRevealAdministrationOperations;
+import org.apollo.integration.admin.api.platform.protection.ProtectedFieldRevealAuditAdministrationOperations;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -120,6 +123,13 @@ public class AdministrationDubboClientAutoConfiguration {
         return new DubboEnterpriseAdministrationOperations();
     }
 
+    @Bean
+    @ConditionalOnMissingBean
+    @Primary
+    public EnterpriseOnboardingAdministrationOperations enterpriseOnboardingAdministrationOperations() {
+        return new DubboEnterpriseOnboardingAdministrationOperations();
+    }
+
     /**
      * 注册企业认证契约 Dubbo 适配器。
      *
@@ -212,8 +222,15 @@ public class AdministrationDubboClientAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     @Primary
-    public PlatformAdministrationOperations platformAdministrationOperations() {
-        return new DubboPlatformAdministrationOperations();
+    public AreaAdministrationOperations areaAdministrationOperations() {
+        return new DubboAreaAdministrationOperations();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @Primary
+    public DictionaryAdministrationOperations dictionaryAdministrationOperations() {
+        return new DubboDictionaryAdministrationOperations();
     }
 
     /**
@@ -226,6 +243,18 @@ public class AdministrationDubboClientAutoConfiguration {
     @Primary
     public ProtectedFieldRevealAdministrationOperations protectedFieldRevealAdministrationOperations() {
         return new DubboProtectedFieldRevealAdministrationOperations();
+    }
+
+    /**
+     * 注册受保护字段揭示审计契约 Dubbo 适配器。
+     *
+     * @return 揭示审计契约适配器
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    @Primary
+    public ProtectedFieldRevealAuditAdministrationOperations protectedFieldRevealAuditAdministrationOperations() {
+        return new DubboProtectedFieldRevealAuditAdministrationOperations();
     }
 
     /**

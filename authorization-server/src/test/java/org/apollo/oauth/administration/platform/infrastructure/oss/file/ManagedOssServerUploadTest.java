@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import org.apollo.oauth.administration.platform.domain.repository.OssUploadRecordRepository;
-import org.apollo.oauth.administration.platform.domain.repository.TenantInfoRepository;
+import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.OssUploadRecord;
 import org.apollo.oauth.administration.platform.infrastructure.entity.OssUploadSession;
 import org.apollo.oauth.administration.platform.infrastructure.mapper.OssUploadSessionMapper;

@@ -14,12 +14,12 @@ import org.apollo.oauth.administration.shared.contract.application.RegisteredCli
 import org.apollo.oauth.administration.shared.contract.application.RegisteredClientSnapshotQuery;
 import org.apollo.oauth.administration.shared.contract.identity.AuthenticatedIdentitySnapshot;
 import org.apollo.oauth.administration.shared.contract.identity.UserIdentityQuery;
-import org.apollo.oauth.iam.authentication.infrastructure.security.ApolloUserDetailsService;
-import org.apollo.oauth.iam.federation.social.login.application.service.ApolloSocialInteractionService;
-import org.apollo.oauth.iam.federation.social.login.domain.repository.AuthorizationSocialProviderFacade;
-import org.apollo.oauth.iam.interaction.application.service.AuthorizationInteractionServiceImpl;
-import org.apollo.oauth.iam.protocol.infrastructure.repository.ApolloRegisteredClientRepository;
-import org.apollo.oauth.iam.protocol.infrastructure.repository.RegisteredClientSnapshotQueryPort;
+import org.apollo.oauth.iam.authorization.infrastructure.security.ApolloUserDetailsService;
+import org.apollo.oauth.iam.authorization.application.service.ApolloSocialInteractionService;
+import org.apollo.oauth.iam.authorization.domain.repository.AuthorizationSocialProviderFacade;
+import org.apollo.oauth.iam.authorization.application.service.AuthorizationInteractionServiceImpl;
+import org.apollo.oauth.iam.authorization.infrastructure.repository.ApolloRegisteredClientRepository;
+import org.apollo.oauth.iam.authorization.infrastructure.repository.RegisteredClientSnapshotQueryPort;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

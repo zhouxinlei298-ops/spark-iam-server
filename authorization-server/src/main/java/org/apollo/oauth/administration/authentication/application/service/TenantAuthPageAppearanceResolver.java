@@ -1,0 +1,205 @@
+package org.apollo.oauth.administration.authentication.application.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.*;
+import org.apollo.oauth.administration.authentication.application.model.AuthPageAppearanceView;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantAuthPageProfileRepository;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantAuthPageRevisionRepository;
+import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantAuthPageProfile;
+import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantAuthPageRevision;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+/**
+ * <p>
+ * 公开认证页品牌投影解析器
+ * </p>
+ * <p>
+ * 只读取当前发布指针指向的不可变快照；读取或校验失败时使用平台默认值。
+ * </p>
+ *
+ * @author zhouxinlei
+ * @version 1.0
+ * @since 2026-08-30 01:00:00
+ */
+@Service
+public class TenantAuthPageAppearanceResolver {
+
+    private static final Logger log = LoggerFactory.getLogger(TenantAuthPageAppearanceResolver.class);
+
+    private final TenantAuthPageProfileRepository profileRepository;
+    private final TenantAuthPageRevisionRepository revisionRepository;
+    private final AuthPageSchemaRegistry schemaRegistry;
+    private final AuthPageComponentRegistry componentRegistry;
+    private final ObjectMapper objectMapper;
+
+    /**
+     * TenantAuthPageAppearanceResolver构造器。
+     *
+     * @param profileRepository  资料Repository参数
+     * @param revisionRepository 修订Repository参数
+     * @param schemaRegistry     schema注册表参数
+     * @param componentRegistry  组件注册表参数
+     * @param objectMapper       objectMapper参数
+     */
+    public TenantAuthPageAppearanceResolver(TenantAuthPageProfileRepository profileRepository,
+                                            TenantAuthPageRevisionRepository revisionRepository,
+                                            AuthPageSchemaRegistry schemaRegistry,
+                                            AuthPageComponentRegistry componentRegistry,
+                                            ObjectMapper objectMapper) {
+        this.profileRepository = profileRepository;
+        this.revisionRepository = revisionRepository;
+        this.schemaRegistry = schemaRegistry;
+        this.componentRegistry = componentRegistry;
+        this.objectMapper = objectMapper;
+    }
+
+    private static void ensureMandatorySecurityNotice(Map<String, Object> slots) {
+        Object existing = slots.get("preForm");
+        if (existing instanceof List && ((List<?>) existing).stream()
+                .anyMatch(item -> item instanceof Map && "SECURITY_NOTICE".equals(((Map<?, ?>) item).get("component")))) {
+            return;
+        }
+        Map<String, Object> props = new LinkedHashMap<>();
+        props.put("description", "请确认浏览器地址正确，不要向他人泄露验证码。");
+        Map<String, Object> component = new LinkedHashMap<>();
+        component.put("component", "SECURITY_NOTICE");
+        component.put("variant", "STANDARD");
+        component.put("props", props);
+        component.put("locked", true);
+        List<Object> entries = new java.util.ArrayList<>();
+        entries.add(component);
+        slots.put("preForm", entries);
+    }
+
+    private static void mergeObject(ObjectNode target, JsonNode override) {
+        if (!override.isObject()) return;
+        override.fields().forEachRemaining(entry -> target.set(entry.getKey(), entry.getValue()));
+    }
+
+    /**
+     * 解析公开品牌投影
+     *
+     * @param tenantId 租户 ID
+     * @param page     页面类型
+     * @return 已发布或平台默认品牌投影
+     */
+    public AuthPageAppearanceView appearance(String tenantId, String page) {
+        PublishedSnapshot published;
+        try {
+            published = publishedSnapshot(tenantId);
+        } catch (Exception exception) {
+            log.warn("Failed to load published tenant auth page appearance for tenant {}", tenantId, exception);
+            published = PublishedSnapshot.defaultSnapshot(schemaRegistry.defaults());
+        }
+        return project(published, page);
+    }
+
+    /**
+     * 管理员只读预览：只解析已保存草稿，不读取交互上下文。
+     *
+     * @param snapshot 快照参数
+     * @param page     分页参数
+     * @return 分页结果
+     */
+    public AuthPageAppearanceView appearanceFromSnapshot(ObjectNode snapshot, String page) {
+        return project(new PublishedSnapshot(0, snapshot), page);
+    }
+
+    private AuthPageAppearanceView project(PublishedSnapshot published, String page) {
+        ObjectNode base = resolvedBase(published.snapshot, page);
+        JsonNode tokens = base.path("tokens");
+        JsonNode layout = base.path("layout");
+        JsonNode background = layout.path("background");
+        JsonNode content = base.path("content").path("zh-CN");
+
+        Map<String, String> tokenValues = new LinkedHashMap<>();
+        tokens.fields().forEachRemaining(entry -> tokenValues.put(entry.getKey(), entry.getValue().asText()));
+        AuthPageAppearanceView result = new AuthPageAppearanceView()
+                .setVersion(published.version)
+                .setSchemaVersion(published.snapshot.path("schemaVersion").asText())
+                .setResolvedPage(page)
+                .setTokens(tokenValues)
+                .setContent(objectMapper.convertValue(base.path("content"), Map.class))
+                .setLayout(new AuthPageAppearanceView.LayoutView()
+                        .setVariant(layout.path("variant").asText())
+                        .setBackground(new AuthPageAppearanceView.BackgroundView()
+                                .setKind(background.path("kind").asText())
+                                .setPreset(background.path("preset").asText())
+                                .setAssetUrl("ASSET".equals(background.path("kind").asText()) ? "/public/auth-assets/" + background.path("assetId").asLong() : null)));
+
+        Map<String, Object> slots = new LinkedHashMap<>();
+        base.path("slots").fields().forEachRemaining(entry -> slots.put(entry.getKey(), objectMapper.convertValue(entry.getValue(), Object.class)));
+        if (!slots.containsKey("header")) {
+            AuthPageComponentRegistry.ComponentDefinition brandHeader = componentRegistry.brandHeader();
+            Map<String, Object> props = new LinkedHashMap<>();
+            props.put("displayName", base.path("displayName").asText());
+            props.put("title", content.path("login.title").asText());
+            props.put("description", content.path("login.description").asText());
+            if (base.has("logoAssetId")) props.put("logoAssetUrl", "/public/auth-assets/" + base.path("logoAssetId").asLong());
+            Map<String, Object> component = new LinkedHashMap<>();
+            component.put("component", brandHeader.getComponent());
+            component.put("variant", "LOGO_TITLE");
+            component.put("props", props);
+            slots.put("header", Collections.singletonList(component));
+        }
+        ensureMandatorySecurityNotice(slots);
+        return result.setSlots(slots);
+    }
+
+    private ObjectNode resolvedBase(ObjectNode snapshot, String page) {
+        ObjectNode base = snapshot.path("base").deepCopy();
+        JsonNode override = snapshot.path("pages").path(page == null ? "" : page.toLowerCase(java.util.Locale.ROOT));
+        if (!override.isObject()) return base;
+        for (String field : new String[]{"tokens", "layout", "slots"}) {
+            if (override.has(field)) mergeObject(base.with(field), override.path(field));
+        }
+        if (override.has("content")) {
+            ObjectNode content = base.with("content");
+            override.path("content").fields().forEachRemaining(language -> mergeObject(content.with(language.getKey()), language.getValue()));
+        }
+        return base;
+    }
+
+    private PublishedSnapshot publishedSnapshot(String tenantId) {
+        TenantAuthPageProfile profile = profileRepository.findByTenantId(tenantId).orElse(null);
+        if (profile == null || "DISABLED".equals(profile.getStatus()) || profile.getPublishedVersion() == null) {
+            return PublishedSnapshot.defaultSnapshot(schemaRegistry.defaults());
+        }
+        Optional<TenantAuthPageRevision> revision = revisionRepository
+                .findByTenantIdAndVersion(tenantId, profile.getPublishedVersion());
+        if (!revision.isPresent()) {
+            return PublishedSnapshot.defaultSnapshot(schemaRegistry.defaults());
+        }
+        try {
+            JsonNode snapshot = objectMapper.readTree(revision.get().getSnapshotJson());
+            return new PublishedSnapshot(revision.get().getVersion(), schemaRegistry.validateAndNormalize(snapshot));
+        } catch (Exception exception) {
+            log.warn("Invalid published tenant auth page appearance snapshot for tenant {}", tenantId, exception);
+            return PublishedSnapshot.defaultSnapshot(schemaRegistry.defaults());
+        }
+    }
+
+    /**
+     * Published快照。
+     *
+     * @author zhouxinlei
+     * @since 2026-08-30
+     */
+    private static final class PublishedSnapshot {
+        private final int version;
+        private final ObjectNode snapshot;
+
+        private PublishedSnapshot(int version, ObjectNode snapshot) {
+            this.version = version;
+            this.snapshot = snapshot;
+        }
+
+        private static PublishedSnapshot defaultSnapshot(ObjectNode snapshot) {
+            return new PublishedSnapshot(0, snapshot);
+        }
+    }
+}

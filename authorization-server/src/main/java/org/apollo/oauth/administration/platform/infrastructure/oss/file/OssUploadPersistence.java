@@ -12,7 +12,7 @@ import org.apollo.oauth.administration.platform.application.model.OssIncomingFil
 import org.apollo.oauth.administration.platform.application.model.OssUploadRequest;
 import org.apollo.oauth.administration.platform.domain.model.oss.*;
 import org.apollo.oauth.administration.platform.domain.repository.OssUploadRecordRepository;
-import org.apollo.oauth.administration.platform.domain.repository.TenantInfoRepository;
+import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.OssUploadRecord;
 import org.apollo.oauth.administration.platform.infrastructure.entity.OssUploadSession;
 import org.apollo.oauth.administration.platform.infrastructure.mapper.OssUploadSessionMapper;

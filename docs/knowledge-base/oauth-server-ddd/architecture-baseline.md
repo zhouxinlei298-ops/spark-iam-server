@@ -25,9 +25,29 @@
 | `security-crypto` | 跨 BFF/授权服务器复用的 purpose 密码基础设施与独立本机清理命令 | 无业务身份/会话模型；材料仅在 infrastructure，业务仅依赖 purpose API |
 | `shared-kernel` | 少量稳定值对象、常量与跨模块事件定义 | 禁止放入 Spring Bean、Entity、Mapper、Repository 或通用业务服务 |
 
-模块内以子域为一级目录；每个子域按需拥有 `interfaces`、`application`、`domain`、`infrastructure` 四层。依赖方向为 `interfaces -> application -> domain`，Infrastructure 实现 Domain/Application 定义的端口。Domain 不依赖 Spring、MyBatis Entity、Mapper、Redis/Nacos 或其他子域实现。
+模块内以一级业务域为目录；每个业务域只允许 `interfaces`、`application`、`domain`、`infrastructure` 作为二级分层。依赖方向为 `interfaces -> application -> domain`，Infrastructure 实现 Domain/Application 定义的端口。Domain 不依赖 Spring、MyBatis Entity、Mapper、Redis/Nacos 或其他业务域实现。
 
-Administration 的核心子域是 Identity、Organization、Access、Application、Federation Configuration 和 Platform；Authorization 运行时的核心子域是 Protocol、Interaction、Authentication、Federation Runtime、SSO、Audit 和 Observability。IAM 拥有 `sys_iam_*` 运行时事件与审计事实；平台/租户 Flow 配置发布和解析审计拥有 `sys_platform_flow_*` 表。详细职责见[目标模块与限界上下文](01-target-module-boundaries.md)与[ADR-0009](adr/0009-iam-persistence-boundaries.md)。
+2026-10-18 确认的收敛目标是：`administration.principal`（Identity/Organization/Access/SocialLogin）、
+`administration.oauth`（Application/OAuth Client 与 OAuth 策略）、`administration.authentication`、
+`administration.platform`（含 Protection）、`administration.shared`，以及 `iam.authorization`
+（Protocol/Interaction/Authentication/Federation Runtime）、`iam.telemetry`（Audit/Observability）、
+`iam.shared`。旧子域只允许按领域包收敛计划分批迁移；迁移期间类名、路由、Dubbo 接口、表、配置 key 与
+SDK 契约保持不变。IAM 拥有 `sys_iam_*` 运行时事件与审计事实；平台/租户 Flow 配置发布和解析审计拥有
+`sys_platform_flow_*` 表。详细职责见[目标模块与限界上下文](01-target-module-boundaries.md)与
+[ADR-0009](adr/0009-iam-persistence-boundaries.md)。
+
+### 2.1 迁移前债务基线
+
+以下口径冻结自 2026-10-18 主源码静态 import 扫描，是后续批次“只减不增”的比较基线；重构或搬包必须重新
+统计并只能下调：
+
+| 债务 | 基线 | 说明 |
+| --- | ---: | --- |
+| 跨目标一级域 import | 241 处 / 86 个类 | 按目标一级域语义归属后统计 |
+| 跨目标一级域持久化依赖 | 130 处 / 68 个被引用类型 | 跨域引用 Entity、Mapper、Repository 或 domain.repository |
+| 历史分层反向依赖 | 491 处 / 332 个类 | 含 domain -> application/infrastructure、application -> infrastructure、interfaces -> infrastructure |
+| IAM runtime -> Administration 持久化 | 21 处 / 9 个类 | 由 `StageOneArchitectureGuardTest` 白名单约束，只允许减少 |
+| Administration -> IAM authorization/telemetry | 17 处 / 14 个类 | Phase 1 搬包后暴露；旧 protocol/interaction 口径仍为 0，由同一守卫冻结 |
 
 授权运行时消费 Administration Client 数据时只依赖 stable Snapshot Query。运行时把可信投影组装为不可变
 `RegisteredClient`：结构准入由 Apollo 管理面与运行时共享的同一 specification 裁决，客户端 TTL 只作为

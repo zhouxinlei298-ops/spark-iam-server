@@ -8,7 +8,7 @@ import org.apollo.oauth.administration.platform.domain.model.oss.OssErrorCodeEnu
 import org.apollo.oauth.administration.platform.infrastructure.exception.FlowGraphContractUpgradeRequiredException;
 import org.apollo.oauth.administration.platform.infrastructure.oss.file.OssUploadContentVerifier;
 import org.apollo.oauth.administration.platform.infrastructure.oss.secret.OssCredentialException;
-import org.apollo.oauth.iam.authentication.application.exception.PasskeyConfigurationException;
+import org.apollo.oauth.iam.authorization.application.exception.PasskeyConfigurationException;
 import org.apollo.oauth.sharedkernel.messaging.SmsCodeException;
 import org.apollo.protection.sdk.exception.DataProtectionClientException;
 import org.apollo.protection.sdk.exception.ProtectedWriteException;

@@ -1,6 +1,8 @@
 package org.apollo.oauth.administration.platform.infrastructure.oss.bucket;
 
 import java.time.*;
+import org.apollo.oauth.administration.authentication.application.model.*;
+import org.apollo.oauth.administration.oauth.application.model.*;
 import org.apollo.oauth.administration.platform.application.model.*;
 import org.apollo.oauth.administration.platform.application.port.oss.*;
 import org.apollo.oauth.administration.platform.domain.model.oss.OssStorageDefinition;

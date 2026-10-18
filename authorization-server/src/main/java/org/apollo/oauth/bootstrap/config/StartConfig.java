@@ -6,7 +6,7 @@ import com.github.sparkzxl.log.event.OptLogListener;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.platform.application.service.OperateLogService;
 import org.apollo.oauth.bootstrap.framework.handler.LocalDateTimeTypeHandler;
-import org.apollo.oauth.iam.authentication.infrastructure.properties.SmsPlatformProperties;
+import org.apollo.oauth.iam.authorization.infrastructure.properties.SmsPlatformProperties;
 import org.apollo.open.docking.config.PlatformConfig;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

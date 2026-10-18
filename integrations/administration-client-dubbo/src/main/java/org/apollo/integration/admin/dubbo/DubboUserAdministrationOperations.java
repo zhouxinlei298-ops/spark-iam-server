@@ -1,18 +1,19 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.user.result.UserActionResult;
+import org.apollo.integration.admin.api.principal.user.result.UserWriteResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.identity.ChangePasswordCommand;
-import org.apollo.oauth.administration.api.identity.ForgotPasswordCommand;
-import org.apollo.oauth.administration.api.identity.UserAdministrationOperations;
-import org.apollo.oauth.administration.api.identity.UserPageQuery;
-import org.apollo.oauth.administration.api.identity.UserQuery;
-import org.apollo.oauth.administration.api.identity.UserRegistrationCommand;
-import org.apollo.oauth.administration.api.identity.UserResult;
-import org.apollo.oauth.administration.api.identity.UserSaveCommand;
-import org.apollo.oauth.administration.api.identity.UserUpdateCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.user.command.ChangePasswordCommand;
+import org.apollo.integration.admin.api.principal.user.command.ForgotPasswordCommand;
+import org.apollo.integration.admin.api.principal.user.UserAdministrationOperations;
+import org.apollo.integration.admin.api.principal.user.query.UserPageQuery;
+import org.apollo.integration.admin.api.principal.user.query.UserQuery;
+import org.apollo.integration.admin.api.principal.user.result.UserResult;
+import org.apollo.integration.admin.api.principal.user.command.UserSaveCommand;
+import org.apollo.integration.admin.api.principal.user.command.UserUpdateCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 import org.springframework.stereotype.Component;
 
 /**
@@ -80,15 +81,7 @@ public class DubboUserAdministrationOperations implements UserAdministrationOper
      * {@inheritDoc}
      */
     @Override
-    public UserResult getUserByPhoneNumberAndOrganizationId(String phoneNumber, Long organizationId) {
-        return delegate.getUserByPhoneNumberAndOrganizationId(phoneNumber, organizationId);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Long saveUser(UserSaveCommand command) {
+    public UserWriteResult saveUser(UserSaveCommand command) {
         return delegate.saveUser(command);
     }
 
@@ -96,7 +89,7 @@ public class DubboUserAdministrationOperations implements UserAdministrationOper
      * {@inheritDoc}
      */
     @Override
-    public Long updateUser(UserUpdateCommand command) {
+    public UserWriteResult updateUser(UserUpdateCommand command) {
         return delegate.updateUser(command);
     }
 
@@ -104,7 +97,7 @@ public class DubboUserAdministrationOperations implements UserAdministrationOper
      * {@inheritDoc}
      */
     @Override
-    public Boolean changePassword(ChangePasswordCommand command) {
+    public UserActionResult changePassword(ChangePasswordCommand command) {
         return delegate.changePassword(command);
     }
 
@@ -112,7 +105,7 @@ public class DubboUserAdministrationOperations implements UserAdministrationOper
      * {@inheritDoc}
      */
     @Override
-    public Boolean forgotPassword(ForgotPasswordCommand command) {
+    public UserActionResult forgotPassword(ForgotPasswordCommand command) {
         return delegate.forgotPassword(command);
     }
 
@@ -120,15 +113,7 @@ public class DubboUserAdministrationOperations implements UserAdministrationOper
      * {@inheritDoc}
      */
     @Override
-    public Boolean updateUserCustomData(UserUpdateCommand command) {
-        return delegate.updateUserCustomData(command);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Boolean deleteUserById(Long id) {
+    public UserActionResult deleteUserById(Long id) {
         return delegate.deleteUserById(id);
     }
 
@@ -136,15 +121,8 @@ public class DubboUserAdministrationOperations implements UserAdministrationOper
      * {@inheritDoc}
      */
     @Override
-    public Boolean deleteUserPhysicalById(Long id) {
+    public UserActionResult deleteUserPhysicalById(Long id) {
         return delegate.deleteUserPhysicalById(id);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Long registerUser(UserRegistrationCommand command) {
-        return delegate.registerUser(command);
-    }
 }

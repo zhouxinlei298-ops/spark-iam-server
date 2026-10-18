@@ -9,7 +9,7 @@ import com.github.sparkzxl.iam.spring.web.server.context.AuthorizationServerCorr
 import java.io.IOException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import org.apollo.oauth.iam.interaction.interfaces.AuthorizationInteractionController;
+import org.apollo.oauth.iam.authorization.interfaces.AuthorizationInteractionController;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.web.bind.annotation.ExceptionHandler;

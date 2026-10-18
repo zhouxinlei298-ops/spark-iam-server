@@ -11,8 +11,8 @@ import java.util.function.IntConsumer;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.platform.application.model.FlowContentHashRecalculationResult;
 import org.apollo.oauth.administration.platform.application.service.FlowContentHashRecalculationService;
-import org.apollo.oauth.administration.platform.domain.repository.TenantInfoRepository;
-import org.apollo.oauth.administration.platform.infrastructure.entity.TenantInfo;
+import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
+import org.apollo.oauth.administration.principal.infrastructure.entity.TenantInfo;
 
 /**
  * <p>

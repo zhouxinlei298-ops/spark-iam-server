@@ -3,7 +3,7 @@ package org.apollo.oauth.administration.platform.infrastructure.oss.file;
 import com.github.sparkzxl.oss.entity.OssMetadata;
 import java.lang.reflect.Method;
 import org.apollo.oauth.administration.platform.domain.repository.OssUploadRecordRepository;
-import org.apollo.oauth.administration.platform.domain.repository.TenantInfoRepository;
+import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.OssUploadSession;
 import org.apollo.oauth.administration.platform.infrastructure.mapper.OssUploadSessionMapper;
 import org.apollo.oauth.administration.platform.infrastructure.oss.publication.OssRuntimeSnapshot;

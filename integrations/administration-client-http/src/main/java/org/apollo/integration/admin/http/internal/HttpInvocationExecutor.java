@@ -1,11 +1,26 @@
 package org.apollo.integration.admin.http.internal;
 
+import org.apollo.integration.admin.api.shared.error.AdministrationErrorCode;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.ConflictException;
+import org.apollo.integration.admin.api.shared.error.ForbiddenException;
+import org.apollo.integration.admin.api.shared.error.NotFoundException;
+import org.apollo.integration.admin.api.shared.error.ProtocolException;
+import org.apollo.integration.admin.api.shared.error.RateLimitedException;
+import org.apollo.integration.admin.api.shared.error.ServerException;
+import org.apollo.integration.admin.api.shared.error.TimeoutException;
+import org.apollo.integration.admin.api.shared.error.TransportException;
+import org.apollo.integration.admin.api.shared.error.UnauthenticatedException;
+import org.apollo.integration.admin.api.shared.error.UnavailableException;
+import org.apollo.integration.admin.api.shared.invocation.InvocationContext;
+import org.apollo.integration.admin.api.shared.invocation.InvocationContextHolder;
+
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Map;
-import org.apollo.oauth.administration.api.shared.*;
+
 import org.springframework.http.*;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;

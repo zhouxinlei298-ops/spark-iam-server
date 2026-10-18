@@ -79,8 +79,8 @@ class FederationPrincipalMapperTenantBoundaryTest {
         String className = "oidc".equals(protocol)
                 ? "ApolloOidcPrincipalMapper.java"
                 : "ApolloOAuth2PrincipalMapper.java";
-        Path path = Paths.get("src", "main", "java", "org", "apollo", "oauth", "iam", "federation",
-                protocol, "client", "infrastructure", "flow", "spi", className);
+        Path path = Paths.get("src", "main", "java", "org", "apollo", "oauth", "iam", "authorization",
+                "infrastructure", "flow", protocol, "spi", className);
         return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
     }
 

@@ -1,17 +1,19 @@
 package org.apollo.integration.admin.http;
 
+import org.apollo.integration.admin.api.principal.organization.result.StationActionResult;
+import org.apollo.integration.admin.api.principal.organization.result.StationWriteResult;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.util.List;
 import org.apollo.integration.admin.http.internal.AdministrationPaths;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.identity.UserResult;
-import org.apollo.oauth.administration.api.organization.StationAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.StationPageQuery;
-import org.apollo.oauth.administration.api.organization.StationQuery;
-import org.apollo.oauth.administration.api.organization.StationResult;
-import org.apollo.oauth.administration.api.organization.StationSaveCommand;
-import org.apollo.oauth.administration.api.organization.StationUpdateCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.user.result.UserResult;
+import org.apollo.integration.admin.api.principal.organization.StationAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.query.StationPageQuery;
+import org.apollo.integration.admin.api.principal.organization.query.StationQuery;
+import org.apollo.integration.admin.api.principal.organization.result.StationResult;
+import org.apollo.integration.admin.api.principal.organization.command.StationSaveCommand;
+import org.apollo.integration.admin.api.principal.organization.command.StationUpdateCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 
 /**
  * HTTP岗位管理Operations。
@@ -72,36 +74,28 @@ public class HttpStationAdministrationOperations implements StationAdministratio
      * {@inheritDoc}
      */
     @Override
-    public Long saveStation(StationSaveCommand command) {
-        return executor.postForObject(AdministrationPaths.STATIONS_SAVE, command, Long.class);
+    public StationWriteResult saveStation(StationSaveCommand command) {
+        return StationWriteResult.of(executor.postForObject(AdministrationPaths.STATIONS_SAVE, command, Long.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Long updateStation(StationUpdateCommand command) {
-        return executor.postForObject(
+    public StationWriteResult updateStation(StationUpdateCommand command) {
+        return StationWriteResult.of(executor.postForObject(
                 AdministrationPaths.expand(AdministrationPaths.STATIONS_UPDATE, "id", idOf(command)),
-                command, Long.class);
+                command, Long.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean deleteStationById(Long id) {
-        return executor.deleteForObject(
+    public StationActionResult deleteStationById(Long id) {
+        return StationActionResult.of(executor.deleteForObject(
                 AdministrationPaths.expand(AdministrationPaths.STATIONS_DELETE, "id", id),
-                Boolean.class, null);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public List<UserResult> stationUserList(StationQuery query) {
-        return executor.postForObject(AdministrationPaths.STATIONS_USERS, query, USER_LIST);
+                Boolean.class, null));
     }
 
     private static long idOf(StationUpdateCommand command) {

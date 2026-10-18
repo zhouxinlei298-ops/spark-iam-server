@@ -1,10 +1,10 @@
 package org.apollo.integration.admin.dubbo;
 
 import java.util.Collections;
-import org.apollo.oauth.administration.api.identity.UserAdministrationOperations;
-import org.apollo.oauth.administration.api.identity.UserPageQuery;
-import org.apollo.oauth.administration.api.identity.UserResult;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.user.UserAdministrationOperations;
+import org.apollo.integration.admin.api.principal.user.query.UserPageQuery;
+import org.apollo.integration.admin.api.principal.user.result.UserResult;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

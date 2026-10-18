@@ -3,21 +3,22 @@ package org.apollo.integration.admin.dubbo;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
-import org.apollo.oauth.administration.api.access.MenuAdministrationOperations;
-import org.apollo.oauth.administration.api.access.RoleAdministrationOperations;
-import org.apollo.oauth.administration.api.access.RoleAuthorityAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseAuthAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseCaAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseQualificationAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseSubjectAdministrationOperations;
-import org.apollo.oauth.administration.api.identity.UserAdministrationOperations;
-import org.apollo.oauth.administration.api.identity.UserRoleAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.OrganizationAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.OrganizationGroupAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.StationAdministrationOperations;
-import org.apollo.oauth.administration.api.platform.PlatformAdministrationOperations;
-import org.apollo.oauth.administration.api.protection.ProtectedFieldRevealAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.MenuAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.RoleAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.RoleAuthorityAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAuthAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseCaAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseQualificationAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseSubjectAdministrationOperations;
+import org.apollo.integration.admin.api.principal.user.UserAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.UserRoleAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.OrganizationAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.OrganizationGroupAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.StationAdministrationOperations;
+import org.apollo.integration.admin.api.platform.area.AreaAdministrationOperations;
+import org.apollo.integration.admin.api.platform.dictionary.DictionaryAdministrationOperations;
+import org.apollo.integration.admin.api.platform.protection.ProtectedFieldRevealAdministrationOperations;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -44,6 +45,7 @@ class AdministrationDubboClientAutoConfigurationTest {
         runner.withPropertyValues("spark.iam-server.administration.transport=dubbo")
                 .run(context -> {
                     assertThat(context).hasSingleBean(UserAdministrationOperations.class);
+                    assertThat(context).hasSingleBean(org.apollo.integration.admin.api.principal.onboarding.EnterpriseOnboardingAdministrationOperations.class);
                     assertThat(context).hasSingleBean(UserRoleAdministrationOperations.class);
                     assertThat(context).hasSingleBean(OrganizationAdministrationOperations.class);
                     assertThat(context).hasSingleBean(OrganizationGroupAdministrationOperations.class);
@@ -56,8 +58,10 @@ class AdministrationDubboClientAutoConfigurationTest {
                     assertThat(context).hasSingleBean(RoleAdministrationOperations.class);
                     assertThat(context).hasSingleBean(RoleAuthorityAdministrationOperations.class);
                     assertThat(context).hasSingleBean(MenuAdministrationOperations.class);
-                    assertThat(context).hasSingleBean(PlatformAdministrationOperations.class);
+                    assertThat(context).hasSingleBean(AreaAdministrationOperations.class);
+                    assertThat(context).hasSingleBean(DictionaryAdministrationOperations.class);
                     assertThat(context).hasSingleBean(ProtectedFieldRevealAdministrationOperations.class);
+                    assertThat(context).hasSingleBean(org.apollo.integration.admin.api.platform.protection.ProtectedFieldRevealAuditAdministrationOperations.class);
                     // 适配器 Bean 会被失败翻译后置处理器包装，因此对外是契约接口代理。
                     assertThat(Proxy.isProxyClass(context.getBean(UserAdministrationOperations.class).getClass()))
                             .isTrue();
@@ -85,6 +89,7 @@ class AdministrationDubboClientAutoConfigurationTest {
                 .withBean("userAdministrationOperations", UserAdministrationOperations.class, () -> custom)
                 .run(context -> {
                     assertThat(context).hasSingleBean(UserAdministrationOperations.class);
+                    assertThat(context).hasSingleBean(org.apollo.integration.admin.api.principal.onboarding.EnterpriseOnboardingAdministrationOperations.class);
                     // 自定义 Bean 优先：命中自定义实现（其后置处理包装同样生效），而不是 SDK 的 Dubbo 适配器。
                     assertThatThrownBy(
                                     () -> context.getBean(UserAdministrationOperations.class).getUserById(1L))

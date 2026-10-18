@@ -1,20 +1,28 @@
 package org.apollo.integration.admin.starter;
 
+import org.apollo.integration.admin.api.principal.onboarding.EnterpriseOnboardingAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAuthAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseCaAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseQualificationAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseSubjectAdministrationOperations;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.apollo.integration.admin.http.*;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.access.MenuAdministrationOperations;
-import org.apollo.oauth.administration.api.access.RoleAdministrationOperations;
-import org.apollo.oauth.administration.api.access.RoleAuthorityAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.*;
-import org.apollo.oauth.administration.api.identity.UserAdministrationOperations;
-import org.apollo.oauth.administration.api.identity.UserRoleAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.OrganizationAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.OrganizationGroupAdministrationOperations;
-import org.apollo.oauth.administration.api.organization.StationAdministrationOperations;
-import org.apollo.oauth.administration.api.platform.PlatformAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.MenuAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.RoleAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.RoleAuthorityAdministrationOperations;
+
+import org.apollo.integration.admin.api.principal.user.UserAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.UserRoleAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.OrganizationAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.OrganizationGroupAdministrationOperations;
+import org.apollo.integration.admin.api.principal.organization.StationAdministrationOperations;
+import org.apollo.integration.admin.api.platform.area.AreaAdministrationOperations;
+import org.apollo.integration.admin.api.platform.dictionary.DictionaryAdministrationOperations;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -131,8 +139,14 @@ public class AdministrationClientAutoConfiguration {
 
         @Bean
         @ConditionalOnMissingBean
-        PlatformAdministrationOperations platformAdministrationOperations(HttpInvocationExecutor executor) {
-            return new HttpPlatformAdministrationOperations(executor);
+        AreaAdministrationOperations areaAdministrationOperations(HttpInvocationExecutor executor) {
+            return new HttpAreaAdministrationOperations(executor);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        DictionaryAdministrationOperations dictionaryAdministrationOperations(HttpInvocationExecutor executor) {
+            return new HttpDictionaryAdministrationOperations(executor);
         }
 
         @Bean
@@ -169,6 +183,12 @@ public class AdministrationClientAutoConfiguration {
         @ConditionalOnMissingBean
         EnterpriseAdministrationOperations enterpriseAdministrationOperations(HttpInvocationExecutor executor) {
             return new HttpEnterpriseAdministrationOperations(executor);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        EnterpriseOnboardingAdministrationOperations enterpriseOnboardingAdministrationOperations(HttpInvocationExecutor executor) {
+            return new HttpEnterpriseOnboardingAdministrationOperations(executor);
         }
 
         @Bean

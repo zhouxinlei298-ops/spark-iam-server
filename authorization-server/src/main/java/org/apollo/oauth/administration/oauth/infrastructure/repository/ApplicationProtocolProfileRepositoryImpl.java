@@ -1,0 +1,278 @@
+package org.apollo.oauth.administration.oauth.infrastructure.repository;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.apollo.oauth.administration.oauth.domain.repository.ApplicationProtocolProfileRepository;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationProtocolProfile;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.ProtocolResourceBindingRow;
+import org.apollo.oauth.administration.oauth.infrastructure.mapper.ApplicationProtocolProfileMapper;
+import org.apollo.oauth.administration.oauth.infrastructure.mapper.ApplicationResourceBindingMapper;
+import org.apollo.oauth.administration.oauth.infrastructure.mapper.ApiResourceMapper;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.ApiResource;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationResourceBinding;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationProtocolProfile;
+import org.apollo.oauth.administration.shared.contract.application.ApiResourceRegistration;
+import org.apollo.oauth.administration.shared.contract.application.ApplicationResourceBindingRegistration;
+import org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileSnapshot;
+import org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileType;
+import org.apollo.oauth.administration.shared.contract.application.ApplicationResourceBindingSnapshot;
+import org.apollo.oauth.administration.shared.contract.application.ProtocolResourceUri;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * <p>
+ * 无跨请求缓存的 profile 仓储；非法登记返回空，数据库故障向上传播
+ * </p>
+ *
+ * @author zhouxinlei
+ * @version 1.0
+ * @since 2026-10-16
+ */
+@Repository
+@RequiredArgsConstructor
+public class ApplicationProtocolProfileRepositoryImpl implements ApplicationProtocolProfileRepository {
+    private final ApplicationProtocolProfileMapper profileMapper;
+    private final ApplicationResourceBindingMapper bindingMapper;
+    private final ApiResourceMapper apiResourceMapper;
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<ApplicationProtocolProfileSnapshot> findByAppId(String appId) {
+        if (appId == null || appId.trim().isEmpty()) {
+            return Optional.empty();
+        }
+        ApplicationProtocolProfile row = profileMapper.findForProtocol(appId);
+        if (row == null || !Boolean.TRUE.equals(row.getEnabled()) || !appId.equals(row.getAppId())
+                || row.getTenantId() == null || row.getTenantId().trim().isEmpty()) {
+            return Optional.empty();
+        }
+        // 两个查询处于同一只读事务；不复用既有 client 行缓存，避免多实例旧配置放行。
+        List<ProtocolResourceBindingRow> bindings = bindingMapper.findForProtocol(appId);
+        if (bindings == null) {
+            return Optional.empty();
+        }
+        try {
+            List<ApplicationResourceBindingSnapshot> resources = new ArrayList<>();
+            for (ProtocolResourceBindingRow binding : bindings) {
+                if (!row.getTenantId().equals(binding.getTenantId())) {
+                    return Optional.empty();
+                }
+                if (binding.getEnabled() == null) {
+                    return Optional.empty();
+                }
+                if (!Boolean.TRUE.equals(binding.getEnabled())) {
+                    continue;
+                }
+                if (!Boolean.TRUE.equals(binding.getResourceEnabled()) || binding.getResourceTenantId() == null
+                        || binding.getResourceVersion() == null || binding.getResourceVersion() < 1
+                        || !("PLATFORM".equals(binding.getResourceScope())
+                        || ("TENANT".equals(binding.getResourceScope())
+                        && row.getTenantId().equals(binding.getResourceTenantId())))) {
+                    return Optional.empty();
+                }
+                String normalized = ProtocolResourceUri.normalize(binding.getResourceIndicator());
+                if (!normalized.equals(binding.getResourceIndicator())) {
+                    return Optional.empty();
+                }
+                resources.add(new ApplicationResourceBindingSnapshot(normalized, binding.getAudience(),
+                        binding.getVersion() == null ? 0 : binding.getVersion()));
+            }
+            return Optional.of(new ApplicationProtocolProfileSnapshot(row.getAppId(), row.getTenantId(),
+                    ApplicationProtocolProfileType.fromValue(row.getProtocolProfile()),
+                    row.getProfileVersion() == null ? 0 : row.getProfileVersion(), resources));
+        } catch (IllegalArgumentException exception) {
+            return Optional.empty();
+        }
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void createDefault(String appId, String tenantId, Long actor) {
+        if (appId == null || appId.trim().isEmpty() || tenantId == null || tenantId.trim().isEmpty()
+                || profileMapper.insertDefault(com.baomidou.mybatisplus.core.toolkit.IdWorker.getId(), appId, tenantId, actor) != 1) {
+            throw new IllegalStateException("Cannot initialize application protocol profile");
+        }
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void removeForApplication(String appId, String tenantId) {
+        if (appId == null || appId.trim().isEmpty() || tenantId == null || tenantId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Application and tenant are required");
+        }
+        bindingMapper.deleteForApplication(appId, tenantId);
+        profileMapper.deleteForApplication(appId, tenantId);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public String saveResource(ApiResourceRegistration registration) {
+        String indicator = registration.getResourceIndicator();
+        ApiResource existing = apiResourceMapper.selectOne(
+                com.baomidou.mybatisplus.core.toolkit.Wrappers.<ApiResource>lambdaQuery()
+                        .eq(ApiResource::getResourceIndicator, indicator));
+        if (existing == null) {
+            if (registration.getExpectedVersion() != null) {
+                throw new IllegalArgumentException("Resource is not registered: " + indicator);
+            }
+            ApiResource row = new ApiResource();
+            row.setId(com.baomidou.mybatisplus.core.toolkit.IdWorker.getId());
+            row.setResourceIndicator(indicator);
+            row.setDisplayName(registration.getDisplayName());
+            row.setResourceType(registration.getResourceType());
+            row.setResourceScope(registration.getResourceScope());
+            row.setDefaultAudience(registration.getDefaultAudience());
+            row.setEnabled(registration.getEnabled());
+            row.setVersion(1L);
+            if (apiResourceMapper.insert(row) != 1) {
+                throw new IllegalStateException("Cannot register resource: " + indicator);
+            }
+            return indicator;
+        }
+        requireVersion(existing.getVersion(), registration.getExpectedVersion(), "Resource");
+        ApiResource update = new ApiResource();
+        update.setId(existing.getId());
+        update.setDisplayName(registration.getDisplayName());
+        update.setResourceType(registration.getResourceType());
+        update.setResourceScope(registration.getResourceScope());
+        update.setDefaultAudience(registration.getDefaultAudience());
+        update.setEnabled(registration.getEnabled());
+        update.setVersion(existing.getVersion() + 1);
+        apiResourceMapper.updateById(update);
+        return indicator;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public void updateResourceStatus(String resourceIndicator, boolean enabled, Long expectedVersion) {
+        String indicator = ProtocolResourceUri.normalize(resourceIndicator);
+        ApiResource existing = apiResourceMapper.selectOne(
+                com.baomidou.mybatisplus.core.toolkit.Wrappers.<ApiResource>lambdaQuery()
+                        .eq(ApiResource::getResourceIndicator, indicator));
+        if (existing == null) {
+            throw new IllegalArgumentException("Resource is not registered: " + indicator);
+        }
+        if (!enabled) {
+            // 停用前预检：仍被绑定的资源一旦停用，那些应用的运行期读取会立刻失败关闭。
+            long bound = bindingMapper.countEnabledForResource(indicator);
+            if (bound > 0) {
+                throw new IllegalArgumentException("Resource is still bound by " + bound
+                        + " enabled application binding(s); remove those bindings before disabling: "
+                        + indicator);
+            }
+        }
+        requireVersion(existing.getVersion(), expectedVersion, "Resource");
+        ApiResource update = new ApiResource();
+        update.setId(existing.getId());
+        update.setEnabled(enabled);
+        update.setVersion(existing.getVersion() + 1);
+        apiResourceMapper.updateById(update);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public void saveBinding(ApplicationResourceBindingRegistration registration) {
+        ApplicationProtocolProfile profile = profileMapper.findForProtocol(registration.getAppId());
+        if (profile == null || !Boolean.TRUE.equals(profile.getEnabled())
+                || profile.getTenantId() == null || profile.getTenantId().trim().isEmpty()) {
+            throw new IllegalArgumentException("Application protocol profile is not registered: "
+                    + registration.getAppId());
+        }
+        ApiResource resource = apiResourceMapper.selectOne(
+                com.baomidou.mybatisplus.core.toolkit.Wrappers.<ApiResource>lambdaQuery()
+                        .eq(ApiResource::getResourceIndicator, registration.getResourceIndicator()));
+        if (resource == null || !Boolean.TRUE.equals(resource.getEnabled())) {
+            throw new IllegalArgumentException("Resource is not registered or disabled: "
+                    + registration.getResourceIndicator());
+        }
+        boolean platformShared = ApiResourceRegistration.SCOPE_PLATFORM.equals(resource.getResourceScope());
+        if (!platformShared && !profile.getTenantId().equals(resource.getTenantId())) {
+            throw new IllegalArgumentException("Tenant resource belongs to another tenant: "
+                    + registration.getResourceIndicator());
+        }
+        ApplicationResourceBinding existing = bindingMapper.selectOne(
+                com.baomidou.mybatisplus.core.toolkit.Wrappers.<ApplicationResourceBinding>lambdaQuery()
+                        .eq(ApplicationResourceBinding::getAppId, registration.getAppId())
+                        .eq(ApplicationResourceBinding::getResourceIndicator,
+                                registration.getResourceIndicator()));
+        if (existing == null) {
+            if (registration.getExpectedVersion() != null) {
+                throw new IllegalArgumentException("Binding is not registered: "
+                        + registration.getResourceIndicator());
+            }
+            ApplicationResourceBinding row = new ApplicationResourceBinding();
+            row.setId(com.baomidou.mybatisplus.core.toolkit.IdWorker.getId());
+            row.setAppId(registration.getAppId());
+            row.setTenantId(profile.getTenantId());
+            row.setResourceIndicator(registration.getResourceIndicator());
+            row.setAudience(registration.getAudience());
+            row.setEnabled(registration.getEnabled());
+            row.setVersion(1L);
+            if (bindingMapper.insert(row) != 1) {
+                throw new IllegalStateException("Cannot register resource binding");
+            }
+            return;
+        }
+        requireVersion(existing.getVersion(), registration.getExpectedVersion(), "Binding");
+        ApplicationResourceBinding update = new ApplicationResourceBinding();
+        update.setId(existing.getId());
+        update.setAudience(registration.getAudience());
+        update.setEnabled(registration.getEnabled());
+        update.setVersion(existing.getVersion() + 1);
+        bindingMapper.updateById(update);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public void removeBinding(String appId, String resourceIndicator) {
+        if (appId == null || appId.trim().isEmpty()) {
+            throw new IllegalArgumentException("appId is required");
+        }
+        String indicator = ProtocolResourceUri.normalize(resourceIndicator);
+        bindingMapper.delete(com.baomidou.mybatisplus.core.toolkit.Wrappers
+                .<ApplicationResourceBinding>lambdaQuery()
+                .eq(ApplicationResourceBinding::getAppId, appId.trim())
+                .eq(ApplicationResourceBinding::getResourceIndicator, indicator));
+    }
+
+    private static void requireVersion(Long current, Long expected, String subject) {
+        if (expected == null) {
+            throw new IllegalArgumentException(subject + " already exists; expectedVersion is required");
+        }
+        if (!expected.equals(current)) {
+            throw new IllegalArgumentException(subject + " version conflict: expected " + expected
+                    + " but was " + current);
+        }
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<String> resourceScopeOf(String resourceIndicator) {
+        String indicator = ProtocolResourceUri.normalize(resourceIndicator);
+        ApiResource existing = apiResourceMapper.selectOne(
+                com.baomidou.mybatisplus.core.toolkit.Wrappers.<ApiResource>lambdaQuery()
+                        .eq(ApiResource::getResourceIndicator, indicator));
+        return existing == null ? Optional.empty() : Optional.ofNullable(existing.getResourceScope());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(readOnly = true)
+    public long countEnabledBindings(String resourceIndicator) {
+        return bindingMapper.countEnabledForResource(ProtocolResourceUri.normalize(resourceIndicator));
+    }
+}
+

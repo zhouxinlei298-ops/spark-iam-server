@@ -4,8 +4,8 @@ import com.github.sparkzxl.cache.serializer.RedisObjectSerializer;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
-import org.apollo.oauth.administration.platform.infrastructure.entity.OauthScope;
-import org.apollo.oauth.administration.platform.infrastructure.entity.TenantAuthPageProfile;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.OauthScope;
+import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantAuthPageProfile;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

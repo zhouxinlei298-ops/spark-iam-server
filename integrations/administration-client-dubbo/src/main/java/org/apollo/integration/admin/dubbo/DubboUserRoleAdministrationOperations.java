@@ -1,9 +1,10 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.access.result.UserRoleActionResult;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.identity.UserRoleAdministrationOperations;
-import org.apollo.oauth.administration.api.identity.UserRoleSaveCommand;
+import org.apollo.integration.admin.api.principal.access.UserRoleAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.command.UserRoleSaveCommand;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,7 +24,7 @@ public class DubboUserRoleAdministrationOperations implements UserRoleAdministra
      * {@inheritDoc}
      */
     @Override
-    public Boolean cleanEnterpriseRoleAndReSave(UserRoleSaveCommand command) {
+    public UserRoleActionResult cleanEnterpriseRoleAndReSave(UserRoleSaveCommand command) {
         return delegate.cleanEnterpriseRoleAndReSave(command);
     }
 }

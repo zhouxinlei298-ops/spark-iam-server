@@ -1,16 +1,18 @@
 package org.apollo.integration.admin.http;
 
+import org.apollo.integration.admin.api.principal.access.result.RoleActionResult;
+import org.apollo.integration.admin.api.principal.access.result.RoleWriteResult;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.util.List;
 import org.apollo.integration.admin.http.internal.AdministrationPaths;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.access.RoleAdministrationOperations;
-import org.apollo.oauth.administration.api.access.RolePageQuery;
-import org.apollo.oauth.administration.api.access.RoleQuery;
-import org.apollo.oauth.administration.api.access.RoleResult;
-import org.apollo.oauth.administration.api.access.RoleSaveCommand;
-import org.apollo.oauth.administration.api.access.RoleUpdateCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.access.RoleAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.query.RolePageQuery;
+import org.apollo.integration.admin.api.principal.access.query.RoleQuery;
+import org.apollo.integration.admin.api.principal.access.result.RoleResult;
+import org.apollo.integration.admin.api.principal.access.command.RoleSaveCommand;
+import org.apollo.integration.admin.api.principal.access.command.RoleUpdateCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 
 /**
  * HTTP角色管理Operations。
@@ -68,28 +70,28 @@ public class HttpRoleAdministrationOperations implements RoleAdministrationOpera
      * {@inheritDoc}
      */
     @Override
-    public Long saveRole(RoleSaveCommand command) {
-        return executor.postForObject(AdministrationPaths.ROLES_SAVE, command, Long.class);
+    public RoleWriteResult saveRole(RoleSaveCommand command) {
+        return RoleWriteResult.of(executor.postForObject(AdministrationPaths.ROLES_SAVE, command, Long.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Long updateRole(RoleUpdateCommand command) {
-        return executor.postForObject(
+    public RoleWriteResult updateRole(RoleUpdateCommand command) {
+        return RoleWriteResult.of(executor.postForObject(
                 AdministrationPaths.expand(AdministrationPaths.ROLES_UPDATE, "id", idOf(command)),
-                command, Long.class);
+                command, Long.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean deleteRoleById(Long id) {
-        return executor.deleteForObject(
+    public RoleActionResult deleteRoleById(Long id) {
+        return RoleActionResult.of(executor.deleteForObject(
                 AdministrationPaths.expand(AdministrationPaths.ROLES_DELETE, "id", id),
-                Boolean.class, null);
+                Boolean.class, null));
     }
 
     private static long idOf(RoleUpdateCommand command) {

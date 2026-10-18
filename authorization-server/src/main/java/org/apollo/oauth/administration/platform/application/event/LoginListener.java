@@ -6,7 +6,7 @@ import com.github.sparkzxl.mybatis.properties.DataProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.platform.application.service.LoginLogService;
-import org.apollo.oauth.iam.authentication.application.event.LoginEvent;
+import org.apollo.oauth.iam.authorization.application.event.LoginEvent;
 import org.apollo.oauth.sharedkernel.identity.LoginStatus;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;

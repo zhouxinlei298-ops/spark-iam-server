@@ -1,21 +1,22 @@
 package org.apollo.integration.admin.http;
 
+import org.apollo.integration.admin.api.principal.user.result.UserActionResult;
+import org.apollo.integration.admin.api.principal.user.result.UserWriteResult;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.apollo.integration.admin.http.internal.AdministrationPaths;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.identity.ChangePasswordCommand;
-import org.apollo.oauth.administration.api.identity.ForgotPasswordCommand;
-import org.apollo.oauth.administration.api.identity.UserAdministrationOperations;
-import org.apollo.oauth.administration.api.identity.UserPageQuery;
-import org.apollo.oauth.administration.api.identity.UserQuery;
-import org.apollo.oauth.administration.api.identity.UserRegistrationCommand;
-import org.apollo.oauth.administration.api.identity.UserResult;
-import org.apollo.oauth.administration.api.identity.UserSaveCommand;
-import org.apollo.oauth.administration.api.identity.UserUpdateCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.user.command.ChangePasswordCommand;
+import org.apollo.integration.admin.api.principal.user.command.ForgotPasswordCommand;
+import org.apollo.integration.admin.api.principal.user.UserAdministrationOperations;
+import org.apollo.integration.admin.api.principal.user.query.UserPageQuery;
+import org.apollo.integration.admin.api.principal.user.query.UserQuery;
+import org.apollo.integration.admin.api.principal.user.result.UserResult;
+import org.apollo.integration.admin.api.principal.user.command.UserSaveCommand;
+import org.apollo.integration.admin.api.principal.user.command.UserUpdateCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 
 /**
  * HTTP用户管理Operations。
@@ -103,85 +104,56 @@ public class HttpUserAdministrationOperations implements UserAdministrationOpera
      * {@inheritDoc}
      */
     @Override
-    public UserResult getUserByPhoneNumberAndOrganizationId(String phoneNumber, Long organizationId) {
-        Map<String, Object> params = new HashMap<>();
-        params.put("phoneNumber", phoneNumber);
-        params.put("organizationId", organizationId);
-        return executor.getForObject(AdministrationPaths.USERS_BY_PHONE_AND_ORG, UserResult.class, params);
+    public UserWriteResult saveUser(UserSaveCommand command) {
+        return UserWriteResult.of(executor.postForObject(AdministrationPaths.USERS_SAVE, command, Long.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Long saveUser(UserSaveCommand command) {
-        return executor.postForObject(AdministrationPaths.USERS_SAVE, command, Long.class);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Long updateUser(UserUpdateCommand command) {
-        return executor.postForObject(
+    public UserWriteResult updateUser(UserUpdateCommand command) {
+        return UserWriteResult.of(executor.postForObject(
                 AdministrationPaths.expand(AdministrationPaths.USERS_UPDATE, "id", idOf(command)),
-                command, Long.class);
+                command, Long.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean changePassword(ChangePasswordCommand command) {
-        return executor.postForObject(
+    public UserActionResult changePassword(ChangePasswordCommand command) {
+        return UserActionResult.of(executor.postForObject(
                 AdministrationPaths.expand(AdministrationPaths.USERS_CHANGE_PASSWORD, "id", idOf(command)),
-                command, Boolean.class);
+                command, Boolean.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean forgotPassword(ForgotPasswordCommand command) {
-        return executor.postForObject(AdministrationPaths.USERS_FORGOT_PASSWORD, command, Boolean.class);
+    public UserActionResult forgotPassword(ForgotPasswordCommand command) {
+        return UserActionResult.of(executor.postForObject(AdministrationPaths.USERS_FORGOT_PASSWORD, command, Boolean.class));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean updateUserCustomData(UserUpdateCommand command) {
-        return executor.postForObject(
-                AdministrationPaths.expand(AdministrationPaths.USERS_CUSTOM_DATA, "id", idOf(command)),
-                command, Boolean.class);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Boolean deleteUserById(Long id) {
-        return executor.deleteForObject(
+    public UserActionResult deleteUserById(Long id) {
+        return UserActionResult.of(executor.deleteForObject(
                 AdministrationPaths.expand(AdministrationPaths.USERS_DELETE, "id", id),
-                Boolean.class, null);
+                Boolean.class, null));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Boolean deleteUserPhysicalById(Long id) {
-        return executor.deleteForObject(
+    public UserActionResult deleteUserPhysicalById(Long id) {
+        return UserActionResult.of(executor.deleteForObject(
                 AdministrationPaths.expand(AdministrationPaths.USERS_DELETE_PHYSICAL, "id", id),
-                Boolean.class, null);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Long registerUser(UserRegistrationCommand command) {
-        return executor.postForObject(AdministrationPaths.USERS_REGISTER, command, Long.class);
+                Boolean.class, null));
     }
 
     private static long idOf(UserUpdateCommand command) {

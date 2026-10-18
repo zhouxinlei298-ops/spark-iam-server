@@ -24,7 +24,7 @@ import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFl
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowExecution;
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowGroup;
 import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentSubjectProvider;
-import org.apollo.oauth.iam.audit.application.service.FlowPublicationSecurityAuditPublisher;
+import org.apollo.oauth.iam.telemetry.application.service.FlowPublicationSecurityAuditPublisher;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

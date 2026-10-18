@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="org.apollo.oauth.administration.identity.infrastructure.mapper.UserRoleRelationMapper">
+<mapper namespace="org.apollo.oauth.administration.principal.infrastructure.mapper.UserRoleRelationMapper">
 
-    <select id="getEnterpriseByUserId" resultType="org.apollo.oauth.administration.organization.infrastructure.entity.Enterprise">
+    <select id="getEnterpriseByUserId" resultType="org.apollo.oauth.administration.principal.infrastructure.entity.Enterprise">
         SELECT DISTINCT e.*
         FROM sys_enterprise e
                  INNER JOIN sys_user_role_relation urr ON urr.relation_id = e.social_credit_code
@@ -14,7 +14,7 @@
         LIMIT 1
     </select>
 
-    <select id="roleListByUserId" resultType="org.apollo.oauth.administration.access.infrastructure.entity.Role">
+    <select id="roleListByUserId" resultType="org.apollo.oauth.administration.principal.infrastructure.entity.Role">
         SELECT DISTINCT r.*
         FROM sys_roles r
                  INNER JOIN sys_user_role_relation urr ON urr.relation_id = r.id
@@ -24,7 +24,7 @@
           AND urr.relation_type = 'role';
     </select>
 
-    <select id="stationListByUserId" resultType="org.apollo.oauth.administration.organization.infrastructure.entity.Station">
+    <select id="stationListByUserId" resultType="org.apollo.oauth.administration.principal.infrastructure.entity.Station">
         SELECT DISTINCT s.*
         FROM sys_station s
                  INNER JOIN sys_user_role_relation urr ON urr.relation_id = s.id
@@ -35,7 +35,7 @@
 
     </select>
 
-    <select id="userListByOrganizationIdList" resultType="org.apollo.oauth.administration.identity.infrastructure.entity.User">
+    <select id="userListByOrganizationIdList" resultType="org.apollo.oauth.administration.principal.infrastructure.entity.User">
         SELECT DISTINCT u.*
         FROM sys_users u
         INNER JOIN sys_user_role_relation urr ON urr.user_id = u.id
@@ -47,7 +47,7 @@
     </select>
 
     <select id="userListBySocialCreditCodeList"
-            resultType="org.apollo.oauth.administration.identity.infrastructure.entity.User">
+            resultType="org.apollo.oauth.administration.principal.infrastructure.entity.User">
         SELECT u.*
         FROM sys_users u
         INNER JOIN sys_user_role_relation urr ON urr.user_id = u.id
@@ -60,7 +60,7 @@
 
     </select>
 
-    <select id="getUserByOrganizationIdsAndOwnerIds" resultType="org.apollo.oauth.administration.identity.infrastructure.entity.User">
+    <select id="getUserByOrganizationIdsAndOwnerIds" resultType="org.apollo.oauth.administration.principal.infrastructure.entity.User">
         SELECT DISTINCT u.*
         FROM sys_users u
         INNER JOIN sys_user_role_relation urr ON urr.user_id = u.id

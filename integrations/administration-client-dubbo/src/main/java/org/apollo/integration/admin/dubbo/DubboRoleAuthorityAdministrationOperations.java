@@ -1,10 +1,11 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.access.result.RoleAuthorityActionResult;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.access.RoleAuthorityAdministrationOperations;
-import org.apollo.oauth.administration.api.access.RoleAuthoritySaveCommand;
-import org.apollo.oauth.administration.api.access.RoleResourceResult;
+import org.apollo.integration.admin.api.principal.access.RoleAuthorityAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.command.RoleAuthoritySaveCommand;
+import org.apollo.integration.admin.api.principal.access.result.RoleResourceResult;
 import org.springframework.stereotype.Component;
 
 /**
@@ -32,7 +33,7 @@ public class DubboRoleAuthorityAdministrationOperations implements RoleAuthority
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveRoleAuthorityBatch(RoleAuthoritySaveCommand command) {
+    public RoleAuthorityActionResult saveRoleAuthorityBatch(RoleAuthoritySaveCommand command) {
         return delegate.saveRoleAuthorityBatch(command);
     }
 }

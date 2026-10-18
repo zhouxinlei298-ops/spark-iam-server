@@ -10,6 +10,7 @@
     </parent>
 
     <artifactId>administration-client-dubbo</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
     <description>通过 Dubbo 代理实现 administration-api 的 Administration Operations</description>
 
     <properties>

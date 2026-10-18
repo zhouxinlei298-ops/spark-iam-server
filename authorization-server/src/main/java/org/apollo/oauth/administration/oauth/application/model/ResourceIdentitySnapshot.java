@@ -1,0 +1,12 @@
+package org.apollo.oauth.administration.oauth.application.model;
+
+import lombok.Value;
+import lombok.Builder;
+
+/** 不可变的跨域读取快照，不包含持久化映射。 */
+@Value
+@Builder
+public class ResourceIdentitySnapshot {
+    Long id;
+    String type;
+}

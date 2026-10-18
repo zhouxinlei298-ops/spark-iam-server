@@ -36,7 +36,7 @@ class LoginLogServiceImplTest {
 
     private final LoginLogRepository loginLogRepository = mock(LoginLogRepository.class);
     private final LoginLogServiceImpl loginLogService = new LoginLogServiceImpl(loginLogRepository,
-            mock(org.apollo.oauth.administration.identity.domain.repository.UserRepository.class),
+            mock(org.apollo.oauth.administration.principal.domain.repository.UserRepository.class),
             new RequestContextAuthenticatedUserContext());
 
     @BeforeEach

@@ -5,17 +5,17 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
-import org.apollo.oauth.administration.api.shared.AdministrationException;
-import org.apollo.oauth.administration.api.shared.ConflictException;
-import org.apollo.oauth.administration.api.shared.ForbiddenException;
-import org.apollo.oauth.administration.api.shared.NotFoundException;
-import org.apollo.oauth.administration.api.shared.ProtocolException;
-import org.apollo.oauth.administration.api.shared.RateLimitedException;
-import org.apollo.oauth.administration.api.shared.ServerException;
-import org.apollo.oauth.administration.api.shared.TimeoutException;
-import org.apollo.oauth.administration.api.shared.TransportException;
-import org.apollo.oauth.administration.api.shared.UnauthenticatedException;
-import org.apollo.oauth.administration.api.shared.UnavailableException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.ConflictException;
+import org.apollo.integration.admin.api.shared.error.ForbiddenException;
+import org.apollo.integration.admin.api.shared.error.NotFoundException;
+import org.apollo.integration.admin.api.shared.error.ProtocolException;
+import org.apollo.integration.admin.api.shared.error.RateLimitedException;
+import org.apollo.integration.admin.api.shared.error.ServerException;
+import org.apollo.integration.admin.api.shared.error.TimeoutException;
+import org.apollo.integration.admin.api.shared.error.TransportException;
+import org.apollo.integration.admin.api.shared.error.UnauthenticatedException;
+import org.apollo.integration.admin.api.shared.error.UnavailableException;
 
 /**
  * <p>

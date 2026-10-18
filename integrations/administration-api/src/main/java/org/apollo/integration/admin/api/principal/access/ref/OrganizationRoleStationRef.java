@@ -1,0 +1,30 @@
+package org.apollo.integration.admin.api.principal.access.ref;
+
+import java.io.Serializable;
+import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.apollo.integration.admin.api.principal.access.ref.RoleRef;
+import org.apollo.integration.admin.api.principal.organization.ref.OrganizationRef;
+import org.apollo.integration.admin.api.principal.organization.ref.StationRef;
+
+/**
+ * 组织角色岗位结果。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-03
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class OrganizationRoleStationRef implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private OrganizationRef organization;
+    private List<RoleRef> roleList;
+    private List<StationRef> stationList;
+}

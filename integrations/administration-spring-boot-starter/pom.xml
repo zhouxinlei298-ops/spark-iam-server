@@ -10,6 +10,7 @@
     </parent>
 
     <artifactId>administration-spring-boot-starter</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
     <description>根据显式配置选择 Dubbo 或 HTTP 实现，配置缺失或冲突时快速失败</description>
 
     <properties>

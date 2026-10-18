@@ -7,10 +7,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
-import org.apollo.oauth.administration.api.identity.UserPageQuery;
-import org.apollo.oauth.administration.api.identity.UserResult;
-import org.apollo.oauth.administration.api.identity.UserSaveCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.user.query.UserPageQuery;
+import org.apollo.integration.admin.api.principal.user.result.UserResult;
+import org.apollo.integration.admin.api.principal.user.command.UserSaveCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -73,7 +73,7 @@ class HttpUserAdministrationOperationsTest {
         when(restOperations.exchange(any(URI.class), eq(HttpMethod.POST), any(HttpEntity.class), eq(String.class)))
                 .thenReturn(envelope(42));
 
-        Long id = operations.saveUser(UserSaveCommand.builder().username("alice").build());
+        Long id = operations.saveUser(UserSaveCommand.builder().username("alice").build()).getId();
 
         ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
         verify(restOperations).exchange(uri.capture(), eq(HttpMethod.POST), any(HttpEntity.class), eq(String.class));

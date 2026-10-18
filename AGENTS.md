@@ -154,16 +154,23 @@ authorization-server 模块遵循标准的 DDD 分层：
 
 ```
 authorization-server/src/main/java/org/apollo/oauth/
-├── administration/      # 身份、组织、权限、应用与身份源管理面
-├── iam/                 # 单一 SparkIAM 集成上下文：认证、联邦、交互、协议、可信上下文与稳定契约
+├── administration/      # 管理面目标一级域：principal、oauth、authentication、platform、shared
+├── iam/                 # 授权面目标一级域：authorization、telemetry、shared
 ├── bootstrap/           # 进程装配与 UserCenterApplication
 └── ...                  # 其他模块内边界；跨 Maven 模块的稳定类型应放在 shared-kernel
 ```
 
-各子域内部按 `interfaces`、`application`、`domain`、`infrastructure` 分层组织。模块和依赖方向的权威说明位于
+领域收敛目标：`administration` 只保留业务边界 `principal`、`oauth`、`authentication`、`platform` 和
+`shared`；`iam` 只保留 `authorization`、`telemetry` 和 `shared`。一级业务目录下的二级目录只表达 DDD 分层
+（`interfaces`、`application`、`domain`、`infrastructure`）；三级及以后只能按技术或能力分组，不得新增
+`oauth.client`、`principal.organization`、`iam.authorization.protocol` 这类嵌套业务域包。
+
+2026-10-18 的 `identity`、`organization`、`access`、`sociallogin`、`application`、`protection` 以及
+`iam.protocol`、`iam.interaction`、`iam.authentication`、`iam.federation`、`iam.audit`、`iam.observability`
+是待收敛旧目录。实施必须按
+[领域包收敛计划](docs/implementation-plans/domain-package-consolidation-plan-20261018.md)
+分批迁移；过渡期间不得扩大旧结构，新类必须直接落入目标一级域和 DDD 层。模块和依赖方向的权威说明位于
 `docs/knowledge-base/oauth-server-ddd/`；修改模块边界、会话或协议流前必须先阅读其中的架构基线和 ADR。
-`iam` 内部按 `authentication`、`federation`、`interaction`、`protocol`、`context`、`contract` 拆分；不得新增
-`iam.shared` 或 `authorization` 兼容包。
 
 新增或迁移类型时，**对外数据模型（HTTP 请求/响应、被 HTTP 与 Dubbo/内部适配器共用的传输模型）统一落在
 `application/model`，入参用 `*DTO`、出参用 `*VO`、处理结果用 `*Result`**；`application` 另只放协议无关命令与查询，

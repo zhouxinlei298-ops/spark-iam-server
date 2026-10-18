@@ -42,8 +42,8 @@ import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFl
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowExecution;
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowGroup;
 import org.apollo.oauth.administration.shared.application.port.CurrentSubjectProvider;
-import org.apollo.oauth.iam.audit.application.model.FlowSecurityAuditContext;
-import org.apollo.oauth.iam.audit.application.service.FlowPublicationSecurityAuditPublisher;
+import org.apollo.oauth.iam.telemetry.application.model.FlowSecurityAuditContext;
+import org.apollo.oauth.iam.telemetry.application.service.FlowPublicationSecurityAuditPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

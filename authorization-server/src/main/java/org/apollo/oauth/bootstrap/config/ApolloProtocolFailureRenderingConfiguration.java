@@ -16,9 +16,9 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
-import org.apollo.oauth.iam.authentication.application.exception.PasskeyAssertionException;
-import org.apollo.oauth.iam.authentication.application.exception.PasskeyChallengeException;
-import org.apollo.oauth.iam.protocol.infrastructure.introspection.ApolloIntrospectionFieldContributor;
+import org.apollo.oauth.iam.authorization.application.exception.PasskeyAssertionException;
+import org.apollo.oauth.iam.authorization.application.exception.PasskeyChallengeException;
+import org.apollo.oauth.iam.authorization.infrastructure.introspection.ApolloIntrospectionFieldContributor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

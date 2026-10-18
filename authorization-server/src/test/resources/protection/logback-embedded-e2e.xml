@@ -11,7 +11,7 @@
         <appender-ref ref="CONSOLE"/>
     </root>
     <logger name="org.apollo.oauth.administration" level="INFO"/>
-    <logger name="org.apollo.oauth.administration.identity.infrastructure.mapper" level="WARN"/>
-    <logger name="org.apollo.oauth.administration.protection.infrastructure.mapper" level="WARN"/>
+    <logger name="org.apollo.oauth.administration.principal.infrastructure.mapper" level="WARN"/>
+    <logger name="org.apollo.oauth.administration.platform.infrastructure.mapper" level="WARN"/>
     <logger name="org.apollo.protection" level="INFO"/>
 </configuration>

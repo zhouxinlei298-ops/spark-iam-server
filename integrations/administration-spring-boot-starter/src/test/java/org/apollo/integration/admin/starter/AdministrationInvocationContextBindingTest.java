@@ -5,11 +5,12 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.concurrent.atomic.AtomicReference;
-import org.apollo.oauth.administration.api.identity.UserAdministrationOperations;
-import org.apollo.oauth.administration.api.identity.UserResult;
-import org.apollo.oauth.administration.api.platform.PlatformAdministrationOperations;
-import org.apollo.oauth.administration.api.shared.InvocationContext;
-import org.apollo.oauth.administration.api.shared.InvocationContextHolder;
+import org.apollo.integration.admin.api.principal.user.UserAdministrationOperations;
+import org.apollo.integration.admin.api.principal.user.result.UserResult;
+import org.apollo.integration.admin.api.platform.area.AreaAdministrationOperations;
+import org.apollo.integration.admin.api.platform.dictionary.DictionaryAdministrationOperations;
+import org.apollo.integration.admin.api.shared.invocation.InvocationContext;
+import org.apollo.integration.admin.api.shared.invocation.InvocationContextHolder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -34,7 +35,8 @@ class AdministrationInvocationContextBindingTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(AdministrationInvocationContextAutoConfiguration.class))
-            .withUserConfiguration(Fixture.class);
+            .withUserConfiguration(Fixture.class)
+            .withPropertyValues("spark.iam-server.administration.transport=http");
 
     @AfterEach
     void resetContext() {
@@ -129,6 +131,15 @@ class AdministrationInvocationContextBindingTest {
     }
 
     @Test
+    void dubboTransportDoesNotInstallHttpContextBinder() {
+        runner.withPropertyValues("spark.iam-server.administration.transport=dubbo").run(context -> {
+            assertThat(context).doesNotHaveBean(AdministrationInvocationContextBinder.class);
+            context.getBean(UserAdministrationOperations.class).getUserById(7L);
+            assertThat(CAPTURED.get()).isNull();
+        });
+    }
+
+    @Test
     void leavesNonContractBeansUnwrapped() {
         runner.run(context -> assertThat(context.getBean(NotAnAdministrationContract.class).getClass())
                 .isEqualTo(NotAnAdministrationContract.class));
@@ -137,9 +148,13 @@ class AdministrationInvocationContextBindingTest {
     @Test
     void wrapsEveryContractInterfaceImplementedByTheBean() {
         runner.run(context -> {
-            Object bean = context.getBean(PlatformAdministrationOperations.class);
+            Object bean = context.getBean(AreaAdministrationOperations.class);
             assertThat(Proxy.isProxyClass(bean.getClass())).isTrue();
-            assertThat(bean).isInstanceOf(PlatformAdministrationOperations.class);
+            assertThat(bean).isInstanceOf(AreaAdministrationOperations.class);
+            Object dictionary = context.getBean(DictionaryAdministrationOperations.class);
+            assertThat(Proxy.isProxyClass(dictionary.getClass())).isTrue();
+            assertThat(dictionary).isInstanceOf(DictionaryAdministrationOperations.class);
+            assertThat(dictionary).isNotSameAs(bean);
         });
     }
 
@@ -177,8 +192,13 @@ class AdministrationInvocationContextBindingTest {
          * @return 平台契约测试替身
          */
         @Bean
-        PlatformAdministrationOperations platformAdministrationOperations() {
-            return contractProxy(PlatformAdministrationOperations.class);
+        AreaAdministrationOperations areaAdministrationOperations() {
+            return contractProxy(AreaAdministrationOperations.class);
+        }
+
+        @Bean
+        DictionaryAdministrationOperations dictionaryAdministrationOperations() {
+            return contractProxy(DictionaryAdministrationOperations.class);
         }
 
         /**

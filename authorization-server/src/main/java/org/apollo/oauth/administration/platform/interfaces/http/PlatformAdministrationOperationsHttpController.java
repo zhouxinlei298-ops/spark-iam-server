@@ -4,12 +4,13 @@ import com.github.sparkzxl.web.annotation.ResponseResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apollo.oauth.administration.api.platform.AreaQuery;
-import org.apollo.oauth.administration.api.platform.AreaResult;
-import org.apollo.oauth.administration.api.platform.AreaTreeResult;
-import org.apollo.oauth.administration.api.platform.DictionaryEntryResult;
-import org.apollo.oauth.administration.api.platform.DictionaryQuery;
-import org.apollo.oauth.administration.api.platform.PlatformAdministrationOperations;
+import org.apollo.integration.admin.api.platform.area.query.AreaQuery;
+import org.apollo.integration.admin.api.platform.area.result.AreaResult;
+import org.apollo.integration.admin.api.platform.area.result.AreaTreeResult;
+import org.apollo.integration.admin.api.platform.dictionary.result.DictionaryEntryResult;
+import org.apollo.integration.admin.api.platform.dictionary.query.DictionaryQuery;
+import org.apollo.integration.admin.api.platform.area.AreaAdministrationOperations;
+import org.apollo.integration.admin.api.platform.dictionary.DictionaryAdministrationOperations;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,8 +19,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * HTTP adapter exposing the {@link PlatformAdministrationOperations} contract under
- * /**
  * 平台管理操作 HTTP 接口。
  *
  * @author zhouxinlei
@@ -32,17 +31,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class PlatformAdministrationOperationsHttpController {
 
-    private final PlatformAdministrationOperations operations;
+    private final AreaAdministrationOperations areaOperations;
+    private final DictionaryAdministrationOperations dictionaryOperations;
 
     /**
-     * 查询Dictionaries列表。
+     * 查询字典条目列表。
      *
      * @param query 查询参数
      * @return 结果列表，无匹配记录时为空
      */
     @PostMapping("/dictionaries:list")
     public List<DictionaryEntryResult> listDictionaries(@RequestBody DictionaryQuery query) {
-        return operations.listDictionaries(query);
+        return dictionaryOperations.listDictionaries(query);
     }
 
     /**
@@ -53,7 +53,7 @@ public class PlatformAdministrationOperationsHttpController {
      */
     @PostMapping("/areas:list")
     public List<AreaResult> listAreas(@RequestBody AreaQuery query) {
-        return operations.listAreas(query);
+        return areaOperations.listAreas(query);
     }
 
     /**
@@ -69,6 +69,6 @@ public class PlatformAdministrationOperationsHttpController {
                                          @RequestParam(value = "status", required = false) Boolean status,
                                          @RequestParam(value = "parentId", required = false) String parentId) {
         AreaQuery query = AreaQuery.builder().level(level).status(status).parentId(parentId).build();
-        return operations.areaTree(query);
+        return areaOperations.areaTree(query);
     }
 }

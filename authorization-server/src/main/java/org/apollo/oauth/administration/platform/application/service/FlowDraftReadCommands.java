@@ -13,7 +13,7 @@ import java.util.Map;
  * @version 1.0
  * @since 2026-09-19
  */
-final class FlowDraftReadCommands {
+public final class FlowDraftReadCommands {
 
     private FlowDraftReadCommands() {
     }
@@ -24,7 +24,7 @@ final class FlowDraftReadCommands {
      * @author zhouxinlei
      * @since 2026-09-19
      */
-    interface Scope<D> {
+    public interface Scope<D> {
         /**
          * 读取定义；不存在时按作用域文案失败。
          *
@@ -67,7 +67,7 @@ final class FlowDraftReadCommands {
         List<Map<String, Object>> loadEdges(Long draftId);
     }
 
-    static <D> Map<String, Object> draft(Scope<D> scope, Long draftId) {
+    public static <D> Map<String, Object> draft(Scope<D> scope, Long draftId) {
         D draft = scope.requireDraft(draftId);
         Map<String, Object> result = scope.versionInfo(draft);
         result.put("executions", scope.loadExecutions(draftId, scope.flowType(draft)));

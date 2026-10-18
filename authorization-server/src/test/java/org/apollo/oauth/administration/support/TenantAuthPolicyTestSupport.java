@@ -3,9 +3,9 @@ package org.apollo.oauth.administration.support;
 import com.github.sparkzxl.cache.service.CacheService;
 import com.github.sparkzxl.core.entity.cache.CacheKey;
 import java.util.function.Function;
-import org.apollo.oauth.administration.platform.application.service.TenantAuthPolicyProjectionProvider;
-import org.apollo.oauth.administration.platform.domain.repository.TenantInfoRepository;
-import org.apollo.oauth.administration.platform.domain.repository.TenantLoginPolicyRepository;
+import org.apollo.oauth.administration.authentication.application.service.TenantAuthPolicyProjectionProvider;
+import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantLoginPolicyRepository;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;

@@ -1,7 +1,7 @@
 package org.apollo.integration.admin.dubbo;
 
-import org.apollo.oauth.administration.api.access.RoleAdministrationOperations;
-import org.apollo.oauth.administration.api.access.RoleResult;
+import org.apollo.integration.admin.api.principal.access.RoleAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.result.RoleResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

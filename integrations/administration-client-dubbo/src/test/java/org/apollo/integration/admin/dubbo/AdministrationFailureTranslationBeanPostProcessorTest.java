@@ -4,9 +4,9 @@ import com.github.sparkzxl.dubbo.support.RpcCaptureException;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
-import org.apollo.oauth.administration.api.identity.UserAdministrationOperations;
-import org.apollo.oauth.administration.api.shared.AdministrationErrorCode;
-import org.apollo.oauth.administration.api.shared.ForbiddenException;
+import org.apollo.integration.admin.api.principal.user.UserAdministrationOperations;
+import org.apollo.integration.admin.api.shared.error.AdministrationErrorCode;
+import org.apollo.integration.admin.api.shared.error.ForbiddenException;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

@@ -2,9 +2,9 @@ package org.apollo.integration.admin.dubbo;
 
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.protection.ProtectedFieldRevealAdministrationOperations;
-import org.apollo.oauth.administration.api.protection.ProtectedFieldRevealCommand;
-import org.apollo.oauth.administration.api.protection.ProtectedFieldRevealResult;
+import org.apollo.integration.admin.api.platform.protection.ProtectedFieldRevealAdministrationOperations;
+import org.apollo.integration.admin.api.platform.protection.command.ProtectedFieldRevealCommand;
+import org.apollo.integration.admin.api.platform.protection.result.ProtectedFieldRevealResult;
 import org.springframework.stereotype.Component;
 
 /**

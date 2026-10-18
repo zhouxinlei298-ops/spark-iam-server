@@ -1,11 +1,12 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseSubjectActionResult;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseSubjectAdministrationOperations;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseSubjectResult;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseSubjectSaveCommand;
-import org.apollo.oauth.administration.api.enterprise.EnterpriseSubjectUpdateCommand;
+import org.apollo.integration.admin.api.principal.enterprise.EnterpriseSubjectAdministrationOperations;
+import org.apollo.integration.admin.api.principal.enterprise.result.EnterpriseSubjectResult;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseSubjectSaveCommand;
+import org.apollo.integration.admin.api.principal.enterprise.command.EnterpriseSubjectUpdateCommand;
 import org.springframework.stereotype.Component;
 
 /**
@@ -41,7 +42,7 @@ public class DubboEnterpriseSubjectAdministrationOperations implements Enterpris
      * {@inheritDoc}
      */
     @Override
-    public Boolean saveEnterpriseSubject(EnterpriseSubjectSaveCommand command) {
+    public EnterpriseSubjectActionResult saveEnterpriseSubject(EnterpriseSubjectSaveCommand command) {
         return delegate.saveEnterpriseSubject(command);
     }
 
@@ -49,7 +50,7 @@ public class DubboEnterpriseSubjectAdministrationOperations implements Enterpris
      * {@inheritDoc}
      */
     @Override
-    public Boolean updateEnterpriseSubject(EnterpriseSubjectUpdateCommand command) {
+    public EnterpriseSubjectActionResult updateEnterpriseSubject(EnterpriseSubjectUpdateCommand command) {
         return delegate.updateEnterpriseSubject(command);
     }
 }

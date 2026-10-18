@@ -11,11 +11,11 @@ import org.apollo.oauth.administration.platform.infrastructure.exception.FlowGra
  * @version 1.0
  * @since 2026-10-08 14:04:12
  */
-final class FlowGraphContractGuard {
+public final class FlowGraphContractGuard {
     private FlowGraphContractGuard() {
     }
 
-    static void requireV2(String value) {
+    public static void requireV2(String value) {
         if (!"2".equals(value)) {
             throw new FlowGraphContractUpgradeRequiredException();
         }

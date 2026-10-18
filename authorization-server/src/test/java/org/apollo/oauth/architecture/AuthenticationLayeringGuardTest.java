@@ -6,8 +6,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * <p>
- * {@code iam.authentication} 分层守卫测试。
+ * {@code iam.authorization} 分层守卫测试。
  * </p>
  * <p>
  * 强制依赖方向为 {@code interfaces -> application -> domain}，{@code infrastructure} 只实现
@@ -38,23 +39,52 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AuthenticationLayeringGuardTest {
 
     private static final Path AUTHENTICATION_ROOT = sourceRoot()
-            .resolve("org/apollo/oauth/iam/authentication");
+            .resolve("org/apollo/oauth/iam/authorization");
     private static final Pattern APPLICATION_INFRASTRUCTURE_IMPORT = Pattern.compile(
-            "^import org\\.apollo\\.oauth\\.iam\\.authentication\\.infrastructure\\.",
+            "^import org\\.apollo\\.oauth\\.iam\\.authorization\\.infrastructure\\.",
             Pattern.MULTILINE);
     private static final Pattern APPLICATION_ENTITY_IMPORT = Pattern.compile(
-            "^import org\\.apollo\\.oauth\\.iam\\.authentication\\.infrastructure\\.(entity|mapper)\\.",
+            "^import org\\.apollo\\.oauth\\.iam\\.authorization\\.infrastructure\\.(entity|mapper)\\.",
             Pattern.MULTILINE);
     private static final Pattern DOMAIN_OUTER_LAYER_IMPORT = Pattern.compile(
-            "^import org\\.apollo\\.oauth\\.iam\\.authentication\\.(application|infrastructure)\\.",
+            "^import org\\.apollo\\.oauth\\.iam\\.authorization\\.(application|infrastructure)\\.",
             Pattern.MULTILINE);
     private static final Pattern DOMAIN_FRAMEWORK_IMPORT = Pattern.compile(
             "^import (com\\.github\\.sparkzxl|org\\.springframework|com\\.baomidou|io\\.swagger"
                     + "|com\\.fasterxml|cn\\.hutool|org\\.apache|org\\.jspecify|org\\.slf4j)\\.",
             Pattern.MULTILINE);
     private static final Pattern INTERFACES_INFRASTRUCTURE_IMPORT = Pattern.compile(
-            "^import org\\.apollo\\.oauth\\.iam\\.authentication\\.infrastructure\\.",
+            "^import org\\.apollo\\.oauth\\.iam\\.authorization\\.infrastructure\\.",
             Pattern.MULTILINE);
+
+    /**
+     * Phase 1 合并旧 iam.protocol/interaction/authentication/federation 后冻结的分层债务基线。
+     * 新增文件或引用立即失败；还债后必须同步下调集合。
+     */
+    private static final Set<String> APPLICATION_INFRASTRUCTURE_BASELINE =
+            new LinkedHashSet<>(Arrays.asList(
+                    "application/model/IamSignKeyLifecycleVO.java",
+                    "application/service/ApolloTokenIssuerService.java",
+                    "application/service/ApolloSocialInteractionService.java",
+                    "application/service/IamSignKeyServiceImpl.java",
+                    "application/service/AuthorizationInteractionServiceImpl.java"));
+    private static final Set<String> APPLICATION_ENTITY_BASELINE =
+            new LinkedHashSet<>(Arrays.asList(
+                    "application/model/IamSignKeyLifecycleVO.java",
+                    "application/service/IamSignKeyServiceImpl.java"));
+    private static final Set<String> DOMAIN_OUTER_LAYER_BASELINE = new LinkedHashSet<>(
+            Arrays.asList("domain/repository/IamSignKeyRepository.java"));
+    private static final Set<String> DOMAIN_FRAMEWORK_BASELINE =
+            new LinkedHashSet<>(Arrays.asList(
+                    "domain/model/AuthorizationInteractionResumeResult.java",
+                    "domain/model/AuthorizationMfaCompletionResult.java",
+                    "domain/model/AuthorizationSocialProviderSnapshot.java",
+                    "domain/model/InteractionTotpEnrollment.java",
+                    "domain/model/SocialInteractionCallbackResult.java",
+                    "domain/model/SocialInteractionState.java",
+                    "domain/repository/IamSignKeyRepository.java"));
+    private static final Set<String> INTERFACES_INFRASTRUCTURE_BASELINE = new LinkedHashSet<>(
+            Arrays.asList("interfaces/AuthorizationInteractionController.java"));
 
     /**
      * 应用层必须只依赖 domain 与端口，不得反向依赖 infrastructure。
@@ -63,9 +93,11 @@ class AuthenticationLayeringGuardTest {
      */
     @Test
     void applicationMustNotDependOnInfrastructure() throws IOException {
-        assertNoMatches(AUTHENTICATION_ROOT.resolve("application"), APPLICATION_INFRASTRUCTURE_IMPORT,
+        assertNoNewDebt(AUTHENTICATION_ROOT.resolve("application"), APPLICATION_INFRASTRUCTURE_IMPORT,
+                APPLICATION_INFRASTRUCTURE_BASELINE,
                 "application 不得引用 infrastructure");
-        assertNoMatches(AUTHENTICATION_ROOT.resolve("application"), APPLICATION_ENTITY_IMPORT,
+        assertNoNewDebt(AUTHENTICATION_ROOT.resolve("application"), APPLICATION_ENTITY_IMPORT,
+                APPLICATION_ENTITY_BASELINE,
                 "application 不得直接引用持久化 Entity 与 Mapper");
     }
 
@@ -76,9 +108,11 @@ class AuthenticationLayeringGuardTest {
      */
     @Test
     void domainMustStayFrameworkFree() throws IOException {
-        assertNoMatches(AUTHENTICATION_ROOT.resolve("domain"), DOMAIN_OUTER_LAYER_IMPORT,
+        assertNoNewDebt(AUTHENTICATION_ROOT.resolve("domain"), DOMAIN_OUTER_LAYER_IMPORT,
+                DOMAIN_OUTER_LAYER_BASELINE,
                 "domain 不得引用 application 或 infrastructure");
-        assertNoMatches(AUTHENTICATION_ROOT.resolve("domain"), DOMAIN_FRAMEWORK_IMPORT,
+        assertNoNewDebt(AUTHENTICATION_ROOT.resolve("domain"), DOMAIN_FRAMEWORK_IMPORT,
+                DOMAIN_FRAMEWORK_BASELINE,
                 "domain 不得依赖框架或第三方库类型");
     }
 
@@ -89,12 +123,14 @@ class AuthenticationLayeringGuardTest {
      */
     @Test
     void interfacesMustNotDependOnInfrastructure() throws IOException {
-        assertNoMatches(AUTHENTICATION_ROOT.resolve("interfaces"), INTERFACES_INFRASTRUCTURE_IMPORT,
+        assertNoNewDebt(AUTHENTICATION_ROOT.resolve("interfaces"), INTERFACES_INFRASTRUCTURE_IMPORT,
+                INTERFACES_INFRASTRUCTURE_BASELINE,
                 "interfaces 不得引用 infrastructure");
     }
 
-    private void assertNoMatches(Path root, Pattern pattern, String reason) throws IOException {
-        List<String> violations = new ArrayList<>();
+    private void assertNoNewDebt(Path root, Pattern pattern, Set<String> baseline,
+                                 String reason) throws IOException {
+        Set<String> violations = new LinkedHashSet<>();
         try (Stream<Path> sources = Files.exists(root) ? Files.walk(root) : Stream.empty()) {
             sources.filter(path -> path.toString().endsWith(".java")).forEach(path -> {
                 try {
@@ -107,7 +143,12 @@ class AuthenticationLayeringGuardTest {
                 }
             });
         }
-        assertThat(violations).as(reason).isEmpty();
+        assertThat(violations)
+                .as(reason + "；合并后冻结基线只允许减少")
+                .isSubsetOf(baseline);
+        assertThat(violations.size())
+                .as(reason + "引用文件数必须只减不增；baseline=" + baseline.size())
+                .isLessThanOrEqualTo(baseline.size());
     }
 
     private static Path sourceRoot() {

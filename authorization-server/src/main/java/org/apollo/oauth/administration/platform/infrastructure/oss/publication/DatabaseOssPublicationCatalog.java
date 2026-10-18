@@ -24,7 +24,7 @@ import org.apollo.oauth.administration.platform.infrastructure.mapper.OssPublica
 import org.apollo.oauth.administration.platform.infrastructure.mapper.OssPublicationTenantMapper;
 import org.apollo.oauth.administration.platform.infrastructure.mapper.OssPurposeBindingMapper;
 import org.apollo.oauth.administration.platform.infrastructure.mapper.OssStorageConfigMapper;
-import org.apollo.oauth.administration.platform.infrastructure.mapper.TenantInfoMapper;
+import org.apollo.oauth.administration.principal.infrastructure.mapper.TenantInfoMapper;
 import org.springframework.stereotype.Component;
 
 /**

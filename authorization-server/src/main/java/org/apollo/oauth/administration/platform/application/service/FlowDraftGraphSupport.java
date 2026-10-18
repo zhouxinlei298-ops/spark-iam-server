@@ -19,17 +19,17 @@ import org.apollo.oauth.administration.platform.application.model.FlowDraftGraph
  * @version 1.0
  * @since 2026-09-19
  */
-final class FlowDraftGraphSupport {
+public final class FlowDraftGraphSupport {
 
     private FlowDraftGraphSupport() {
     }
 
-    static void assertCompleteGraph(FlowDraftGraphUpdateDTO graph) {
+    public static void assertCompleteGraph(FlowDraftGraphUpdateDTO graph) {
         ArgumentAssert.notNull(graph, "草稿图不能为空");
         ArgumentAssert.notNull(graph.getExecutions(), "草稿图 executions 不能为空");
     }
 
-    static void assertStableFlowNodeKeys(List<Map<String, Object>> executions) {
+    public static void assertStableFlowNodeKeys(List<Map<String, Object>> executions) {
         Set<String> keys = new HashSet<>();
         for (Map<String, Object> execution : executions) {
             String key = execution == null ? null : asString(execution.get("flowNodeKey"));
@@ -38,7 +38,7 @@ final class FlowDraftGraphSupport {
         }
     }
 
-    static List<Map<String, Object>> orderByCompiledDependencies(List<Map<String, Object>> executions,
+    public static List<Map<String, Object>> orderByCompiledDependencies(List<Map<String, Object>> executions,
                                                                  List<String> flowNodeKeys) {
         Map<String, Map<String, Object>> byKey = new LinkedHashMap<>();
         for (Map<String, Object> execution : executions) {
@@ -51,7 +51,7 @@ final class FlowDraftGraphSupport {
         return result;
     }
 
-    static Map<String, Object> removeByKey(List<Map<String, Object>> executions, String flowNodeKey) {
+    public static Map<String, Object> removeByKey(List<Map<String, Object>> executions, String flowNodeKey) {
         for (int i = 0; i < executions.size(); i++) {
             if (flowNodeKey.equals(asString(executions.get(i).get("flowNodeKey")))) {
                 return executions.remove(i);
@@ -60,7 +60,7 @@ final class FlowDraftGraphSupport {
         return null;
     }
 
-    static List<Map<String, Object>> edgeKeys(List<Map<String, Object>> edges,
+    public static List<Map<String, Object>> edgeKeys(List<Map<String, Object>> edges,
                                               List<Map<String, Object>> executions) {
         List<Map<String, Object>> result = new ArrayList<>();
         for (Map<String, Object> edge : edges) {
@@ -73,7 +73,7 @@ final class FlowDraftGraphSupport {
         return result;
     }
 
-    static List<String> memberKeysOf(Map<String, Object> group) {
+    public static List<String> memberKeysOf(Map<String, Object> group) {
         Object members = group.get("memberFlowNodeKeys");
         List<String> result = new ArrayList<>();
         if (members instanceof List) {
@@ -86,7 +86,7 @@ final class FlowDraftGraphSupport {
         return result;
     }
 
-    static List<String> splitMemberKeys(String memberFlowNodeKeys) {
+    public static List<String> splitMemberKeys(String memberFlowNodeKeys) {
         List<String> result = new ArrayList<>();
         if (memberFlowNodeKeys == null) {
             return result;
@@ -99,7 +99,7 @@ final class FlowDraftGraphSupport {
         return result;
     }
 
-    static Long toLong(Object o) {
+    public static Long toLong(Object o) {
         if (o == null) {
             return null;
         }
@@ -113,7 +113,7 @@ final class FlowDraftGraphSupport {
         }
     }
 
-    static int toInt(Object o) {
+    public static int toInt(Object o) {
         if (o == null) {
             return 0;
         }
@@ -127,11 +127,11 @@ final class FlowDraftGraphSupport {
         }
     }
 
-    static boolean isBlank(String s) {
+    public static boolean isBlank(String s) {
         return s == null || s.trim().isEmpty();
     }
 
-    static String asString(Object o) {
+    public static String asString(Object o) {
         return o == null ? null : String.valueOf(o);
     }
 }

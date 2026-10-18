@@ -217,7 +217,7 @@ class AuthenticationMapperTenantContractTest {
     @Test
     void cutoverTableEntitiesMapTheTenantColumn() throws IOException {
         Path entityDirectory = sourceRoot().resolve(
-                "org/apollo/oauth/iam/authentication/infrastructure/entity");
+                "org/apollo/oauth/iam/authorization/infrastructure/entity");
         List<String> missing = new ArrayList<>();
         try (Stream<Path> files = Files.list(entityDirectory)) {
             for (Path entity : files.filter(path -> path.getFileName().toString().endsWith("Entity.java"))
@@ -317,7 +317,7 @@ class AuthenticationMapperTenantContractTest {
 
     private static List<Path> mapperSources() throws IOException {
         Path directory = sourceRoot().resolve(
-                "org/apollo/oauth/iam/authentication/infrastructure/mapper");
+                "org/apollo/oauth/iam/authorization/infrastructure/mapper");
         try (Stream<Path> files = Files.list(directory)) {
             return files.filter(path -> path.getFileName().toString().endsWith("Mapper.java"))
                     .sorted()

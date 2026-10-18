@@ -13,7 +13,7 @@ import org.springframework.util.ClassUtils;
  * Dubbo 契约 Bean 的失败翻译后置处理器。
  *
  * <p>包装规则与 starter 的调用上下文绑定器一致：Bean 实现的接口位于
- * {@code org.apollo.oauth.administration.api.*} 且以 {@code AdministrationOperations} 结尾。
+ * {@code org.apollo.integration.admin.api.*} 且以 {@code AdministrationOperations} 结尾。
  * 只翻译运行时失败：契约异常原样透出，非契约错误码原样透出。</p>
  *
  * @author zhouxinlei
@@ -24,7 +24,7 @@ public class AdministrationFailureTranslationBeanPostProcessor implements BeanPo
     /**
      * 契约接口所在包前缀。
      */
-    private static final String CONTRACT_PACKAGE_PREFIX = "org.apollo.oauth.administration.api.";
+    private static final String CONTRACT_PACKAGE_PREFIX = "org.apollo.integration.admin.api.";
 
     /**
      * 契约接口名称后缀。

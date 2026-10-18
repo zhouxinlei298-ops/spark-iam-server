@@ -2,8 +2,8 @@ package org.apollo.oauth.administration.shared.infrastructure.cache;
 
 import com.github.sparkzxl.cache.serializer.RedisObjectSerializer;
 import java.lang.reflect.Modifier;
-import org.apollo.oauth.administration.platform.infrastructure.entity.TenantInfo;
-import org.apollo.oauth.administration.platform.infrastructure.entity.TenantLoginPolicy;
+import org.apollo.oauth.administration.principal.infrastructure.entity.TenantInfo;
+import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantLoginPolicy;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

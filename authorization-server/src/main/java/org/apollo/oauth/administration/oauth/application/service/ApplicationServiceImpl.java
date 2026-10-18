@@ -1,0 +1,434 @@
+package org.apollo.oauth.administration.oauth.application.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.iam.core.oauth2.OAuth2Grant;
+import com.github.sparkzxl.iam.core.oauth2.OAuth2PkceMethods;
+import com.github.sparkzxl.iam.core.oauth2.OAuth2ResponseTypes;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.oauth.administration.oauth.application.convert.ApplicationConvert;
+import org.apollo.oauth.administration.oauth.application.model.ApplicationDTO;
+import org.apollo.oauth.administration.oauth.application.model.ApplicationSaveDTO;
+import org.apollo.oauth.administration.oauth.application.model.ApplicationUpdateDTO;
+import org.apollo.oauth.administration.oauth.application.model.ApplicationVO;
+import org.apollo.oauth.administration.oauth.domain.repository.*;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.Application;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClient;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClientSecret;
+import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationMfa;
+import org.apollo.oauth.administration.oauth.application.service.ApplicationClientFlowProvisioner;
+import org.apollo.oauth.administration.platform.domain.repository.AutoSegmentSequenceRepository;
+import org.apollo.oauth.sharedkernel.common.QueryLimiter;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * <p>
+ * 应用信息 服务实现类
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2023-05-05
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@SuppressWarnings(value = "all")
+public class ApplicationServiceImpl implements ApplicationService {
+
+    private final ApplicationRepository applicationRepository;
+    private final ApplicationProtocolProfileRepository applicationProtocolProfileRepository;
+    private final ApplicationClientRepository applicationClientRepository;
+    private final ApplicationClientSecretRepository applicationClientSecretRepository;
+    private final ApplicationMfaRepository applicationMfaRepository;
+    private final ApplicationResourceRepository applicationResourceRepository;
+    private final ApplicationClientScopeRepository applicationClientScopeRepository;
+    private final ApplicationScopeUserRepository applicationScopeUserRepository;
+    private final AutoSegmentSequenceRepository autoSegmentSequenceRepository;
+    private final ApplicationProvisioningPolicy applicationProvisioningPolicy;
+    private final ApplicationClientFlowProvisioner tenantAuthenticationFlowProvisioner;
+    private final ApplicationClientAdmissionValidator applicationClientAdmissionValidator;
+
+    /**
+     * 分页条件查询
+     *
+     * @param applicationDto: 应用DTO对象
+     * @param page:           分页入参
+     * @return Page<ApplicationVO>
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    @Override
+    public Page<ApplicationVO> page(Page<Application> page, ApplicationDTO applicationDto) {
+        queryPageCheck(applicationDto);
+        Application application = convertPageQueryApplication(applicationDto);
+        QueryWrapper<Application> queryWrapper = new QueryWrapper<>(application);
+        buildPageQueryWrapper(application, queryWrapper);
+        Page<Application> applicationPage = applicationRepository.page(page, queryWrapper);
+        return enhancePageResult(convertApplicationVoPage(applicationPage));
+    }
+
+    /**
+     * 分页条件检查
+     *
+     * @param applicationDto: 应用DTO对象
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private void queryPageCheck(ApplicationDTO applicationDto) {
+
+    }
+
+    /**
+     * 分页查询模型转换
+     *
+     * @param applicationDto: 应用DTO对象
+     * @return Application
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private Application convertPageQueryApplication(ApplicationDTO applicationDto) {
+        return ApplicationConvert.INSTANCE.convertApplication(applicationDto);
+    }
+
+    /**
+     * 构建分页查询条件
+     *
+     * @param application:  应用
+     * @param queryWrapper: 查询Wrapper
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private void buildPageQueryWrapper(Application application, QueryWrapper<Application> queryWrapper) {
+
+    }
+
+    /**
+     * 分页,增强返回参数追加
+     *
+     * @param applicationVoPage: 分页显示VO
+     * @return Page<Application>
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private Page<ApplicationVO> enhancePageResult(Page<ApplicationVO> applicationVoPage) {
+        applicationVoPage.getRecords().forEach(applicationVO -> {
+        });
+        return applicationVoPage;
+    }
+
+    /**
+     * 分页显示模型转换
+     *
+     * @param page: 分页显示VO
+     * @return Page<Application>
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private Page<ApplicationVO> convertApplicationVoPage(Page<Application> page) {
+        return ApplicationConvert.INSTANCE.convertApplicationVoPage(page);
+    }
+
+    /**
+     * 集合条件查询
+     *
+     * @param applicationDto: 应用DTO对象
+     * @return List<ApplicationVO>
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    @Override
+    public List<ApplicationVO> list(ApplicationDTO applicationDto) {
+        queryListCheck(applicationDto);
+        Application application = convertApplicationListQuery(applicationDto);
+        QueryWrapper<Application> queryWrapper = new QueryWrapper<>(application);
+        buildListQueryWrapper(application, queryWrapper);
+        List<Application> applicationList = applicationRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
+        List<ApplicationVO> applicationVoList = convertApplicationVoList(applicationList);
+        return enhanceListResult(applicationVoList);
+    }
+
+    /**
+     * 集合条件检查
+     *
+     * @param applicationDto: 应用DTO对象
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private void queryListCheck(ApplicationDTO applicationDto) {
+
+    }
+
+    /**
+     * 列表查询模型转换
+     *
+     * @param applicationDto: 应用DTO对象
+     * @return Page<Application>
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private Application convertApplicationListQuery(ApplicationDTO applicationDto) {
+        return ApplicationConvert.INSTANCE.convertApplication(applicationDto);
+    }
+
+    /**
+     * 构建列表查询条件
+     *
+     * @param application:  应用
+     * @param queryWrapper: 查询Wrapper
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private void buildListQueryWrapper(Application application, QueryWrapper<Application> queryWrapper) {
+
+    }
+
+    /**
+     * 列表显示模型转换
+     *
+     * @param applicationList: 应用列表
+     * @return List<ApplicationVO>
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    public List<ApplicationVO> convertApplicationVoList(List<Application> applicationList) {
+        return ApplicationConvert.INSTANCE.convertApplicationVoList(applicationList);
+    }
+
+    /**
+     * 集合,增强返回参数追加
+     *
+     * @param applicationVoList: 应用VO列表
+     * @return List<Application>
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private List<ApplicationVO> enhanceListResult(List<ApplicationVO> applicationVoList) {
+        applicationVoList.forEach(applicationVO -> {
+        });
+        return applicationVoList;
+    }
+
+    /**
+     * 单条条件查询
+     *
+     * @param id: id
+     * @return ApplicationVO
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    @Override
+    public ApplicationVO getById(Long id) {
+        Application application = applicationRepository.getById(id);
+        ApplicationVO applicationVo = convertApplicationVo(application);
+        return enhanceResult(applicationVo);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public ApplicationVO getByAppId(String appId) {
+        Application application = applicationRepository.getByAppId(appId);
+        ApplicationVO applicationVo = convertApplicationVo(application);
+        return enhanceResult(applicationVo);
+    }
+
+    /**
+     * 详情显示模型转换
+     *
+     * @param application: 应用
+     * @return ApplicationVO
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private ApplicationVO convertApplicationVo(Application application) {
+        return ApplicationConvert.INSTANCE.convertApplicationVo(application);
+    }
+
+    /**
+     * 单条，增强返回参数追加
+     *
+     * @param applicationVO: 应用VO
+     * @return Application
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private ApplicationVO enhanceResult(ApplicationVO applicationVO) {
+        return applicationVO;
+    }
+
+    /**
+     * 新增应用
+     *
+     * @param applicationSaveDto 应用新增对象
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
+    public boolean save(ApplicationSaveDTO applicationSaveDto) {
+        saveCheck(applicationSaveDto);
+        Application application = convertApplicationSaveModel(applicationSaveDto);
+        String applicationId = resolveApplicationId(applicationSaveDto.getAppId());
+        application.setAppId(applicationId);
+        application.setAppSecret(applicationProvisioningPolicy.appSecret(application));
+        ApplicationClient applicationClient = applicationProvisioningPolicy.defaultClient(application);
+        if (org.apache.commons.lang3.StringUtils.isNotBlank(applicationSaveDto.getRedirectUri())) {
+            applicationClient.setRedirectUri(applicationSaveDto.getRedirectUri());
+            applicationClient.setLogoutRedirectUri(applicationSaveDto.getLogoutRedirectUri());
+            String grantTypes = String.join(" ", OAuth2Grant.AUTHORIZATION_CODE.value(), OAuth2Grant.REFRESH_TOKEN.value());
+            applicationClient.setGrantTypes(grantTypes);
+            applicationClient.setResponseTypeCode(OAuth2ResponseTypes.CODE);
+            applicationClient.setResponseTypes(OAuth2ResponseTypes.CODE);
+            applicationClient.setEnablePkce(Boolean.TRUE);
+            applicationClient.setCodeChallengeMethod(OAuth2PkceMethods.S256);
+        }
+        ApplicationClientSecret clientSecret = applicationProvisioningPolicy.defaultClientSecret(application);
+        Set<String> scopeCodes = applicationProvisioningPolicy.defaultScopeCodes(applicationClient);
+        applicationClientAdmissionValidator.validate(application, applicationClient, null,
+                clientSecret == null ? Collections.emptySet() : Collections.singleton(clientSecret.getSecretHash()));
+        boolean saved = applicationRepository.save(application);
+        if (saved) {
+            applicationProtocolProfileRepository.createDefault(application.getAppId(), application.getTenantId(), application.getCreatedBy());
+            applicationClientRepository.save(applicationClient);
+            tenantAuthenticationFlowProvisioner.bindClient(application, applicationClient);
+            applicationClientScopeRepository.replaceByAppId(application.getTenantId(), applicationId, scopeCodes);
+            if (clientSecret != null) {
+                applicationClientSecretRepository.save(clientSecret);
+            }
+            for (ApplicationMfa applicationMfa : applicationProvisioningPolicy.defaultMfa(applicationId)) {
+                applicationMfaRepository.save(applicationMfa);
+            }
+        }
+        return saved;
+    }
+
+    /**
+     * 保存检查
+     *
+     * @param applicationSaveDto: 应用保存Dto
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private void saveCheck(ApplicationSaveDTO applicationSaveDto) {
+        ArgumentAssert.notNull(applicationSaveDto, "应用创建参数不能为空");
+    }
+
+    private String resolveApplicationId(String requestedId) {
+        String applicationId = requestedId == null ? "" : requestedId.trim();
+        if (applicationId.isEmpty()) {
+            BigDecimal sequence = autoSegmentSequenceRepository.getSegmentSequenceId("application");
+            applicationId = "AP" + sequence.toPlainString();
+        } else {
+            ArgumentAssert.isTrue(applicationId.matches("[a-z][a-z0-9-]{0,63}"),
+                    "应用标识须以小写字母开头，仅支持小写字母、数字和连字符，长度不超过64");
+            ArgumentAssert.isTrue(!applicationId.matches("(?i)ap[0-9]+"),
+                    "应用标识不能占用系统自动生成的AP数字命名空间");
+        }
+        ArgumentAssert.isTrue(!applicationRepository.existsByAppIdGlobally(applicationId),
+                "应用标识已被使用，请更换");
+        return applicationId;
+    }
+
+    /**
+     * 新增模型转换
+     *
+     * @param applicationSaveDto: 应用保存Dto
+     * @return Application
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private Application convertApplicationSaveModel(ApplicationSaveDTO applicationSaveDto) {
+        return ApplicationConvert.INSTANCE.convertApplication(applicationSaveDto);
+    }
+
+    /**
+     * 修改应用
+     *
+     * @param applicationUpdateDto 应用修改Dto
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
+    public boolean updateById(ApplicationUpdateDTO applicationUpdateDto) {
+        updateCheck(applicationUpdateDto);
+        applicationUpdateDto.setStatus(Boolean.TRUE);
+        Application application = convertUpdateApplicationModel(applicationUpdateDto);
+        return applicationRepository.updateById(application);
+    }
+
+    /**
+     * 更新检查
+     *
+     * @param applicationUpdateDto: 应用更新对象
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private void updateCheck(ApplicationUpdateDTO applicationUpdateDto) {
+        ArgumentAssert.notNull(applicationUpdateDto.getId(), "应用主键ID不能为空");
+    }
+
+    /**
+     * 构建修改条件
+     *
+     * @param application:   应用
+     * @param updateWrapper: 更新Wrapper
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    private void buildUpdateWrapper(Application application, LambdaUpdateWrapper<Application> updateWrapper) {
+        // 更新条件以及设值
+        updateWrapper.eq(Application::getId, application.getId());
+    }
+
+    /**
+     * 修改模型转换
+     *
+     * @param applicationUpdateDto: 应用更新对象
+     * @return Application
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    public Application convertUpdateApplicationModel(ApplicationUpdateDTO applicationUpdateDto) {
+        ArgumentAssert.notNull(applicationUpdateDto.getId(), "ID不能为空");
+        return ApplicationConvert.INSTANCE.convertApplication(applicationUpdateDto);
+    }
+
+    /**
+     * 删除
+     *
+     * @param id: id
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2023-05-05
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
+    public boolean deleteById(Long id) {
+        Application application = applicationRepository.getById(id);
+        boolean removed = applicationRepository.removeById(id);
+        if (removed) {
+            applicationProtocolProfileRepository.removeForApplication(application.getAppId(), application.getTenantId());
+            applicationClientRepository.removeByAppId(application.getAppId());
+            applicationMfaRepository.removeByAppId(application.getAppId());
+            applicationResourceRepository.removeByAppId(application.getAppId());
+            applicationClientScopeRepository.removeByAppId(application.getAppId());
+            applicationScopeUserRepository.removeByAppId(application.getAppId());
+        }
+        return removed;
+    }
+}

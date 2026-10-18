@@ -1,15 +1,17 @@
 package org.apollo.integration.admin.dubbo;
 
+import org.apollo.integration.admin.api.principal.access.result.RoleActionResult;
+import org.apollo.integration.admin.api.principal.access.result.RoleWriteResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboReference;
-import org.apollo.oauth.administration.api.access.RoleAdministrationOperations;
-import org.apollo.oauth.administration.api.access.RolePageQuery;
-import org.apollo.oauth.administration.api.access.RoleQuery;
-import org.apollo.oauth.administration.api.access.RoleResult;
-import org.apollo.oauth.administration.api.access.RoleSaveCommand;
-import org.apollo.oauth.administration.api.access.RoleUpdateCommand;
-import org.apollo.oauth.administration.api.shared.PageResult;
+import org.apollo.integration.admin.api.principal.access.RoleAdministrationOperations;
+import org.apollo.integration.admin.api.principal.access.query.RolePageQuery;
+import org.apollo.integration.admin.api.principal.access.query.RoleQuery;
+import org.apollo.integration.admin.api.principal.access.result.RoleResult;
+import org.apollo.integration.admin.api.principal.access.command.RoleSaveCommand;
+import org.apollo.integration.admin.api.principal.access.command.RoleUpdateCommand;
+import org.apollo.integration.admin.api.shared.paging.PageResult;
 import org.springframework.stereotype.Component;
 
 /**
@@ -53,7 +55,7 @@ public class DubboRoleAdministrationOperations implements RoleAdministrationOper
      * {@inheritDoc}
      */
     @Override
-    public Long saveRole(RoleSaveCommand command) {
+    public RoleWriteResult saveRole(RoleSaveCommand command) {
         return delegate.saveRole(command);
     }
 
@@ -61,7 +63,7 @@ public class DubboRoleAdministrationOperations implements RoleAdministrationOper
      * {@inheritDoc}
      */
     @Override
-    public Long updateRole(RoleUpdateCommand command) {
+    public RoleWriteResult updateRole(RoleUpdateCommand command) {
         return delegate.updateRole(command);
     }
 
@@ -69,7 +71,7 @@ public class DubboRoleAdministrationOperations implements RoleAdministrationOper
      * {@inheritDoc}
      */
     @Override
-    public Boolean deleteRoleById(Long id) {
+    public RoleActionResult deleteRoleById(Long id) {
         return delegate.deleteRoleById(id);
     }
 }

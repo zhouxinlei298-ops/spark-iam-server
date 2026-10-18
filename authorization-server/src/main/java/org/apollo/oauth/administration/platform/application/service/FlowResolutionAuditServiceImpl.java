@@ -21,10 +21,10 @@ import org.apollo.oauth.administration.platform.application.model.FlowResolution
 import org.apollo.oauth.administration.platform.application.model.FlowResolutionAuditVO;
 import org.apollo.oauth.administration.platform.domain.repository.FlowResolutionAuditRepository;
 import org.apollo.oauth.administration.platform.domain.repository.PlatformFlowDefinitionRepository;
-import org.apollo.oauth.administration.platform.domain.repository.TenantFlowDefinitionRepository;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantFlowDefinitionRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.FlowResolutionAudit;
 import org.apollo.oauth.administration.platform.infrastructure.entity.PlatformFlowDefinition;
-import org.apollo.oauth.administration.platform.infrastructure.entity.TenantFlowDefinition;
+import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantFlowDefinition;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
