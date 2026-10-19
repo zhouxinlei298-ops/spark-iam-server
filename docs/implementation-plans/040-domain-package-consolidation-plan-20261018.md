@@ -3,9 +3,9 @@
 > 文档有效性（2026-10-19）：有效专项 / 契约或操作参考；具体完成状态须结合本页较新记录与当前源码。旧轮次的提交、环境与测试状态保留为历史证据，不自动代表当前状态。
 > 当前事实见 [基线核对](../verification/current-document-baseline-20261019.md)，环境门禁见 [验收台账](../deploy/current-environment-acceptance-20261019.md)。
 
-日期：2026-10-18  
-状态（2026-10-19）：**Phase 0–7 本地实施与验证记录保留，相关结构已进入当前 HEAD；具体发布、部署和目标环境验收未在本轮核实**。历史各轮“未提交”仅指当轮，不是当前 Git 状态。  
-范围：`authorization-server` 内的 `administration` 与 `iam` Java 包结构、类归属、跨领域协作契约、`integrations/administration-api` 对外契约收敛，以及架构守卫  
+日期：2026-10-18
+状态（2026-10-19）：**Phase 0–7 本地实施与验证记录保留，相关结构已进入当前 HEAD；具体发布、部署和目标环境验收未在本轮核实**。历史各轮“未提交”仅指当轮，不是当前 Git 状态。
+范围：`authorization-server` 内的 `administration` 与 `iam` Java 包结构、类归属、跨领域协作契约、`integrations/administration-api` 对外契约收敛，以及架构守卫
 不含范围：存量对外 HTTP 路由重命名、数据库表结构调整、前端路径调整、Nacos 配置 key 调整。删除确认废弃的 Administration API 方法和路由不属于“路由重命名”，属于本计划 Phase 7 的死契约清理。
 
 ## 1. 背景与决策
@@ -342,19 +342,19 @@ iam.observability  -> iam.telemetry
 
 Port 不能成为 shared 的默认垃圾桶。按以下顺序判断：
 
-1. **进程横切上下文 Port 放 shared。**  
+1. **进程横切上下文 Port 放 shared。**
    例如 `CurrentTenantProvider`、`CurrentSubjectProvider`、`AuthenticatedUserContext`、`RequestContextScope`。它们不表达某个业务域所有权，表达请求上下文契约。
 
-2. **多个领域稳定复用的跨域契约放 shared contract。**  
+2. **多个领域稳定复用的跨域契约放 shared contract。**
    例如 OAuth Client Snapshot、Application Token Policy Snapshot、Scope Consent Policy Snapshot。此时必须在 Javadoc 中写清楚 owner、consumer 和一致性边界。
 
-3. **单一消费方的业务 Port 放消费方。**  
+3. **单一消费方的业务 Port 放消费方。**
    例如 oauth 需要读 principal 的用户状态，定义 `oauth/application/port/UserSummarySnapshotPort`；由 principal 侧 adapter 或进程装配实现。
 
-4. **业务所有权明确的 Port 不下沉 shared。**  
+4. **业务所有权明确的 Port 不下沉 shared。**
    `ApplicationProvisioningPort` 属于 oauth 能力，`AuthenticationFlowProvisioningPort` 属于 authentication 能力，`ProtectedEntityRegistryPort` 属于 platform/protection 能力。
 
-5. **实现类放提供方 infrastructure 或独立进程装配。**  
+5. **实现类放提供方 infrastructure 或独立进程装配。**
    接口表达消费方需要的语义，实现侧拥有持久化和规则解释。
 
 ### 5.3 稳定契约要求
