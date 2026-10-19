@@ -7,7 +7,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 用途 | 执行 `0035-drop-application-client-site-domain-{mysql,kingbase}.sql` 前的**签字门禁单**，逐项留证 |
-| 关联 | [发布 Runbook](passkey-rp-config-and-trusted-domain-runbook-20260918.md) §7；[实施计划](../implementation-plans/passkey-rp-config-and-trusted-domain-plan.md) 第 5 章发布顺序 |
+| 关联 | [发布 Runbook](passkey-rp-config-and-trusted-domain-runbook-20260918.md) §7；[实施计划](../implementation-plans/016-passkey-rp-config-and-trusted-domain-plan.md) 第 5 章发布顺序 |
 | 迁移登记 | `execution-manifest.json` step 35 = `CONDITIONAL` |
 | 不可逆性 | 执行后回滚到旧版本会因缺列（`Unknown column 'site_domain'`）直接失败；**只能依赖可恢复备份** |
 | 判定规则 | A、B、C 三门全部通过并签字后方可执行；任一项不满足即停止执行本脚本 |

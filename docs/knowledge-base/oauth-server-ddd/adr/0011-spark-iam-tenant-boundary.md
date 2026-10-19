@@ -53,4 +53,4 @@ P5 将 Apollo 的登录、注册、忘记密码、Consent 与 MFA 页面统一�
 - [ADR-0003：SSO 与 BFF 会话分离](0003-separate-sso-and-bff-sessions.md)
 - [ADR-0009：IAM 运行时持久化边界](0009-iam-persistence-boundaries.md)
 - [自助注册与租户认证流程设计](../../../architecture/self-service-registration.md)
-- [应用能力管理与授权服务器扩展实施方案](../../../architecture/application-capability-management/落地执行计划.md)
+- [应用能力管理与授权服务器扩展实施方案](../../../implementation-plans/009-application-capability-management-execution-plan.md)

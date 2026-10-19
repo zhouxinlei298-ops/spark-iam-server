@@ -21,7 +21,7 @@
 | --- | --- | --- | --- | --- |
 | 开发 `apollo-dev` | `998b79c4-8597-47ac-851b-b459f2428ad6` | 已发布（`55dace41…`；2026-10-15 用户确认开发环境已再次发布） | 0020–0038 已执行；摘要已对齐；后续实际版本按环境只读核对 | **已发布并验证**（2026-10-15 用户确认；历史验证：BFF Redis 会话存储漏存 OIDC nonce 的缺陷修复后重建发布，登录成功，见发布文档 §2.8） |
 | 测试 `apollo-test` | `0bf9ceab-b2aa-430e-9a47-9583adc27998` | 已发布（`b76c3b95…`） | 已按执行清单执行（含 `0039` 摘要对齐，**待只读复核**） | **已发布（含 BFF nonce 修复）**；登录验收与发布后终态核对待回填 |
-| 本地 `local` | `998b79c4…`（127.0.0.1） | 2026-10-11 完整候选 `apollo-user-iam.yaml` 已同步本机 Nacos | 0052 已同步本地演练环境 | **2026-10-11 已完成 `local` 激活演练**（落点三分支、受控异常页、Passkey 注册、协议错误状态码；证据见[多前端落点计划](../implementation-plans/multi-frontend-landing-and-deployment-contract-plan-20261010.md) §13）。本机结论不替代目标环境验收 |
+| 本地 `local` | `998b79c4…`（127.0.0.1） | 2026-10-11 完整候选 `apollo-user-iam.yaml` 已同步本机 Nacos | 0052 已同步本地演练环境 | **2026-10-11 已完成 `local` 激活演练**（落点三分支、受控异常页、Passkey 注册、协议错误状态码；证据见[多前端落点计划](../implementation-plans/028-multi-frontend-landing-and-deployment-contract-plan-20261010.md) §13）。本机结论不替代目标环境验收 |
 | 生产 | 待确认 | 未变更 | 未执行 | 未发版 |
 
 > **2026-10-12 说明**：上表 SQL 列为旧回填值。用户报告开发/测试环境的实际执行进度为 **`0045`**（`0046`–`0052` 待执行，
@@ -99,7 +99,7 @@ apollo:
 `origin + base-path 替换 {tenant}（存在时） + pages[type].path` 拼装；无占位符时不追加租户段，默认模板 `/tenant/{tenant}` 保持既有路由。默认前端必须 ACTIVE 且 origin 等于
 `apollo.deployment.browser-origin`；只有登记项 `DRAIN` 或绑定 `DISABLED` 回退默认前端，未发布、未登记、不支持页面、
 不可信 origin 或非法状态一律 fail-closed。操作契约见
-[multi-frontend-landing-and-deployment-contract-plan-20261010](../implementation-plans/multi-frontend-landing-and-deployment-contract-plan-20261010.md)。
+[multi-frontend-landing-and-deployment-contract-plan-20261010](../implementation-plans/028-multi-frontend-landing-and-deployment-contract-plan-20261010.md)。
 
 `spark-iam.bff.enabled=true` 时，`authorization-server` 会在启动阶段从 `app-id=spark-user-web`
 登记项派生 master BFF 客户端回调，并幂等写入 `sys_application_client`：
@@ -231,3 +231,11 @@ apollo:
 `interaction-recovery-token:{sha256(recovery_token)}`（一次性令牌索引）；交互键在逻辑过期后额外存活一个恢复窗口。
 恢复记录与恢复结果同时写入 `sys_iam_audit_outbox`（`INTERACTION_RECOVERY_RECORDED` / `INTERACTION_RECOVERY_CONSUMED`）。
 本能力为**框架变更，必须与 Apollo 同批发布**（`iam-core`、`iam-web-core`、`iam-spring-web`、`iam-redis-spring-web`）。
+
+## OSS 历史部署准备评审
+
+[OSS 版本发布与三服务消费部署评审](oss-nacos-runtime-deployment-review-20261006.md) 从迁移资料目录归位；仅作为历史部署准备资料，不表示已发布或当前部署状态。
+
+## 当前验收入口（2026-10-19）
+
+[环境验收与历史剩余项台账](current-environment-acceptance-20261019.md) 承接已删除旧记录未闭环项。旧发布单是其日期/版本快照，不代表当前环境状态。

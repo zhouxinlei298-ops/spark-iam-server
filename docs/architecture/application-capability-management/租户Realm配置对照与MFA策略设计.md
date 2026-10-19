@@ -1,6 +1,6 @@
 # 租户、部署配置与 MFA 策略设计
 
-> 关联：[应用能力管理与授权服务器扩展方案.md](应用能力管理与授权服务器扩展方案.md)、[落地执行计划.md](落地执行计划.md)。本文保留 Keycloak 能力对照，但不把 Realm 作为本系统实体或租户配置表。
+> 关联：[应用能力管理与授权服务器扩展方案.md](应用能力管理与授权服务器扩展方案.md)、[落地执行计划.md](../../implementation-plans/009-application-capability-management-execution-plan.md)。本文保留 Keycloak 能力对照，但不把 Realm 作为本系统实体或租户配置表。
 
 ## 一、Keycloak 能力的正确对照
 
@@ -85,4 +85,4 @@ P0 必须将每个通道对应的 `amr`、可满足 ACR 和降级规则写入 AD
 2. DBA 导出结果并附在发布单。
 3. 任一计数非零则停止 DROP，改为将单通道记录转换为 `channel_priority` 的迁移方案。
 
-实施顺序为 P0（ACR/可信设备/契约决策）→ P1（scope min_acr）→ P3（Email MFA）→ P4（策略求值器和表结构）。完整验收、灰度和回滚规则以 [落地执行计划](落地执行计划.md) 为准。
+实施顺序为 P0（ACR/可信设备/契约决策）→ P1（scope min_acr）→ P3（Email MFA）→ P4（策略求值器和表结构）。完整验收、灰度和回滚规则以 [落地执行计划](../../implementation-plans/009-application-capability-management-execution-plan.md) 为准。

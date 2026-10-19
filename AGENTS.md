@@ -168,7 +168,7 @@ authorization-server/src/main/java/org/apollo/oauth/
 2026-10-18 的 `identity`、`organization`、`access`、`sociallogin`、`application`、`protection` 以及
 `iam.protocol`、`iam.interaction`、`iam.authentication`、`iam.federation`、`iam.audit`、`iam.observability`
 是待收敛旧目录。实施必须按
-[领域包收敛计划](docs/implementation-plans/domain-package-consolidation-plan-20261018.md)
+[领域包收敛计划](docs/implementation-plans/040-domain-package-consolidation-plan-20261018.md)
 分批迁移；过渡期间不得扩大旧结构，新类必须直接落入目标一级域和 DDD 层。模块和依赖方向的权威说明位于
 `docs/knowledge-base/oauth-server-ddd/`；修改模块边界、会话或协议流前必须先阅读其中的架构基线和 ADR。
 

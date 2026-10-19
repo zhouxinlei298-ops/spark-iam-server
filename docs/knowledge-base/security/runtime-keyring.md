@@ -1,6 +1,6 @@
 # 运行期 Keyring 契约与本地清理手册
 
-日期：2026-10-07。实施基线：[已批准方案](../../implementation-plans/security-keyring-implementation-plan-20261007.md)。本说明不授权任何真实环境操作。
+日期：2026-10-07。实施基线：[已批准方案](../../implementation-plans/024-security-keyring-implementation-plan-20261007.md)。本说明不授权任何真实环境操作。
 
 ## 模块与依赖
 

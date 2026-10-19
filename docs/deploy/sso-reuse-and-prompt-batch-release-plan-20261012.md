@@ -3,7 +3,7 @@
 日期：2026-10-12（拟）
 状态：**开发环境已发布（2026-10-15 用户确认）；测试环境与 §4 目标环境验收结果待回填**。
 范围：`spark-iam` 框架（两发行线）、`apollo-user-center` 宿主（授权服务器 + user-web-bff）
-相关：[租户认证与管理端边界计划 §6 Phase 5](../implementation-plans/tenant-auth-management-boundary-plan-20261007.md)、
+相关：[租户认证与管理端边界计划 §6 Phase 5](../implementation-plans/025-tenant-auth-management-boundary-plan-20261007.md)、
 [ADR-0005 prompt 语义](../../../spark-iam/docs/adr/0005-prompt-semantics-in-orchestrated-authorization.md)、
 [ADR-0006 SSO 复用证据继承](../../../spark-iam/docs/adr/0006-sso-reuse-factor-evidence-inheritance.md)
 

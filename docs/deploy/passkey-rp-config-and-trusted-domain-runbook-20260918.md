@@ -7,7 +7,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档状态 | 待执行（需 Nacos 写权限与维护窗口） |
-| 关联计划 | [passkey-rp-config-and-trusted-domain-plan.md](../implementation-plans/passkey-rp-config-and-trusted-domain-plan.md)（含第 8 章实施记录） |
+| 关联计划 | [016-passkey-rp-config-and-trusted-domain-plan.md](../implementation-plans/016-passkey-rp-config-and-trusted-domain-plan.md)（含第 8 章实施记录） |
 | 迁移登记 | 旧 `scripts/sql/spark-iam-migration/execution-manifest.json` 已废弃；本服务脚本以 [`scripts/sql/v1/execution-manifest.json`](../../scripts/sql/v1/execution-manifest.json) 为准 |
 | 落地提交 | `apollo-user-center` `feat-passkey` @ 后端提交「部署可信域统一与 Passkey RP 配置落库」；`spark-user-web` `feat-passkey` @ 前端提交「新增 Passkey RP 配置与配置漂移体检入口」 |
 | 适用项目 | `apollo-user-center`、`spark-user-web`（`spark-iam` 只读核对） |
@@ -225,7 +225,7 @@ ORDER BY i.tenant_id;
 ### 8.1 一次性收敛（运维中心 → 配置漂移体检）
 
 > 2026-09-20 更新：`ENDPOINT_ISSUER`（端点 issuer 对齐）这一类别的存量收敛已随 0038 删表作废——`sys_application_endpoint`
-> 是派生副本，后端改为按需派生并删除该表（见 [实施计划](../implementation-plans/passkey-rp-config-and-trusted-domain-plan.md) §8.4）。
+> 是派生副本，后端改为按需派生并删除该表（见 [实施计划](../implementation-plans/016-passkey-rp-config-and-trusted-domain-plan.md) §8.4）。
 > 下文第 2 条与 §2.1 的 endpoint issuer 分布只作为 2026-09-18 的只读取证记录，不再是执行项。
 
 1. `POST /admin/platform/client-config-drift/scan` 全量体检；先看 `BLOCKED` 项并人工判断归属。

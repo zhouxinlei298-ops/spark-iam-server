@@ -83,7 +83,7 @@ AuthenticationTask
 
 ## 关联
 
-- [Passkey 与附加验证接入实施计划](../../../implementation-plans/passkey-2fa-mfa-implementation-plan.md)
+- [Passkey 与附加验证接入实施计划](../../../implementation-plans/014-passkey-2fa-mfa-implementation-plan.md)
 - [ADR-0002：路由拥有认证](0002-route-owned-authentication.md)
 - [ADR-0010：Token Grant Flow 编排](0010-token-grant-flow-orchestration.md)
 - [ADR-0011：SparkIAM 租户能力与 Apollo 租户业务解耦](0011-spark-iam-tenant-boundary.md)

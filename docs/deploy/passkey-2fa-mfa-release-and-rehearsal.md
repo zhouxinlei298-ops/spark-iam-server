@@ -5,8 +5,8 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档状态 | 待执行（需目标环境与维护窗口） |
-| 关联计划 | [passkey-2fa-mfa-implementation-plan.md](../implementation-plans/passkey-2fa-mfa-implementation-plan.md) |
-| 关联记录 | [passkey-2fa-mfa-implementation-record.md](../implementation-plans/passkey-2fa-mfa-implementation-record.md) |
+| 关联计划 | [014-passkey-2fa-mfa-implementation-plan.md](../implementation-plans/014-passkey-2fa-mfa-implementation-plan.md) |
+| 关联记录 | [现行专题：passkey-2fa-mfa-implementation-plan](../implementation-plans/014-passkey-2fa-mfa-implementation-plan.md) |
 | 执行清单 | [passkey-2fa-mfa-rehearsal-checklist.md](passkey-2fa-mfa-rehearsal-checklist.md) |
 | 关联 ADR | [ADR-0012](../knowledge-base/oauth-server-ddd/adr/0012-passkey-authenticator-yubico-boundary.md) |
 | 适用项目 | `spark-iam`、`apollo-user-center`、`spark-user-web` |

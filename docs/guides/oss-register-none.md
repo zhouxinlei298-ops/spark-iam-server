@@ -4,7 +4,7 @@
 
 机制图：[oss-register-none-startup-order.drawio](../diagrams/oss-register-none-startup-order.drawio)
 （`../diagrams/oss-register-none-startup-order.png` 可直接预览）。
-方案细节与逐条证据见 [../implementation-plans/oss-register-none-managed-only-handoff-20261015.md](../implementation-plans/oss-register-none-managed-only-handoff-20261015.md)（方案 A 定稿）。
+方案细节与逐条证据见 [../implementation-plans/035-oss-register-none-managed-only-handoff-20261015.md](../implementation-plans/035-oss-register-none-managed-only-handoff-20261015.md)（方案 A 定稿）。
 
 ## 1. 前置条件
 

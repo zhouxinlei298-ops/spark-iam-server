@@ -24,7 +24,7 @@ SMS 当前仅用于 MFA、注册、找回密码和验证码发送，并不存在
 6. 删除 SparkIAM 内置 `PasswordGrantFlow`、`ResourceOwnerPasswordAuthenticator` 和默认实现；`OAuth2Grant.PASSWORD` 保留为 `@Deprecated` 常量以降低源码迁移成本。
 7. 删除 `TokenDubboService.loginByPassword`、`loginByCa`、对应 DTO 与 HTTP/Dubbo 兼容入口；非登录管理操作仍由 `TokenAdministrationOperations` 提供。
    （2026-10-15 修订：`TokenAdministrationOperations` 已确认无消费方并按 D3 整体退役，本条的“非登录管理操作”不再由该面提供；
-   见 [Administration SDK 标准收敛评估与设计](../../../implementation-plans/administration-sdk-standard-convergence-20261014.md) §4.1 与
+   见 [Administration SDK 标准收敛评估与设计](../../../implementation-plans/030-administration-sdk-standard-convergence-20261014.md) §4.1 与
    [运行时契约](../../../deploy/administration-sdk-runtime-contract.md)。）
 8. 删除 `iam-oauth2-client` 的 `SmsAuthorizationFlow`、`SmsAuthorizationRequest`、对应测试和默认 Coordinator 注册。既有短信业务能力不变。
 
@@ -76,7 +76,7 @@ SMS 当前仅用于 MFA、注册、找回密码和验证码发送，并不存在
 
 ## 关联
 
-- [密码/CA 扩展授权生产验收计划](../../../implementation-plans/password-ca-extension-grant-production-validation.md)：生产验收与上线门禁。
+- [密码/CA 扩展授权生产验收计划](../../../implementation-plans/018-password-ca-extension-grant-production-validation.md)：生产验收与上线门禁。
 - [ADR-0002：按路径选择认证机制](0002-route-owned-authentication.md)
 - [ADR-0003：SSO 与 BFF 会话分离](0003-separate-sso-and-bff-sessions.md)
 - [ADR-0006：Administration 协议无关契约与双协议客户端](0006-administration-multi-protocol-clients.md)

@@ -9,9 +9,9 @@
 | 覆盖仓库 | `spark-iam`、`apollo-user-center`、`spark-user-web` |
 | 覆盖环境 | 开发（`apollo-dev`）、测试（`apollo-test`），生产按同法但需单独门禁 |
 | 执行清单 | 原 `real-env-0039-execution-checklist-20260923.md`（0019→0038 逐脚本 precheck/postcheck/回滚）已随旧脚本目录废弃；本服务脚本改以 `scripts/sql/v1/execution-manifest.json` 为准 |
-| 演练记录 | 原 `dev-test-rehearsal-evidence-20260923.md`、`dev-test-rehearsal-plan-20260923.md` 属旧迁移期记录，已废弃 |
+| 演练记录 | 原 `036-dev-test-rehearsal-evidence-20260923.md`、`019-dev-test-rehearsal-plan-20260923.md` 属旧迁移期记录，已废弃 |
 | 阶段验收清单 | [passkey-2fa-mfa-rehearsal-checklist.md](passkey-2fa-mfa-rehearsal-checklist.md)（阶段 0–11） |
-| 门禁文档 | [passkey-2fa-mfa-release-and-rehearsal.md](passkey-2fa-mfa-release-and-rehearsal.md)、[passkey-rp-config-and-trusted-domain-plan.md](../implementation-plans/passkey-rp-config-and-trusted-domain-plan.md) |
+| 门禁文档 | [passkey-2fa-mfa-release-and-rehearsal.md](passkey-2fa-mfa-release-and-rehearsal.md)、[016-passkey-rp-config-and-trusted-domain-plan.md](../implementation-plans/016-passkey-rp-config-and-trusted-domain-plan.md) |
 
 > 本文档只描述可执行步骤与判定标准。未在目标环境执行并取证前，不得声称迁移、灰度、回滚或真机验收已完成。
 

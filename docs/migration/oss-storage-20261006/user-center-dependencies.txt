@@ -1,9 +1,0 @@
-org.apollo:authorization-server:jar:1.0.RELEASE
-+- com.github.sparkzxl:sparkzxl-distributed-dubbo-starter:jar:2.0.1-SNAPSHOT:compile
-|  \- com.alibaba.nacos:nacos-client:jar:2.5.1:compile
-+- com.github.sparkzxl:sparkzxl-oss-starter:jar:2.0.1-SNAPSHOT:compile
-|  \- com.github.sparkzxl:sparkzxl-oss-core:jar:2.0.1-SNAPSHOT:compile
-+- com.github.sparkzxl:sparkzxl-oss-executor-minio-starter:jar:2.0.1-SNAPSHOT:compile
-|  \- io.minio:minio:jar:8.6.0:compile
-\- com.github.sparkzxl:sparkzxl-oss-executor-rustfs-starter:jar:2.0.1-SNAPSHOT:compile
-   \- software.amazon.awssdk:s3:jar:2.42.0:compile

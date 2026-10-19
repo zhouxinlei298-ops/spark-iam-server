@@ -4,12 +4,12 @@
 前置条件、配置步骤、示例、预期结果、错误矩阵、fail-closed 行为与回滚步骤；缺少任一项的能力不得标记完成。
 
 配置键的唯一事实来源是**代码**（`@ConfigurationProperties` 与启动校验器）。本目录与
-[../implementation-plans/spark-iam-release-readiness-20261016.md](../implementation-plans/spark-iam-release-readiness-20261016.md)
+[../implementation-plans/039-spark-iam-release-readiness-20261016.md](../implementation-plans/039-spark-iam-release-readiness-20261016.md)
 中的参数表必须与代码一致；出现不一致时以代码为准并立即修文档。
 
 ## 怎么用
 
-1. 发布前先读[发布就绪清单](../implementation-plans/spark-iam-release-readiness-20261016.md)：里面有全部新增/变更配置键、
+1. 发布前先读[发布就绪清单](../implementation-plans/039-spark-iam-release-readiness-20261016.md)：里面有全部新增/变更配置键、
    默认值、启动校验、影响评估与发布顺序。
 2. 按要开启的能力读对应指南（下表）。每篇指南的“验证命令”都是本地可执行的最小证据。
 3. 图示在 [../diagrams/](../diagrams/README.md)，一律提供可编辑 `.drawio` 与同名 SVG/PNG 预览。

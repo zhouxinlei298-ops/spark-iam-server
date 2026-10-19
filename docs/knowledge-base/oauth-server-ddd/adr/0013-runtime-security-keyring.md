@@ -2,7 +2,7 @@
 
 - 日期：2026-10-07
 - 状态：按当前对话批准方案实施；真实环境清理与发布验收未执行
-- 基线：[实施计划](../../../implementation-plans/security-keyring-implementation-plan-20261007.md)
+- 基线：[实施计划](../../../implementation-plans/024-security-keyring-implementation-plan-20261007.md)
 
 运行期 AES/HMAC 材料过去由多个业务服务直接读取，格式缺少统一用途、版本和 AAD。采用七个稳定 purpose、两个算法、32-byte 标准 Base64 材料，以及 k1 带 keyId/version 的 AES/HMAC 新格式。AES AAD 固定 UTF-8 字段与 0x1F 分隔；HMAC 验证使用 constant-time digest compare。不存在旧格式 decoder 或 AES-128/192 兼容。
 
