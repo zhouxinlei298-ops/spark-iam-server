@@ -25,4 +25,7 @@ public class PublicRegistrationCodeDTO extends StrictPublicRegistrationDTO {
     @ApiModelProperty("账号标识")
     private String identifier;
 
+    @ApiModelProperty("供应商挑战响应，仅用于服务端验证")
+    private String challengeResponse;
+
 }

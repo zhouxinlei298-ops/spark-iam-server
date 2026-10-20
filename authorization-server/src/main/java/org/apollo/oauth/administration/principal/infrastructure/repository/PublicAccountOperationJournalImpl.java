@@ -1,0 +1,73 @@
+package org.apollo.oauth.administration.principal.infrastructure.repository;
+
+import org.apollo.oauth.administration.principal.application.model.PublicAccountOperationCommand;
+import org.apollo.oauth.administration.principal.application.model.PublicAccountOperationResult;
+import org.apollo.oauth.administration.principal.application.port.PublicAccountOperationJournal;
+import org.apollo.oauth.administration.principal.application.service.PublicAccountRequestVerifier;
+import org.apollo.oauth.administration.principal.infrastructure.entity.PublicAccountOperation;
+import org.apollo.oauth.administration.principal.infrastructure.mapper.PublicAccountOperationMapper;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import java.util.Optional;
+import java.util.function.LongFunction;
+
+/**
+ * 同库操作记录：固定请求预留单独提交，业务写入与结果在持有操作行锁的事务中原子提交。
+ *
+ * <p>执行版本只在取得数据库行锁后递增；不释放行锁再授权工作者，不做 Redis 租约接管。
+ * 停顿的执行者持锁期间其他执行者必须等待或超时，不能强行越过锁继续写入。
+ * 回调抛异常时业务与结果一起回滚，已提交的预留保留供同一绑定受控重试。</p>
+ *
+ * @author zhouxinlei
+ * @since 2026-10-19
+ */
+@Repository
+public class PublicAccountOperationJournalImpl implements PublicAccountOperationJournal {
+    private final PublicAccountOperationMapper mapper;
+    private final PublicAccountOperationTransactions transactions;
+
+    /**
+     * 装配只读 Mapper 与经 Spring 代理的事务写入组件。
+     *
+     * @param mapper 同库操作记录 Mapper
+     * @param transactions 负责独立预留和业务提交的事务组件
+     */
+    public PublicAccountOperationJournalImpl(PublicAccountOperationMapper mapper, PublicAccountOperationTransactions transactions) {
+        this.mapper = mapper;
+        this.transactions = transactions;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public PublicAccountOperationResult execute(PublicAccountOperationCommand command,
+                                                LongFunction<PublicAccountOperationResult> mutation) {
+        if (command == null || mutation == null || !PublicAccountRequestVerifier.VERSION.equals(command.getVerifierVersion())
+                || TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalArgumentException("public account operation requires a standalone trusted binding");
+        }
+        if (command.getHardExpiresAt() <= System.currentTimeMillis()) {
+            throw new IllegalStateException("public account operation rejected or expired");
+        }
+        transactions.reserve(command);
+        return transactions.commit(command, mutation);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional<PublicAccountOperationResult> completed(String tenant, String purpose, String flowId) {
+        // 重用命令的纯绑定格式校验，不创建操作，不计算密码比较值。
+        new PublicAccountOperationCommand(tenant, purpose, flowId, PublicAccountRequestVerifier.VERSION,
+                new byte[32], new byte[32], 1L);
+        PublicAccountOperation row = mapper.selectCompleted(tenant, purpose, flowId, System.currentTimeMillis());
+        return row == null ? Optional.empty() : Optional.of(result(row));
+    }
+
+    private static PublicAccountOperationResult result(PublicAccountOperation row) {
+        return new PublicAccountOperationResult(row.getResultCode(), row.getSubjectId());
+    }
+}

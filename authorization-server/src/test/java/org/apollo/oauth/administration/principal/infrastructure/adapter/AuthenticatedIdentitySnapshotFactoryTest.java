@@ -77,6 +77,19 @@ class AuthenticatedIdentitySnapshotFactoryTest {
         assertEquals("138****8000", result.getPhoneNumber());
     }
 
+    @Test
+    void independentGenerationCannotComeFromCustomDataOrProfileVersion() {
+        JSONObject custom = new JSONObject();
+        custom.put("credential_generation", "999");
+        User user = activeUser().setVersion(3).setCredentialGeneration(51L).setCustomData(custom);
+        AuthenticatedIdentitySnapshot snapshot = AuthenticatedIdentitySnapshotFactory.from(user, null, null).get();
+        assertEquals(Long.valueOf(51L), snapshot.getCredentialGeneration());
+        user.setCredentialGeneration(52L);
+        assertEquals(Long.valueOf(51L), snapshot.getCredentialGeneration());
+        user.setCredentialGeneration(null);
+        assertEquals(null, AuthenticatedIdentitySnapshotFactory.from(user, null, null).get().getCredentialGeneration());
+    }
+
     private static User activeUser() {
         return new User()
                 .setId(1L)

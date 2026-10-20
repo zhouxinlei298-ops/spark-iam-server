@@ -20,7 +20,7 @@
 
 这是一个以 **OAuth 2.0/2.1 授权服务器与 OpenID Connect Provider** 为核心、遵循
 **领域驱动设计 (DDD)** 架构的 **多模块 Maven 项目**。语言与编译基线为 Java 8，Spring Boot 2.7.9，
-数据库为 MySQL（脚本只维护一种方言）；KingbaseES / PostgreSQL 部署由 MySQL 结构一次性重建，不维护独立脚本。
+当前运行数据库为 MySQL；后续实现必须同时考虑 PostgreSQL 兼容性，新增和修改的数据库能力按下述双数据库约束维护，不能以当前部署为 MySQL 为由引入未经隔离的专有语法。KingbaseES 不自动等同于 PostgreSQL，需单独验证其兼容性。
 完整技术栈见[工程与运行基线](docs/knowledge-base/engineering-baseline.md#技术栈)。
 
 最小验证命令：
@@ -179,6 +179,8 @@ authorization-server/src/main/java/org/apollo/oauth/
 跨进程稳定契约（BFF、网关、外部客户端共用）单独放在 `integrations/administration-api` 或子域 `shared/contract`，
 不得与 HTTP 契约重复定义同一语义。出站适配器对上游响应建模可留在 `infrastructure`，属于唯一例外。
 上述落位由 `ApiModelPlacementArchitectureTest` 固定。
+用例步骤、业务条件与结果构造放在 `application/service`，通过端口调用持久化能力；不得为复用旧仓储而在应用层构造基础设施 Entity。Entity 映射、条件写入及纯持久化事务组件放在 `infrastructure/repository`，可靠待办执行器和扫描调度放在 `infrastructure/job`，不得把后台执行编排混入仓储包。
+
 `@Configuration`/`@ConfigurationProperties` 属于外部配置适配与进程装配，只能落在子域 `infrastructure`（如
 `infrastructure/config`）或 `bootstrap` 装配层，不得落在 `application`、`interfaces` 或子域根目录，也不得为了
 省事塞进 `application/.../service`；该约束由 `SpringConfigurationPlacementTest` 固定。部署配置读取与领域对象分离：
@@ -211,6 +213,15 @@ MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId(
 
 ### 数据库查询约束
 
+- **业务持久化统一使用项目 MyBatis-Plus 体系。** Repository 通过 Mapper / 既有 Service 实现数据访问；专用 SQL 放在 Mapper 注解或 XML，并按 `databaseId` 隔离方言。不得在业务 Repository / Service 中直接使用 `JdbcTemplate`、手写 JDBC 连接或 `PreparedStatement` 绕过现有持久化框架。数据库元数据探测、迁移工具和隔离测试基础设施可按职责使用 JDBC，但不能扩散为业务数据访问实现。
+- 持久化实现类沿用业务接口名加 `Impl` 的项目命名方式，不添加 `Mybatis` / `MyBatis` 等框架前缀。跨数据库实现优先使用 MyBatis-Plus、通用 SQL 和通用函数；遇到差异先评估通用表达式或调整实现，确有必要时才在基础设施层隔离方言，不把数据库专有能力作为默认方案。通用 SQL 不代表数据库故障时仍可写入：关键改密及待办提交必须维持事务一致性，数据库不可用时失败关闭；吞吐与高可用需通过有界事务、索引、容量验证及数据库高可用方案分别解决，不能用分布式锁替代持久化原子性。
+- 普通业务事务优先使用 Spring `@Transactional`，由既有事务管理器处理提交与回滚。需要多个独立事务时，通过独立 Spring Bean 的方法代理表达边界，避免同类自调用失效；Redis 操作、外部调用及等待不得被无意包入长数据库事务。仅在注解不能合理表达边界时使用编程式事务，并说明具体原因。
+- 多实例协调按职责选择 Redis 的原子登记、状态转换、冷却标记、队列或锁，不把分布式锁当作唯一手段。临时登记须有 TTL、持有者校验及丢失后的可靠恢复依据；Redis 故障不得静默绕过协调。登记结果不等于业务提交或撤销已生效，必须明确数据库与 Redis 双写失败及旧执行者迟到的处理方式。
+- **MySQL / PostgreSQL 兼容性为新增和修改 SQL 的强制要求。** 优先采用两者共同支持的 SQL、JDBC 参数绑定与显式事务；涉及 Mapper 注解/XML、动态 SQL、DDL、索引、分页、锁及迁移脚本时均适用。不得将 MySQL 的 `BINARY expr`、`CAST(... AS BINARY)`、反引号、`INSERT IGNORE`、`ON DUPLICATE KEY UPDATE` 等直接作为通用 SQL；PostgreSQL 专有语法同样必须隔离。
+- **涉及表结构的 SQL 必须同时维护表注释和全部字段注释。** 新建表、增加字段、修改字段语义或重命名时，同步提供准确、简短的中文注释，说明表/字段含义并保留必要单位、编码；完整状态取值、安全约束和操作流程放在配套文档，避免数据库注释过长。不得只写 SQL 文件头注释代替数据库元数据注释。MySQL 使用表/列 `COMMENT`，PostgreSQL 使用 `COMMENT ON TABLE` / `COMMENT ON COLUMN`，两种方言的说明语义保持一致。结构验证同时检查表及所有字段注释完整，不能仅验证字段存在或 SQL 能执行。
+- 安全与并发控制优先使用固定主体、可信渠道绑定和版本条件更新；不得假定两种数据库的默认排序规则、大小写、尾随空格、NULL、受影响行数或锁行为一致。涉及精确比较、唯一约束、幂等、乐观锁与恢复渠道校验时，必须明确比较和并发语义，不能仅为消除语法错误而替换函数。
+- 确需数据库专有能力时，在基础设施层通过 MyBatis `databaseId` 或明确的方言适配实现，业务应用层不判断数据库产品；MySQL 与 PostgreSQL 的对应实现和增量迁移须随同维护，不再采用 PostgreSQL 部署时临时从 MySQL 结构重建的方式。既有 MySQL 历史脚本不在无关任务中批量改写；触及的能力需说明历史迁移及目标数据库基线。
+- 兼容性验证使用隔离的真实 MySQL 与 PostgreSQL，覆盖本次涉及的 SQL、事务、唯一约束、并发更新及回滚行为；不能用 H2、SQL 文本检查或单一数据库测试替代双数据库接受证据。条件不足时明确列出未验证数据库与剩余门槛，不宣称已兼容；不得操作未获授权的远程数据库。
 - 在同一请求、同一服务方法或同一授权交互中，必须复用已经读取并校验过的实体、投影或领域 identity；不得为了映射字段再次查询同一业务对象。
 - 如必须重新查询以获得最新状态、加锁、切换事务边界或读取不同字段投影，代码中应说明一致性原因；不得以“方便取字段”为由重复调用 Repository。
 - 涉及用户、应用、租户、授权和权限等安全敏感对象时，优先由单次可信读取构造不可变快照（例如 `AuthenticatedIdentity`），下游只消费快照。

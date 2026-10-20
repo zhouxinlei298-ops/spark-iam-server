@@ -63,6 +63,7 @@ public class SelfPasswordChangeApplicationService {
                 SmsTemplateTypeEnum.FORGOT_PASSWORD), "短信验证码错误或已过期");
         User update = new User();
         update.setId(owner.getId());
+        update.setVersion(owner.getVersion());
         update.setPassword(PasswordUtils.encodePassword(password));
         return userRepository.updateById(update);
     }

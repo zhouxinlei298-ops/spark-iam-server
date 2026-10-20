@@ -35,15 +35,17 @@ public interface OssStorageConfigMapper extends BaseMapper<OssStorageConfig> {
      * @param configId 全局存储配置主键
      * @return 符合条件的记录列表，无匹配记录时为空
      */
+    @org.apache.ibatis.annotations.Options(useCache = false, flushCache = org.apache.ibatis.annotations.Options.FlushCachePolicy.TRUE)
     List<OssStorageConfig> findManagementById(@Param("configId") Long configId);
 
     /**
-     * 锁定全局存储配置以保护管理变更。
+     * 以读取版本原子取得当前事务的配置修改权。
      *
      * @param configId 全局存储配置主键
-     * @return 符合条件的记录列表，无匹配记录时为空
+     * @param version 读取到的原版本
+     * @return 成功为1，冲突、耗尽或不存在为0
      */
-    List<OssStorageConfig> lockConfiguration(@Param("configId") Long configId);
+    int advanceConfigurationVersion(@Param("configId") Long configId, @Param("version") long version);
 
     /**
      * 统计全局存储配置主键。

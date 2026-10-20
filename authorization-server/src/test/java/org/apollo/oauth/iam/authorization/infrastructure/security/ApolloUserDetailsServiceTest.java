@@ -60,6 +60,30 @@ class ApolloUserDetailsServiceTest {
     }
 
     @Test
+    void loadBySubjectPreservesTheOriginalIndependentGeneration() {
+        when(userIdentityQuery.findBySubjectId(SubjectId.of("42"))).thenReturn(snapshot(52L));
+
+        AuthenticatedIdentity result = service.loadBySubject("42");
+
+        assertEquals(Long.valueOf(52L), result.credentialGeneration());
+        verify(userIdentityQuery, times(1)).findBySubjectId(SubjectId.of("42"));
+    }
+
+    @Test
+    void legacySnapshotStaysNullInsteadOfPromotingCustomAttributes() {
+        LinkedHashMap<String, String> attributes = new LinkedHashMap<>();
+        attributes.put("user_type", "employee");
+        attributes.put("credential_generation", "999");
+        when(userIdentityQuery.findBySubjectId(SubjectId.of("42")))
+                .thenReturn(snapshot(null, attributes));
+
+        AuthenticatedIdentity result = service.loadBySubject("42");
+
+        assertNull(result.credentialGeneration());
+        verify(userIdentityQuery, times(1)).findBySubjectId(SubjectId.of("42"));
+    }
+
+    @Test
     void distinguishesDisabledAndMissingUsersInternally() {
         when(userIdentityQuery.findBySubjectId(SubjectId.of("disabled"))).thenThrow(
                 new IdentitySnapshotNotFoundException(IdentitySnapshotNotFoundException.Reason.USER_DISABLED));
@@ -84,10 +108,19 @@ class ApolloUserDetailsServiceTest {
     }
 
     private AuthenticatedIdentitySnapshot snapshot() {
+        return snapshot(null, new LinkedHashMap<>(Collections.singletonMap("user_type", "employee")));
+    }
+
+    private AuthenticatedIdentitySnapshot snapshot(Long credentialGeneration) {
+        return snapshot(credentialGeneration,
+                new LinkedHashMap<>(Collections.singletonMap("user_type", "employee")));
+    }
+
+    private AuthenticatedIdentitySnapshot snapshot(Long credentialGeneration,
+                                                   LinkedHashMap<String, String> attributes) {
         return new AuthenticatedIdentitySnapshot(SubjectId.of("42"), TenantId.of("tenant-a"), "alice", "Alice Zhang",
                 "alice-z", "alice@example.com", null, "alice-z", "https://cdn.example/avatar.png", "female",
-                "2000-01-01", "Hangzhou", null, null,
-                new LinkedHashMap<>(Collections.singletonMap("user_type", "employee")));
+                "2000-01-01", "Hangzhou", null, null, attributes, credentialGeneration);
     }
 
 }

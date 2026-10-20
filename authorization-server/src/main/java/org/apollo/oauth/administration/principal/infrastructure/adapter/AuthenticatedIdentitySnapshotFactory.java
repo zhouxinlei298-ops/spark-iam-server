@@ -39,7 +39,7 @@ final class AuthenticatedIdentitySnapshotFactory {
                 SubjectId.of(String.valueOf(user.getId())), TenantId.of(user.getTenantId()), user.getUsername(),
                 user.getName(), displayName(user), maskedEmail, maskedPhoneNumber, user.getNickname(),
                 user.getAvatar(), user.getGender(), user.getBirthdate(), user.getAddress(), user.getEmailVerified(),
-                user.getPhoneNumberVerified(), attributes));
+                user.getPhoneNumberVerified(), attributes, user.getCredentialGeneration()));
     }
 
     /**

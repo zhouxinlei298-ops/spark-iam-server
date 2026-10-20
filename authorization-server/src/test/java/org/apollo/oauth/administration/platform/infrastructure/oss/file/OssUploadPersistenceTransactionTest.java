@@ -107,7 +107,7 @@ class OssUploadPersistenceTransactionTest {
         when(identity.requiredTenantId()).thenReturn("tenant");
         when(identity.requiredSubject()).thenReturn("owner");
         TenantInfoRepository tenants = mock(TenantInfoRepository.class);
-        when(tenants.lockByTenantId("tenant")).thenReturn(java.util.Collections.emptyList());
+        when(tenants.claimUploadInitialization("tenant")).thenReturn(java.util.Collections.emptyList());
         PlatformTransactionManager manager = mock(PlatformTransactionManager.class);
         SimpleTransactionStatus status = new SimpleTransactionStatus();
         when(manager.getTransaction(any())).thenReturn(status);

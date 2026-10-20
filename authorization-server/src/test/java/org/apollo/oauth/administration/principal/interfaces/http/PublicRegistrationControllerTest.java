@@ -1,5 +1,9 @@
 package org.apollo.oauth.administration.principal.interfaces.http;
 
+import org.apollo.oauth.administration.principal.application.port.PublicAccountChallengeVerifier;
+import org.apollo.oauth.administration.principal.application.port.PublicAccountRecoveryContact;
+import org.apollo.oauth.administration.principal.application.port.PublicAccountOperationJournal;
+import org.apollo.oauth.administration.principal.application.model.PublicAccountOperationResult;
 import org.apollo.oauth.administration.shared.infrastructure.config.ApolloDeploymentProperties;
 import java.time.Duration;
 import java.util.Collection;
@@ -44,6 +48,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -93,6 +98,21 @@ class PublicRegistrationControllerTest {
     @Mock
     private PublicSelfRegistrationUserService selfRegistrationUserService;
 
+    @Mock
+    private PublicAccountChallengeVerifier challengeVerifier;
+    @Mock
+    private PublicAccountRecoveryContact recoveryContacts;
+
+    @Mock
+    private PublicAccountBrowserAccess browserAccess;
+
+    @Mock
+    private PublicAccountOperationJournal operations;
+
+    @Mock
+    private org.apollo.oauth.administration.principal.application.port.PublicPasswordResetCommit resetCommit;
+
+    private PublicRegistrationApplicationService applicationService;
     private PublicRegistrationController controller;
     private PublicTenantAuthPolicyController policyController;
 
@@ -101,18 +121,70 @@ class PublicRegistrationControllerTest {
      */
     @BeforeEach
     void setUp() {
-        PublicRegistrationApplicationService applicationService = new PublicRegistrationApplicationService(
+        applicationService = new PublicRegistrationApplicationService(
                 TenantAuthPolicyTestSupport.projectionProvider(tenantInfoRepository, policyRepository),
-                userRepository, stateStore, delivery, auditPublisher, resetSecurityService, rateLimiter,
-                selfRegistrationUserService);
+                userRepository, stateStore, delivery, auditPublisher, resetCommit, rateLimiter,
+                selfRegistrationUserService, challengeVerifier, recoveryContacts, operations);
+        org.mockito.Mockito.lenient().when(operations.execute(any(), any())).thenAnswer(call -> {
+            java.util.function.LongFunction<PublicAccountOperationResult> mutation = call.getArgument(1);
+            return mutation.apply(1L);
+        });
         controller = new PublicRegistrationController(applicationService,
                 new PublicAccountClientAddressResolver(new PublicAccountClientAddressProperties()),
-                new RequestLocalContextScope());
+                new RequestLocalContextScope(), browserAccess);
+        // 此组仅验证业务编排；真实浏览器绑定另由 HTTP/Redis 专项测试覆盖。
+        org.mockito.Mockito.lenient().when(browserAccess.authorize(any(), any(), any(), any(), any()))
+                .thenReturn(Optional.of(java.util.Collections.emptyMap()));
+        org.mockito.Mockito.lenient().when(browserAccess.finish(any(), any())).thenAnswer(call -> call.getArgument(0));
+        org.mockito.Mockito.lenient().when(browserAccess.initialize(any(), any(), any(), any(), any()))
+                .thenAnswer(call -> call.getArgument(1));
         ApolloDeploymentProperties ssoProperties = new ApolloDeploymentProperties();
         ssoProperties.getSso().getHardLimits().setMaxLifetimeCeiling(Duration.ofHours(24));
         policyController = new PublicTenantAuthPolicyController(new TenantAuthPolicyApplicationService(
                 TenantAuthPolicyTestSupport.projectionProvider(tenantInfoRepository, policyRepository),
                 new PersistentSessionCeilingService(ssoProperties), appearanceResolver));
+    }
+
+    /** 未配置挑战时，即使调用者直接请求发码也不会创建验证码或投递。 */
+    @Test
+    void unavailableChallengeNeverDeliversRegistrationCode() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT))
+                .thenReturn(Optional.of(policy("SELF_SERVICE", "email", null)));
+        allowAccountAction("registration-code", EMAIL, 3);
+
+        applicationService.issueRegistrationCode(TENANT, "00000000-0000-0000-0000-000000000001", EMAIL, "", "127.0.0.1");
+
+        assertThat(controller.policy(TENANT).getBody()).containsEntry("deliveryAvailable", false);
+        verifyNoInteractions(stateStore, delivery, selfRegistrationUserService);
+    }
+
+    /** 密码重置与注册遵循相同关闭决策，未知账号也不触发投递。 */
+    @Test
+    void unavailableChallengeNeverDeliversPasswordResetCode() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT))
+                .thenReturn(Optional.of(policy("SELF_SERVICE", "email", "email")));
+        allowAccountAction("reset-code", EMAIL, 3);
+
+        applicationService.resetCode(TENANT, "f24b1a2e-1ca6-4e32-bf2d-2e1873172175", EMAIL, "", "127.0.0.1");
+
+        verifyNoInteractions(stateStore, delivery, userRepository, resetSecurityService);
+    }
+
+    /** 挑战供应商超时或异常同样失败关闭，不把验证异常降级为投递许可。 */
+    @Test
+    void challengeFailureNeverDeliversRegistrationCode() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT))
+                .thenReturn(Optional.of(policy("SELF_SERVICE", "email", null)));
+        allowAccountAction("registration-code", EMAIL, 3);
+        when(challengeVerifier.verify(anyString(), anyString(), anyString(), anyString(), anyString(), anyString()))
+                .thenThrow(new IllegalStateException("challenge unavailable"));
+
+        applicationService.issueRegistrationCode(TENANT, "00000000-0000-0000-0000-000000000001", EMAIL, "invalid", "127.0.0.1");
+
+        verifyNoInteractions(stateStore, delivery, selfRegistrationUserService);
     }
 
     /**
@@ -172,7 +244,11 @@ class PublicRegistrationControllerTest {
         state.tenant = TENANT;
         state.method = "email";
         state.purpose = "registration";
-        when(stateStore.consumeVerified("reg-1", TENANT, EMAIL, "123456")).thenReturn(Optional.of(state));
+        state.verifierVersion = org.apollo.oauth.administration.principal.application.service.PublicAccountRequestVerifier.VERSION;
+        state.verifierSalt = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+        state.requestVerifier = state.verifierSalt;
+        state.expiresAt = System.currentTimeMillis() + 120000;
+        when(stateStore.claimProcessing(eq("00000000-0000-0000-0000-000000000001"), eq(TENANT), eq(EMAIL), eq("123456"), eq("registration"), eq("email"), any())).thenReturn(Optional.of(state));
         when(userRepository.getByTenantIdAndUsername(TENANT, EMAIL)).thenReturn(null);
         stubCreatedUser();
 
@@ -187,17 +263,37 @@ class PublicRegistrationControllerTest {
         verify(resetSecurityService, never()).revokeTenantCredentials(anyString(), any(User.class));
     }
 
+    /** 数据库已完成时不按账号已存在拒绝，也不得再次进入创建回调。 */
+    @Test
+    void committedRegistrationRetryReturnsStoredResultWithoutReadingOrCreatingUser() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT))
+                .thenReturn(Optional.of(policy("SELF_SERVICE", "email", null)));
+        allowAccountAction("registration-complete", EMAIL, 10);
+        PublicRegistrationStateStore.State state = new PublicRegistrationStateStore.State();
+        state.verifierVersion = org.apollo.oauth.administration.principal.application.service.PublicAccountRequestVerifier.VERSION;
+        state.verifierSalt = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+        state.requestVerifier = state.verifierSalt;
+        state.expiresAt = System.currentTimeMillis() + 120000;
+        when(stateStore.claimProcessing(eq("00000000-0000-0000-0000-000000000001"), eq(TENANT), eq(EMAIL),
+                eq("123456"), eq("registration"), eq("email"), any())).thenReturn(Optional.of(state));
+        org.mockito.Mockito.doReturn(new PublicAccountOperationResult("ACTIVE", 7L)).when(operations).execute(any(), any());
+        ResponseEntity<Map<String, Object>> result = controller.complete(TENANT, completeRequest(), new MockHttpServletRequest());
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(result.getBody()).containsEntry("status", "ACTIVE").containsEntry("nextAction", "LOGIN");
+        verifyNoInteractions(userRepository);
+        verify(selfRegistrationUserService, never()).create(anyString(), anyString(), anyString(), anyBoolean(), anyString(),
+                any(TenantLoginMethod.class), anyString());
+    }
+
     /**
-     * 验证账号密码直接注册不依赖邮箱验证码和 SMTP 状态。
+     * 缺少受保护流程时关闭旧纯密码旁路，不允许直接创建用户。
      */
     @Test
-    void selfServicePasswordRegistrationCreatesUserWithoutEmailVerificationState() {
+    void passwordRegistrationWithoutProtectedFlowIsRejected() {
         activeTenant();
         when(policyRepository.findActiveByTenantId(TENANT))
                 .thenReturn(Optional.of(policy("SELF_SERVICE", "password", "email")));
-        allowAccountAction("registration-complete", "alice", 10);
-        when(userRepository.getByTenantIdAndUsername(TENANT, "alice")).thenReturn(null);
-        stubCreatedUser();
 
         PublicRegistrationCompleteDTO request = completeRequest();
         request.setRegistrationId(null);
@@ -206,11 +302,8 @@ class PublicRegistrationControllerTest {
         ResponseEntity<Map<String, Object>> result = controller.complete(TENANT, request,
                 new MockHttpServletRequest());
 
-        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(result.getBody()).containsEntry("status", "ACTIVE").containsEntry("nextAction", "LOGIN");
-        verify(selfRegistrationUserService).create(TENANT, "alice", strongPassword(), true, "2026-01",
-                TenantLoginMethod.PASSWORD, "master");
-        verifyNoInteractions(stateStore, delivery);
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        verifyNoInteractions(stateStore, delivery, selfRegistrationUserService, userRepository);
     }
 
     /**
@@ -227,7 +320,11 @@ class PublicRegistrationControllerTest {
         state.tenant = TENANT;
         state.method = "email";
         state.purpose = "registration";
-        when(stateStore.consumeVerified("reg-1", TENANT, identifier, "123456")).thenReturn(Optional.of(state));
+        state.verifierVersion = org.apollo.oauth.administration.principal.application.service.PublicAccountRequestVerifier.VERSION;
+        state.verifierSalt = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+        state.requestVerifier = state.verifierSalt;
+        state.expiresAt = System.currentTimeMillis() + 120000;
+        when(stateStore.claimProcessing(eq("00000000-0000-0000-0000-000000000001"), eq(TENANT), eq(identifier), eq("123456"), eq("registration"), eq("email"), any())).thenReturn(Optional.of(state));
         when(userRepository.getByTenantIdAndUsername(TENANT, identifier)).thenReturn(null);
         stubCreatedUser();
 
@@ -253,7 +350,11 @@ class PublicRegistrationControllerTest {
         state.tenant = TENANT;
         state.method = "email";
         state.purpose = "registration";
-        when(stateStore.consumeVerified("reg-1", TENANT, EMAIL, "123456")).thenReturn(Optional.of(state));
+        state.verifierVersion = org.apollo.oauth.administration.principal.application.service.PublicAccountRequestVerifier.VERSION;
+        state.verifierSalt = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+        state.requestVerifier = state.verifierSalt;
+        state.expiresAt = System.currentTimeMillis() + 120000;
+        when(stateStore.claimProcessing(eq("00000000-0000-0000-0000-000000000001"), eq(TENANT), eq(EMAIL), eq("123456"), eq("registration"), eq("email"), any())).thenReturn(Optional.of(state));
         when(userRepository.getByTenantIdAndUsername(TENANT, EMAIL)).thenReturn(null);
         stubCreatedUser();
 
@@ -278,7 +379,11 @@ class PublicRegistrationControllerTest {
         state.tenant = TENANT;
         state.method = "email";
         state.purpose = "registration";
-        when(stateStore.consumeVerified("reg-1", TENANT, EMAIL, "123456")).thenReturn(Optional.of(state));
+        state.verifierVersion = org.apollo.oauth.administration.principal.application.service.PublicAccountRequestVerifier.VERSION;
+        state.verifierSalt = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+        state.requestVerifier = state.verifierSalt;
+        state.expiresAt = System.currentTimeMillis() + 120000;
+        when(stateStore.claimProcessing(eq("00000000-0000-0000-0000-000000000001"), eq(TENANT), eq(EMAIL), eq("123456"), eq("registration"), eq("email"), any())).thenReturn(Optional.of(state));
         when(userRepository.getByTenantIdAndUsername(TENANT, EMAIL)).thenReturn(null);
         stubCreatedUser();
 
@@ -299,13 +404,6 @@ class PublicRegistrationControllerTest {
         when(policyRepository.findActiveByTenantId(TENANT))
                 .thenReturn(Optional.of(policy("SELF_SERVICE", "email", null, "enterprise")));
         allowAccountAction("registration-complete", EMAIL, 10);
-        PublicRegistrationStateStore.State state = new PublicRegistrationStateStore.State();
-        state.tenant = TENANT;
-        state.method = "email";
-        state.purpose = "registration";
-        when(stateStore.consumeVerified("reg-1", TENANT, EMAIL, "123456")).thenReturn(Optional.of(state));
-        when(userRepository.getByTenantIdAndUsername(TENANT, EMAIL)).thenReturn(null);
-
         ResponseEntity<Map<String, Object>> result = controller.complete(TENANT, completeRequest(),
                 new MockHttpServletRequest());
 
@@ -359,26 +457,227 @@ class PublicRegistrationControllerTest {
         resetPolicy.setRevokeSessionsAfterReset(true);
         when(policyRepository.findActiveByTenantId(TENANT)).thenReturn(Optional.of(resetPolicy));
         allowAccountAction("reset-complete", EMAIL, 5);
-        PublicRegistrationStateStore.State state = new PublicRegistrationStateStore.State();
+        PublicRegistrationStateStore.State state = processingResetState();
         state.tenant = TENANT;
         state.method = "email";
         state.purpose = "password-reset";
-        when(stateStore.consumeVerified("reset-1", TENANT, EMAIL, "123456")).thenReturn(Optional.of(state));
-        User user = new User().setId(123L).setUsername(EMAIL).setTenantId(TENANT);
-        when(userRepository.getByTenantIdAndUsername(TENANT, EMAIL)).thenReturn(user);
+        when(stateStore.claimProcessing(eq("f24b1a2e-1ca6-4e32-bf2d-2e1873172175"), eq(TENANT), eq(EMAIL), eq("123456"), eq("password-reset"), eq("email"), anyList())).thenReturn(Optional.of(state));
+        state.subjectId = 123L;
+        state.subjectVersion = 1;
+        User user = new User().setId(123L).setUsername(EMAIL).setTenantId(TENANT)
+                .setEmail("verified@example.test").setEmailVerified(true).setStatus(true).setVersion(1);
+        when(userRepository.getActiveRecoverySubject(TENANT, 123L)).thenReturn(user);
+        when(recoveryContacts.verifiedEmail(TENANT, 123L)).thenReturn(Optional.of("verified@example.test"));
+        when(stateStore.matchesRecoveryChannel(state, "verified@example.test")).thenReturn(true);
+        when(resetCommit.commit(any(), eq(123L), eq(1), eq(user.getEmail()), anyString()))
+                .thenReturn(new PublicAccountOperationResult("PASSWORD_RESET", 123L));
 
         PublicPasswordResetCompleteDTO request = new PublicPasswordResetCompleteDTO();
-        request.setResetId("reset-1");
+        request.setResetId("f24b1a2e-1ca6-4e32-bf2d-2e1873172175");
         request.setIdentifier(EMAIL);
         request.setVerificationCode("123456");
         request.setPassword(strongPassword());
         ResponseEntity<Map<String, Object>> result = controller.resetComplete(TENANT, request, new MockHttpServletRequest());
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(result.getBody()).containsEntry("nextAction", "LOGIN");
+        assertThat(result.getBody()).containsEntry("status", "PASSWORD_RESET_PENDING").containsEntry("nextAction", "WAIT_FOR_REVOCATION");
         assertThat(result.getBody()).doesNotContainKeys("token", "accessToken", "authorizationCode", "redirectUrl");
-        verify(userRepository).updateById(any(User.class));
-        verify(resetSecurityService).revokeTenantCredentials(TENANT, user);
+        verify(resetCommit).commit(any(), eq(123L), eq(1), eq(user.getEmail()), anyString());
+        verify(userRepository, never()).getByTenantIdAndUsername(anyString(), anyString());
+        verifyNoInteractions(resetSecurityService);
+    }
+
+    @Test
+    void committedResetRetryDoesNotReadChangedUserOrWritePasswordAgain() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT)).thenReturn(Optional.of(policy("SELF_SERVICE", "email", "email")));
+        allowAccountAction("reset-complete", EMAIL, 5);
+        PublicRegistrationStateStore.State state = processingResetState();
+        state.subjectId = 123L;
+        state.subjectVersion = 1;
+        String id = "f24b1a2e-1ca6-4e32-bf2d-2e1873172175";
+        when(stateStore.claimProcessing(eq(id), eq(TENANT), eq(EMAIL), eq("123456"), eq("password-reset"), eq("email"),
+                eq(java.util.Arrays.asList(strongPassword(), "REVOKE_REQUIRED_V1")))).thenReturn(Optional.of(state));
+        when(operations.completed(TENANT, "password-reset", id))
+                .thenReturn(Optional.of(new PublicAccountOperationResult("PASSWORD_RESET", 123L)));
+        assertThat(applicationService.resetComplete(TENANT, id, EMAIL, "123456", strongPassword(), "127.0.0.1").body())
+                .containsEntry("status", "PASSWORD_RESET_PENDING").containsEntry("nextAction", "WAIT_FOR_REVOCATION");
+        verifyNoInteractions(userRepository, recoveryContacts, resetCommit, resetSecurityService);
+        verify(stateStore, never()).consumeVerified(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void resetPolicyCannotSkipRevocationOrConsumeProof() {
+        activeTenant();
+        TenantLoginPolicy policy = policy("SELF_SERVICE", "email", "email");
+        policy.setRevokeSessionsAfterReset(false);
+        when(policyRepository.findActiveByTenantId(TENANT)).thenReturn(Optional.of(policy));
+        allowAccountAction("reset-complete", EMAIL, 5);
+        assertThat(applicationService.resetComplete(TENANT, "reset-1", EMAIL, "123456", strongPassword(), "127.0.0.1")
+                .status().name()).isEqualTo("INVALID");
+        verifyNoInteractions(stateStore, userRepository, resetCommit, resetSecurityService);
+    }
+
+    /** 启动时未验证邮箱只能建立虚拟流程，不把账号 ID 放入可用恢复绑定。 */
+    @Test
+    void unverifiedEmailStartsDummyRecoveryFlow() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT))
+                .thenReturn(Optional.of(policy("SELF_SERVICE", "email", "email")));
+        allowAccountAction("reset-start", EMAIL, 5);
+        when(userRepository.getByTenantIdAndUsername(TENANT, EMAIL)).thenReturn(new User()
+                .setId(123L).setTenantId(TENANT).setStatus(true).setVersion(1)
+                .setEmail(EMAIL).setEmailVerified(false));
+        when(stateStore.createReset(TENANT, EMAIL, null, null, null)).thenReturn("dummy-flow");
+
+        assertThat(applicationService.resetStart(TENANT, EMAIL, "127.0.0.1").body())
+                .containsEntry("resetId", "dummy-flow").doesNotContainKeys("subjectId", "email");
+
+        verify(stateStore).createReset(TENANT, EMAIL, null, null, null);
+        verifyNoInteractions(delivery, resetSecurityService);
+    }
+
+    /** 用户列有合法邮箱也不能绕过受控揭示；能力未就绪时只建虚拟流程。 */
+    @Test
+    void validUserColumnCannotReplaceUnavailableRecoveryContact() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT))
+                .thenReturn(Optional.of(policy("SELF_SERVICE", "email", "email")));
+        allowAccountAction("reset-start", EMAIL, 5);
+        when(userRepository.getByTenantIdAndUsername(TENANT, EMAIL)).thenReturn(new User()
+                .setId(123L).setTenantId(TENANT).setStatus(true).setVersion(1)
+                .setEmail(EMAIL).setEmailVerified(true));
+        when(stateStore.createReset(TENANT, EMAIL, null, null, null)).thenReturn("dummy-flow");
+
+        assertThat(applicationService.resetStart(TENANT, EMAIL, "127.0.0.1").body())
+                .containsEntry("resetId", "dummy-flow");
+
+        verify(recoveryContacts).verifiedEmail(TENANT, 123L);
+        verify(stateStore).createReset(TENANT, EMAIL, null, null, null);
+        verifyNoInteractions(delivery, resetSecurityService);
+    }
+
+    /** 已验证渠道在流程中变化时，持有码也不能改密。 */
+    @Test
+    void changedRecoveryChannelCannotResetPassword() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT))
+                .thenReturn(Optional.of(policy("SELF_SERVICE", "email", "email")));
+        allowAccountAction("reset-complete", EMAIL, 5);
+        PublicRegistrationStateStore.State state = processingResetState();
+        state.subjectId = 123L;
+        state.subjectVersion = 1;
+        state.purpose = "password-reset";
+        when(stateStore.claimProcessing(eq("f24b1a2e-1ca6-4e32-bf2d-2e1873172175"), eq(TENANT), eq(EMAIL), eq("123456"), eq("password-reset"), eq("email"), anyList()))
+                .thenReturn(Optional.of(state));
+        User user = new User().setId(123L).setTenantId(TENANT).setStatus(true).setVersion(1)
+                .setEmail("changed@example.test").setEmailVerified(true);
+        when(userRepository.getActiveRecoverySubject(TENANT, 123L)).thenReturn(user);
+        when(recoveryContacts.verifiedEmail(TENANT, 123L)).thenReturn(Optional.of("changed@example.test"));
+
+        assertThat(applicationService.resetComplete(TENANT, "f24b1a2e-1ca6-4e32-bf2d-2e1873172175", EMAIL, "123456",
+                strongPassword(), "127.0.0.1").status().name()).isEqualTo("INVALID");
+
+        verify(userRepository, never()).updateRecoveryPassword(any(), anyString());
+        verifyNoInteractions(resetSecurityService);
+    }
+
+    /** 另一个流程已变更用户版本后，旧验证码不能拿新版本覆盖其结果。 */
+    @Test
+    void changedSubjectVersionInvalidatesOlderRecoveryFlow() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT))
+                .thenReturn(Optional.of(policy("SELF_SERVICE", "email", "email")));
+        allowAccountAction("reset-complete", EMAIL, 5);
+        PublicRegistrationStateStore.State state = processingResetState();
+        state.subjectId = 123L;
+        state.subjectVersion = 1;
+        state.purpose = "password-reset";
+        when(stateStore.claimProcessing(eq("f24b1a2e-1ca6-4e32-bf2d-2e1873172175"), eq(TENANT), eq(EMAIL), eq("123456"), eq("password-reset"), eq("email"), anyList()))
+                .thenReturn(Optional.of(state));
+        when(userRepository.getActiveRecoverySubject(TENANT, 123L)).thenReturn(new User()
+                .setId(123L).setTenantId(TENANT).setStatus(true).setVersion(2)
+                .setEmail("verified@example.test").setEmailVerified(true));
+
+        assertThat(applicationService.resetComplete(TENANT, "f24b1a2e-1ca6-4e32-bf2d-2e1873172175", EMAIL, "123456",
+                strongPassword(), "127.0.0.1").status().name()).isEqualTo("INVALID");
+
+        verify(userRepository, never()).updateRecoveryPassword(any(), anyString());
+        verifyNoInteractions(recoveryContacts, resetSecurityService);
+    }
+
+    /** 数据库乐观条件未匹配不能返回成功，也不能撤销另一次更新后的凭证。 */
+    @Test
+    void staleRecoveryUpdateFailsWithoutRevocation() {
+        activeTenant();
+        TenantLoginPolicy resetPolicy = policy("SELF_SERVICE", "email", "email");
+        resetPolicy.setRevokeSessionsAfterReset(true);
+        when(policyRepository.findActiveByTenantId(TENANT)).thenReturn(Optional.of(resetPolicy));
+        allowAccountAction("reset-complete", EMAIL, 5);
+        PublicRegistrationStateStore.State state = processingResetState();
+        state.subjectId = 123L;
+        state.subjectVersion = 1;
+        state.purpose = "password-reset";
+        when(stateStore.claimProcessing(eq("f24b1a2e-1ca6-4e32-bf2d-2e1873172175"), eq(TENANT), eq(EMAIL), eq("123456"), eq("password-reset"), eq("email"), anyList()))
+                .thenReturn(Optional.of(state));
+        User user = new User().setId(123L).setTenantId(TENANT).setStatus(true).setVersion(1)
+                .setEmail("verified@example.test").setEmailVerified(true);
+        when(userRepository.getActiveRecoverySubject(TENANT, 123L)).thenReturn(user);
+        when(recoveryContacts.verifiedEmail(TENANT, 123L)).thenReturn(Optional.of("verified@example.test"));
+        when(stateStore.matchesRecoveryChannel(state, "verified@example.test")).thenReturn(true);
+        when(resetCommit.commit(any(), eq(123L), eq(1), anyString(), anyString()))
+                .thenThrow(new IllegalStateException("simulated stale update"));
+
+        assertThat(applicationService.resetComplete(TENANT, "f24b1a2e-1ca6-4e32-bf2d-2e1873172175", EMAIL, "123456",
+                strongPassword(), "127.0.0.1").status().name()).isEqualTo("INVALID");
+
+        verify(resetCommit).commit(any(), eq(123L), eq(1), eq(user.getEmail()), anyString());
+        verifyNoInteractions(resetSecurityService);
+    }
+
+    /** 未绑定主体的旧重置流程不能按调用者邮箱重新选择用户。 */
+    @Test
+    void legacyResetWithoutSubjectCannotChooseAccountAtCompletion() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT))
+                .thenReturn(Optional.of(policy("SELF_SERVICE", "email", "email")));
+        allowAccountAction("reset-complete", EMAIL, 5);
+        PublicRegistrationStateStore.State state = processingResetState();
+        state.purpose = "password-reset";
+        when(stateStore.claimProcessing(eq("f24b1a2e-1ca6-4e32-bf2d-2e1873172175"), eq(TENANT), eq(EMAIL), eq("123456"), eq("password-reset"), eq("email"), anyList()))
+                .thenReturn(Optional.of(state));
+
+        applicationService.resetComplete(TENANT, "f24b1a2e-1ca6-4e32-bf2d-2e1873172175", EMAIL, "123456", strongPassword(), "127.0.0.1");
+
+        verifyNoInteractions(userRepository, resetSecurityService);
+    }
+
+    /** 发码只向启动时绑定的已验证渠道投递，不向调用者账号字段投递。 */
+    @Test
+    void resetCodeUsesBoundVerifiedRecoveryChannel() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT))
+                .thenReturn(Optional.of(policy("SELF_SERVICE", "email", "email")));
+        allowAccountAction("reset-code", EMAIL, 3);
+        when(challengeVerifier.verify(anyString(), anyString(), anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(true);
+        PublicRegistrationStateStore.State state = new PublicRegistrationStateStore.State();
+        state.subjectId = 123L;
+        state.subjectVersion = 1;
+        User user = new User().setId(123L).setTenantId(TENANT).setStatus(true).setVersion(1)
+                .setEmail("verified@example.test").setEmailVerified(true);
+        when(stateStore.resetState("f24b1a2e-1ca6-4e32-bf2d-2e1873172175", TENANT, EMAIL)).thenReturn(Optional.of(state));
+        when(userRepository.getActiveRecoverySubject(TENANT, 123L)).thenReturn(user);
+        when(recoveryContacts.verifiedEmail(TENANT, 123L)).thenReturn(Optional.of("verified@example.test"));
+        when(stateStore.matchesRecoveryChannel(state, "verified@example.test")).thenReturn(true);
+        when(stateStore.issueCode("f24b1a2e-1ca6-4e32-bf2d-2e1873172175", TENANT, EMAIL, "password-reset", "email"))
+                .thenReturn(Optional.of("test-only-code"));
+
+        applicationService.resetCode(TENANT, "f24b1a2e-1ca6-4e32-bf2d-2e1873172175", EMAIL, "test-challenge", "127.0.0.1");
+
+        verify(delivery).deliver(TENANT, "email", "verified@example.test", "test-only-code");
+        verify(userRepository, never()).getByTenantIdAndUsername(anyString(), anyString());
+        verify(stateStore, never()).invalidate(anyString());
     }
 
     /**
@@ -399,7 +698,7 @@ class PublicRegistrationControllerTest {
     private void stubCreatedUser() {
         when(selfRegistrationUserService.create(anyString(), anyString(), anyString(), anyBoolean(), anyString(),
                 any(TenantLoginMethod.class), anyString()))
-                .thenAnswer(invocation -> Optional.of(new User()
+                .thenAnswer(invocation -> Optional.of(new User().setId(7L)
                         .setUsername(invocation.getArgument(1))
                         .setStatus(invocation.getArgument(3))));
     }
@@ -435,7 +734,7 @@ class PublicRegistrationControllerTest {
      */
     private PublicRegistrationCompleteDTO completeRequest() {
         PublicRegistrationCompleteDTO request = new PublicRegistrationCompleteDTO();
-        request.setRegistrationId("reg-1");
+        request.setRegistrationId("00000000-0000-0000-0000-000000000001");
         request.setIdentifier(EMAIL);
         request.setVerificationCode("123456");
         request.setPassword(strongPassword());
@@ -479,9 +778,18 @@ class PublicRegistrationControllerTest {
         policy.setPasswordResetMethods(resetMethods);
         policy.setRememberMeEnabled(false);
         policy.setRememberMeMaxAgeSeconds(0);
-        policy.setRevokeSessionsAfterReset(false);
+        policy.setRevokeSessionsAfterReset(true);
         policy.setStatus(true);
         return policy;
+    }
+
+    private static PublicRegistrationStateStore.State processingResetState() {
+        PublicRegistrationStateStore.State state = new PublicRegistrationStateStore.State();
+        state.verifierVersion = org.apollo.oauth.administration.principal.application.service.PublicAccountRequestVerifier.VERSION;
+        state.verifierSalt = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+        state.requestVerifier = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+        state.expiresAt = System.currentTimeMillis() + 120000;
+        return state;
     }
 
     private void activeTenant() {

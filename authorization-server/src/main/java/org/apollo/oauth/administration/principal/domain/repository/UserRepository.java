@@ -20,11 +20,30 @@ public interface UserRepository extends SuperCacheService<User> {
      *
      * <p>不修改密码、用户编码、租户或联系方式验证状态。职位状态未提交时保留原值。</p>
      *
-     * @param user 已读取并校验的用户资料，携带当前版本
+     * @param user           已读取并校验的用户资料，携带当前版本
      * @param contactUpdates 保护流程确认的EMAIL/PHONE变更；缺少键表示保留，值为null表示清空
      * @return 更新成功为true；记录不存在或版本不匹配为false
      */
     boolean updateProfile(User user, Map<String, String> contactUpdates);
+
+    /**
+     * 按显式租户与固定内部主体读取启用用户，不使用调用者账号重新选择主体。
+     *
+     * @param tenantId  已验证的租户标识
+     * @param subjectId 同租户固定内部主体标识
+     * @return 同租户启用且未删除的用户；无匹配时返回 null
+     */
+    User getActiveRecoverySubject(String tenantId, Long subjectId);
+
+    /**
+     * 在已有可写事务内读取并严格复核持久化渠道快照、验证状态及版本，再原子改密。
+     * email 是行快照而非投递地址；并发变更返回 false，读取后的并发变更由原版本条件更新拒绝。
+     *
+     * @param expected        包含可信租户、主体、启动版本及持久化渠道的用户快照
+     * @param encodedPassword 已编码的新密码，禁止传入明文
+     * @return 密码和版本同步更新成功返回 true；参数无效或条件不匹配返回 false
+     */
+    boolean updateRecoveryPassword(User expected, String encodedPassword);
 
     /**
      * 获取租户IDAnd用户名。

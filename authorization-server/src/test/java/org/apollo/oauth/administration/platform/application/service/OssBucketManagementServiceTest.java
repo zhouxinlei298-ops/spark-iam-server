@@ -31,7 +31,7 @@ class OssBucketManagementServiceTest {
     @Test
     void mismatchedRevisionAndInvalidOperationNeverEnqueue() {
         when(access.requiredActor()).thenReturn("actor");
-        when(configurations.lock(1)).thenReturn(OssStorageDefinition.builder().revision(3).build());
+        when(configurations.claimVersion(1)).thenReturn(OssStorageDefinition.builder().revision(3).build());
         assertThatThrownBy(() -> service.request(1, 2, "VERIFY_BUCKET"))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.request(1, 3, "SET_PUBLIC_POLICY"))
@@ -44,7 +44,7 @@ class OssBucketManagementServiceTest {
         when(access.requiredActor()).thenReturn("actor");
         OssStorageDefinition definition =
                 OssStorageDefinition.builder().revision(3).retired(true).build();
-        when(configurations.lock(1)).thenReturn(definition);
+        when(configurations.claimVersion(1)).thenReturn(definition);
         assertThatThrownBy(() -> service.request(1, 3, "CREATE_BUCKET"))
                 .isInstanceOf(IllegalArgumentException.class);
         service.request(1, 3, "VERIFY_BUCKET");

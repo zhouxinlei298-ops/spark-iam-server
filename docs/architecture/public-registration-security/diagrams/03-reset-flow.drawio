@@ -1,0 +1,89 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="03-reset-flow" name="密码重置：所有权与撤销边界">
+    <mxGraphModel background="#F2EFE8" grid="0" page="0" pageWidth="1300" pageHeight="1420" pageScale="1" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="border" value="" style="rounded=0;fillColor=none;strokeColor=#B9B3AB;strokeWidth=1.5;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="20" width="1260" height="1380" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="密码重置：所有权与撤销边界" style="text;whiteSpace=wrap;align=center;fontStyle=1;fontSize=32;fontColor=#1F1F1C;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="70" y="50" width="1160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="设计提议：既有领域内加固；箭头表示顺序或依赖，不代表新增领域" style="text;fontSize=15;fontColor=#7A756E;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="80" y="120" width="1140" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n0" value="01  浏览器 → reset/start&#10;绑定恢复账号与固定用途" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="150" y="200" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="w0" value="统一公开响应&#10;不公开账号是否存在" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="750" y="200" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b0" edge="1" source="n0" target="w0" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n1" value="02  账号应用 → 挑战／邮件&#10;挑战＋预算＋有界投递" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="150" y="390" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="w1" value="不可复用注册证明&#10;重发不清错误、不续硬截止" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="750" y="390" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b1" edge="1" source="n1" target="w1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" source="n0" target="n1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n2" value="03  浏览器 → reset/complete&#10;提交票据／验证码／新密码" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="150" y="580" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="w2" value="绑定与码原子比较&#10;错误次数耗尽即锁定" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="750" y="580" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b2" edge="1" source="n2" target="w2" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" source="n1" target="n2" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="04  账号应用 → 数据库&#10;凭据更新与操作结果同事务" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="150" y="770" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="w3" value="旧执行者隔离&#10;版本检查，不靠 Redis 租约授权" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="750" y="770" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b3" edge="1" source="n3" target="w3" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" source="n2" target="n3" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="05  既有撤销能力&#10;版本生效／可靠事件处理" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="150" y="960" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="w4" value="撤销窗口需冻结&#10;离线令牌不天然立即失效" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="750" y="960" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b4" edge="1" source="n4" target="w4" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" source="n3" target="n4" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="06  接口 → 浏览器&#10;达到约定保证才报成功" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="150" y="1150" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="w5" value="故障不能假成功&#10;恢复只查结果，不再次改密" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="750" y="1150" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b5" edge="1" source="n5" target="w5" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" source="n4" target="n5" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

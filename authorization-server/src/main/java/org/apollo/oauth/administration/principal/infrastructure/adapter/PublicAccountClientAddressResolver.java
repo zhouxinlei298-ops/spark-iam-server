@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
  * 公共账号流程客户端地址解析器
  * </p>
  * <p>
- * 默认使用容器远端地址；仅在部署显式开启可信 Header 后，才解析指定 Header 的第一个 IP。
+ * 默认使用容器远端地址；仅在直接 peer 属于显式登记代理网络时，从右向左解析有界转发链。
  * </p>
  *
  * @author zhouxinlei
@@ -60,14 +60,60 @@ public class PublicAccountClientAddressResolver {
         if (properties == null || !properties.isEnabled() || StringUtils.isBlank(properties.getHeaderName())) {
             return StringUtils.defaultString(request.getRemoteAddr());
         }
+        String peer = StringUtils.defaultString(request.getRemoteAddr());
+        if (!trusted(peer)) {
+            return peer;
+        }
         java.util.Enumeration<String> values = request.getHeaders(properties.getHeaderName());
-        while (values != null && values.hasMoreElements()) {
-            String candidate = forwardedFor(values.nextElement());
-            if (validIp(candidate)) {
-                return candidate;
+        if (values == null || !values.hasMoreElements()) {
+            return peer;
+        }
+        String value = values.nextElement();
+        if (values.hasMoreElements() || value == null || value.length() > 2048) {
+            return peer;
+        }
+        String[] chain = value.split(",", -1);
+        if (chain.length > 16) {
+            return peer;
+        }
+        // 从直接 peer 向左剥离已登记代理，不能信任客户端任意添加的最左 IP。
+        String client = peer;
+        for (int index = chain.length - 1; index >= 0; index--) {
+            if (!trusted(client)) {
+                break;
+            }
+            String candidate = forwardedFor(chain[index]);
+            if (!validIp(candidate)) {
+                return peer;
+            }
+            client = candidate;
+        }
+        return client;
+    }
+
+    /**
+     * 匹配显式登记的代理网络；无效配置失败关闭，不做 DNS 查询。
+     *
+     * @param address 已校验或容器提供的 IP
+     * @return 地址属于受信网络时为真
+     */
+    private boolean trusted(String address) {
+        if (!validIp(address) || properties.getTrustedProxyCidrs() == null) {
+            return false;
+        }
+        for (String cidr : properties.getTrustedProxyCidrs()) {
+            try {
+                if (cidr == null || !validIp(cidr.split("/", -1)[0])) {
+                    return false;
+                }
+                if (new org.springframework.security.web.util.matcher.IpAddressMatcher(cidr).matches(address)) {
+                    return true;
+                }
+            } catch (IllegalArgumentException exception) {
+                return false;
             }
         }
-        return StringUtils.defaultString(request.getRemoteAddr());
+        return false;
     }
 
     /**

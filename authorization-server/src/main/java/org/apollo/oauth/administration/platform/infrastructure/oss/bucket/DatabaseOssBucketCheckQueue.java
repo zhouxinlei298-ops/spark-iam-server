@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 数据库行锁和防护令牌串行领取；中断任务租约过期后可恢复。
+ * 配置版本 CAS 与任务防护令牌条件更新协调领取；中断任务租约过期后可恢复。
  *
  * @author zhouxinlei
  * @see OssBucketCheckQueue
@@ -124,23 +124,23 @@ public class DatabaseOssBucketCheckQueue implements OssBucketCheckQueue {
      * @param now   用于租约判定的当前UTC时间
      * @return 持有新租约和固定配置快照的任务，无任务可领时返回null
      */
-    @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public OssBucketCheckAttempt claim(String owner, Instant now) {
         List<OssStorageCheckTask> tasks =
-                mapper.lockNextCheck(
+                mapper.findNextCheck(
                         utc(now), utc(now), OssStorageCheckStatementState.defaults());
         if (tasks.isEmpty()) {
             return null;
         }
         OssStorageCheckTask task = tasks.get(0);
         // 独立事务内仅构造固定快照；远端请求在事务外运行。
-        OssStorageDefinition configuration = configurations.lock(task.getConfigId());
+        OssStorageDefinition configuration = configurations.claimVersion(task.getConfigId());
         if (configuration == null || configuration.getRevision() != task.getConfigRevision()) {
             mapper.rejectChangedConfiguration(
-                    utc(now), task.getId(), OssStorageCheckStatementState.defaults());
+                    utc(now), task.getId(), task.getFencingToken(), OssStorageCheckStatementState.defaults());
             return null;
         }
-        // 配置行锁串行同目标领取；取得锁后复验，防止两个实例先各自锁住不同任务。
+        // 配置版本 CAS 仲裁同配置执行权；成功后复验，防止不同任务并行操作同一供应商配置。
         Long running =
                 mapper.countOtherRunningChecks(
                         task.getConfigId(), task.getId(), utc(now), OssStorageCheckStatementState.defaults());
@@ -148,13 +148,15 @@ public class DatabaseOssBucketCheckQueue implements OssBucketCheckQueue {
             return null;
         }
         long token = Math.addExact(task.getFencingToken(), 1);
-        mapper.startCheck(
+        if (mapper.startCheck(
                 utc(now),
                 owner,
                 utc(now.plusSeconds(120)),
                 token,
                 task.getId(),
-                OssStorageCheckStatementState.defaults());
+                OssStorageCheckStatementState.defaults()) != 1) {
+            return null;
+        }
         return new OssBucketCheckAttempt(
                 task.getId(), token, owner, task.getOperationType(), configuration);
     }

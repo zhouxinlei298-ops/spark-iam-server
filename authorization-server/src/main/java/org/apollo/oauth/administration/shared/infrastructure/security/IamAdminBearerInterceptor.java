@@ -1,6 +1,7 @@
 package org.apollo.oauth.administration.shared.infrastructure.security;
 
 import com.github.sparkzxl.core.constant.BaseContextConstants;
+import com.github.sparkzxl.iam.core.user.CredentialGenerationValidator;
 import com.github.sparkzxl.iam.core.context.OauthContext;
 import com.github.sparkzxl.iam.core.context.OauthContextManager;
 import com.github.sparkzxl.iam.core.context.OauthContextScope;
@@ -11,6 +12,7 @@ import com.github.sparkzxl.iam.server.token.AuthorizationService;
 import com.github.sparkzxl.iam.server.token.AuthorizationTokenType;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
@@ -19,6 +21,7 @@ import org.apollo.oauth.sharedkernel.oauth.OauthConstant;
 import org.apollo.oauth.sharedkernel.security.SelfServiceTenantPolicy;
 import org.apollo.oauth.sharedkernel.security.TenantContextSignature;
 import org.apollo.security.keyring.api.BffTenantContextSigner;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -44,6 +47,7 @@ public class IamAdminBearerInterceptor implements HandlerInterceptor {
     private final AuthorizationService authorizationService;
     private final OauthContextManager oauthContextManager;
     private final BffTenantContextSigner tenantContextSigner;
+    private CredentialGenerationValidator generationValidator;
 
     /**
      * 构造器。
@@ -58,6 +62,16 @@ public class IamAdminBearerInterceptor implements HandlerInterceptor {
         this.authorizationService = authorizationService;
         this.oauthContextManager = oauthContextManager;
         this.tenantContextSigner = tenantContextSigner;
+    }
+
+    /**
+     * 消费严格模式校验器，必须在绑定管理面上下文前拒绝旧或未知世代。
+     *
+     * @param validator 权威在线世代校验器，不允许为空
+     */
+    @Autowired(required = false)
+    public void setCredentialGenerationValidator(CredentialGenerationValidator validator) {
+        this.generationValidator = Objects.requireNonNull(validator, "validator");
     }
 
     /**
@@ -93,6 +107,10 @@ public class IamAdminBearerInterceptor implements HandlerInterceptor {
         String registeredClientId = authorization.registeredClientId();
         String actorTenantId = identity.principal().tenantId();
         if (StringUtils.isBlank(actorTenantId)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return false;
+        }
+        if (generationValidator != null && !generationValidator.isCurrent(identity)) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return false;
         }

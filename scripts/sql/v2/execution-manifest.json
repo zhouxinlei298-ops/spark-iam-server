@@ -1,0 +1,68 @@
+{
+  "manifestVersion": 1,
+  "versionDirectory": "v2",
+  "scope": "public-account-and-database-concurrency",
+  "automaticExecution": false,
+  "plans": [
+    {
+      "database": "mysql",
+      "steps": [
+        {
+          "step": 1,
+          "file": "mysql/0001-public-account-operation.sql",
+          "gate": "入口关闭；核对目标与历史记录；表不存在；执行后检查联合主键、索引、表及全部13列注释"
+        },
+        {
+          "step": 2,
+          "file": "mysql/0002-public-password-reset-revocation.sql",
+          "gate": "入口关闭；核对目标与历史记录；表不存在；执行后检查联合主键、待办索引、表及全部6列简短注释；不宣称撤销已完成"
+        },
+        {
+          "step": 3,
+          "file": "mysql/0003-public-password-reset-revocation-dispatch.sql",
+          "gate": "入口及执行器关闭；核对0002结构与历史记录；扩展认领/重试元数据；检查表及全部13列注释；不执行外部撤销"
+        },
+        {
+          "step": 4,
+          "file": "mysql/0004-credential-generation.sql",
+          "gate": "入口及执行器保持关闭；确认用户表基线、数值0/1删除列和0003；新增独立世代及正数约束；历史待办世代保持NULL，禁止回填、执行或作为完成证明；完成在线校验联动后才允许启用"
+        },
+        {
+          "step": 5,
+          "file": "mysql/0005-upload-initialization-version.sql",
+          "gate": "确认 tenant_info 基线、迁移历史及上传/注销入口关闭；新增上传初始化版本列，核对 BIGINT、NOT NULL、默认0及中文注释；全部写入实例升级后启用，不由应用自动执行"
+        }
+      ]
+    },
+    {
+      "database": "postgresql",
+      "steps": [
+        {
+          "step": 1,
+          "file": "postgresql/0001-public-account-operation.sql",
+          "gate": "入口关闭；核对目标与历史记录；表不存在；执行后检查联合主键、索引、表及全部13列注释"
+        },
+        {
+          "step": 2,
+          "file": "postgresql/0002-public-password-reset-revocation.sql",
+          "gate": "入口关闭；核对目标与历史记录；表不存在；执行后检查联合主键、待办索引、表及全部6列简短注释；不宣称撤销已完成"
+        },
+        {
+          "step": 3,
+          "file": "postgresql/0003-public-password-reset-revocation-dispatch.sql",
+          "gate": "入口及执行器关闭；核对0002结构与历史记录；扩展认领/重试元数据；检查表及全部13列注释；不执行外部撤销"
+        },
+        {
+          "step": 4,
+          "file": "postgresql/0004-credential-generation.sql",
+          "gate": "入口及执行器保持关闭；确认用户表基线、数值0/1删除列和0003；新增独立世代及正数约束；历史待办世代保持NULL，禁止回填、执行或作为完成证明；完成在线校验联动后才允许启用"
+        },
+        {
+          "step": 5,
+          "file": "postgresql/0005-upload-initialization-version.sql",
+          "gate": "确认 tenant_info 基线、迁移历史及上传/注销入口关闭；新增上传初始化版本列，核对 BIGINT、NOT NULL、默认0及中文注释；全部写入实例升级后启用，不由应用自动执行"
+        }
+      ]
+    }
+  ]
+}

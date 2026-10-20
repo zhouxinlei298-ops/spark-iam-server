@@ -36,6 +36,7 @@ import static org.mockito.ArgumentMatchers.any;
  */
 class UserServiceImplTest {
 
+    private final UserProtectionService protection = mock(UserProtectionService.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final RBACExecutorFactory rbacExecutorFactory = mock(RBACExecutorFactory.class);
     @SuppressWarnings("unchecked")
@@ -44,7 +45,7 @@ class UserServiceImplTest {
     private final UserServiceImpl userService = new UserServiceImpl(userRepository,
             mock(ExtendedAttributeService.class), mock(UserRoleRelationRepository.class),
             mock(PasswordBlockRepository.class), mock(OrganizationService.class), rbacExecutorFactory,
-            mock(UserCenterProtectionOperations.class), mock(UserProtectionService.class),
+            mock(UserCenterProtectionOperations.class), protection,
             criteriaApplier, new RequestContextCurrentTenantProvider(),
             mock(ProtectedProjectionLifecycle.class));
 
@@ -137,4 +138,29 @@ class UserServiceImplTest {
 
         verifyNoInteractions(rbacExecutorFactory);
     }
+    @Test
+    void resetPasswordCarriesTrustedVersionAndReturnsOptimisticConflict() {
+        when(userRepository.getByIdCache(42L)).thenReturn(new User().setId(42L).setVersion(7));
+        when(userRepository.updateById(any(User.class))).thenReturn(false);
+        assertThat(userService.resetPassword(new org.apollo.oauth.administration.principal.application.model.ResetUserPasswordDTO()
+                .setId(42L).setPassword("new-test-password"))).isFalse();
+        org.mockito.ArgumentCaptor<User> update=org.mockito.ArgumentCaptor.forClass(User.class);
+        verify(userRepository).updateById(update.capture());
+        assertThat(update.getValue().getId()).isEqualTo(42L);
+        assertThat(update.getValue().getVersion()).isEqualTo(7);
+    }
+
+    @Test
+    void forgotPasswordCarriesTrustedVersionAndReturnsOptimisticConflict() {
+        when(protection.findActiveUsers("13800001111"))
+                .thenReturn(Collections.singletonList(new User().setId(42L).setVersion(9)));
+        when(userRepository.updateById(any(User.class))).thenReturn(false);
+        assertThat(userService.forgotPassword(new org.apollo.oauth.administration.principal.application.model.ForgotPasswordDTO()
+                .setPhoneNumber("13800001111").setPassword("new-test-password"))).isFalse();
+        org.mockito.ArgumentCaptor<User> update=org.mockito.ArgumentCaptor.forClass(User.class);
+        verify(userRepository).updateById(update.capture());
+        assertThat(update.getValue().getId()).isEqualTo(42L);
+        assertThat(update.getValue().getVersion()).isEqualTo(9);
+    }
+
 }

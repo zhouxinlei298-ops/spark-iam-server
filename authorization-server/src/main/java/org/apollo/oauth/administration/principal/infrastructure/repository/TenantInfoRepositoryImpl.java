@@ -33,7 +33,16 @@ public class TenantInfoRepositoryImpl extends ServiceImpl<TenantInfoMapper, Tena
      * {@inheritDoc}
      */
     @Override
-    public List<String> lockByTenantId(String tenantId) {
-        return baseMapper.lockByTenantId(tenantId);
+    public List<String> claimUploadInitialization(String tenantId) {
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
+                || org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            throw new IllegalStateException("upload initialization claim requires a writable transaction");
+        }
+        Long version = baseMapper.findUploadInitializationVersion(tenantId);
+        if (version == null) { return java.util.Collections.emptyList(); }
+        if (baseMapper.advanceUploadInitializationVersion(tenantId, version) != 1) {
+            throw new IllegalStateException("上传初始化并发冲突，请重试");
+        }
+        return java.util.Collections.singletonList(tenantId);
     }
 }

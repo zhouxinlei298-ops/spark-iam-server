@@ -6,10 +6,12 @@
         FROM tenant_info
         WHERE tenant_id=#{tenantId}
     </select>
-    <select id="lockByTenantId" resultType="java.lang.String">
-        SELECT tenant_id
-        FROM tenant_info
-        WHERE tenant_id=#{tenantId}
-        FOR UPDATE
+    <select id="findUploadInitializationVersion" useCache="false" flushCache="true" resultType="java.lang.Long">
+        SELECT upload_init_version FROM tenant_info WHERE tenant_id=#{tenantId}
     </select>
+    <update id="advanceUploadInitializationVersion">
+        UPDATE tenant_info SET upload_init_version=upload_init_version+1
+        WHERE tenant_id=#{tenantId} AND upload_init_version=#{version}
+          AND upload_init_version &lt; 9223372036854775807
+    </update>
 </mapper>

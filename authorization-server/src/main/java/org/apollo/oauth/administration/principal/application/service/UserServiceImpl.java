@@ -1029,6 +1029,7 @@ public class UserServiceImpl implements UserService {
         String encodePassword = PasswordUtils.encodePassword(forgotPasswordDto.getPassword());
         User updateUser = new User();
         updateUser.setId(user.getId());
+        updateUser.setVersion(user.getVersion());
         updateUser.setPassword(encodePassword);
         return userRepository.updateById(updateUser);
     }
@@ -1042,6 +1043,7 @@ public class UserServiceImpl implements UserService {
         String encodePassword = PasswordUtils.encodePassword(resetUserPasswordDto.getPassword());
         User updateUser = new User();
         updateUser.setId(user.getId());
+        updateUser.setVersion(user.getVersion());
         updateUser.setPassword(encodePassword);
         return userRepository.updateById(updateUser);
     }

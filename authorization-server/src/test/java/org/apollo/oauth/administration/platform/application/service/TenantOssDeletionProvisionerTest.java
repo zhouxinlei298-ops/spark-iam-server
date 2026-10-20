@@ -14,6 +14,7 @@ import org.apollo.oauth.administration.platform.infrastructure.mapper.OssPublica
 import org.apollo.oauth.administration.platform.infrastructure.mapper.OssPublicationTenantMapper;
 import org.apollo.oauth.administration.platform.infrastructure.mapper.OssPurposeBindingMapper;
 import org.apollo.oauth.administration.platform.infrastructure.oss.bootstrap.DatabaseTenantOssDeletionProvisioner;
+import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -68,6 +69,8 @@ class TenantOssDeletionProvisionerTest {
     private OssPublicationConfigMapper targetConfigMapper;
     @Mock
     private OssPurposeBindingMapper bindingMapper;
+    @Mock
+    private TenantInfoRepository tenantInfoRepository;
 
     private DatabaseTenantOssDeletionProvisioner provisioner;
 
@@ -75,7 +78,7 @@ class TenantOssDeletionProvisionerTest {
     void setUp() {
         provisioner = new DatabaseTenantOssDeletionProvisioner(
                 access, environmentProvider, publications, targetMapper,
-                targetTenantMapper, targetConfigMapper, bindingMapper);
+                targetTenantMapper, targetConfigMapper, bindingMapper, tenantInfoRepository);
         when(targetTenantMapper.findByTargetIds(any())).thenReturn(Collections.singletonList(
                 new org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTenant()
                         .setTargetId(TARGET_ID).setTenantId(TENANT_ID)));
@@ -89,13 +92,15 @@ class TenantOssDeletionProvisionerTest {
 
     @Test
     void deletesTenantOssAuthorizationAndRepublishesAffectedSelectedTarget() {
+        when(tenantInfoRepository.claimUploadInitialization(TENANT_ID))
+                .thenReturn(Collections.singletonList(TENANT_ID));
         when(bindingMapper.findTenantBindings("TENANT", TENANT_ID))
                 .thenReturn(Collections.singletonList(binding()));
         when(targetMapper.findEnabledTargets(1))
                 .thenReturn(Collections.singletonList(targetRow()));
         when(targetConfigMapper.findConfigIdsByTargetId(TARGET_ID)).thenReturn(Collections.singletonList(CONFIG_ID));
         when(targetTenantMapper.findTenantIdsByTargetId(TARGET_ID)).thenReturn(Collections.singletonList(TENANT_ID));
-        when(targetMapper.lockManagedTarget(TARGET_ID))
+        when(targetMapper.claimManagedTarget(TARGET_ID))
                 .thenReturn(Collections.singletonList(targetRow()));
         when(publications.enqueue(any(OssPublicationTargetDefinition.class), anyString(), eq(ACTOR)))
                 .thenReturn(new OssPublicationReceipt(31, 2, "PENDING"));
@@ -103,11 +108,13 @@ class TenantOssDeletionProvisionerTest {
         provisioner.delete(TENANT_ID);
 
         InOrder order = inOrder(
-                bindingMapper, targetMapper, targetTenantMapper, targetConfigMapper, publications);
+                tenantInfoRepository, bindingMapper, targetMapper, targetTenantMapper,
+                targetConfigMapper, publications);
+        order.verify(tenantInfoRepository).claimUploadInitialization(TENANT_ID);
         order.verify(bindingMapper).findTenantBindings("TENANT", TENANT_ID);
         order.verify(bindingMapper).deleteTenantBindings("TENANT", TENANT_ID);
         order.verify(targetTenantMapper).deleteByTenantId(TENANT_ID);
-        order.verify(targetMapper).lockManagedTarget(TARGET_ID);
+        order.verify(targetMapper).claimManagedTarget(TARGET_ID);
         ArgumentCaptor<OssPublicationTargetDefinition> targetCaptor =
                 ArgumentCaptor.forClass(OssPublicationTargetDefinition.class);
         order.verify(publications).enqueue(targetCaptor.capture(), anyString(), eq(ACTOR));
@@ -117,6 +124,8 @@ class TenantOssDeletionProvisionerTest {
 
     @Test
     void deletesRelationsWhenNoTenantAuthorizationExistsAndDoesNotPublish() {
+        when(tenantInfoRepository.claimUploadInitialization(TENANT_ID))
+                .thenReturn(Collections.singletonList(TENANT_ID));
         when(bindingMapper.findTenantBindings("TENANT", TENANT_ID)).thenReturn(Collections.emptyList());
         when(targetMapper.findEnabledTargets(1)).thenReturn(Collections.emptyList());
 
@@ -137,6 +146,17 @@ class TenantOssDeletionProvisionerTest {
         verify(bindingMapper, never()).deleteTenantBindings(anyString(), anyString());
         verify(targetTenantMapper, never()).deleteByTenantId(anyString());
         verifyNoInteractions(publications);
+    }
+
+    @Test
+    void requiresUploadInitializationClaimBeforeDeletingTenantOssData() {
+        when(tenantInfoRepository.claimUploadInitialization(TENANT_ID)).thenReturn(Collections.emptyList());
+
+        assertThatThrownBy(() -> provisioner.delete(TENANT_ID))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("租户不存在");
+
+        verifyNoInteractions(bindingMapper, targetTenantMapper, publications);
     }
 
     private OssPurposeBindingCommand binding() {

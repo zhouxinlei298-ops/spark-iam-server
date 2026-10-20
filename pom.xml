@@ -42,6 +42,16 @@
         <module>integrations</module>
     </modules>
 
+    <profiles>
+        <!-- 仅本地源码联动验证；默认构建不得隐式依赖兄弟仓库存在。 -->
+        <profile>
+            <id>local-framework-source</id>
+            <modules>
+                <module>../spark-iam</module>
+            </modules>
+        </profile>
+    </profiles>
+
     <distributionManagement>
         <repository>
             <id>hznexus-releases</id>

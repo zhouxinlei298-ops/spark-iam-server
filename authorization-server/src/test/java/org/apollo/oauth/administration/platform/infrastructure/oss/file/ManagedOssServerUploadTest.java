@@ -123,7 +123,7 @@ class ManagedOssServerUploadTest {
                 .setExpiresAt(LocalDateTime.now(ZoneOffset.UTC).plusHours(1));
         when(identity.requiredTenantId()).thenReturn("tenant-a");
         when(identity.requiredSubject()).thenReturn("7");
-        when(tenants.lockByTenantId("tenant-a")).thenReturn(Collections.singletonList("tenant-a"));
+        when(tenants.claimUploadInitialization("tenant-a")).thenReturn(Collections.singletonList("tenant-a"));
         when(records.save(any())).thenReturn(true);
         Configuration config = new Configuration();
         config.setClientId("fixed-client");

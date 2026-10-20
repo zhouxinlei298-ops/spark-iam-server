@@ -1,0 +1,89 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="05-defense-recovery" name="纵深防御：拒绝点与故障恢复">
+    <mxGraphModel background="#F2EFE8" grid="0" page="0" pageWidth="1300" pageHeight="1420" pageScale="1" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="border" value="" style="rounded=0;fillColor=none;strokeColor=#B9B3AB;strokeWidth=1.5;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="20" width="1260" height="1380" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="纵深防御：拒绝点与故障恢复" style="text;whiteSpace=wrap;align=center;fontStyle=1;fontSize=32;fontColor=#1F1F1C;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="70" y="50" width="1160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="设计提议：既有领域内加固；箭头表示顺序或依赖，不代表新增领域" style="text;fontSize=15;fontColor=#7A756E;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="80" y="120" width="1140" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n0" value="01  廉价入口控制&#10;连接／体积／来源／严格解析" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="150" y="200" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="w0" value="非法请求就地拒绝&#10;不进入挑战或密码哈希" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="750" y="200" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b0" edge="1" source="n0" target="w0" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n1" value="02  凭证与权威绑定&#10;Cookie／CSRF／随机票据" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="150" y="390" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="w1" value="伪造或重放拒绝&#10;票据不等于真人或身份" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="750" y="390" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b1" edge="1" source="n1" target="w1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" source="n0" target="n1" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n2" value="03  动作资源预算&#10;全局／租户／来源／账号" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="150" y="580" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="w2" value="任一预算失败拒绝&#10;部分预留可耗预算，不可放行" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="750" y="580" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b2" edge="1" source="n2" target="w2" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" source="n1" target="n2" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="04  原子副作用门禁&#10;校验挑战／码并领取流程" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="150" y="770" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="w3" value="核心依赖故障关闭&#10;不取消挑战、不开放旧旁路" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="750" y="770" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b3" edge="1" source="n3" target="w3" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" source="n2" target="n3" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="05  数据库本地事务&#10;操作记录／账号／可靠事件" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="150" y="960" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="w4" value="提交前失败&#10;同指纹受控重试与版本隔离" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="750" y="960" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b4" edge="1" source="n4" target="w4" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" source="n3" target="n4" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="06  结果恢复与运营&#10;提交结果查询／告警／暂停" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="150" y="1150" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="w5" value="提交后响应丢失&#10;最小结果恢复，保留既有登录" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="750" y="1150" width="440" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b5" edge="1" source="n5" target="w5" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" source="n4" target="n5" parent="1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=16;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

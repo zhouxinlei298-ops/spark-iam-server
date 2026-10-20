@@ -184,7 +184,7 @@ class OssStorageManagementServiceTest {
     @Test
     void publishedLocationAndIdentityAreImmutable() {
         authorize();
-        when(repository.lock(1)).thenReturn(old());
+        when(repository.claimVersion(1)).thenReturn(old());
         when(repository.referenced(1)).thenReturn(true);
         OssStorageChangeCommand command = command();
         command.setId(1L);
@@ -210,7 +210,7 @@ class OssStorageManagementServiceTest {
     @Test
     void credentialRotationIncrementsConfigVersionAndPreservesPosition() {
         authorize();
-        when(repository.lock(1)).thenReturn(old());
+        when(repository.claimVersion(1)).thenReturn(old());
         when(repository.referenced(1)).thenReturn(true);
         when(environment.saveCredentials("new-access", "new-secret"))
                 .thenReturn("sealed:0123456789abcdef0123456789abcdef");
@@ -235,7 +235,7 @@ class OssStorageManagementServiceTest {
     @Test
     void referencedConfigurationCannotBeDeleted() {
         authorize();
-        when(repository.lock(1)).thenReturn(old());
+        when(repository.claimVersion(1)).thenReturn(old());
         when(repository.referenced(1)).thenReturn(true);
         assertThatThrownBy(() -> service.delete(1, 4)).isInstanceOf(IllegalArgumentException.class);
         verify(repository, never()).delete(anyLong(), anyLong());
@@ -245,7 +245,7 @@ class OssStorageManagementServiceTest {
     @Test
     void disabledPurposeDoesNotPreventExistingReadPolicyMaintenance() {
         authorize();
-        when(repository.lock(1)).thenReturn(old());
+        when(repository.claimVersion(1)).thenReturn(old());
         OssStorageChangeCommand command = command();
         command.setId(1L);
         command.setVersion(4);
@@ -259,7 +259,7 @@ class OssStorageManagementServiceTest {
     @Test
     void enabledBindingRequiresMatchingPurposeAndEnabledTarget() {
         authorize();
-        when(repository.lock(1)).thenReturn(old());
+        when(repository.claimVersion(1)).thenReturn(old());
         OssPurposeBindingCommand binding = new OssPurposeBindingCommand();
         binding.setConfigId(1L);
         binding.setServiceCode("apollo-file");
@@ -277,7 +277,7 @@ class OssStorageManagementServiceTest {
     @Test
     void auditBindingCannotReuseEarlierRevisionBucketVerification() {
         authorize();
-        when(repository.lock(1)).thenReturn(old("AUDIT_ARCHIVE"));
+        when(repository.claimVersion(1)).thenReturn(old("AUDIT_ARCHIVE"));
         when(repository.dictionaryEnabled(OssOptionDictionaryEnum.PURPOSE.getType(), "AUDIT_ARCHIVE")).thenReturn(true);
         OssPurposeBindingCommand binding = new OssPurposeBindingCommand();
         binding.setConfigId(1L);
@@ -300,7 +300,7 @@ class OssStorageManagementServiceTest {
     void attachmentAndPublicAssetBindingsDoNotRequirePrivateBucket() {
         authorize();
         for (String purpose : new String[]{"BUSINESS_ATTACHMENT", "PUBLIC_ASSET"}) {
-            when(repository.lock(1)).thenReturn(old(purpose));
+            when(repository.claimVersion(1)).thenReturn(old(purpose));
             when(repository.dictionaryEnabled(OssOptionDictionaryEnum.PURPOSE.getType(), purpose)).thenReturn(true);
             OssPurposeBindingCommand binding = new OssPurposeBindingCommand();
             binding.setConfigId(1L);

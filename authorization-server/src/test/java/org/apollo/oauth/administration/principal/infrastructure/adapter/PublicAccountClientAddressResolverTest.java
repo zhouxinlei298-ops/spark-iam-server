@@ -36,7 +36,7 @@ class PublicAccountClientAddressResolverTest {
         MockHttpServletRequest request = request("10.0.0.8");
         request.addHeader("X-Real-Ip", "203.0.113.9, 198.51.100.7");
 
-        assertThat(resolver(true, "X-Real-Ip").resolve(request)).isEqualTo("203.0.113.9");
+        assertThat(resolver(true, "X-Real-Ip").resolve(request)).isEqualTo("198.51.100.7");
     }
 
     /**
@@ -47,7 +47,7 @@ class PublicAccountClientAddressResolverTest {
         MockHttpServletRequest request = request("10.0.0.8");
         request.addHeader("Forwarded", "for=203.0.113.9:443, for=198.51.100.7");
 
-        assertThat(resolver(true, "Forwarded").resolve(request)).isEqualTo("203.0.113.9");
+        assertThat(resolver(true, "Forwarded").resolve(request)).isEqualTo("198.51.100.7");
     }
 
     /**
@@ -79,6 +79,27 @@ class PublicAccountClientAddressResolverTest {
         assertThat(resolver(true, "X-Real-Ip").resolve(request)).isEqualTo("2001:db8::1");
     }
 
+    /** 非代理直连不能通过伪造转发头切换限流身份。 */
+    @Test
+    void untrustedPeerCannotSupplyForwardedIdentity() {
+        MockHttpServletRequest request = request("198.51.100.8");
+        request.addHeader("X-Real-Ip", "203.0.113.9");
+        assertThat(resolver(true, "X-Real-Ip").resolve(request)).isEqualTo("198.51.100.8");
+    }
+
+    /** 重复头与未登记代理均回退到 peer，不合并多个 caller 声明。 */
+    @Test
+    void duplicateHeaderAndMissingProxyAllowlistUsePeer() {
+        MockHttpServletRequest request = request("10.0.0.8");
+        request.addHeader("X-Real-Ip", "203.0.113.9");
+        request.addHeader("X-Real-Ip", "198.51.100.7");
+        assertThat(resolver(true, "X-Real-Ip").resolve(request)).isEqualTo("10.0.0.8");
+        PublicAccountClientAddressProperties properties = new PublicAccountClientAddressProperties();
+        properties.setEnabled(true);
+        properties.setHeaderName("X-Real-Ip");
+        assertThat(new PublicAccountClientAddressResolver(properties).resolve(request)).isEqualTo("10.0.0.8");
+    }
+
     /**
      * 构建客户端地址解析器。
      *
@@ -90,6 +111,7 @@ class PublicAccountClientAddressResolverTest {
         PublicAccountClientAddressProperties properties = new PublicAccountClientAddressProperties();
         properties.setEnabled(enabled);
         properties.setHeaderName(headerName);
+        properties.setTrustedProxyCidrs(java.util.Collections.singletonList("10.0.0.0/8"));
         return new PublicAccountClientAddressResolver(properties);
     }
 

@@ -46,7 +46,7 @@
         LIMIT 1
     </select>
 
-    <select id="lockNextCheck" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask">
+    <select id="findNextCheck" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask">
         SELECT t.id,t.operation_id,t.config_id,t.config_revision,t.operation_type,t.status,t.capability,
                t.result_json,t.cleanup_object_key,t.error_code,t.started_at,t.finished_at,t.lock_owner,
                t.locked_until,t.fencing_token,t.created_at,t.created_by,t.updated_at,t.updated_by
@@ -60,7 +60,7 @@
                  AND busy.status=#{state.checkStatusRunning}
                  AND busy.locked_until &gt; #{busyAfter})
         ORDER BY t.id
-        LIMIT 1 FOR UPDATE
+        LIMIT 1
     </select>
 
     <update id="rejectChangedConfiguration">
@@ -70,7 +70,9 @@
             finished_at=#{finishedAt},
             lock_owner=NULL,
             locked_until=NULL
-        WHERE id=#{taskId}
+        WHERE id=#{taskId} AND fencing_token=#{previousToken}
+          AND (status=#{state.checkStatusPending} OR (status=#{state.checkStatusRunning}
+               AND (locked_until IS NULL OR locked_until &lt;= #{finishedAt})))
     </update>
 
     <select id="countActiveByConfigId" resultType="java.lang.Long">
@@ -95,7 +97,9 @@
             lock_owner=#{owner},
             locked_until=#{lockedUntil},
             fencing_token=#{fencingToken}
-        WHERE id=#{taskId}
+        WHERE id=#{taskId} AND fencing_token=#{fencingToken} - 1
+          AND (status=#{state.checkStatusPending} OR (status=#{state.checkStatusRunning}
+               AND (locked_until IS NULL OR locked_until &lt;= #{startedAt})))
     </update>
 
     <update id="completeCheck">

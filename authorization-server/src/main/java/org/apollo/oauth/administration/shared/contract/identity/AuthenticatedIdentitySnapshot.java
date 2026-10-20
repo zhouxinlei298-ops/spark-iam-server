@@ -32,6 +32,8 @@ public final class AuthenticatedIdentitySnapshot implements Serializable {
     private final Boolean emailVerified;
     private final Boolean phoneNumberVerified;
     private final Map<String, String> attributes;
+    /** 原认证读取的独立世代；缺失表示旧快照，不允许读取当前值补齐。 */
+    private final Long credentialGeneration;
 
     /**
      * AuthenticatedIdentitySnapshot构造器。
@@ -57,6 +59,39 @@ public final class AuthenticatedIdentitySnapshot implements Serializable {
                                          String avatar, String gender, String birthdate, String address,
                                          Boolean emailVerified, Boolean phoneNumberVerified,
                                          Map<String, String> attributes) {
+        this(subjectId, tenantId, username, name, displayName, email, phoneNumber, nickname, avatar,
+                gender, birthdate, address, emailVerified, phoneNumberVerified, attributes, null);
+    }
+
+    /**
+     * 从原始可信用户读取构造带独立凭据世代的不可变快照，不从扩展属性取世代。
+     *
+     * @param subjectId 主体标识
+     * @param tenantId 租户标识
+     * @param username 登录账号
+     * @param name 名称
+     * @param displayName 显示名称
+     * @param email 受保护邮箱投影
+     * @param phoneNumber 受保护手机号投影
+     * @param nickname 昵称
+     * @param avatar 头像
+     * @param gender 性别
+     * @param birthdate 出生日期
+     * @param address 地址
+     * @param emailVerified 邮箱验证状态
+     * @param phoneNumberVerified 手机验证状态
+     * @param attributes 扩展资料，不作为凭据世代来源
+     * @param credentialGeneration 原认证读取的独立正数世代，旧快照可为空
+     */
+    public AuthenticatedIdentitySnapshot(SubjectId subjectId, TenantId tenantId, String username, String name,
+                                         String displayName, String email, String phoneNumber, String nickname,
+                                         String avatar, String gender, String birthdate, String address,
+                                         Boolean emailVerified, Boolean phoneNumberVerified,
+                                         Map<String, String> attributes, Long credentialGeneration) {
+        if (credentialGeneration != null && credentialGeneration <= 0) {
+            throw new IllegalArgumentException("credential generation must be positive");
+        }
+        this.credentialGeneration = credentialGeneration;
         if (subjectId == null || tenantId == null) {
             throw new IllegalArgumentException("subjectId and tenantId are required");
         }
@@ -76,6 +111,15 @@ public final class AuthenticatedIdentitySnapshot implements Serializable {
         this.phoneNumberVerified = phoneNumberVerified;
         this.attributes = Collections.unmodifiableMap(new LinkedHashMap<>(
                 attributes == null ? Collections.emptyMap() : attributes));
+    }
+
+    /**
+     * 获取原认证读取的独立世代，不推算或查询当前世代。
+     *
+     * @return 原认证世代，旧快照缺失时为空
+     */
+    public Long getCredentialGeneration() {
+        return credentialGeneration;
     }
 
     /**

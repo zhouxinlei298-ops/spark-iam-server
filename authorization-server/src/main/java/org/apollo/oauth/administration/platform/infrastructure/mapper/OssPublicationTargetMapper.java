@@ -59,12 +59,29 @@ public interface OssPublicationTargetMapper extends BaseMapper<OssPublicationTar
             @Param("actor") String actor);
 
     /**
-     * 锁定目标定义以保护范围与挂载变更。
+     * 读取目标定义快照，后续须通过版本条件更新取得修改权。
      *
      * @param targetId 受控发布目标主键
      * @return 符合条件的记录列表，无匹配记录时为空
      */
-    List<OssPublicationTarget> lockManagedTarget(@Param("targetId") Long targetId);
+    @org.apache.ibatis.annotations.Options(useCache = false, flushCache = org.apache.ibatis.annotations.Options.FlushCachePolicy.TRUE)
+    List<OssPublicationTarget> findManagedTarget(@Param("targetId") Long targetId);
+
+    /** 版本条件更新是目标及关联关系变更的共同事务入口。 */
+    int advanceTargetVersion(@Param("targetId") Long targetId, @Param("version") long version);
+
+    /** 返回用于校验命令的原快照；已取得的下一个版本随当前事务整体提交或回滚。 */
+    default List<OssPublicationTarget> claimManagedTarget(Long targetId) {
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
+                || org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            throw new IllegalStateException("target claim requires a writable transaction");
+        }
+        List<OssPublicationTarget> previous = findManagedTarget(targetId);
+        if (!previous.isEmpty() && advanceTargetVersion(targetId, previous.get(0).getVersion()) != 1) {
+            throw new IllegalStateException("发布目标并发变更，请重试");
+        }
+        return previous;
+    }
 
     /**
      * 按版本更新目标定义并递增修订号。

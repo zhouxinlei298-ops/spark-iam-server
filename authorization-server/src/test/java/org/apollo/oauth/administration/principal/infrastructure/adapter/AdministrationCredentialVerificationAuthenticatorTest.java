@@ -27,6 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -144,6 +146,27 @@ class AdministrationCredentialVerificationAuthenticatorTest {
         assertFalse(result.isAuthenticated());
         assertEquals(CredentialVerificationResult.Reason.ACCOUNT_LOCKED, result.reason());
         verify(userRepository, never()).getByTenantIdAndUsername(anyString(), anyString());
+    }
+
+    /** 原密码验证后发生重置时，身份仍保留原读取的世代，不能靠再次取用户升级。 */
+    @Test
+    void resetDuringProjectionCannotPromoteTheOriginalPasswordProof() {
+        java.util.concurrent.atomic.AtomicLong current = new java.util.concurrent.atomic.AtomicLong(51L);
+        User original = user("tenant-a", "correct-password").setCredentialGeneration(51L).setVersion(3);
+        when(userRepository.getByTenantIdAndUsername("tenant-a", "alice")).thenReturn(original);
+        when(userProtectionService.maskedValues("tenant-a", 42L,
+                Arrays.asList(ProtectedFieldCode.USER_EMAIL, ProtectedFieldCode.USER_PHONE))).thenAnswer(call -> {
+                    current.incrementAndGet();
+                    return protectedValues("a****@example.com", "138****8000");
+                });
+        CredentialVerificationResult result = authenticator.authenticate(request());
+        assertTrue(result.isAuthenticated());
+        assertEquals(Long.valueOf(51L), result.identity().credentialGeneration());
+        com.github.sparkzxl.iam.core.user.OnlineCredentialGenerationValidator validator =
+                new com.github.sparkzxl.iam.core.user.OnlineCredentialGenerationValidator((tenant, subject) -> current.get());
+        assertFalse(validator.isCurrent(result.identity()));
+        verify(userRepository, times(1)).getByTenantIdAndUsername("tenant-a", "alice");
+        verifyNoMoreInteractions(userRepository);
     }
 
     private CredentialVerificationRequest request() {

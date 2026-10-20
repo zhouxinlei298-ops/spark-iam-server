@@ -4,6 +4,11 @@ import java.time.Duration;
 import java.util.*;
 import java.util.regex.Pattern;
 import org.apache.commons.lang3.StringUtils;
+import org.apollo.oauth.administration.principal.application.port.PublicAccountChallengeVerifier;
+import org.apollo.oauth.administration.principal.application.port.PublicAccountOperationJournal;
+import org.apollo.oauth.administration.principal.application.model.PublicAccountOperationCommand;
+import org.apollo.oauth.administration.principal.application.model.PublicAccountOperationResult;
+import org.apollo.oauth.administration.principal.application.port.PublicAccountRecoveryContact;
 import org.apollo.oauth.administration.principal.application.model.PublicAccountProcessResult;
 import org.apollo.oauth.administration.principal.domain.model.PublicAccountProcessPurpose;
 import org.apollo.oauth.administration.principal.domain.repository.UserRepository;
@@ -16,14 +21,14 @@ import org.apollo.oauth.administration.shared.contract.application.TenantRegistr
 import org.apollo.oauth.administration.shared.domain.constant.enums.UserTypeEnum;
 import org.apollo.oauth.administration.shared.infrastructure.utils.PasswordUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.apollo.oauth.administration.principal.application.port.PublicPasswordResetCommit;
 
 /**
  * <p>
  * 公共注册与密码重置应用服务
  * </p>
  * <p>
- * 聚合租户策略、匿名限流、验证码状态、用户仓储、审计和凭证撤销，完整承载匿名注册与密码重置业务流程。
+ * 聚合租户策略、匿名限流、验证码状态、用户仓储、审计和撤销待办提交，承载匿名注册与密码重置编排。
  * </p>
  *
  * @author zhouxinlei
@@ -50,38 +55,50 @@ public class PublicRegistrationApplicationService {
     private final PublicRegistrationStateStore stateStore;
     private final PublicRegistrationVerificationDelivery verificationDelivery;
     private final PublicRegistrationAuditPublisher auditPublisher;
-    private final PasswordResetSecurityService passwordResetSecurityService;
+    private final PublicPasswordResetCommit passwordResetCommit;
     private final PublicAccountRequestRateLimiter rateLimiter;
     private final PublicSelfRegistrationUserService selfRegistrationUserService;
+    private final PublicAccountChallengeVerifier challengeVerifier;
+    private final PublicAccountRecoveryContact recoveryContacts;
+    private final PublicAccountOperationJournal operations;
 
     /**
      * 创建公共注册与密码重置应用服务
      *
-     * @param projectionProvider           租户登录页策略投影提供者（租户 + 登录策略）
-     * @param userRepository               用户仓储
-     * @param stateStore                   公共注册状态存储
-     * @param verificationDelivery         验证码发送服务
-     * @param auditPublisher               公共注册审计发布器
-     * @param passwordResetSecurityService 密码重置安全服务
-     * @param rateLimiter                  公共账号请求限流器
-     * @param selfRegistrationUserService  自助注册用户创建服务
+     * @param projectionProvider          租户登录页策略投影提供者（租户 + 登录策略）
+     * @param userRepository              用户仓储
+     * @param stateStore                  公共注册状态存储
+     * @param verificationDelivery        验证码发送服务
+     * @param auditPublisher              公共注册审计发布器
+     * @param passwordResetCommit         密码与撤销待办同库提交端口
+     * @param rateLimiter                 公共账号请求限流器
+     * @param selfRegistrationUserService 自助注册用户创建服务
+     * @param challengeVerifier           可信挑战验证端口，未配置时拒绝真实投递
+     * @param recoveryContacts            恢复用途的受控渠道读取端口
+     * @param operations                  同库操作记录与同步业务事务边界
      */
     public PublicRegistrationApplicationService(TenantAuthPolicyProjectionProvider projectionProvider,
                                                 UserRepository userRepository,
                                                 PublicRegistrationStateStore stateStore,
                                                 PublicRegistrationVerificationDelivery verificationDelivery,
                                                 PublicRegistrationAuditPublisher auditPublisher,
-                                                PasswordResetSecurityService passwordResetSecurityService,
+                                                PublicPasswordResetCommit passwordResetCommit,
                                                 PublicAccountRequestRateLimiter rateLimiter,
-                                                PublicSelfRegistrationUserService selfRegistrationUserService) {
+                                                PublicSelfRegistrationUserService selfRegistrationUserService,
+                                                PublicAccountChallengeVerifier challengeVerifier,
+                                                PublicAccountRecoveryContact recoveryContacts,
+                                                PublicAccountOperationJournal operations) {
         this.projectionProvider = projectionProvider;
         this.userRepository = userRepository;
         this.stateStore = stateStore;
         this.verificationDelivery = verificationDelivery;
         this.auditPublisher = auditPublisher;
-        this.passwordResetSecurityService = passwordResetSecurityService;
+        this.passwordResetCommit = passwordResetCommit;
         this.rateLimiter = rateLimiter;
         this.selfRegistrationUserService = selfRegistrationUserService;
+        this.challengeVerifier = challengeVerifier;
+        this.recoveryContacts = recoveryContacts;
+        this.operations = operations;
     }
 
     /**
@@ -95,7 +112,11 @@ public class PublicRegistrationApplicationService {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("enabled", registrationEnabled(policy));
         body.put("mode", registrationMode(policy).code());
-        body.put("methods", split(policy == null ? null : policy.getRegistrationMethods()));
+        Set<String> methods = split(policy == null ? null : policy.getRegistrationMethods());
+        // 尚未完成受保护纯密码链路前，不向页面声明该方式可用。
+        methods.remove(TenantLoginMethod.PASSWORD.wireValue());
+        body.put("methods", methods);
+        body.put("deliveryAvailable", challengeVerifier.available());
         body.put("termsVersion", TERMS_VERSION);
         Map<String, Object> passwordPolicy = new LinkedHashMap<>();
         passwordPolicy.put("minLength", 12);
@@ -132,14 +153,15 @@ public class PublicRegistrationApplicationService {
     /**
      * 签发独立注册验证码
      *
-     * @param tenant         租户 ID
-     * @param registrationId 注册流程 ID
-     * @param identifier     账号标识
-     * @param remoteAddress  来源地址
+     * @param tenant            租户 ID
+     * @param registrationId    注册流程 ID
+     * @param identifier        账号标识
+     * @param challengeResponse 不可信挑战响应，缺失或未验证不能投递
+     * @param remoteAddress     来源地址
      * @return 验证码签发结果
      */
     public PublicAccountProcessResult issueRegistrationCode(String tenant, String registrationId,
-                                                            String identifier, String remoteAddress) {
+                                                            String identifier, String challengeResponse, String remoteAddress) {
         TenantLoginPolicy policy = activePolicy(tenant);
         String normalizedIdentifier = identifier(identifier);
         if (!allow(tenant, "registration-code", normalizedIdentifier, remoteAddress, 3)
@@ -148,7 +170,12 @@ public class PublicRegistrationApplicationService {
                 || !validEmail(normalizedIdentifier)) {
             return PublicAccountProcessResult.throttled(genericDelivery());
         }
-        issueCode(tenant, registrationId, normalizedIdentifier, "PUBLIC_REGISTRATION_CODE_REQUESTED");
+        if (!challengeAccepted(tenant, PublicAccountProcessPurpose.REGISTRATION.code(), registrationId,
+                "SEND_CODE", challengeResponse, remoteAddress)) {
+            return PublicAccountProcessResult.accepted(genericDelivery());
+        }
+        issueCode(tenant, registrationId, normalizedIdentifier, PublicAccountProcessPurpose.REGISTRATION,
+                "PUBLIC_REGISTRATION_CODE_REQUESTED");
         return PublicAccountProcessResult.accepted(genericDelivery());
     }
 
@@ -170,25 +197,16 @@ public class PublicRegistrationApplicationService {
                                                String termsAccepted, String remoteAddress) {
         TenantLoginPolicy policy = activePolicy(tenant);
         String normalizedIdentifier = identifier(identifier);
-        boolean directPasswordRegistration = StringUtils.isBlank(registrationId)
-                && registrationMethodAllowed(policy, TenantLoginMethod.PASSWORD);
-        boolean validIdentifier = directPasswordRegistration
-                ? validUsername(normalizedIdentifier) : validEmail(normalizedIdentifier);
+        // 纯密码注册也必须先初始化受保护流程；在挑战与浏览器绑定接入前关闭旧无流程旁路。
+        if (StringUtils.isBlank(registrationId)) {
+            return invalidRegistration();
+        }
+        boolean validIdentifier = validEmail(normalizedIdentifier);
         if (!allow(tenant, "registration-complete", normalizedIdentifier, remoteAddress, 10)
                 || !validIdentifier || !validPassword(password)
                 || selfRegistrationUserService.passwordBlocked(password)
                 || !TERMS_VERSION.equals(termsVersion) || !Boolean.parseBoolean(termsAccepted)
-                || !registrationEnabled(policy)) {
-            return invalidRegistration();
-        }
-        PublicRegistrationStateStore.State state = directPasswordRegistration ? null : stateStore.consumeVerified(
-                registrationId, tenant, normalizedIdentifier, verificationCode).orElse(null);
-        if ((!directPasswordRegistration && (state == null
-                || !PublicAccountProcessPurpose.REGISTRATION.code().equals(state.purpose)
-                || !TenantLoginMethod.EMAIL.wireValue().equals(state.method)))
-                || userRepository.getByTenantIdAndUsername(tenant, normalizedIdentifier) != null) {
-            auditPublisher.publish("PUBLIC_REGISTRATION_DENIED", tenant, normalizedIdentifier, false,
-                    "verification_or_duplicate");
+                || !registrationEnabled(policy) || !registrationMethodAllowed(policy, TenantLoginMethod.EMAIL)) {
             return invalidRegistration();
         }
         String registrationUserType;
@@ -201,19 +219,37 @@ public class PublicRegistrationApplicationService {
             return invalidRegistration();
         }
         boolean approvalRequired = TenantRegistrationMode.APPROVAL_REQUIRED.equals(registrationMode(policy));
-        User user = selfRegistrationUserService.create(tenant, normalizedIdentifier, password,
-                !approvalRequired, TERMS_VERSION,
-                directPasswordRegistration ? TenantLoginMethod.PASSWORD : TenantLoginMethod.EMAIL,
-                registrationUserType).orElse(null);
-        if (user == null) {
-            auditPublisher.publish("PUBLIC_REGISTRATION_DENIED", tenant, normalizedIdentifier, false,
-                    "verification_or_duplicate");
+        PublicRegistrationStateStore.State state = stateStore.claimProcessing(registrationId, tenant,
+                normalizedIdentifier, verificationCode, PublicAccountProcessPurpose.REGISTRATION.code(),
+                TenantLoginMethod.EMAIL.wireValue(), Arrays.asList(password, TERMS_VERSION, "true",
+                        registrationUserType, String.valueOf(approvalRequired))).orElse(null);
+        if (state == null) {
+            return invalidRegistration();
+        }
+        PublicAccountOperationResult committed;
+        try {
+            PublicAccountOperationCommand command = new PublicAccountOperationCommand(tenant,
+                    PublicAccountProcessPurpose.REGISTRATION.code(), registrationId, state.verifierVersion,
+                    Base64.getDecoder().decode(state.verifierSalt), Base64.getDecoder().decode(state.requestVerifier),
+                    state.expiresAt);
+            committed = operations.execute(command, version -> {
+                // 已提交记录先于本回调返回；不能在事务外按账号存在性否定已完成操作的重试。
+                if (userRepository.getByTenantIdAndUsername(tenant, normalizedIdentifier) != null) {
+                    throw new IllegalStateException("public registration unavailable");
+                }
+                User user = selfRegistrationUserService.create(tenant, normalizedIdentifier, password,
+                        !approvalRequired, TERMS_VERSION, TenantLoginMethod.EMAIL, registrationUserType)
+                        .orElseThrow(() -> new IllegalStateException("public registration unavailable"));
+                return new PublicAccountOperationResult(approvalRequired ? "PENDING_APPROVAL" : "ACTIVE", user.getId());
+            });
+        } catch (RuntimeException unavailable) {
+            // 事务已回滚或结果未知；保留 PROCESSING，同绑定重试或只读恢复，不回显数据库异常。
             return invalidRegistration();
         }
         auditPublisher.publish("PUBLIC_REGISTRATION_COMPLETED", tenant, normalizedIdentifier, true, null);
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("status", approvalRequired ? "PENDING_APPROVAL" : "ACTIVE");
-        result.put("nextAction", approvalRequired ? "WAIT_FOR_APPROVAL" : "LOGIN");
+        result.put("status", committed.getResultCode());
+        result.put("nextAction", "PENDING_APPROVAL".equals(committed.getResultCode()) ? "WAIT_FOR_APPROVAL" : "LOGIN");
         return PublicAccountProcessResult.created(result);
     }
 
@@ -229,6 +265,7 @@ public class PublicRegistrationApplicationService {
         TenantLoginPolicy policy = activePolicy(tenant);
         String normalizedIdentifier = identifier(identifier);
         if (policy == null || !Boolean.TRUE.equals(policy.getPasswordResetEnabled())
+                || !Boolean.TRUE.equals(policy.getRevokeSessionsAfterReset())
                 || !TenantLoginMethod.contains(policy.getPasswordResetMethods(), TenantLoginMethod.EMAIL)) {
             return invalidReset();
         }
@@ -236,8 +273,10 @@ public class PublicRegistrationApplicationService {
                 || !allow(tenant, "reset-start", normalizedIdentifier, remoteAddress, 5)) {
             return invalidReset();
         }
-        String id = stateStore.create(tenant, TenantLoginMethod.EMAIL.wireValue(),
-                PublicAccountProcessPurpose.PASSWORD_RESET.code(), normalizedIdentifier);
+        User subject = userRepository.getByTenantIdAndUsername(tenant, normalizedIdentifier);
+        String channel = recoveryEmail(subject, tenant);
+        String id = stateStore.createReset(tenant, normalizedIdentifier,
+                channel == null ? null : subject.getId(), channel == null ? null : subject.getVersion(), channel);
         auditPublisher.publish("PUBLIC_PASSWORD_RESET_STARTED", tenant, normalizedIdentifier, true, null);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("resetId", id);
@@ -248,27 +287,46 @@ public class PublicRegistrationApplicationService {
     /**
      * 签发密码重置验证码
      *
-     * @param tenant        租户 ID
-     * @param resetId       密码重置流程 ID
-     * @param identifier    账号标识
-     * @param remoteAddress 来源地址
+     * @param tenant            租户 ID
+     * @param resetId           密码重置流程 ID
+     * @param identifier        账号标识
+     * @param challengeResponse 不可信挑战响应，缺失或未验证不能投递
+     * @param remoteAddress     来源地址
      * @return 验证码签发结果
      */
     public PublicAccountProcessResult resetCode(String tenant, String resetId, String identifier,
-                                                String remoteAddress) {
+                                                String challengeResponse, String remoteAddress) {
         TenantLoginPolicy policy = activePolicy(tenant);
         String normalizedIdentifier = identifier(identifier);
         if (allow(tenant, "reset-code", normalizedIdentifier, remoteAddress, 3)
                 && policy != null && Boolean.TRUE.equals(policy.getPasswordResetEnabled())
+                && Boolean.TRUE.equals(policy.getRevokeSessionsAfterReset())
                 && TenantLoginMethod.contains(policy.getPasswordResetMethods(), TenantLoginMethod.EMAIL)
-                && validEmail(normalizedIdentifier)) {
-            issueCode(tenant, resetId, normalizedIdentifier, "PUBLIC_PASSWORD_RESET_CODE_REQUESTED");
+                && validEmail(normalizedIdentifier)
+                && challengeAccepted(tenant, PublicAccountProcessPurpose.PASSWORD_RESET.code(), resetId,
+                        "SEND_CODE", challengeResponse, remoteAddress)) {
+            PublicRegistrationStateStore.State state = stateStore.resetState(resetId, tenant, normalizedIdentifier)
+                    .orElse(null);
+            User subject = state == null || state.subjectId == null ? null
+                    : userRepository.getActiveRecoverySubject(tenant, state.subjectId);
+            String channel = state != null && recoveryVersionMatches(state, subject) ? recoveryEmail(subject, tenant) : null;
+            // 虚拟流程同样预留验证码预算，不通过状态消失暴露账号存在性。
+            stateStore.issueCode(resetId, tenant, normalizedIdentifier,
+                    PublicAccountProcessPurpose.PASSWORD_RESET.code(), TenantLoginMethod.EMAIL.wireValue())
+                    .ifPresent(code -> {
+                        if (channel != null && stateStore.matchesRecoveryChannel(state, channel)) {
+                            boolean delivered = verificationDelivery.deliver(tenant, TenantLoginMethod.EMAIL.wireValue(),
+                                    channel, code);
+                            auditPublisher.publish("PUBLIC_PASSWORD_RESET_CODE_REQUESTED", tenant, normalizedIdentifier,
+                                    delivered, delivered ? null : "delivery_unavailable");
+                        }
+                    });
         }
         return PublicAccountProcessResult.accepted(genericDelivery());
     }
 
     /**
-     * 校验验证码并完成密码重置
+     * 固定请求证明并提交密码与撤销待办
      *
      * @param tenant           租户 ID
      * @param resetId          密码重置流程 ID
@@ -276,9 +334,8 @@ public class PublicRegistrationApplicationService {
      * @param verificationCode 验证码
      * @param password         新密码
      * @param remoteAddress    来源地址
-     * @return 密码重置完成结果
+     * @return 提交后的等待撤销结果，或统一拒绝；不表示旧凭据已失效
      */
-    @Transactional(rollbackFor = Exception.class)
     public PublicAccountProcessResult resetComplete(String tenant, String resetId, String identifier,
                                                     String verificationCode, String password,
                                                     String remoteAddress) {
@@ -291,21 +348,82 @@ public class PublicRegistrationApplicationService {
                 || selfRegistrationUserService.passwordBlocked(password)) {
             return invalidReset();
         }
-        PublicRegistrationStateStore.State state = stateStore.consumeVerified(resetId, tenant,
-                normalizedIdentifier, verificationCode).orElse(null);
-        User user = userRepository.getByTenantIdAndUsername(tenant, normalizedIdentifier);
-        if (state == null || !PublicAccountProcessPurpose.PASSWORD_RESET.code().equals(state.purpose) || user == null) {
-            auditPublisher.publish("PUBLIC_PASSWORD_RESET_DENIED", tenant, normalizedIdentifier, false,
-                    "verification_or_account");
+        // 公开重置必须完成旧凭据撤销；尚不支持跳过撤销的租户策略，不降级为旧同步删除。
+        if (!Boolean.TRUE.equals(policy.getRevokeSessionsAfterReset())) {
             return invalidReset();
         }
-        if (Boolean.TRUE.equals(policy.getRevokeSessionsAfterReset())) {
-            passwordResetSecurityService.revokeTenantCredentials(tenant, user);
+        PublicRegistrationStateStore.State state = stateStore.claimProcessing(resetId, tenant,
+                normalizedIdentifier, verificationCode, PublicAccountProcessPurpose.PASSWORD_RESET.code(),
+                TenantLoginMethod.EMAIL.wireValue(), Arrays.asList(password, "REVOKE_REQUIRED_V1")).orElse(null);
+        if (state == null || state.subjectId == null || state.subjectVersion == null) {
+            return invalidReset();
         }
-        userRepository.updateById(new User().setId(user.getId()).setTenantId(tenant)
-                .setPassword(PasswordUtils.encodePassword(password)));
-        auditPublisher.publish("PUBLIC_PASSWORD_RESET_COMPLETED", tenant, normalizedIdentifier, true, null);
-        return PublicAccountProcessResult.success(Collections.singletonMap("nextAction", "LOGIN"));
+        try {
+            PublicAccountOperationCommand command = new PublicAccountOperationCommand(tenant,
+                    PublicAccountProcessPurpose.PASSWORD_RESET.code(), resetId, state.verifierVersion,
+                    Base64.getDecoder().decode(state.verifierSalt), Base64.getDecoder().decode(state.requestVerifier),
+                    state.expiresAt);
+            // 已提交重试先于读取已变更用户版本；这里只读最小结果，不再改密或撤销。
+            Optional<PublicAccountOperationResult> completed = operations.completed(tenant,
+                    PublicAccountProcessPurpose.PASSWORD_RESET.code(), resetId);
+            if (completed.isPresent()) {
+                return "PASSWORD_RESET".equals(completed.get().getResultCode()) ? resetPending() : invalidReset();
+            }
+            User user = userRepository.getActiveRecoverySubject(tenant, state.subjectId);
+            String channel = recoveryVersionMatches(state, user) ? recoveryEmail(user, tenant) : null;
+            if (channel == null || !stateStore.matchesRecoveryChannel(state, channel)) {
+                return invalidReset();
+            }
+            PublicAccountOperationResult committed = passwordResetCommit.commit(command, state.subjectId,
+                    state.subjectVersion, user.getEmail(), PasswordUtils.encodePassword(password));
+            if (!"PASSWORD_RESET".equals(committed.getResultCode())) {
+                return invalidReset();
+            }
+        } catch (RuntimeException unavailable) {
+            // 保留 PROCESSING；事务失败或确认丢失均不能删除证明、退还预算或宣称可登录。
+            return invalidReset();
+        }
+        auditPublisher.publish("PUBLIC_PASSWORD_RESET_COMMITTED", tenant, normalizedIdentifier, true, null);
+        return resetPending();
+    }
+
+    /** 只表示同库提交完成；真实撤销未验收前不得返回 LOGIN。 */
+    private static PublicAccountProcessResult resetPending() {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("status", "PASSWORD_RESET_PENDING");
+        result.put("nextAction", "WAIT_FOR_REVOCATION");
+        return PublicAccountProcessResult.success(result);
+    }
+
+    /** 其他流程改密或资料变更后，旧流程不得使用新读取的版本重新获得写权限。 */
+    private static boolean recoveryVersionMatches(PublicRegistrationStateStore.State state, User subject) {
+        return subject != null && state.subjectId != null && state.subjectId.equals(subject.getId())
+                && state.subjectVersion != null && state.subjectVersion.equals(subject.getVersion());
+    }
+
+    /** 恢复渠道只来自同租户启用用户的已验证邮箱；旧无绑定流程不能重置。 */
+    private String recoveryEmail(User user, String tenant) {
+        if (user == null || user.getId() == null || !tenant.equals(user.getTenantId())
+                || !Boolean.TRUE.equals(user.getStatus()) || !Boolean.TRUE.equals(user.getEmailVerified())
+                || user.getVersion() == null) {
+            return null;
+        }
+        try {
+            String channel = recoveryContacts.verifiedEmail(tenant, user.getId()).orElse(null);
+            return validEmail(channel) ? channel : null;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    /** 供应商异常不能放行或转为真实邮件投递，不把上游响应写入公开错误。 */
+    private boolean challengeAccepted(String tenant, String purpose, String flowId, String action,
+                                      String response, String address) {
+        try {
+            return challengeVerifier.verify(tenant, purpose, flowId, action, response, address);
+        } catch (RuntimeException exception) {
+            return false;
+        }
     }
 
     /**
@@ -314,16 +432,16 @@ public class PublicRegistrationApplicationService {
      * @param tenant     租户 ID
      * @param id         流程 ID
      * @param identifier 账号标识
+     * @param purpose    入口固定用途，发码前在权威状态核验
      * @param auditType  审计事件类型
      */
-    private void issueCode(String tenant, String id, String identifier, String auditType) {
-        stateStore.issueCode(id, tenant, identifier).ifPresent(code -> {
+    private void issueCode(String tenant, String id, String identifier, PublicAccountProcessPurpose purpose,
+                           String auditType) {
+        stateStore.issueCode(id, tenant, identifier, purpose.code(), TenantLoginMethod.EMAIL.wireValue()).ifPresent(code -> {
             boolean delivered = verificationDelivery.deliver(tenant, TenantLoginMethod.EMAIL.wireValue(), identifier, code);
             auditPublisher.publish(auditType, tenant, identifier, delivered,
                     delivered ? null : "delivery_unavailable");
-            if (!delivered) {
-                stateStore.invalidate(id);
-            }
+            // 投递失败或结果未知均保留已消耗预算与硬截止，禁止通过重建流程退还预算。
         });
     }
 

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.apollo.oauth.administration.principal.infrastructure.mapper.PublicAccountOperationMapper">
+    <sql id="commandKey">
+        tenant_id = #{command.tenant} AND purpose = #{command.purpose} AND flow_id = #{command.flowId}
+    </sql>
+    <sql id="reservation">
+        INSERT INTO sys_public_account_operation
+            (tenant_id, purpose, flow_id, status, execution_version, verifier_version, verifier_salt,
+             request_verifier, created_at, updated_at, hard_expires_at)
+        VALUES
+            (#{command.tenant}, #{command.purpose}, #{command.flowId}, 'PENDING', 0,
+             #{command.verifierVersion}, #{salt}, #{verifier}, #{now}, #{now}, #{command.hardExpiresAt})
+    </sql>
+
+    <!-- 冲突只保留原记录，绝不覆盖证明或截止时间；未知数据库没有对应语句。 -->
+    <insert id="reserve" databaseId="mysql">
+        <include refid="reservation"/>
+        ON DUPLICATE KEY UPDATE tenant_id = tenant_id
+    </insert>
+    <insert id="reserve" databaseId="postgresql">
+        <include refid="reservation"/>
+        ON CONFLICT (tenant_id, purpose, flow_id) DO NOTHING
+    </insert>
+
+    <!-- 读取不可变请求证明；后续 advance 通过执行版本与状态条件仲裁业务执行权。 -->
+    <select id="findOperation" useCache="false" flushCache="true" resultType="org.apollo.oauth.administration.principal.infrastructure.entity.PublicAccountOperation">
+        SELECT tenant_id, purpose, flow_id, status, execution_version, verifier_version, verifier_salt,
+               request_verifier, subject_id, result_code, created_at, updated_at, hard_expires_at
+        FROM sys_public_account_operation
+        WHERE tenant_id = #{tenant} AND purpose = #{purpose} AND flow_id = #{flowId}
+    </select>
+
+    <update id="advance">
+        UPDATE sys_public_account_operation
+        SET execution_version = #{next}, updated_at = #{now}
+        WHERE <include refid="commandKey"/>
+          AND execution_version = #{previous} AND status = 'PENDING'
+    </update>
+
+    <update id="finish">
+        UPDATE sys_public_account_operation
+        SET status = 'COMPLETED', subject_id = #{result.subjectId},
+            result_code = #{result.resultCode}, updated_at = #{now}
+        WHERE <include refid="commandKey"/>
+          AND execution_version = #{version} AND status = 'PENDING'
+    </update>
+    <!-- 完整联合键及硬截止约束；只返回浏览器恢复需要的最小结果。 -->
+    <select id="selectCompleted" useCache="false" flushCache="true" resultType="org.apollo.oauth.administration.principal.infrastructure.entity.PublicAccountOperation">
+        SELECT subject_id, result_code FROM sys_public_account_operation
+        WHERE tenant_id=#{tenant} AND purpose=#{purpose} AND flow_id=#{flowId}
+          AND status='COMPLETED' AND hard_expires_at &gt; #{now}
+    </select>
+</mapper>

@@ -1,6 +1,8 @@
 package org.apollo.oauth.administration.principal.infrastructure.config;
 
 import lombok.Data;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
@@ -30,4 +32,7 @@ public class PublicAccountClientAddressProperties {
      * 可信客户端地址 Header 名称
      */
     private String headerName;
+
+    /** 直接连接本容器、允许提供转发链的代理 CIDR；空集合表示不信任任何转发头。 */
+    private List<String> trustedProxyCidrs = new ArrayList<>();
 }

@@ -30,6 +30,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -37,6 +41,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * SparkIam管理Bearer拦截器测试。
@@ -257,6 +263,90 @@ class IamAdminBearerInterceptorTest {
         assertEquals("tenant-a", RequestLocalContextHolder.getTenantId());
     }
 
+    @Test
+    void explicitHostConfigurationInjectsValidatorIntoTheManagementBoundary() {
+        trustedAuthorization("authorization_code");
+        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+                .withUserConfiguration(org.apollo.oauth.bootstrap.config.PublicCredentialGenerationConfiguration.class)
+                .withPropertyValues("public-account.credential-generation.enabled=true", "spark-iam.enabled=true")
+                .withBean(com.github.sparkzxl.iam.core.user.CredentialGenerationLookup.class,
+                        () -> (tenant, subject) -> 52L)
+                .withBean(IamAdminBearerInterceptor.class, this::interceptor)
+                .run(context -> {
+                    MockHttpServletResponse response = new MockHttpServletResponse();
+                    assertFalse(context.getBean(IamAdminBearerInterceptor.class).preHandle(request(), response, new Object()));
+                    assertEquals(403, response.getStatus());
+                    assertFalse(OauthContextHolder.current().isPresent());
+                });
+    }
+
+    @Test
+    void sameActiveAccessTokenIsRejectedAfterGenerationAdvances() throws Exception {
+        java.util.concurrent.atomic.AtomicLong current = new java.util.concurrent.atomic.AtomicLong(51L);
+        AuthenticatedIdentity original = identity("42", "tenant-a");
+        AuthenticatedIdentity issued = new AuthenticatedIdentity(original.principal(), original.authorities(),
+                original.authenticatedAt(), original.claims(), 51L);
+        when(authorizationService.findByToken("signed-token", AuthorizationTokenType.ACCESS_TOKEN))
+                .thenReturn(Optional.of(authorization("authorization_code", "master", issued)));
+        IamAdminBearerInterceptor guarded = interceptor();
+        guarded.setCredentialGenerationValidator(new com.github.sparkzxl.iam.core.user.OnlineCredentialGenerationValidator(
+                (tenant, subject) -> current.get()));
+        MockHttpServletRequest accepted = request();
+        MockHttpServletResponse acceptedResponse = new MockHttpServletResponse();
+        assertTrue(guarded.preHandle(accepted, acceptedResponse, new Object()));
+        guarded.afterCompletion(accepted, acceptedResponse, new Object(), null);
+        current.incrementAndGet();
+        MockHttpServletResponse rejected = new MockHttpServletResponse();
+        assertFalse(guarded.preHandle(request(), rejected, new Object()));
+        assertEquals(403, rejected.getStatus());
+        assertFalse(OauthContextHolder.current().isPresent());
+    }
+
+    /** 通过 MVC handler 链路验证同一 active bearer 在权威世代递增后立即被 HTTP 403 拒绝。 */
+    @Test
+    void sameActiveBearerIsRejectedByMvcPipelineAfterGenerationAdvances() throws Exception {
+        java.util.concurrent.atomic.AtomicLong current = new java.util.concurrent.atomic.AtomicLong(51L);
+        java.util.concurrent.atomic.AtomicInteger controllerCalls = new java.util.concurrent.atomic.AtomicInteger();
+        AuthenticatedIdentity original = identity("42", "tenant-a");
+        AuthenticatedIdentity issued = new AuthenticatedIdentity(original.principal(), original.authorities(),
+                original.authenticatedAt(), original.claims(), 51L);
+        when(authorizationService.findByToken("signed-token", AuthorizationTokenType.ACCESS_TOKEN))
+                .thenReturn(Optional.of(authorization("authorization_code", "master", issued)));
+        IamAdminBearerInterceptor guarded = interceptor();
+        guarded.setCredentialGenerationValidator(new com.github.sparkzxl.iam.core.user.OnlineCredentialGenerationValidator(
+                (tenant, subject) -> current.get()));
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new AdminGenerationProbeController(controllerCalls))
+                .addInterceptors(guarded)
+                .build();
+
+        mockMvc.perform(get("/admin/user/page").header("Authorization", "Bearer signed-token"))
+                .andExpect(status().isOk());
+        assertEquals(1, controllerCalls.get());
+
+        current.incrementAndGet();
+        mockMvc.perform(get("/admin/user/page").header("Authorization", "Bearer signed-token"))
+                .andExpect(status().isForbidden());
+        assertEquals(1, controllerCalls.get(), "旧世代请求必须在 controller 前拒绝");
+        assertFalse(OauthContextHolder.current().isPresent());
+    }
+
+    /** 世代检查在上下文绑定前执行，旧快照和存储故障均不能继续进入管理接口。 */
+    @Test
+    void generationCheckRejectsLegacyAndStorageFailureBeforeBindingContext() throws Exception {
+        trustedAuthorization("authorization_code");
+        IamAdminBearerInterceptor guarded = interceptor();
+        guarded.setCredentialGenerationValidator(new com.github.sparkzxl.iam.core.user.OnlineCredentialGenerationValidator(
+                (tenant, subject) -> 52L));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        assertFalse(guarded.preHandle(request(), response, new Object()));
+        assertEquals(403, response.getStatus());
+        assertFalse(OauthContextHolder.current().isPresent());
+        guarded.setCredentialGenerationValidator(identity -> { throw new IllegalStateException("isolated store failure"); });
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> guarded.preHandle(request(), new MockHttpServletResponse(), new Object()));
+        assertFalse(OauthContextHolder.current().isPresent());
+    }
+
     private IamAdminBearerInterceptor interceptor() {
         return new IamAdminBearerInterceptor(authorizationService,
                 new OauthContextManager(new ApolloOauthContextBinder()), org.apollo.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET));
@@ -358,5 +448,22 @@ class IamAdminBearerInterceptorTest {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/admin/user/page");
         request.addHeader("Authorization", "Bearer signed-token");
         return request;
+    }
+
+    /** 仅用于断言拦截器真正位于 MVC handler 前的测试端点。 */
+    @RestController
+    private static final class AdminGenerationProbeController {
+
+        private final java.util.concurrent.atomic.AtomicInteger calls;
+
+        private AdminGenerationProbeController(java.util.concurrent.atomic.AtomicInteger calls) {
+            this.calls = calls;
+        }
+
+        @GetMapping("/admin/user/page")
+        public String page() {
+            calls.incrementAndGet();
+            return "ok";
+        }
     }
 }

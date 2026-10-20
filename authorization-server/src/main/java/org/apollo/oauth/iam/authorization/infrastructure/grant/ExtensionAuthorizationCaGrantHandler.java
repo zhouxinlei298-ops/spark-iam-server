@@ -250,7 +250,7 @@ public final class ExtensionAuthorizationCaGrantHandler implements ExtensionAuth
         claims.put("amr", Collections.unmodifiableList(new ArrayList<String>(amr)));
         claims.put("acr", AcrLevel.MFA_STRONG.urn());
         return new AuthenticatedIdentity(identity.principal(), identity.authorities(), identity.authenticatedAt(),
-                Collections.unmodifiableMap(claims));
+                Collections.unmodifiableMap(claims), identity.credentialGeneration());
     }
 
     private AuthorizationServerException invalidGrant() {

@@ -84,7 +84,7 @@ public interface OssStorageCheckTaskMapper extends BaseMapper<OssStorageCheckTas
      * @param state     state参数
      * @return 符合条件的记录列表，无匹配记录时为空
      */
-    List<OssStorageCheckTask> lockNextCheck(
+    List<OssStorageCheckTask> findNextCheck(
             @Param("expiredAt") LocalDateTime expiredAt,
             @Param("busyAfter") LocalDateTime busyAfter,
             @Param("state") OssStorageCheckStatementState state);
@@ -99,6 +99,7 @@ public interface OssStorageCheckTaskMapper extends BaseMapper<OssStorageCheckTas
      */
     int rejectChangedConfiguration(@Param("finishedAt") LocalDateTime finishedAt,
                                    @Param("taskId") Long taskId,
+                                   @Param("previousToken") long previousToken,
                                    @Param("state") OssStorageCheckStatementState state);
 
     /**

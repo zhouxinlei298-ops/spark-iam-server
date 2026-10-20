@@ -22,6 +22,13 @@
     </properties>
 
     <dependencies>
+        <!-- 仅用于公开账号恢复 SQL 的隔离 PostgreSQL 兼容验证。 -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.11</version>
+            <scope>test</scope>
+        </dependency>
         <!-- 隔离验证OSS凭据Mapper及Spring事务，不连接部署数据库。 -->
         <dependency>
             <groupId>com.h2database</groupId>

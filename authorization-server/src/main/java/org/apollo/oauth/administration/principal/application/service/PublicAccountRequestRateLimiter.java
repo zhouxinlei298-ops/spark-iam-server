@@ -57,12 +57,24 @@ public class PublicAccountRequestRateLimiter {
                 || window == null || window.isNegative() || window.isZero()) {
             return false;
         }
-        String key = CacheKeyDefinition.AUTHORIZATION_CACHE_PREFIX + "public-account-rate:" + hash(tenant + "|" + action + "|"
-                + StringUtils.defaultString(identifier) + "|" + StringUtils.defaultString(remoteAddress));
+        // 各维度独立建键，换 IP 不能重置账号预算；部分预留失败保守消耗，不宣称跨槽原子。
+        return reserve("GLOBAL", "", action, "", "", (long) limit * 1000, window)
+                && reserve("TENANT", tenant, action, "", "", (long) limit * 100, window)
+                && reserve("SOURCE", tenant, action, "", StringUtils.defaultString(remoteAddress),
+                        StringUtils.isBlank(identifier) ? limit : (long) limit * 5, window)
+                && (StringUtils.isBlank(identifier) || reserve("IDENTIFIER", tenant, action, identifier, "", limit, window));
+    }
+
+    /** 对一个固定维度原子预留窗口预算，拒绝缺少结果或 Redis 故障。 */
+    private boolean reserve(String dimension, String tenant, String action, String identifier, String address,
+                            long limit, Duration window) {
+        String key = CacheKeyDefinition.AUTHORIZATION_CACHE_PREFIX + "public-account-rate:"
+                + dimension + ":" + hash(tenant.length() + ":" + tenant + action.length() + ":" + action
+                + identifier.length() + ":" + identifier + address.length() + ":" + address);
         try {
             Long count = redisOps.getStringRedisTemplate().execute(INCREMENT, Collections.singletonList(key),
                     String.valueOf(window.toMillis()));
-            return count <= limit;
+            return count != null && count > 0 && count <= limit;
         } catch (RuntimeException exception) {
             return false;
         }

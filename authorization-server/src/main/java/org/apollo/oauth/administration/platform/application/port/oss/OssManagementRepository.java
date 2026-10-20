@@ -33,12 +33,12 @@ public interface OssManagementRepository {
     OssStorageDefinition find(long id);
 
     /**
-     * 锁定管理配置行，供当前短事务复用。
+     * 以原版本 CAS 取得管理配置修改权，必须参与当前可写事务。
      *
      * @param id 全局存储配置主键
-     * @return 锁定的定义，记录不存在时返回null
+     * @return 原版本定义（数据库已预留下一版本），记录不存在时返回null
      */
-    OssStorageDefinition lock(long id);
+    OssStorageDefinition claimVersion(long id);
 
     /**
      * 检查配置是否存在历史记录或任务引用。

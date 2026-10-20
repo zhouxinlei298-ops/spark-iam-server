@@ -13,6 +13,7 @@ import org.apollo.oauth.administration.platform.infrastructure.mapper.OssPublica
 import org.apollo.oauth.administration.platform.infrastructure.mapper.OssPublicationTenantMapper;
 import org.apollo.oauth.administration.platform.infrastructure.mapper.OssPurposeBindingMapper;
 import org.apollo.oauth.administration.platform.infrastructure.oss.publication.OssPublicationTargetHydrator;
+import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -37,6 +38,7 @@ public class DatabaseTenantOssDeletionProvisioner implements TenantOssDeletionOp
     private final OssPublicationTenantMapper targetTenantMapper;
     private final OssPublicationConfigMapper targetConfigMapper;
     private final OssPurposeBindingMapper bindingMapper;
+    private final TenantInfoRepository tenantInfoRepository;
 
     /**
      * 删除租户级用途绑定与目标明细，并登记受影响目标的发布任务。
@@ -49,13 +51,17 @@ public class DatabaseTenantOssDeletionProvisioner implements TenantOssDeletionOp
         if (tenantId == null || !tenantId.matches("[A-Za-z0-9_.-]{1,100}")) {
             throw new IllegalArgumentException("租户标识非法");
         }
+        // 上传初始化与租户注销共用目录占位版本：先取得修改权，后续删除与会话创建整体提交或回滚。
+        if (tenantInfoRepository.claimUploadInitialization(tenantId).isEmpty()) {
+            throw new IllegalArgumentException("租户不存在");
+        }
         List<OssPurposeBindingCommand> bindings = bindingMapper.findTenantBindings(TENANT_SCOPE_TYPE, tenantId);
         Map<Long, OssPublicationTargetDefinition> targets = affectedTargets(tenantId, bindings);
         bindingMapper.deleteTenantBindings(TENANT_SCOPE_TYPE, tenantId);
         targetTenantMapper.deleteByTenantId(tenantId);
         String env = environment.getObject().target().getEnvironment();
         for (Long targetId : targets.keySet()) {
-            OssPublicationTarget row = targetMapper.lockManagedTarget(targetId).stream()
+            OssPublicationTarget row = targetMapper.claimManagedTarget(targetId).stream()
                     .findFirst()
                     .orElseThrow(() -> new IllegalStateException("OSS发布目标缺失"));
             ossPublicationQueue.enqueue(definition(row, env), UUID.randomUUID().toString(), actor);

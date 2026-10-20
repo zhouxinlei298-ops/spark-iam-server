@@ -116,6 +116,29 @@ class PublicSelfRegistrationUserServiceTest {
         verify(userConsentRepository).save(any(UserConsent.class));
     }
 
+    /** 后续仓储返回 false 也必须触发事务失败，不能提交半成品注册。 */
+    @Test
+    void falseRelationOrConsentWriteIsNotReportedAsSuccessfulRegistration() {
+        when(passwordBlockRepository.count(any(LambdaQueryWrapper.class))).thenReturn(0L);
+        when(userRepository.save(any(User.class))).thenReturn(true);
+        when(userCenterProtectionOperations.save(any(), eq("tenant-a"), any(), any()))
+                .thenAnswer(invocation -> {
+                    ProtectionBusinessMutation<ProtectionSaveCommand, Boolean> mutation = invocation.getArgument(3);
+                    mutation.execute(null);
+                    return protectedOutcome();
+                });
+        Role role = new Role();
+        role.setId(66L);
+        when(roleRepository.getOne(any(LambdaQueryWrapper.class), eq(false))).thenReturn(role);
+        when(userRoleRelationRepository.save(any(UserRoleRelation.class))).thenReturn(false, true);
+        assertThrows(IllegalStateException.class, () -> service.create("tenant-a", "user@example.test", "StrongPassword123",
+                true, "2026-01", TenantLoginMethod.EMAIL, "system"));
+        verify(userConsentRepository, never()).save(any(UserConsent.class));
+        when(userConsentRepository.save(any(UserConsent.class))).thenReturn(false);
+        assertThrows(IllegalStateException.class, () -> service.create("tenant-a", "user@example.test", "StrongPassword123",
+                true, "2026-01", TenantLoginMethod.EMAIL, "system"));
+    }
+
     /**
      * 验证 master 租户公开注册仍使用既有管理用户类型。
      */
@@ -181,7 +204,7 @@ class PublicSelfRegistrationUserServiceTest {
      * 验证唯一键冲突不会向匿名用户暴露异常，也不会继续分配角色和写协议记录。
      */
     @Test
-    void createReturnsEmptyOnUniqueKeyConflictWithoutSideEffects() {
+    void createPropagatesUniqueConflictSoTransactionCanRollback() {
         when(passwordBlockRepository.count(any(LambdaQueryWrapper.class))).thenReturn(0L);
         when(userRepository.save(any(User.class)))
                 .thenThrow(new DataIntegrityViolationException("duplicate username"));
@@ -192,10 +215,9 @@ class PublicSelfRegistrationUserServiceTest {
                     return null;
                 });
 
-        Optional<User> result = service.create("tenant-a", "user@example.test", "StrongPassword123",
-                true, "2026-01", TenantLoginMethod.EMAIL, "system");
-
-        assertThat(result).isEmpty();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.create(
+                "tenant-a", "user@example.test", "StrongPassword123", true, "2026-01", TenantLoginMethod.EMAIL, "system"))
+                .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(RequestLocalContextHolder.getTenantId()).isEqualTo("caller-tenant");
         verify(roleRepository, never()).getOne(any(LambdaQueryWrapper.class), eq(false));
         verify(userRoleRelationRepository, never()).save(any(UserRoleRelation.class));

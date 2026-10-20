@@ -26,10 +26,14 @@ public interface TenantInfoMapper extends BaseMapper<TenantInfo> {
     Long countByTenantId(@Param("tenantId") String tenantId);
 
     /**
-     * 锁定指定租户目录行，串行化同租户上传初始化。
+     * 通过目录占位版本 CAS 仲裁同租户上传初始化。
      *
      * @param tenantId 经过认证或管理校验的租户标识
      * @return 锁定的租户主键，不存在时为空
      */
-    List<String> lockByTenantId(@Param("tenantId") String tenantId);
+    @org.apache.ibatis.annotations.Options(useCache = false, flushCache = org.apache.ibatis.annotations.Options.FlushCachePolicy.TRUE)
+    Long findUploadInitializationVersion(@Param("tenantId") String tenantId);
+
+    /** 按目录占位原版本仲裁上传初始化事务。 */
+    int advanceUploadInitializationVersion(@Param("tenantId") String tenantId, @Param("version") long version);
 }

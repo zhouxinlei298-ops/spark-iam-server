@@ -2,12 +2,11 @@ package org.apollo.oauth.administration.principal.infrastructure.mapper;
 
 import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.github.sparkzxl.mybatis.base.mapper.SuperMapper;
-import java.util.List;
-import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
-import org.apollo.oauth.administration.principal.infrastructure.entity.User;
+import org.apache.ibatis.annotations.*;
 import org.apollo.oauth.administration.principal.infrastructure.entity.TenantUser;
+import org.apollo.oauth.administration.principal.infrastructure.entity.User;
+
+import java.util.List;
 
 /**
  * <p>
@@ -21,27 +20,8 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.TenantUse
 public interface UserMapper extends SuperMapper<User> {
 
     /**
-     * 根据租户id列表统计用户数量
-     *
-     * @param tenantIdList 租户id列表
-     * @return List<TenantUser>
-     */
-    @InterceptorIgnore(tenantLine = "true")
-    List<TenantUser> countByTenantIdList(@Param("tenantIdList") List<String> tenantIdList);
-
-    /**
-     * 查询租户IDAnd用户名。
-     *
-     * @param tenantId 租户ID
-     * @param username 用户名参数
-     * @return 处理结果
-     */
-    @InterceptorIgnore(tenantLine = "true")
-    @Select("SELECT * FROM sys_users WHERE tenant_id = #{tenantId} AND username = #{username} AND status = 1 AND is_delete = 0")
-    User selectByTenantIdAndUsername(@Param("tenantId") String tenantId, @Param("username") String username);
-
-    /**
-     * 按租户统计 username 数量。
+     * 按租户统计已占用 username 数量，包含逻辑删除记录以保持现有账号不可复用契约。
+     * 这是保留名称检查，故有意使用独立 SQL，不套用普通用户查询的逻辑删除过滤。
      *
      * @param tenantId 租户 ID
      * @param username 登录账号

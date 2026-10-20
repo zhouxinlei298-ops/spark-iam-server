@@ -67,6 +67,8 @@ public class TenantScopedTableRegistry {
             "sys_user_verification_credential",
             "sys_recovery_code",
             "sys_users",
+            "sys_public_account_operation",
+            "sys_public_password_reset_revocation",
             "sys_enterprise_auth",
             "sys_enterprise_ca",
             "sys_enterprise_qualification",

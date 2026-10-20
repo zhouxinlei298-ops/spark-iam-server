@@ -151,7 +151,7 @@ public class DatabaseTenantOssBootstrapProvisioner implements TenantOssBootstrap
         }
         OssPurposeEnum.fromCode(request.getPurpose());
 
-        List<OssPublicationTarget> rows = targetMapper.lockManagedTarget(request.getTargetId());
+        List<OssPublicationTarget> rows = targetMapper.claimManagedTarget(request.getTargetId());
         if (rows.isEmpty() || !Integer.valueOf(1).equals(rows.get(0).getEnabled())) {
             throw new IllegalArgumentException("OSS发布目标不存在或已停用");
         }
@@ -172,7 +172,7 @@ public class DatabaseTenantOssBootstrapProvisioner implements TenantOssBootstrap
             throw new IllegalArgumentException("OSS目标租户范围初始化失败");
         }
 
-        validateConfig(repository.lock(request.getConfigId()), request.getPurpose());
+        validateConfig(repository.claimVersion(request.getConfigId()), request.getPurpose());
     }
 
     private void validateConfig(OssStorageDefinition config, String purpose) {

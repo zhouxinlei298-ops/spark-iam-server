@@ -21,7 +21,6 @@ import org.apollo.oauth.administration.shared.domain.constant.enums.UserTypeEnum
 import org.apollo.oauth.administration.shared.infrastructure.utils.PasswordUtils;
 import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
 import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -98,8 +97,9 @@ public class PublicSelfRegistrationUserService {
      * @param termsVersion 服务条款版本
      * @param method       注册方式
      * @param userType     策略解析并校验通过的公开注册用户类型
-     * @return 创建成功的用户；唯一键冲突时返回空
+     * @return 创建成功的用户；密码被阻止时返回空
      * @throws IllegalArgumentException 用户类型不在该租户公开注册白名单内时抛出
+     * @throws org.springframework.dao.DataIntegrityViolationException 唯一键冲突时抛出以触发事务回滚
      */
     @Transactional(rollbackFor = Exception.class)
     public Optional<User> create(String tenant,
@@ -119,47 +119,48 @@ public class PublicSelfRegistrationUserService {
         // 设计约定：公开注册链路的租户上下文由入口层（PublicRegistrationController）绑定一次，
         // 本服务及其下游**不再**显式设置或回填上下文；受保护字段读写与角色目录查询
         // （TenantContextResolver / MybatisProtectedQueryCriteriaApplier）直接复用该上下文。
-        try {
-            User user = new User()
-                    .setUserCode(IdUtil.fastSimpleUUID())
-                    .setUserType(userType)
-                    .setRbacModel(RBACModelEnum.RBAC0.getCode())
-                    .setUsername(identifier)
-                    .setName(identifier)
-                    .setEmail(emailRegistration ? identifier : null)
-                    .setEmailVerified(emailRegistration)
-                    .setStatus(active)
-                    .setOrganizationId(GLOBAL_ORGANIZATION_ID)
-                    .setTenantId(tenant)
-                    .setVersion(0);
-            user.setId(IdUtil.getSnowflakeNextId());
-            user.setPassword(PasswordUtils.encodePassword(password));
-            UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.save(
-                    user, tenant, user.getId(), command -> {
-                        if (!userRepository.save(user)) {
-                            throw new IllegalStateException("自助注册用户保存失败");
-                        }
-                        return Boolean.TRUE;
-                    });
-            if (!Boolean.TRUE.equals(outcome.getValue())) {
-                throw new IllegalStateException("自助注册用户保存失败");
-            }
-            Role role = publicRegistrationRole(tenant, userType);
-            userRoleRelationRepository.save(new UserRoleRelation()
-                    .setUserId(user.getId())
-                    .setOrganizationId(GLOBAL_ORGANIZATION_ID)
-                    .setRelationType(RelationTypeEnum.ROLE.getCode())
-                    .setRelationId(String.valueOf(role.getId()))
-                    .setTenantId(tenant));
-            userConsentRepository.save(new UserConsent()
-                    .setTenantId(tenant)
-                    .setUserId(user.getId())
-                    .setTermsVersion(termsVersion)
-                    .setAcceptedAt(LocalDateTime.now()));
-            return Optional.of(user);
-        } catch (DataIntegrityViolationException exception) {
-            return Optional.empty();
+        User user = new User()
+                .setUserCode(IdUtil.fastSimpleUUID())
+                .setUserType(userType)
+                .setRbacModel(RBACModelEnum.RBAC0.getCode())
+                .setUsername(identifier)
+                .setName(identifier)
+                .setEmail(emailRegistration ? identifier : null)
+                .setEmailVerified(emailRegistration)
+                .setStatus(active)
+                .setOrganizationId(GLOBAL_ORGANIZATION_ID)
+                .setTenantId(tenant)
+                .setVersion(0);
+        user.setId(IdUtil.getSnowflakeNextId());
+        user.setPassword(PasswordUtils.encodePassword(password));
+        UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.save(
+                user, tenant, user.getId(), command -> {
+                    if (!userRepository.save(user)) {
+                        throw new IllegalStateException("自助注册用户保存失败");
+                    }
+                    return Boolean.TRUE;
+                });
+        if (!Boolean.TRUE.equals(outcome.getValue())) {
+            throw new IllegalStateException("自助注册用户保存失败");
         }
+        Role role = publicRegistrationRole(tenant, userType);
+        if (!userRoleRelationRepository.save(new UserRoleRelation()
+                .setUserId(user.getId())
+                .setOrganizationId(GLOBAL_ORGANIZATION_ID)
+                .setRelationType(RelationTypeEnum.ROLE.getCode())
+                .setRelationId(String.valueOf(role.getId()))
+                .setTenantId(tenant))) {
+            throw new IllegalStateException("自助注册角色关系保存失败");
+        }
+        if (!userConsentRepository.save(new UserConsent()
+                .setTenantId(tenant)
+                .setUserId(user.getId())
+                .setTermsVersion(termsVersion)
+                .setAcceptedAt(LocalDateTime.now()))) {
+            throw new IllegalStateException("自助注册协议记录保存失败");
+        }
+        return Optional.of(user);
+
     }
 
     /**
@@ -189,7 +190,9 @@ public class PublicSelfRegistrationUserService {
                 .setStatus(true)
                 .setEditStatus(false)
                 .setIsDelete(false);
-        roleRepository.save(role);
+        if (!roleRepository.save(role) || role.getId() == null) {
+            throw new IllegalStateException("自助注册最小角色保存失败");
+        }
         return role;
     }
 }

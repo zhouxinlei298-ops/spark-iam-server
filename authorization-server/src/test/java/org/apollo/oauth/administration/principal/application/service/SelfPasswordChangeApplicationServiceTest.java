@@ -42,6 +42,7 @@ class SelfPasswordChangeApplicationServiceTest {
     private User owner(Long id, String tenant) {
         User user = new User();
         user.setId(id);
+        user.setVersion(7);
         user.setTenantId(tenant);
         return user;
     }
@@ -55,6 +56,7 @@ class SelfPasswordChangeApplicationServiceTest {
         ArgumentCaptor<User> update = ArgumentCaptor.forClass(User.class);
         verify(repository).updateById(update.capture());
         assertThat(update.getValue().getId()).isEqualTo(42L);
+        assertThat(update.getValue().getVersion()).isEqualTo(7);
         assertThat(PasswordUtils.verifyPassword("newPassword123", update.getValue().getPassword())).isTrue();
         verify(protection, times(1)).findActiveUsers("13800001111");
     }

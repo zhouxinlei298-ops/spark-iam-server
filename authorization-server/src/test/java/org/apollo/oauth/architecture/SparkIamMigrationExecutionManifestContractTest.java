@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SparkIamMigrationExecutionManifestContractTest {
 
     /**
-     * 只维护 MySQL 一种方言；Kingbase 部署由 MySQL 结构一次性重建，不再保留迁移脚本。
+     * v1 历史脚本仅维护 MySQL；新增专项双方言位于 v2，不扩写历史执行清单。
      */
     private static final Set<String> DATABASES = new LinkedHashSet<>(Collections.singletonList("mysql"));
 
@@ -113,6 +113,34 @@ class SparkIamMigrationExecutionManifestContractTest {
                 .contains("只维护一种方言")
                 .contains("MANUAL")
                 .contains("不得自动执行");
+    }
+
+    /** v2 双方言增量清单完整；历史 v1 继续由原有契约锁定。 */
+    @Test
+    void v2PublicAccountScriptsHaveBothDialectsAndExplicitExecutionGates() throws IOException {
+        Path root = projectRoot().resolve("scripts/sql/v2");
+        JsonNode manifest = readJson(root.resolve("execution-manifest.json"));
+        assertThat(manifest.path("versionDirectory").asText()).isEqualTo("v2");
+        assertThat(manifest.path("automaticExecution").asBoolean(true)).isFalse();
+        Set<String> dialects = new LinkedHashSet<>();
+        List<String> expectedNames = Arrays.asList("0001-public-account-operation.sql", "0002-public-password-reset-revocation.sql", "0003-public-password-reset-revocation-dispatch.sql", "0004-credential-generation.sql", "0005-upload-initialization-version.sql");
+        for (JsonNode plan : requiredArray(manifest, "plans")) {
+            String database = requiredText(plan, "database");
+            assertThat(dialects.add(database)).isTrue();
+            List<String> names = new ArrayList<>();
+            int step = 0;
+            for (JsonNode entry : requiredArray(plan, "steps")) {
+                assertThat(requiredInt(entry, "step")).isEqualTo(++step);
+                String file = requiredText(entry, "file");
+                assertThat(file).startsWith(database + "/" + String.format("%04d-", step));
+                assertThat(requiredText(entry, "gate")).isNotBlank();
+                names.add(file.substring(database.length() + 1));
+                assertThat(Files.isRegularFile(root.resolve(file))).isTrue();
+            }
+            assertThat(names).containsExactlyElementsOf(expectedNames);
+            assertThat(actualSqlFiles(root.resolve(database))).containsExactlyElementsOf(names);
+        }
+        assertThat(dialects).containsExactlyInAnyOrder("mysql", "postgresql");
     }
 
     private static Map<String, Plan> readPlans(JsonNode manifest) {

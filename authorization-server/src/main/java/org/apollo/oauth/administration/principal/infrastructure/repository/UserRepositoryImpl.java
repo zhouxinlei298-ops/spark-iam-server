@@ -24,6 +24,9 @@ import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnu
 import org.apollo.oauth.administration.shared.infrastructure.cache.UserCacheKeyBuilder;
 import org.apollo.oauth.administration.shared.infrastructure.cache.UserCodeCacheKeyBuilder;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * <p>
@@ -35,6 +38,9 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class UserRepositoryImpl extends SuperCacheServiceImpl<UserMapper, User> implements UserRepository {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.apollo.oauth.administration.principal.infrastructure.mapper.ExplicitTenantUserMapper explicitTenantUserMapper;
 
     /** {@inheritDoc} */
     @Override
@@ -62,6 +68,38 @@ public class UserRepositoryImpl extends SuperCacheServiceImpl<UserMapper, User> 
         return update(update);
     }
 
+    /** {@inheritDoc} */
+    @Override
+    public User getActiveRecoverySubject(String tenantId, Long subjectId) {
+        if (tenantId == null || tenantId.trim().isEmpty() || subjectId == null) {
+            return null;
+        }
+        return explicitTenantUserMapper.selectActiveRecoverySubject(tenantId, subjectId);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
+    public boolean updateRecoveryPassword(User expected, String encodedPassword) {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()
+                || TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            throw new IllegalStateException("recovery password update requires a writable business transaction");
+        }
+        if (expected == null || expected.getId() == null || expected.getVersion() == null
+                || expected.getTenantId() == null || expected.getTenantId().trim().isEmpty()
+                || !Boolean.TRUE.equals(expected.getEmailVerified()) || expected.getEmail() == null
+                || encodedPassword == null || encodedPassword.isEmpty()) {
+            return false;
+        }
+        // Redis 负责流程准入；Java 严格核对可信快照，UPDATE 的原版本条件拒绝读取后的并发变更。
+        User current = explicitTenantUserMapper.selectActiveRecoverySubject(expected.getTenantId(), expected.getId());
+        if (current == null || !expected.getVersion().equals(current.getVersion())
+                || !expected.getEmail().equals(current.getEmail()) || !Boolean.TRUE.equals(current.getEmailVerified())) {
+            return false;
+        }
+        return explicitTenantUserMapper.updateRecoveryPassword(expected, encodedPassword) == 1;
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -71,7 +109,7 @@ public class UserRepositoryImpl extends SuperCacheServiceImpl<UserMapper, User> 
                 || username == null || username.trim().isEmpty()) {
             return null;
         }
-        return baseMapper.selectByTenantIdAndUsername(tenantId.trim(), username.trim());
+        return explicitTenantUserMapper.selectByTenantIdAndUsername(tenantId.trim(), username.trim());
     }
 
     /**
@@ -105,7 +143,7 @@ public class UserRepositoryImpl extends SuperCacheServiceImpl<UserMapper, User> 
         if (CollectionUtils.isEmpty(tenantIdList)) {
             return Maps.newHashMap();
         }
-        List<TenantUser> tenantUsers = baseMapper.countByTenantIdList(tenantIdList);
+        List<TenantUser> tenantUsers = explicitTenantUserMapper.countByTenantIdList(tenantIdList);
         return tenantUsers.stream().collect(Collectors.toMap(TenantUser::getTenantId, TenantUser::getUserCount));
     }
 

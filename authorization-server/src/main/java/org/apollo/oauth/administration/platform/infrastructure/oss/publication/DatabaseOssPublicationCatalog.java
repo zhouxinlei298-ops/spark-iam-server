@@ -189,7 +189,7 @@ public class DatabaseOssPublicationCatalog implements OssPublicationCatalog {
                     now,
                     actor);
         } else {
-            List<OssPublicationTarget> old = mapper.lockManagedTarget(id);
+            List<OssPublicationTarget> old = mapper.claimManagedTarget(id);
             if (old.isEmpty() || old.get(0).getVersion() != c.getVersion()) {
                 throw new IllegalArgumentException("发布目标已变化");
             }

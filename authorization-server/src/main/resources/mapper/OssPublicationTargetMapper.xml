@@ -39,12 +39,15 @@
                 #{initialFencingToken}, #{createdAt},
                 #{actor});
     </insert>
-    <select id="lockManagedTarget" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+    <select id="findManagedTarget" useCache="false" flushCache="true" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
         SELECT <include refid="TargetColumns"/>
         FROM sys_oss_publication_target
         WHERE id=#{targetId}
-        FOR UPDATE
     </select>
+    <update id="advanceTargetVersion">
+        UPDATE sys_oss_publication_target SET version=version+1
+        WHERE id=#{targetId} AND version=#{version} AND version &lt; 9223372036854775807
+    </update>
     <update id="updateManagedTarget">
         UPDATE sys_oss_publication_target
         SET namespace_id=#{namespaceId},
@@ -55,11 +58,10 @@
             tenant_scope=#{tenantScope},
             enabled=#{enabled},
             revision=revision + 1,
-            version=version + 1,
             updated_at=#{updatedAt},
             updated_by=#{actor}
         WHERE id=#{targetId}
-          AND version=#{version}
+          AND version=#{version} + 1
     </update>
     <select id="findEnabledTargets" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
         SELECT <include refid="TargetColumns"/>

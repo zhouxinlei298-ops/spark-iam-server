@@ -84,7 +84,7 @@ public class OssUploadPersistence {
     }
 
     /**
-     * 锁定租户后决定续传或新建，避免摘要提示并发创建。
+     * 取得租户目录版本后决定续传或新建，避免摘要提示并发创建。
      *
      * @param request 已通过上传大小、分片及摘要提示校验的请求
      * @return 当前主体的原续传会话或新建会话
@@ -95,8 +95,8 @@ public class OssUploadPersistence {
             rollbackFor = Exception.class)
     public OssUploadSession initialize(OssUploadRequest request) {
         String tenant = identity.requiredTenantId(), owner = identity.requiredSubject();
-        // 同一租户的初始化短事务串行检查，防止并发MD5提示创建重复会话。
-        if (this.tenants.lockByTenantId(tenant).isEmpty()) {
+        // 同租户初始化先以目录版本 CAS 取得事务执行权，再检查/创建会话，避免首次创建的竞态。
+        if (this.tenants.claimUploadInitialization(tenant).isEmpty()) {
             throw new IllegalArgumentException("上传租户不存在");
         }
         OssUploadSession existing = find(tenant, owner, request.getHint());

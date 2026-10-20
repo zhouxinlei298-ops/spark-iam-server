@@ -46,7 +46,7 @@ public final class AuthenticatedIdentitySnapshotMapper {
                 identity.getSubjectId().getValue(), identity.getUsername(), identity.getDisplayName(),
                 identity.getEmail(), identity.getTenantId().getValue(), Collections.unmodifiableMap(attributes));
         return new AuthenticatedIdentity(principal, Collections.emptySet(), Instant.now(),
-                Collections.unmodifiableMap(claims));
+                Collections.unmodifiableMap(claims), identity.getCredentialGeneration());
     }
 
     /**

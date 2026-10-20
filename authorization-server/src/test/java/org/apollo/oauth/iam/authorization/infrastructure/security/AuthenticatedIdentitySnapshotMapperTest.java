@@ -96,10 +96,37 @@ class AuthenticatedIdentitySnapshotMapperTest {
         assertEquals("{not valid json", principalAttributes.get("broken"));
     }
 
+    @Test
+    void legacySnapshotDoesNotAcquireGenerationFromCustomAttributes() {
+        Map<String, String> attributes = new LinkedHashMap<>();
+        attributes.put("credential_generation", "999");
+        assertNull(mapper.map(snapshot(attributes)).credentialGeneration());
+    }
+
+    @Test
+    void materializedGenerationIsStrictlyConsumedByOnlineValidator() {
+        com.github.sparkzxl.iam.core.user.OnlineCredentialGenerationValidator validator =
+                new com.github.sparkzxl.iam.core.user.OnlineCredentialGenerationValidator(
+                        (tenantId, subjectId) -> 52L);
+
+        AuthenticatedIdentity current = mapper.map(snapshot(new LinkedHashMap<>(), 52L));
+
+        assertEquals(Long.valueOf(52L), current.credentialGeneration());
+        assertTrue(validator.isCurrent(current));
+        assertFalse(validator.isCurrent(mapper.map(snapshot(new LinkedHashMap<>(), 51L))));
+        assertFalse(validator.isCurrent(mapper.map(snapshot(new LinkedHashMap<>(), 53L))));
+        assertFalse(validator.isCurrent(mapper.map(snapshot(new LinkedHashMap<>(), null))));
+    }
+
     private static AuthenticatedIdentitySnapshot snapshot(Map<String, String> attributes) {
+        return snapshot(attributes, null);
+    }
+
+    private static AuthenticatedIdentitySnapshot snapshot(Map<String, String> attributes,
+                                                          Long credentialGeneration) {
         return new AuthenticatedIdentitySnapshot(
                 SubjectId.of("1"), TenantId.of("tenant-a"), "alice", "Alice", "Alice",
                 "a****e@example.com", "138****8000", null, null, null, null, null,
-                Boolean.TRUE, Boolean.FALSE, attributes);
+                Boolean.TRUE, Boolean.FALSE, attributes, credentialGeneration);
     }
 }

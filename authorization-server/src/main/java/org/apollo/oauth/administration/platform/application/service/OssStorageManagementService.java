@@ -417,7 +417,7 @@ public class OssStorageManagementService {
     }
 
     private OssStorageDefinition required(long id) {
-        OssStorageDefinition value = repository.lock(id);
+        OssStorageDefinition value = repository.claimVersion(id);
         if (value == null) {
             throw new IllegalArgumentException("配置不存在");
         }

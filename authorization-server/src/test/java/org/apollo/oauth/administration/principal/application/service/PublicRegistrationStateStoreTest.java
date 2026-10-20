@@ -1,6 +1,7 @@
 package org.apollo.oauth.administration.principal.application.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apollo.security.keyring.api.VerificationSecretCipher;
 import com.github.sparkzxl.cache.redis.RedisOps;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -44,6 +45,9 @@ class PublicRegistrationStateStoreTest {
     @Mock
     private ValueOperations<String, String> valueOperations;
 
+    @Mock
+    private VerificationSecretCipher secretCipher;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private PublicRegistrationStateStore store;
@@ -53,7 +57,7 @@ class PublicRegistrationStateStoreTest {
      */
     @BeforeEach
     void setUp() {
-        store = new PublicRegistrationStateStore(redisOps, objectMapper);
+        store = new PublicRegistrationStateStore(redisOps, objectMapper, secretCipher);
     }
 
     /**
@@ -68,14 +72,15 @@ class PublicRegistrationStateStoreTest {
         String currentJson = objectMapper.writeValueAsString(state);
         when(redisOps.getStringRedisTemplate()).thenReturn(redisTemplate);
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.get(PREFIX + "reg-1")).thenReturn(currentJson);
+        when(valueOperations.get(PREFIX + "{reg-1}")).thenReturn(currentJson);
+        when(secretCipher.encrypt(org.mockito.ArgumentMatchers.anyString())).thenReturn("encrypted-code");
         AtomicReference<Object[]> arguments = new AtomicReference<>();
         when(redisTemplate.execute(anyScript(), anyKeys(), anyArgs())).thenAnswer(invocation -> {
             arguments.set(invocation.getArguments());
             return 1L;
         });
 
-        Optional<String> code = store.issueCode("reg-1", tenant, identifier);
+        Optional<String> code = store.issueCode("reg-1", tenant, identifier, "registration", "email");
 
         assertThat(code).isNotEmpty();
         verify(redisTemplate).execute(anyScript(), anyKeys(), anyArgs());
@@ -86,16 +91,70 @@ class PublicRegistrationStateStoreTest {
         Object[] args = java.util.Arrays.copyOfRange(invocationArguments, 2, invocationArguments.length);
         assertThat(script.getScriptAsString())
                 .contains("state ~= ARGV[1]")
-                .contains("redis.call('SET', KEYS[1], ARGV[4], 'PX', tonumber(ARGV[3]))");
+                .contains("redis.call('SET', KEYS[1], ARGV[3], 'PX', ttl)");
         assertThat(keys).containsExactly(
-                PREFIX + "reg-1",
-                PREFIX + "reg-1:code",
-                PREFIX + "reg-1:attempts");
+                PREFIX + "{reg-1}",
+                PREFIX + "{reg-1}:code",
+                PREFIX + "{reg-1}:attempts");
         state.identifierHash = sha256(identifier);
         assertThat(args[0]).isEqualTo(currentJson);
-        assertThat(args[1]).isEqualTo(sha256(tenant + ":" + sha256(identifier) + ":" + code.get()));
-        assertThat(args[2]).isEqualTo("600000");
-        assertThat(args[3]).isEqualTo(objectMapper.writeValueAsString(state));
+        assertThat(args[1]).isEqualTo("encrypted-code");
+        org.mockito.ArgumentCaptor<String> protectedValue = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(secretCipher).encrypt(protectedValue.capture());
+        String expected = objectMapper.writeValueAsString(java.util.Arrays.asList(
+                "public-account-code-v2", "reg-1", tenant, "registration", "email", sha256(identifier),
+                null, null, null, code.get()));
+        // 断言失败时也不得由测试框架输出含验证码的明文。
+        assertThat(expected.equals(protectedValue.getValue())).isTrue();
+        PublicRegistrationStateStore.State updated = objectMapper.readValue((String) args[2],
+                PublicRegistrationStateStore.State.class);
+        assertThat(updated.tenant).isEqualTo(state.tenant);
+        assertThat(updated.identifierHash).isEqualTo(state.identifierHash);
+        assertThat(updated.expiresAt).isEqualTo(state.expiresAt);
+        assertThat(updated.sendCount).isEqualTo(1);
+        assertThat(updated.nextSendAt).isGreaterThan(System.currentTimeMillis());
+    }
+
+    /** 错误用途在解密和脚本执行之前拒绝，不能消耗正确流程的验证码预算。 */
+    @Test
+    void wrongPurposeDoesNotReadCodeOrRunScript() throws Exception {
+        PublicRegistrationStateStore.State state = new PublicRegistrationStateStore.State("tenant-a",
+                "email", "registration", sha256("user@example.test"), System.currentTimeMillis() + 60_000L);
+        when(redisOps.getStringRedisTemplate()).thenReturn(redisTemplate);
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.get(PREFIX + "{reg-1}")).thenReturn(objectMapper.writeValueAsString(state));
+
+        assertThat(store.consumeVerified("reg-1", "tenant-a", "user@example.test", "test-code",
+                "password-reset", "email").isPresent()).isFalse();
+
+        org.mockito.Mockito.verifyNoInteractions(secretCipher);
+        verify(redisTemplate, org.mockito.Mockito.never()).execute(anyScript(), anyKeys(), anyArgs());
+    }
+
+    /** 密钥撤销、密文篡改或加密服务故障都不能退回裸摘要或执行消费脚本。 */
+    @Test
+    void cipherFailureRejectsWithoutConsumption() throws Exception {
+        PublicRegistrationStateStore.State state = new PublicRegistrationStateStore.State("tenant-a",
+                "email", "registration", sha256("user@example.test"), System.currentTimeMillis() + 60_000L);
+        when(redisOps.getStringRedisTemplate()).thenReturn(redisTemplate);
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.get(PREFIX + "{reg-1}")).thenReturn(objectMapper.writeValueAsString(state));
+        when(valueOperations.get(PREFIX + "{reg-1}:code")).thenReturn("unavailable-envelope");
+        when(secretCipher.decrypt("unavailable-envelope")).thenThrow(new IllegalStateException("cipher unavailable"));
+
+        assertThat(store.consumeVerified("reg-1", "tenant-a", "user@example.test", "test-code",
+                "registration", "email").isPresent()).isFalse();
+
+        verify(redisTemplate, org.mockito.Mockito.never()).execute(anyScript(), anyKeys(), anyArgs());
+    }
+
+    /** Redis 不可用时保守拒绝，不能使用本地替代状态放行。 */
+    @Test
+    void redisFailureRejectsWithoutFallback() {
+        when(redisOps.getStringRedisTemplate()).thenThrow(new IllegalStateException("redis unavailable"));
+        assertThat(store.consumeVerified("reg-1", "tenant-a", "user@example.test", "test-code",
+                "registration", "email").isPresent()).isFalse();
+        org.mockito.Mockito.verifyNoInteractions(secretCipher);
     }
 
     /**

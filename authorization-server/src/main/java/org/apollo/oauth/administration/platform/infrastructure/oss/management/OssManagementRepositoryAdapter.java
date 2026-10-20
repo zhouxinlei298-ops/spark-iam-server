@@ -26,7 +26,7 @@ import org.apollo.oauth.administration.platform.infrastructure.oss.file.OssUploa
 import org.springframework.stereotype.Component;
 
 /**
- * 已鉴权全局管理持久化适配；行锁与版本条件防止并发覆盖。
+ * 已鉴权全局管理持久化适配；版本条件更新防止并发覆盖。
  *
  * @author zhouxinlei
  * @see OssManagementRepository
@@ -106,14 +106,24 @@ public class OssManagementRepositoryAdapter implements OssManagementRepository {
     }
 
     /**
-     * 锁定配置行以保护管理事务中的一致性。
+     * 通过版本 CAS 取得配置事务修改权；调用方必须保持到事务结束。
      *
      * @param id 受控记录主键
-     * @return 锁定的配置定义，配置不存在时返回null
+     * @return 原版本配置快照，配置不存在时返回null
      */
-    public OssStorageDefinition lock(long id) {
-        List<OssStorageConfig> rows = mapper.lockConfiguration(id);
-        return rows.isEmpty() ? null : definition(rows.get(0));
+    public OssStorageDefinition claimVersion(long id) {
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
+                || org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            throw new IllegalStateException("configuration claim requires a writable transaction");
+        }
+        List<OssStorageConfig> rows = mapper.findManagementById(id);
+        if (rows.isEmpty()) { return null; }
+        OssStorageConfig previous = rows.get(0);
+        if (mapper.advanceConfigurationVersion(id, previous.getVersion()) != 1) {
+            throw new IllegalStateException("配置并发变更，请刷新后重试");
+        }
+        // 返回原版本供管理命令校验；数据库已预留 version+1，提交业务变更时复用该版本。
+        return definition(previous);
     }
 
     /**
@@ -287,7 +297,7 @@ public class OssManagementRepositoryAdapter implements OssManagementRepository {
                         .setUpdatedAt(now)
                         .setActor(actor)
                         .setConfigId(value.getId())
-                        .setPreviousVersion(value.getVersion() - 1))
+                        .setPreviousVersion(value.getVersion()))
                 != 1) {
             throw new IllegalArgumentException("配置已变化");
         }
@@ -301,7 +311,7 @@ public class OssManagementRepositoryAdapter implements OssManagementRepository {
      * @param version 调用方持有的乐观锁版本
      */
     public void delete(long id, long version) {
-        if (mapper.deleteConfigurationVersion(id, version) != 1) {
+        if (mapper.deleteConfigurationVersion(id, Math.addExact(version, 1L)) != 1) {
             throw new IllegalArgumentException("配置已变化");
         }
     }

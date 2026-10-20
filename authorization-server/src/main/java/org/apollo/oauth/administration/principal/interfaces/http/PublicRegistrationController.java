@@ -1,6 +1,8 @@
 package org.apollo.oauth.administration.principal.interfaces.http;
 
 import java.util.Map;
+import java.util.Optional;
+import org.apollo.oauth.administration.principal.interfaces.http.PublicAccountBrowserAccess;
 import javax.servlet.http.HttpServletRequest;
 import org.apollo.oauth.administration.principal.application.model.PublicAccountProcessResult;
 import org.apollo.oauth.administration.principal.application.service.PublicRegistrationApplicationService;
@@ -32,6 +34,7 @@ public class PublicRegistrationController {
     private final PublicRegistrationApplicationService applicationService;
     private final PublicAccountClientAddressResolver clientAddressResolver;
     private final RequestContextScope requestContextScope;
+    private final PublicAccountBrowserAccess browserAccess;
 
     /**
      * 创建匿名租户注册与密码重置 HTTP 接口
@@ -39,13 +42,16 @@ public class PublicRegistrationController {
      * @param applicationService    匿名租户账号流程聚合应用服务
      * @param clientAddressResolver 客户端地址解析器
      * @param requestContextScope   请求上下文作用域端口（公开入口按路径租户确定数据边界）
+     * @param browserAccess         匿名 Cookie/CSRF/动作证明 HTTP 适配器
      */
     public PublicRegistrationController(PublicRegistrationApplicationService applicationService,
                                         PublicAccountClientAddressResolver clientAddressResolver,
-                                        RequestContextScope requestContextScope) {
+                                        RequestContextScope requestContextScope,
+                                        PublicAccountBrowserAccess browserAccess) {
         this.applicationService = applicationService;
         this.clientAddressResolver = clientAddressResolver;
         this.requestContextScope = requestContextScope;
+        this.browserAccess = browserAccess;
     }
 
     /**
@@ -72,8 +78,8 @@ public class PublicRegistrationController {
                                                      @RequestBody PublicRegistrationStartDTO request,
                                                      HttpServletRequest httpRequest) {
         requireStrict(request);
-        return noStore(applicationService.start(tenant, request.getMethod(),
-                clientAddressResolver.resolve(httpRequest)));
+        return browserAccess.initialize(httpRequest, noStore(applicationService.start(tenant, request.getMethod(),
+                clientAddressResolver.resolve(httpRequest))), tenant, "registration", "registrationId");
     }
 
     /**
@@ -89,9 +95,14 @@ public class PublicRegistrationController {
                                                                 @RequestBody PublicRegistrationCodeDTO request,
                                                                 HttpServletRequest httpRequest) {
         requireStrict(request);
-        return noStore(applicationService.issueRegistrationCode(tenant, request.getRegistrationId(),
-                request.getIdentifier(),
-                clientAddressResolver.resolve(httpRequest)));
+        Optional<Map<String, Object>> grant = browserAccess.authorize(httpRequest, request.getRegistrationId(),
+                tenant, "registration", "SEND_CODE");
+        if (!grant.isPresent()) {
+            return browserAccess.reject(403);
+        }
+        return browserAccess.finish(noStore(applicationService.issueRegistrationCode(tenant, request.getRegistrationId(),
+                request.getIdentifier(), request.getChallengeResponse(),
+                clientAddressResolver.resolve(httpRequest))), grant.get());
     }
 
     /**
@@ -107,10 +118,15 @@ public class PublicRegistrationController {
                                                         @RequestBody PublicRegistrationCompleteDTO request,
                                                         HttpServletRequest httpRequest) {
         requireStrict(request);
+        Optional<Map<String, Object>> grant = browserAccess.authorize(httpRequest, request.getRegistrationId(),
+                tenant, "registration", "COMPLETE");
+        if (!grant.isPresent()) {
+            return browserAccess.reject(403);
+        }
         requestContextScope.bindTenant(tenant);
-        return noStore(applicationService.complete(tenant, request.getRegistrationId(),
+        return browserAccess.finish(noStore(applicationService.complete(tenant, request.getRegistrationId(),
                 request.getIdentifier(), request.getVerificationCode(), request.getPassword(),
-                request.getTermsVersion(), request.getTermsAccepted(), clientAddressResolver.resolve(httpRequest)));
+                request.getTermsVersion(), request.getTermsAccepted(), clientAddressResolver.resolve(httpRequest))), grant.get());
     }
 
     /**
@@ -126,8 +142,8 @@ public class PublicRegistrationController {
                                                           @RequestBody PublicPasswordResetStartDTO request,
                                                           HttpServletRequest httpRequest) {
         requireStrict(request);
-        return noStore(applicationService.resetStart(tenant, request.getIdentifier(),
-                clientAddressResolver.resolve(httpRequest)));
+        return browserAccess.initialize(httpRequest, noStore(applicationService.resetStart(tenant, request.getIdentifier(),
+                clientAddressResolver.resolve(httpRequest))), tenant, "password-reset", "resetId");
     }
 
     /**
@@ -143,8 +159,13 @@ public class PublicRegistrationController {
                                                          @RequestBody PublicPasswordResetCodeDTO request,
                                                          HttpServletRequest httpRequest) {
         requireStrict(request);
-        return noStore(applicationService.resetCode(tenant, request.getResetId(),
-                request.getIdentifier(), clientAddressResolver.resolve(httpRequest)));
+        Optional<Map<String, Object>> grant = browserAccess.authorize(httpRequest, request.getResetId(),
+                tenant, "password-reset", "SEND_CODE");
+        if (!grant.isPresent()) {
+            return browserAccess.reject(403);
+        }
+        return browserAccess.finish(noStore(applicationService.resetCode(tenant, request.getResetId(),
+                request.getIdentifier(), request.getChallengeResponse(), clientAddressResolver.resolve(httpRequest))), grant.get());
     }
 
     /**
@@ -160,9 +181,44 @@ public class PublicRegistrationController {
                                                              @RequestBody PublicPasswordResetCompleteDTO request,
                                                              HttpServletRequest httpRequest) {
         requireStrict(request);
-        return noStore(applicationService.resetComplete(tenant, request.getResetId(),
+        Optional<Map<String, Object>> grant = browserAccess.authorize(httpRequest, request.getResetId(),
+                tenant, "password-reset", "COMPLETE");
+        if (!grant.isPresent()) {
+            return browserAccess.reject(403);
+        }
+        return browserAccess.finish(noStore(applicationService.resetComplete(tenant, request.getResetId(),
                 request.getIdentifier(), request.getVerificationCode(), request.getPassword(),
-                clientAddressResolver.resolve(httpRequest)));
+                clientAddressResolver.resolve(httpRequest))), grant.get());
+    }
+
+    /**
+     * 恢复注册动作许可，不触发验证码投递或账号写入。
+     *
+     * @param tenant 路径租户
+     * @param request 流程与所需动作
+     * @param httpRequest 独立 Cookie/CSRF 证明
+     * @return 当前后继许可或统一拒绝
+     */
+    @PostMapping("/recover")
+    public ResponseEntity<Map<String, Object>> recover(@PathVariable String tenant,
+            @RequestBody PublicAccountRecoverDTO request, HttpServletRequest httpRequest) {
+        requireStrict(request);
+        return browserAccess.recover(httpRequest, request.getFlowId(), tenant, "registration", request.getAction());
+    }
+
+    /**
+     * 恢复密码重置动作许可；用途由路径固定，不能由 caller 切换。
+     *
+     * @param tenant 路径租户
+     * @param request 流程与所需动作
+     * @param httpRequest 独立 Cookie/CSRF 证明
+     * @return 当前后继许可或统一拒绝
+     */
+    @PostMapping("/password-reset/recover")
+    public ResponseEntity<Map<String, Object>> resetRecover(@PathVariable String tenant,
+            @RequestBody PublicAccountRecoverDTO request, HttpServletRequest httpRequest) {
+        requireStrict(request);
+        return browserAccess.recover(httpRequest, request.getFlowId(), tenant, "password-reset", request.getAction());
     }
 
     /**

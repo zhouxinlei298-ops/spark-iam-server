@@ -66,6 +66,7 @@ class ExtensionAuthorizationCaGrantHandlerTest {
 
         assertEquals("direct-grant", result.flowType());
         assertEquals("42", result.initialIdentity().principal().subject());
+        assertEquals(Long.valueOf(51L), result.initialIdentity().credentialGeneration());
         assertEquals(AcrLevel.MFA_STRONG.urn(), result.initialIdentity().claims().get("acr"));
         assertTrue(((java.util.Collection<?>) result.initialIdentity().claims().get("amr")).contains("ca"));
         assertTrue(result.attributes().isEmpty());
@@ -150,6 +151,6 @@ class ExtensionAuthorizationCaGrantHandlerTest {
     private AuthenticatedIdentitySnapshot identity(String tenantId) {
         return new AuthenticatedIdentitySnapshot(SubjectId.of("42"), TenantId.of(tenantId), "alice", "Alice",
                 "Alice", "alice@example.com", null, null, null, null, null, null, null, null,
-                Collections.emptyMap());
+                Collections.emptyMap(), 51L);
     }
 }

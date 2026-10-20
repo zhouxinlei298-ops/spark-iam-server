@@ -1,14 +1,21 @@
 # spark-iam-server 数据库脚本
 
-`scripts/sql/v1/` 是 spark-iam-server 的数据库脚本目录，只维护一种方言：**MySQL**。
-Kingbase 部署不维护独立脚本，由 MySQL 结构一次性重建；不保留旧仓库的迁移目录、旧脚本或重放路径。
+`scripts/sql/v1/` 是已冻结的历史脚本集，只维护一种方言：**MySQL**；既有执行记录与顺序保持不变。
+新增公开账号能力位于 [v2/](v2/README.md)，同步维护 **MySQL / PostgreSQL** 增量脚本。
+v2 不提供 PostgreSQL 全库基线，不能据此推断完整宿主已兼容；KingbaseES 仍须独立验证。
+不保留旧仓库的迁移目录、旧脚本或重放路径。
 
 ## 目录结构
 
 ```text
-scripts/sql/v1/
-  execution-manifest.json
-  mysql/
+scripts/sql/
+  v1/
+    execution-manifest.json
+    mysql/
+  v2/
+    execution-manifest.json
+    mysql/
+    postgresql/
 ```
 
 文件名前缀与 manifest `step` 使用同一套执行序号。
@@ -53,7 +60,7 @@ scripts/sql/v1/
 
 ## 执行规则
 
-- 执行顺序以 [`v1/execution-manifest.json`](v1/execution-manifest.json) 为准。
+- v1 执行顺序以 [`v1/execution-manifest.json`](v1/execution-manifest.json) 为准；v2 按 [专项清单](v2/execution-manifest.json) 与 [说明](v2/README.md) 选择目标数据库，不自动执行。
 - 只执行 `REQUIRED` 步骤；`MANUAL` 步骤必须单独人工执行并留存执行记录。
 - 每个文件中的预检、变更和后验必须按顺序完成；任一预检或后验非空时立即停止。
-- 新增 SQL 必须放入 `v1/mysql` 并同步登记 manifest；契约测试会校验文件与清单完全一致。
+- 新增公开账号 SQL 放入 `v2/mysql` 与 `v2/postgresql`，同步登记 v2 manifest；v1 历史文件与清单不随专项改写。

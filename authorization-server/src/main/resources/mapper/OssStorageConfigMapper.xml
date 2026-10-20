@@ -25,16 +25,15 @@
         </where>
         ORDER BY id
     </select>
-    <select id="findManagementById" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageConfig">
+    <select id="findManagementById" useCache="false" flushCache="true" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageConfig">
         SELECT <include refid="StorageConfigColumns"/>
         FROM sys_oss_storage_config
         WHERE id=#{configId}
     </select>
-    <select id="lockConfiguration" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageConfig">
-        SELECT <include refid="StorageConfigColumns"/>
-        FROM sys_oss_storage_config
-        WHERE id=#{configId} FOR UPDATE
-    </select>
+    <update id="advanceConfigurationVersion">
+        UPDATE sys_oss_storage_config SET version=version+1
+        WHERE id=#{configId} AND version=#{version} AND version &lt; 9223372036854775807
+    </update>
     <select id="countById" resultType="java.lang.Long">
         SELECT COUNT(*)
         FROM sys_oss_storage_config

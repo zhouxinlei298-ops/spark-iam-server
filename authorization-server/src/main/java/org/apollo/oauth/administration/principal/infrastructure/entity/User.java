@@ -144,6 +144,11 @@ public class User implements Serializable {
     @TableField(value = "tenant_id", fill = FieldFill.INSERT)
     private String tenantId;
 
+    /** 独立凭据世代；资料修改的乐观锁版本不得替代此字段。 */
+    @ApiModelProperty("凭据世代号")
+    @TableField(value = "credential_generation", insertStrategy = FieldStrategy.NEVER, updateStrategy = FieldStrategy.NEVER)
+    private Long credentialGeneration;
+
     @Version
     @TableField("version")
     private Integer version;

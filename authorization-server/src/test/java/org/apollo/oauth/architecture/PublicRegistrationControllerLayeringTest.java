@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import org.apollo.oauth.administration.principal.interfaces.http.PublicAccountBrowserAccess;
 import org.apollo.oauth.administration.principal.application.service.PublicRegistrationApplicationService;
 import org.apollo.oauth.administration.principal.infrastructure.adapter.PublicAccountClientAddressResolver;
 import org.apollo.oauth.administration.principal.interfaces.http.PublicRegistrationController;
@@ -46,13 +47,13 @@ class PublicRegistrationControllerLayeringTest {
                 .extracting(Field::getType)
                 .containsExactly(PublicRegistrationApplicationService.class,
                         PublicAccountClientAddressResolver.class,
-                        RequestContextScope.class);
+                        RequestContextScope.class, PublicAccountBrowserAccess.class);
         assertThat(controllerType.getConstructors())
                 .singleElement()
                 .satisfies(constructor -> assertThat(constructor.getParameterTypes())
                         .containsExactly(PublicRegistrationApplicationService.class,
                                 PublicAccountClientAddressResolver.class,
-                                RequestContextScope.class));
+                                RequestContextScope.class, PublicAccountBrowserAccess.class));
         assertThat(source(controllerType))
                 .doesNotContain(".domain.repository.")
                 .doesNotContain(".infrastructure.entity.")

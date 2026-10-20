@@ -39,6 +39,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -88,6 +89,34 @@ class ExtensionAuthorizationSocialLoginTicketGrantHandlerTest {
         assertEquals("42", result.get().principal().subject());
         assertEquals("tenant-a", result.get().principal().tenantId());
         verify(loginAuditApplicationService, never()).recordSocialLoginTicketSuccess(any(), any());
+    }
+
+    @Test
+    void preservesTheReloadedSnapshotGeneration() {
+        String ticket = issueTicket("tenant-a", "42");
+        when(userIdentityQuery.findBySubjectId(SubjectId.of("42")))
+                .thenReturn(identity("tenant-a", "42", 52L));
+
+        Optional<AuthenticatedIdentity> result = flow.authenticate(
+                requestWithTicket(ticket), confidentialClient("tenant-a"), Collections.emptySet());
+
+        assertTrue(result.isPresent());
+        assertEquals(Long.valueOf(52L), result.get().credentialGeneration());
+    }
+
+    @Test
+    void reloadedLegacySnapshotStaysNullInsteadOfPromotingCustomAttributes() {
+        String ticket = issueTicket("tenant-a", "42");
+        LinkedHashMap<String, String> attributes = new LinkedHashMap<>();
+        attributes.put("credential_generation", "999");
+        when(userIdentityQuery.findBySubjectId(SubjectId.of("42")))
+                .thenReturn(identity("tenant-a", "42", null, attributes));
+
+        Optional<AuthenticatedIdentity> result = flow.authenticate(
+                requestWithTicket(ticket), confidentialClient("tenant-a"), Collections.emptySet());
+
+        assertTrue(result.isPresent());
+        assertNull(result.get().credentialGeneration());
     }
 
     @Test
@@ -213,8 +242,17 @@ class ExtensionAuthorizationSocialLoginTicketGrantHandlerTest {
     }
 
     private AuthenticatedIdentitySnapshot identity(String tenantId, String subject) {
+        return identity(tenantId, subject, null);
+    }
+
+    private AuthenticatedIdentitySnapshot identity(String tenantId, String subject, Long credentialGeneration) {
+        return identity(tenantId, subject, credentialGeneration, Collections.emptyMap());
+    }
+
+    private AuthenticatedIdentitySnapshot identity(String tenantId, String subject, Long credentialGeneration,
+                                                   Map<String, String> attributes) {
         return new AuthenticatedIdentitySnapshot(SubjectId.of(subject), TenantId.of(tenantId),
                 "alice", "Alice", "Alice", "alice@example.com", null, null, null, null, null, null,
-                null, null, Collections.emptyMap());
+                null, null, attributes, credentialGeneration);
     }
 }
