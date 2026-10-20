@@ -7,6 +7,7 @@ import javax.servlet.http.Cookie;
 import org.apollo.oauth.administration.principal.application.service.PublicAccountOpaqueCredential;
 import org.apollo.oauth.administration.principal.application.service.PublicAccountRequestRateLimiter;
 import org.apollo.oauth.administration.principal.application.service.PublicRegistrationStateStore;
+import org.apollo.oauth.administration.shared.domain.model.DeploymentContractTestSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -25,7 +26,11 @@ class PublicAccountBrowserAccessTest {
     private final org.apollo.oauth.administration.principal.application.port.PublicPasswordResetRevocationStatus revocations =
             mock(org.apollo.oauth.administration.principal.application.port.PublicPasswordResetRevocationStatus.class);
     private final DefaultPublicAccountBrowserAccess access = new DefaultPublicAccountBrowserAccess(flows, budgets,
-            addresses, operations, revocations);
+            addresses, operations, revocations,
+            DeploymentContractTestSupport.contract("https://iam.example.test"));
+    private final DefaultPublicAccountBrowserAccess httpAccess = new DefaultPublicAccountBrowserAccess(flows, budgets,
+            addresses, operations, revocations,
+            DeploymentContractTestSupport.contract("http://iam.intranet.test"));
 
     @Test
     void recoveryChecksBrowserBeforeDatabaseAndReturnsOnlyCommittedClassification() {
@@ -108,5 +113,18 @@ class PublicAccountBrowserAccessTest {
         assertThat(access.authorize(request, "flow-1", "tenant", "registration", "SEND_CODE")).isEmpty();
         verify(flows).claimBrowser(eq("flow-1"), eq("tenant"), eq("registration"), eq(browser),
                 isNull(), isNull(), eq("SEND_CODE"), eq(false));
+    }
+
+    @Test
+    void initializesPlainHttpCookieWhenBrowserOriginIsNotHttps() {
+        when(flows.bindBrowser(eq("flow-1"), eq("tenant"), eq("registration"), anyString()))
+                .thenReturn(Optional.of(Collections.singletonMap("nextAction", "COMPLETE")));
+        ResponseEntity<Map<String, Object>> result = httpAccess.initialize(new MockHttpServletRequest(),
+                ResponseEntity.ok(Collections.singletonMap("registrationId", "flow-1")),
+                "tenant", "registration", "registrationId");
+        assertThat(result.getHeaders().getFirst("Set-Cookie"))
+                .startsWith(DefaultPublicAccountBrowserAccess.HTTP_COOKIE_NAME + "=")
+                .contains("HttpOnly", "Path=/", "SameSite=Lax")
+                .doesNotContain("Secure", "Domain=");
     }
 }

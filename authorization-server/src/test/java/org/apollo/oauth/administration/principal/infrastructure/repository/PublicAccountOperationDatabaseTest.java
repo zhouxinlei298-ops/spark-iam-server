@@ -477,7 +477,9 @@ abstract class PublicAccountOperationDatabaseTest {
             org.apollo.oauth.administration.principal.infrastructure.adapter.DefaultPublicAccountBrowserAccess access =
                     new org.apollo.oauth.administration.principal.infrastructure.adapter.DefaultPublicAccountBrowserAccess(store, budgets,
                             org.mockito.Mockito.mock(org.apollo.oauth.administration.principal.infrastructure.adapter.PublicAccountClientAddressResolver.class), restarted,
-                            new PublicPasswordResetRevocationStatusImpl(revocations));
+                            new PublicPasswordResetRevocationStatusImpl(revocations),
+                            org.apollo.oauth.administration.shared.domain.model.DeploymentContractTestSupport.contract(
+                                    "https://iam.example.test"));
             org.springframework.mock.web.MockHttpServletRequest request = new org.springframework.mock.web.MockHttpServletRequest();
             request.setCookies(new javax.servlet.http.Cookie(
                     org.apollo.oauth.administration.principal.infrastructure.adapter.DefaultPublicAccountBrowserAccess.COOKIE_NAME, browser));

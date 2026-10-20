@@ -36,7 +36,7 @@
 
 后端真实前缀 `/{tenant}/registration`；浏览器仍经同源 `/api` 薄代理，由代理剥离 /api。以下为拟定新契约，未发布；沿用现有响应信封风格，增加字段须同步 DTO/路由测试。
 
-- Cookie：`__Host-public-account`，32 随机字节 base64url，无填充，Secure/HttpOnly/SameSite=Lax/Path=/，不设 Domain。服务端只留摘要。缺失或未知 Cookie 仅可在 start 创建，普通动作拒绝。有效 Cookie 多标签页共享，不每次 start 轮换；每流程独立 CSRF/票据。Cookie 短期寿命建议 30 分钟，流程仍固定 10 分钟；会话过期只允许重新开始。
+- Cookie：HTTPS 部署使用 `__Host-public-account`，32 随机字节 base64url，无填充，Secure/HttpOnly/SameSite=Lax/Path=/，不设 Domain；`apollo.deployment.browser-origin` 是 HTTP/HTTPS 判定来源，纯 HTTP 内网使用 `public-account` 且不带 Secure。服务端只留摘要。缺失或未知 Cookie 仅可在 start 创建，普通动作拒绝。有效 Cookie 多标签页共享，不每次 start 轮换；每流程独立 CSRF/票据。Cookie 短期寿命建议 30 分钟，流程仍固定 10 分钟；会话过期只允许重新开始。
 - 头：`X-Public-Account-CSRF`、`X-Public-Account-Ticket`，各恰好一份；不复用管理 `X-CSRF-Token`。CSRF 为每流程 32 随机字节，仅摘要入 Redis。POST 精确允许 Origin＋JSON；Fetch Metadata 存在时拒绝 cross-site，缺失时仍须 Origin/CSRF，不以缺失该浏览器头单独放行。
 - start 是唯一无动作票据/CSRF 的写入口：精确来源、JSON、边缘/应用初始化预算、会话总量限制；它只创建匿名状态，不发码、不创建账号。防脚本依赖后续挑战与预算，不把 Origin 当机器人认证。
 
@@ -47,7 +47,7 @@
 | POST /password-reset/start | identifier | 固定 PASSWORD_RESET/EMAIL；规范化并绑定账号摘要，不公开账号是否存在；返回 resetId 和同结构字段 |
 | POST /verification-code | registrationId、identifier、challengeResponse | CREATED 首次绑定账号；挑战+预算后预留发送，返回统一投递响应和后继票据 |
 | POST /password-reset/verification-code | resetId、identifier、challengeResponse | 同上，必须与 start 绑定标识一致；不存在账号也返回同形响应 |
-| POST /complete | registrationId、identifier、verificationCode（邮箱方式）、password、termsVersion、termsAccepted、challengeResponse（纯密码方式） | 邮箱方式 CODE_SENT；纯密码 CREATED 且挑战通过；原子验证/占位后执行业务，不自动登录 |
+| POST /complete | registrationId、identifier、verificationCode（邮箱方式）、password、termsVersion、termsAccepted | 邮箱方式 CODE_SENT；密码方式初始 nextAction=COMPLETE，不需要挑战供应商；原子绑定/占位后执行业务，不自动登录。注册重名返回明确“用户名已存在” |
 | POST /password-reset/complete | resetId、identifier、verificationCode、password | CODE_SENT；原子验证后重置及撤销，不接受条款/角色等额外字段 |
 | POST /recover（拟新增） | flowId、purpose | Cookie/CSRF/来源必须有效；不要求未过期动作票据。受独立预算约束，原子换发后继票据/最小处理状态，无邮件或账号变更 |
 
@@ -79,7 +79,7 @@
 | 首发/重发 | CREATED 或 CODE_SENT；SEND_CODE | 校验绑定、挑战接收证据、预算预留后，旧码失效，DISPATCHING；记录 deliveryId、sendCount、cooldown | 不清累计错误；超时用 recover 查看；不能重复同 deliveryId 投递 |
 | 投递确认 | DISPATCHING；内部可信调用 | 成功或可模糊处理时 CODE_SENT；码已在发送前加密入库 | 明确未发送可受控返回可重发状态；未知结果不自动再发送，冷却后新投递 ID |
 | 邮箱完成 | CODE_SENT；COMPLETE | 比较用途/绑定/seq/码摘要；正确则消费并 PROCESSING，记录 executionVersion/requestFingerprint | 错码累计 attempts，消费票据并 seq+1，预算内签发新 COMPLETE；达阈值 LOCKED |
-| 纯密码完成 | CREATED；COMPLETE | 挑战接收+策略/预算后原子 PROCESSING | 缺挑战/流程不得直接创建用户 |
+| 纯密码完成 | CREATED；COMPLETE | 策略/预算核对后原子绑定用户名并进入 PROCESSING | 缺流程/票据不得直接创建用户；密码方式不读取验证码键 |
 | DB 结果确认 | PROCESSING；内部 | COMPLETED，最小结果缓存 | Redis 更新失败，以 DB 记录恢复 |
 | recover | 非终止状态；CSRF | 有界 seq+1，使旧票据失效；返回当前所需 action | PROCESSING 查 DB，不能再次验码/改密；过期流程禁止新业务动作 |
 
@@ -244,3 +244,9 @@ resetComplete 不再声明外层事务，也不消费并删除验证码状态。
 建议引入独立凭据世代号，而非复用可能因资料修改递增的用户行 version；同库改密时固定推进世代，并让认证、SSO 恢复、授权码与刷新路径消费可信世代快照和服务端撤销边界。迟到旧执行者只能推进已固定的撤销边界，不能删除后继世代。用户已确认采用该方向，授权联动 spark-iam；需制定具体 ADR 与迁移/兼容方案，并按阶段实现及验证。
 
 用户已确认：已签发 JWT 必须通过资源服务器在线世代校验立即拒绝旧 Token，完成联动前不得启用。不能把授权存储删除描述为离线 Token 立即失效；两者决定最终完成响应的覆盖范围。目前只保留 WAIT_FOR_REVOCATION，不提前返回 LOGIN。
+
+## 基础密码注册边界（2026-10-20）
+
+用户已收敛范围：本期只做内网公开注册的基础安全。`tenant_login_policy.registration_methods=password` 时开放用户名密码注册；`SELF_SERVICE` 直接返回 ACTIVE，`APPROVAL_REQUIRED` 返回 PENDING_APPROVAL，`DISABLED` 关闭。不接入邮件、短信、图形验证码、外部挑战供应商、新中间件、新角色模型或更大配置面；密码重置代码保留但继续受既有开关关闭。
+
+密码注册沿用匿名 Cookie、CSRF、动作票据、Origin/Fetch Metadata、限流、Redis PROCESSING 和同库操作记录。启动时绑定用户名摘要；完成时用专门的 CAS 进入 PROCESSING，并固定密码、条款、注册用户类型和审批模式，随后按数据库唯一约束提交。注册重名按用户确认返回明确“用户名已存在”；同流程已提交重试继续读取操作记录，不因账号存在改写历史。HTTP 内网 Cookie 由 `apollo.deployment.browser-origin` 的 scheme 派生，HTTPS 保持 `__Host` + Secure，HTTP 使用 `public-account` + 不带 Secure。

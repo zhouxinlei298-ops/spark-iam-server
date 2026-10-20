@@ -113,8 +113,6 @@ public class PublicRegistrationApplicationService {
         body.put("enabled", registrationEnabled(policy));
         body.put("mode", registrationMode(policy).code());
         Set<String> methods = split(policy == null ? null : policy.getRegistrationMethods());
-        // 尚未完成受保护纯密码链路前，不向页面声明该方式可用。
-        methods.remove(TenantLoginMethod.PASSWORD.wireValue());
         body.put("methods", methods);
         body.put("deliveryAvailable", challengeVerifier.available());
         body.put("termsVersion", TERMS_VERSION);
@@ -136,10 +134,12 @@ public class PublicRegistrationApplicationService {
     public PublicAccountProcessResult start(String tenant, String method, String remoteAddress) {
         TenantLoginPolicy policy = activePolicy(tenant);
         String normalizedMethod = normalized(method);
+        Optional<TenantLoginMethod> selectedMethod = TenantLoginMethod.fromWireValue(normalizedMethod);
         if (!allow(tenant, "registration-start", null, remoteAddress, 10)
                 || !registrationEnabled(policy)
-                || !TenantLoginMethod.EMAIL.wireValue().equals(normalizedMethod)
-                || !registrationMethodAllowed(policy, TenantLoginMethod.EMAIL)) {
+                || !selectedMethod.isPresent()
+                || !selectedMethod.get().isRegistrationRuntimeEnabled()
+                || !registrationMethodAllowed(policy, selectedMethod.get())) {
             return invalidRegistration();
         }
         String id = stateStore.create(tenant, normalizedMethod, PublicAccountProcessPurpose.REGISTRATION.code());
@@ -197,16 +197,19 @@ public class PublicRegistrationApplicationService {
                                                String termsAccepted, String remoteAddress) {
         TenantLoginPolicy policy = activePolicy(tenant);
         String normalizedIdentifier = identifier(identifier);
-        // 纯密码注册也必须先初始化受保护流程；在挑战与浏览器绑定接入前关闭旧无流程旁路。
+        TenantLoginMethod selectedMethod = registrationMethod(normalizedIdentifier, verificationCode);
+        // 密码注册同样先初始化受保护流程；未接入挑战供应商时完全不引入外部挑战依赖。
         if (StringUtils.isBlank(registrationId)) {
             return invalidRegistration();
         }
-        boolean validIdentifier = validEmail(normalizedIdentifier);
+        boolean validIdentifier = selectedMethod == TenantLoginMethod.PASSWORD
+                ? validUsername(normalizedIdentifier) : validEmail(normalizedIdentifier);
         if (!allow(tenant, "registration-complete", normalizedIdentifier, remoteAddress, 10)
                 || !validIdentifier || !validPassword(password)
                 || selfRegistrationUserService.passwordBlocked(password)
                 || !TERMS_VERSION.equals(termsVersion) || !Boolean.parseBoolean(termsAccepted)
-                || !registrationEnabled(policy) || !registrationMethodAllowed(policy, TenantLoginMethod.EMAIL)) {
+                || !registrationEnabled(policy) || selectedMethod == null
+                || !registrationMethodAllowed(policy, selectedMethod)) {
             return invalidRegistration();
         }
         String registrationUserType;
@@ -219,12 +222,30 @@ public class PublicRegistrationApplicationService {
             return invalidRegistration();
         }
         boolean approvalRequired = TenantRegistrationMode.APPROVAL_REQUIRED.equals(registrationMode(policy));
-        PublicRegistrationStateStore.State state = stateStore.claimProcessing(registrationId, tenant,
-                normalizedIdentifier, verificationCode, PublicAccountProcessPurpose.REGISTRATION.code(),
-                TenantLoginMethod.EMAIL.wireValue(), Arrays.asList(password, TERMS_VERSION, "true",
-                        registrationUserType, String.valueOf(approvalRequired))).orElse(null);
+        List<String> registrationFields = Arrays.asList(password, TERMS_VERSION, "true",
+                registrationUserType, String.valueOf(approvalRequired));
+        PublicRegistrationStateStore.State state = selectedMethod == TenantLoginMethod.PASSWORD
+                ? stateStore.claimPasswordProcessing(registrationId, tenant, normalizedIdentifier,
+                        PublicAccountProcessPurpose.REGISTRATION.code(), selectedMethod.wireValue(),
+                        registrationFields).orElse(null)
+                : stateStore.claimProcessing(registrationId, tenant, normalizedIdentifier, verificationCode,
+                        PublicAccountProcessPurpose.REGISTRATION.code(), selectedMethod.wireValue(),
+                        registrationFields).orElse(null);
         if (state == null) {
             return invalidRegistration();
+        }
+        try {
+            Optional<PublicAccountOperationResult> committed = operations.completed(tenant,
+                    PublicAccountProcessPurpose.REGISTRATION.code(), registrationId);
+            if (committed.isPresent()) {
+                return committedRegistration(committed.get());
+            }
+        } catch (RuntimeException unavailable) {
+            return invalidRegistration();
+        }
+        if (userRepository.getByTenantIdAndUsername(tenant, normalizedIdentifier) != null) {
+            auditPublisher.publish("PUBLIC_REGISTRATION_DUPLICATE", tenant, normalizedIdentifier, true, null);
+            return duplicateRegistration();
         }
         PublicAccountOperationResult committed;
         try {
@@ -238,7 +259,7 @@ public class PublicRegistrationApplicationService {
                     throw new IllegalStateException("public registration unavailable");
                 }
                 User user = selfRegistrationUserService.create(tenant, normalizedIdentifier, password,
-                        !approvalRequired, TERMS_VERSION, TenantLoginMethod.EMAIL, registrationUserType)
+                        !approvalRequired, TERMS_VERSION, selectedMethod, registrationUserType)
                         .orElseThrow(() -> new IllegalStateException("public registration unavailable"));
                 return new PublicAccountOperationResult(approvalRequired ? "PENDING_APPROVAL" : "ACTIVE", user.getId());
             });
@@ -250,6 +271,20 @@ public class PublicRegistrationApplicationService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("status", committed.getResultCode());
         result.put("nextAction", "PENDING_APPROVAL".equals(committed.getResultCode()) ? "WAIT_FOR_APPROVAL" : "LOGIN");
+        return PublicAccountProcessResult.created(result);
+    }
+
+    /**
+     * 返回已提交操作记录的最小注册结果；同一流程恢复不得因账号已存在改写历史。
+     *
+     * @param committed 同绑定操作记录
+     * @return 创建语义响应
+     */
+    private static PublicAccountProcessResult committedRegistration(PublicAccountOperationResult committed) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("status", committed.getResultCode());
+        result.put("nextAction", "PENDING_APPROVAL".equals(committed.getResultCode())
+                ? "WAIT_FOR_APPROVAL" : "LOGIN");
         return PublicAccountProcessResult.created(result);
     }
 
@@ -502,6 +537,35 @@ public class PublicRegistrationApplicationService {
      */
     private static Map<String, Object> genericDelivery() {
         return Collections.singletonMap("message", GENERIC_DELIVERY_MESSAGE);
+    }
+
+    /**
+     * 创建用户名已存在的明确注册响应
+     *
+     * @return 最小明确提示
+     */
+    private static PublicAccountProcessResult duplicateRegistration() {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("status", "USERNAME_EXISTS");
+        result.put("message", "用户名已存在");
+        return PublicAccountProcessResult.success(result);
+    }
+
+    /**
+     * 按账号形态选择当前运行时支持的注册方式
+     *
+     * @param identifier       用户名或邮箱
+     * @param verificationCode 邮箱验证码
+     * @return 密码或邮箱注册方式；无效组合返回空
+     */
+    private static TenantLoginMethod registrationMethod(String identifier, String verificationCode) {
+        if (validUsername(identifier)) {
+            return StringUtils.isBlank(verificationCode) ? TenantLoginMethod.PASSWORD : null;
+        }
+        if (validEmail(identifier)) {
+            return StringUtils.isNotBlank(verificationCode) ? TenantLoginMethod.EMAIL : null;
+        }
+        return null;
     }
 
     /**

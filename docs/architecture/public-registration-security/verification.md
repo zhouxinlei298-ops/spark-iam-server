@@ -336,3 +336,9 @@ JDK 8、离线 local-framework-source，最终 **81 项、0 失败、0 错误、
 `PublicPasswordResetLocalE2ETest` 新增同一账号两个独立流程的显式门控用例。两号各自绑定浏览器证明并获得发码票据；第二个流程先完成改密并生成撤销待办，第一个流程持有效完成票据但 Redis 流程到期后仍被统一 403 拒绝。断言失败流程没有操作记录、撤销待办或凭据世代递增；成功流程世代为 2，旧密码不可用、新密码可认证。首轮失败原因是测试误用 start 阶段的 SEND_CODE 票据调用 complete；发码响应已轮换 COMPLETE 票据，生产状态按票据动作校验属预期行为。用例改为保存两号发码响应中的最新完成票据后通过。
 
 JDK 8、离线 `local-framework-source`，显式开启 E2E 后定向新用例 **1 项、0 失败、0 错误、0 跳过，BUILD SUCCESS**（26.08 秒）；随后同测试类 **3 项、0 失败、0 错误、0 跳过，BUILD SUCCESS**（27.03 秒）。`git diff --check` 通过。该证据仍只覆盖本地 MySQL/Redis/HTTP 和测试挑战、恢复渠道、邮件 adapter；不覆盖浏览器 HTTPS/代理、Redis Cluster、真实供应商、故障容量矩阵、PostgreSQL 或目标环境。未提交、推送、部署、修改 Nacos 或目标数据库。
+
+## 基础密码注册闭环检查（2026-10-20）
+
+按用户确认的简化边界接入 `tenant_login_policy` 中的密码注册：policy 不再隐藏 password；start 仅接受策略内且运行时可用的 password/email；password 流程初始动作固定 COMPLETE。状态存储新增密码专用 PROCESSING CAS，不读取验证码键；发码入口只允许 EMAIL。注册重名返回明确 `USERNAME_EXISTS/用户名已存在`；同流程已提交结果先读操作记录，不因账号已存在改写历史。匿名 Cookie 按 `apollo.deployment.browser-origin` 的 HTTPS scheme 派生：HTTPS 继续使用 `__Host-public-account` + Secure，HTTP 内网使用 `public-account` 且不带 Secure。未新增邮件、图形验证码、外部挑战、新中间件或新配置模型；密码重置仍不启用。
+
+第一轮定向回归 57 项通过（13 项显式门控 Redis 跳过）；公开账号相关回归 157 项通过（89 项显式门控 Redis/MySQL/PostgreSQL 跳过）。随后使用本机一次性隔离 Redis 8.6.1（loopback 随机端口、禁用持久化、验证后停止移除）执行真实 Redis 状态矩阵 **17 项、0 失败、0 错误、0 跳过，BUILD SUCCESS**，日志 `/tmp/public-registration-password-redis.log`。真实 Redis 覆盖密码流程初始 COMPLETE、错误标识拒绝、发码方式限定 EMAIL、一次进入 PROCESSING、改请求拒绝和同请求重放保留。该证据不宣称浏览器、HTTPS/NGINX、Redis Cluster、目标数据库、生产部署或目标环境验收。

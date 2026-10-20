@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
+import org.apollo.oauth.sharedkernel.deployment.DeploymentContract;
 import org.apollo.oauth.administration.principal.application.service.PublicAccountOpaqueCredential;
 import org.apollo.oauth.administration.principal.application.port.PublicAccountOperationJournal;
 import org.apollo.oauth.administration.principal.application.port.PublicPasswordResetRevocationStatus;
@@ -29,6 +30,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class DefaultPublicAccountBrowserAccess implements PublicAccountBrowserAccess {
     public static final String COOKIE_NAME = "__Host-public-account";
+    public static final String HTTP_COOKIE_NAME = "public-account";
     public static final String CSRF_HEADER = "X-Public-Account-CSRF";
     public static final String TICKET_HEADER = "X-Public-Account-Ticket";
     private final PublicRegistrationStateStore flows;
@@ -36,6 +38,7 @@ public class DefaultPublicAccountBrowserAccess implements PublicAccountBrowserAc
     private final PublicAccountClientAddressResolver addresses;
     private final PublicAccountOperationJournal operations;
     private final PublicPasswordResetRevocationStatus revocations;
+    private final DeploymentContract deploymentContract;
 
     /**
      * 创建匿名浏览器适配器，不读取管理面会话。
@@ -45,15 +48,18 @@ public class DefaultPublicAccountBrowserAccess implements PublicAccountBrowserAc
      * @param addresses  可信来源解析
      * @param operations 已提交结果只读恢复
      * @param revocations 撤销待办最小终态投影
+     * @param deploymentContract 部署浏览器 origin 契约
      */
     public DefaultPublicAccountBrowserAccess(PublicRegistrationStateStore flows, PublicAccountRequestRateLimiter budgets,
                                       PublicAccountClientAddressResolver addresses, PublicAccountOperationJournal operations,
-                                      PublicPasswordResetRevocationStatus revocations) {
+                                      PublicPasswordResetRevocationStatus revocations,
+                                      DeploymentContract deploymentContract) {
         this.flows = flows;
         this.budgets = budgets;
         this.addresses = addresses;
         this.operations = operations;
         this.revocations = revocations;
+        this.deploymentContract = deploymentContract;
     }
 
     /**
@@ -90,7 +96,8 @@ public class DefaultPublicAccountBrowserAccess implements PublicAccountBrowserAc
         Map<String, Object> body = new LinkedHashMap<>(response.getBody());
         body.putAll(grant.get());
         body.put("flowId", id);
-        String cookie = ResponseCookie.from(COOKIE_NAME, browser).secure(true).httpOnly(true)
+        boolean secure = secureBrowserCookies();
+        String cookie = ResponseCookie.from(cookieName(), browser).secure(secure).httpOnly(true)
                 .sameSite("Lax").path("/").maxAge(Duration.ofMinutes(20)).build().toString();
         return ResponseEntity.status(response.getStatusCode()).headers(response.getHeaders())
                 .header("Set-Cookie", cookie).body(body);
@@ -216,10 +223,18 @@ public class DefaultPublicAccountBrowserAccess implements PublicAccountBrowserAc
         return values.hasMoreElements() ? null : value;
     }
 
-    private static boolean hasBrowserCookie(HttpServletRequest request) {
+    private boolean secureBrowserCookies() {
+        return "https".equalsIgnoreCase(deploymentContract.browserOrigin().getScheme());
+    }
+
+    private String cookieName() {
+        return secureBrowserCookies() ? COOKIE_NAME : HTTP_COOKIE_NAME;
+    }
+
+    private boolean hasBrowserCookie(HttpServletRequest request) {
         if (request.getCookies() != null) {
             for (Cookie cookie : request.getCookies()) {
-                if (COOKIE_NAME.equals(cookie.getName())) {
+                if (cookieName().equals(cookie.getName())) {
                     return true;
                 }
             }
@@ -227,11 +242,11 @@ public class DefaultPublicAccountBrowserAccess implements PublicAccountBrowserAc
         return false;
     }
 
-    private static String browserCookie(HttpServletRequest request) {
+    private String browserCookie(HttpServletRequest request) {
         String result = null;
         if (request.getCookies() != null) {
             for (Cookie cookie : request.getCookies()) {
-                if (COOKIE_NAME.equals(cookie.getName())) {
+                if (cookieName().equals(cookie.getName())) {
                     if (result != null || !PublicAccountOpaqueCredential.digest(cookie.getValue()).isPresent()) {
                         return null;
                     }

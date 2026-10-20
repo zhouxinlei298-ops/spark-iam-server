@@ -76,6 +76,7 @@ import static org.mockito.Mockito.when;
 class PublicRegistrationControllerTest {
     private static final String TENANT = "master";
     private static final String EMAIL = "user@example.test";
+    private static final String USERNAME = "alice";
 
     @Mock
     private TenantInfoRepository tenantInfoRepository;
@@ -187,6 +188,86 @@ class PublicRegistrationControllerTest {
         verifyNoInteractions(stateStore, delivery, selfRegistrationUserService);
     }
 
+    /** 密码注册按既有 tenant_login_policy 公开，不因邮件通道关闭而隐藏。 */
+    @Test
+    void passwordRegistrationPolicyAndStartUseExistingTenantPolicy() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT))
+                .thenReturn(Optional.of(policy("SELF_SERVICE", "password", null)));
+        allowAccountAction("registration-start", null, 10);
+        when(stateStore.create(TENANT, "password", "registration"))
+                .thenReturn("00000000-0000-0000-0000-000000000002");
+
+        ResponseEntity<Map<String, Object>> policy = controller.policy(TENANT);
+        PublicRegistrationStartDTO request = new PublicRegistrationStartDTO();
+        request.setMethod("password");
+        ResponseEntity<Map<String, Object>> start = controller.start(TENANT, request,
+                new MockHttpServletRequest());
+
+        assertThat((Collection<?>) policy.getBody().get("methods")).containsExactly("password");
+        assertThat(start.getBody()).containsEntry("registrationId",
+                "00000000-0000-0000-0000-000000000002");
+    }
+
+    /** 密码注册复用受保护流程和既有用户创建边界，激活与审批结果保持不变。 */
+    @Test
+    void passwordRegistrationCompletesThroughProtectedFlowWithoutVerificationCode() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT))
+                .thenReturn(Optional.of(policy("SELF_SERVICE", "password", null)));
+        allowAccountAction("registration-complete", USERNAME, 10);
+        PublicRegistrationStateStore.State state = new PublicRegistrationStateStore.State();
+        state.tenant = TENANT;
+        state.method = "password";
+        state.purpose = "registration";
+        state.processing = true;
+        state.verifierVersion = org.apollo.oauth.administration.principal.application.service.PublicAccountRequestVerifier.VERSION;
+        state.verifierSalt = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+        state.requestVerifier = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+        state.expiresAt = System.currentTimeMillis() + 120000;
+        when(stateStore.claimPasswordProcessing(eq("00000000-0000-0000-0000-000000000001"), eq(TENANT),
+                eq(USERNAME), eq("registration"), eq("password"), anyList())).thenReturn(Optional.of(state));
+        when(userRepository.getByTenantIdAndUsername(TENANT, USERNAME)).thenReturn(null);
+        stubCreatedUser();
+
+        ResponseEntity<Map<String, Object>> result = controller.complete(TENANT, passwordCompleteRequest(),
+                new MockHttpServletRequest());
+
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(result.getBody()).containsEntry("status", "ACTIVE").containsEntry("nextAction", "LOGIN");
+        verify(selfRegistrationUserService).create(TENANT, USERNAME, strongPassword(), true, "2026-01",
+                TenantLoginMethod.PASSWORD, "master");
+    }
+
+    /** 注册重复按已确认边界明确提示，不再用通用失败掩盖。 */
+    @Test
+    void passwordRegistrationReportsExistingUsernameExplicitly() {
+        activeTenant();
+        when(policyRepository.findActiveByTenantId(TENANT))
+                .thenReturn(Optional.of(policy("SELF_SERVICE", "password", null)));
+        allowAccountAction("registration-complete", USERNAME, 10);
+        PublicRegistrationStateStore.State state = new PublicRegistrationStateStore.State();
+        state.tenant = TENANT;
+        state.method = "password";
+        state.purpose = "registration";
+        state.processing = true;
+        state.verifierVersion = org.apollo.oauth.administration.principal.application.service.PublicAccountRequestVerifier.VERSION;
+        state.verifierSalt = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+        state.requestVerifier = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+        state.expiresAt = System.currentTimeMillis() + 120000;
+        when(stateStore.claimPasswordProcessing(eq("00000000-0000-0000-0000-000000000001"), eq(TENANT),
+                eq(USERNAME), eq("registration"), eq("password"), anyList())).thenReturn(Optional.of(state));
+        when(userRepository.getByTenantIdAndUsername(TENANT, USERNAME)).thenReturn(new User());
+
+        ResponseEntity<Map<String, Object>> result = controller.complete(TENANT, passwordCompleteRequest(),
+                new MockHttpServletRequest());
+
+        assertThat(result.getBody()).containsEntry("status", "USERNAME_EXISTS")
+                .containsEntry("message", "用户名已存在");
+        verify(selfRegistrationUserService, never()).create(anyString(), anyString(), anyString(), anyBoolean(),
+                anyString(), any(TenantLoginMethod.class), anyString());
+    }
+
     /**
      * 验证租户策略缺失时公开策略失败关闭。
      */
@@ -277,7 +358,9 @@ class PublicRegistrationControllerTest {
         state.expiresAt = System.currentTimeMillis() + 120000;
         when(stateStore.claimProcessing(eq("00000000-0000-0000-0000-000000000001"), eq(TENANT), eq(EMAIL),
                 eq("123456"), eq("registration"), eq("email"), any())).thenReturn(Optional.of(state));
-        org.mockito.Mockito.doReturn(new PublicAccountOperationResult("ACTIVE", 7L)).when(operations).execute(any(), any());
+        org.mockito.Mockito.doReturn(Optional.of(new PublicAccountOperationResult("ACTIVE", 7L)))
+                .when(operations).completed(TENANT, "registration",
+                        "00000000-0000-0000-0000-000000000001");
         ResponseEntity<Map<String, Object>> result = controller.complete(TENANT, completeRequest(), new MockHttpServletRequest());
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(result.getBody()).containsEntry("status", "ACTIVE").containsEntry("nextAction", "LOGIN");
@@ -737,6 +820,21 @@ class PublicRegistrationControllerTest {
         request.setRegistrationId("00000000-0000-0000-0000-000000000001");
         request.setIdentifier(EMAIL);
         request.setVerificationCode("123456");
+        request.setPassword(strongPassword());
+        request.setTermsVersion("2026-01");
+        request.setTermsAccepted("true");
+        return request;
+    }
+
+    /**
+     * 构造纯密码注册完成请求。
+     *
+     * @return 无验证码的密码注册请求
+     */
+    private PublicRegistrationCompleteDTO passwordCompleteRequest() {
+        PublicRegistrationCompleteDTO request = new PublicRegistrationCompleteDTO();
+        request.setRegistrationId("00000000-0000-0000-0000-000000000001");
+        request.setIdentifier(USERNAME);
         request.setPassword(strongPassword());
         request.setTermsVersion("2026-01");
         request.setTermsAccepted("true");

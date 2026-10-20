@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Base64;
 import org.apollo.oauth.sharedkernel.oauth.CacheKeyDefinition;
+import org.apollo.oauth.administration.shared.contract.application.TenantLoginMethod;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 
@@ -41,6 +42,7 @@ public class PublicRegistrationStateStore {
     private static final Duration SEND_COOLDOWN = Duration.ofSeconds(60);
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final DefaultRedisScript<String> CONSUME_VERIFIED = consumeScript();
+    private static final DefaultRedisScript<String> CLAIM_PASSWORD = claimPasswordScript();
     private static final DefaultRedisScript<Long> ISSUE_CODE = issueCodeScript();
 
     private final RedisOps redisOps;
@@ -158,7 +160,8 @@ public class PublicRegistrationStateStore {
      * @return 签发成功时返回验证码
      */
     public Optional<String> issueCode(String id, String tenant, String identifier, String purpose, String method) {
-        if (blank(id) || blank(tenant) || blank(identifier) || blank(purpose) || blank(method)) {
+        if (blank(id) || blank(tenant) || blank(identifier) || blank(purpose)
+                || !TenantLoginMethod.EMAIL.wireValue().equals(method)) {
             return Optional.empty();
         }
         String currentStateJson = raw(id);
@@ -322,6 +325,62 @@ public class PublicRegistrationStateStore {
     }
 
     /**
+     * 原子进入密码注册的 PROCESSING 状态并固定完整请求证明；不需要验证码键。
+     * 调用前必须通过策略、格式、限流、浏览器、CSRF 和动作票据；后续同绑定重试只能复现同一请求。
+     *
+     * @param id            服务端流程标识
+     * @param tenant        已验证的租户标识
+     * @param identifier    规范化的用户名
+     * @param purpose       固定入口用途
+     * @param method        入口固定注册方式
+     * @param requestFields 参与固定比较的完整业务字段，必须包含密码及授权输入
+     * @return 请求证明已固定的 PROCESSING 快照；校验或竞争失败返回空
+     */
+    public Optional<State> claimPasswordProcessing(String id, String tenant, String identifier,
+                                                    String purpose, String method, List<String> requestFields) {
+        if (blank(id) || blank(tenant) || blank(identifier) || blank(purpose) || blank(method)) {
+            return Optional.empty();
+        }
+        String snapshot = raw(id);
+        if (snapshot == null) {
+            return Optional.empty();
+        }
+        try {
+            State state = objectMapper.readValue(snapshot, State.class);
+            if (state.expired() || state.identifierHash == null || !tenant.equals(state.tenant)
+                    || !purpose.equals(state.purpose) || !method.equals(state.method)
+                    || !hash(identifier).equals(state.identifierHash)) {
+                return Optional.empty();
+            }
+            List<String> fields = new ArrayList<>(Arrays.asList(id, tenant, purpose, method, state.identifierHash,
+                    String.valueOf(state.subjectId), String.valueOf(state.subjectVersion),
+                    String.valueOf(state.recoveryChannelHash), "password-registration-claim-v1"));
+            fields.addAll(requestFields);
+            if (state.processing) {
+                boolean matches = PublicAccountRequestVerifier.matches(state.verifierVersion, fields,
+                        Base64.getDecoder().decode(state.verifierSalt),
+                        Base64.getDecoder().decode(state.requestVerifier));
+                return matches && compareAndSet(id, snapshot, state) ? Optional.of(state) : Optional.empty();
+            }
+            byte[] salt = PublicAccountRequestVerifier.newSalt();
+            state.processing = true;
+            state.verifierVersion = PublicAccountRequestVerifier.VERSION;
+            state.verifierSalt = Base64.getEncoder().encodeToString(salt);
+            state.requestVerifier = Base64.getEncoder().encodeToString(
+                    PublicAccountRequestVerifier.derive(fields, salt));
+            String claimed = redisOps.getStringRedisTemplate().execute(CLAIM_PASSWORD,
+                    Arrays.asList(key(id), codeKey(id), attemptKey(id)), snapshot,
+                    objectMapper.writeValueAsString(state), String.valueOf(System.currentTimeMillis()));
+            if (claimed == null) {
+                return Optional.empty();
+            }
+            return Optional.of(objectMapper.readValue(claimed, State.class));
+        } catch (Exception unavailable) {
+            return Optional.empty();
+        }
+    }
+
+    /**
      * 初始化浏览器绑定，只能为尚未绑定的新流程执行一次。
      *
      * @param id      服务端新流程 ID
@@ -347,7 +406,8 @@ public class PublicRegistrationStateStore {
             String csrf = PublicAccountOpaqueCredential.generate();
             state.browserDigest = PublicAccountOpaqueCredential.digest(browser).get();
             state.csrfDigest = PublicAccountOpaqueCredential.digest(csrf).get();
-            Map<String, Object> result = rotateTicket(state, "SEND_CODE");
+            Map<String, Object> result = rotateTicket(state, TenantLoginMethod.PASSWORD.wireValue().equals(state.method)
+                    ? "COMPLETE" : "SEND_CODE");
             result.put("csrfToken", csrf);
             return compareAndSet(id, snapshot, state) ? Optional.of(result) : Optional.empty();
         } catch (Exception exception) {
@@ -526,6 +586,23 @@ public class PublicRegistrationStateStore {
                 + "if ARGV[10] and ARGV[10] ~= '' then redis.call('SET', KEYS[1], ARGV[10], 'PX', ttl); "
                 + "redis.call('DEL', KEYS[2]); return ARGV[10]; end; "
                 + "redis.call('DEL', KEYS[1], KEYS[2], KEYS[3]); return state;");
+        return script;
+    }
+
+    /**
+     * 创建密码注册进入 PROCESSING 的 CAS 脚本
+     *
+     * @return Redis 脚本
+     */
+    private static DefaultRedisScript<String> claimPasswordScript() {
+        DefaultRedisScript<String> script = new DefaultRedisScript<>();
+        script.setResultType(String.class);
+        // 同一状态快照只允许一个密码请求进入 PROCESSING；清理遗留验证码键，避免后续方式混用。
+        script.setScriptText("local state = redis.call('GET', KEYS[1]); "
+                + "if not state or state ~= ARGV[1] then return nil; end; "
+                + "local ttl = redis.call('PTTL', KEYS[1]); if ttl <= 0 then return nil; end; "
+                + "redis.call('SET', KEYS[1], ARGV[2], 'PX', ttl); "
+                + "redis.call('DEL', KEYS[2], KEYS[3]); return ARGV[2];");
         return script;
     }
 
