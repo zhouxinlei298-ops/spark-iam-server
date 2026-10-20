@@ -4,6 +4,8 @@ import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.server.client.RegisteredClient;
 import com.github.sparkzxl.iam.server.client.RegisteredClientNotFoundException;
 import com.github.sparkzxl.iam.server.client.RegisteredClientRepository;
+import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionPage;
+import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionPageRequest;
 import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionPageResolver;
 import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionType;
 import lombok.extern.slf4j.Slf4j;
@@ -121,6 +123,25 @@ public class TenantInteractionPageUrlResolver implements AuthorizationInteractio
                     clientId, tenant, interactionPage.routeName(), exception.getMessage());
             return controlledErrorPage(OAuth2ErrorCodes.TEMPORARILY_UNAVAILABLE, tenant);
         }
+    }
+
+    /**
+     * 按页面解析请求解析交互页面。
+     *
+     * <p>Flow 的 {@code authentication} 挑战是「选择并完成主体认证」的扩展挑战，其用户页面
+     * 语义与内置登录页一致。这里显式映射，避免框架把扩展挑战原样 JSON 暴露给顶级浏览器导航；
+     * 其他 Flow 扩展挑战仍交回默认流程，未承接时由两参方法落到受控异常页。</p>
+     *
+     * @param request 页面解析请求
+     * @return 页面解析结果
+     */
+    @Override
+    public AuthorizationInteractionPage resolve(AuthorizationInteractionPageRequest request) {
+        if (request != null && "authentication".equals(request.challengeType())) {
+            return AuthorizationInteractionPage.of(resolve(AuthorizationInteractionType.LOGIN_REQUIRED,
+                    request.clientId()));
+        }
+        return AuthorizationInteractionPageResolver.super.resolve(request);
     }
 
     /**

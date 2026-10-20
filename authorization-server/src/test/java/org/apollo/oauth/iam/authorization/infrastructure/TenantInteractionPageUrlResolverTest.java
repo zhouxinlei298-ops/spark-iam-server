@@ -2,6 +2,8 @@ package org.apollo.oauth.iam.authorization.infrastructure;
 
 import com.github.sparkzxl.iam.server.client.RegisteredClient;
 import com.github.sparkzxl.iam.server.client.RegisteredClientRepository;
+import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionPage;
+import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionPageRequest;
 import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionType;
 import java.lang.reflect.Constructor;
 import java.net.URI;
@@ -57,6 +59,31 @@ class TenantInteractionPageUrlResolverTest {
                 resolver.resolve(AuthorizationInteractionType.CONSENT_REQUIRED, "client-a").toString());
         assertEquals("https://console.example.com/tenant/tenant-a/auth/logout-confirm",
                 resolver.resolve(AuthorizationInteractionType.LOGOUT_CONFIRMATION_REQUIRED, "client-a").toString());
+    }
+
+    /**
+     * 验证 Flow authentication 扩展挑战按登录页承接，并且沿用完整的租户归属校验。
+     */
+    @Test
+    void mapsFlowAuthenticationChallengeToTheTrustedTenantLoginPage() {
+        TenantLoginPolicyQuery policyQuery = mock(TenantLoginPolicyQuery.class);
+        RegisteredClientRepository clients = mock(RegisteredClientRepository.class);
+        when(clients.findByClientId("client-a")).thenReturn(RegisteredClient.builder("client-a")
+                .attributes(Collections.singletonMap("tenant_id", "tenant-a")).build());
+        when(policyQuery.findByApplicationId(ApplicationId.of("client-a"))).thenReturn(Optional.of(policy("tenant-a")));
+        TenantFrontendBindingQuery frontendQuery = mock(TenantFrontendBindingQuery.class);
+        TenantInteractionPageUrlResolver resolver = new TenantInteractionPageUrlResolver(policyQuery, clients,
+                frontendQuery, DeploymentContractTestSupport.registry("https://console.example.com"));
+
+        AuthorizationInteractionPage page = resolver.resolve(AuthorizationInteractionPageRequest.builder()
+                .challengeType("authentication")
+                .clientId("client-a")
+                .build());
+
+        assertEquals(URI.create("https://console.example.com/tenant/tenant-a/auth/login"),
+                page.location());
+        verify(clients, times(1)).findByClientId("client-a");
+        verify(policyQuery, times(1)).findByApplicationId(ApplicationId.of("client-a"));
     }
 
     /**

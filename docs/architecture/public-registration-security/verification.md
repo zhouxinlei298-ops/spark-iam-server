@@ -358,3 +358,12 @@ JDK 8、离线 `local-framework-source`，显式开启 E2E 后定向新用例 **
 从受保护路由 `/app-identity/application-management` 发起真实登录时，BFF 正确跳到带 `interaction_id` 和 `csrf_token` 的租户登录页。先提交错误密码，页面返回「帐号或密码错误，请重试」并停留在同一交互流程；随后使用 `browser_test_20261020_3_authz` 登录成功。`master` 客户端按配置进入 OAuth 授权确认页，同意授权后回调完成并进入应用列表页。页面用户菜单确认当前身份为该新建账号；本次证据区分 OAuth/BFF 回调成功与业务应用页面可访问，未单独建立更细粒度 API 权限断言。
 
 验证后按用户要求清理临时账号：物理删除 `_2` 与上述 `_3` 系列账号，并同步删除对应角色关系、用户协议记录、本次登录日志和公开注册操作状态；保留且仅保留 `browser_test_20261020`（id `2112514704105787392`，`master`，启用）。已删除账号的浏览器会话通过真实退出确认页清理，最终落在 `/signed-out`。以上结果仅覆盖本机 MySQL/Redis/NGINX/Chrome 链路，不构成目标环境、HTTPS 生产组合、Redis Cluster 或生产验收。
+
+## OAuth 授权过期恢复页面重定向本地验证（2026-10-20）
+
+- 本项验证限定本机 Chrome、本机 NGINX、本机 MySQL/Redis/Nacos 和本机 SparkIAM Server，不属于目标环境或生产验收。修复涉及 `spark-iam/iam-web-core` 的 Flow 页面解析与 REDIRECT 渲染，以及宿主 `TenantInteractionPageUrlResolver` 将 `authentication` 扩展挑战映射到租户登录页；相关 Java 定向回归和 BFF 回归已在当日完成。
+- 本地服务使用 `authorization-server/target/spark-iam-server.jar`（22:44 构建）和 `mybatis,knife4j,local` profile。公开注册入口初始因 `public-account.http.allowed-origins` 为空拒绝 `http://localhost:3000`；本次只在本地启动参数补充 `--public-account.http.allowed-origins=http://localhost:3000`，没有改 Nacos、共享配置或代码绕过安全检查。健康检查仍因本地 OSS runtime 缺快照为 `OUT_OF_SERVICE`，DB/Redis/Nacos 为 `UP`。
+- 通过真实 Chrome 从 `/api/bff/login` 进入新的授权请求，在注册页创建一次性本地账号 `browser_fix_recovery_20261020_421a0a`，返回登录后完成密码登录并到达 consent。凭据只保存在 `/tmp` 下 mode 600 文件，未回显密码。
+- consent 页等待超过页面提示的 120 秒后提交。后端记录旧 `_HWmuth...` interaction 的 resume 返回 `400/not_found`，BFF callback 识别 `authentication_unavailable` 后重启授权并重新推送 PAR。NGINX 随后在 15:05:28 对顶层 `/api/oauth/authorize` 返回 `302`；浏览器实际到达新 `1B47or...` interaction 的 `登录 - Authora` 页面，没有再收到原始 `type=authentication` Flow JSON。
+- 恢复后的新 interaction 完成密码登录并展示 consent；提交授权后 `/api/bff/callback` 返回 `303`，Chrome 最终进入 `首页 - Authora` 并展示该临时账号的工作台，证明恢复后的登录、授权、回调和 BFF 会话链路可用。
+- 验证后只清理该一次性账号及其精确关联数据：`sys_users`、`sys_user_role_relation`、`sys_user_consent`、`sys_public_account_operation` 中匹配该用户 ID/注册流程的记录；保留既有 `browser_test_20261020`。删除后复查均为 0。浏览器会话通过退出确认页清理，凭据文件已删除。
