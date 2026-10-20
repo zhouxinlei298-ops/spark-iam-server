@@ -245,9 +245,6 @@ public class PublicRegistrationStateStore {
             // Redis、序列化或密钥不可用均不能退回弱摘要验证。
             return Optional.empty();
         }
-        if (stateJson == null) {
-            return Optional.empty();
-        }
         try {
             State state = objectMapper.readValue(stateJson, State.class);
             if (state.expired() || !tenant.equals(state.tenant) || !purpose.equals(state.purpose)
