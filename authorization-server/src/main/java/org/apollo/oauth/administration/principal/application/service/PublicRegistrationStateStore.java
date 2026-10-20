@@ -272,7 +272,7 @@ public class PublicRegistrationStateStore {
      * @param purpose       固定入口用途
      * @param method        入口固定验证方式
      * @param requestFields 参与固定比较的完整业务字段，必须包含密码及授权输入
-     * @return 请求证明已固定的 PROCESSING 快照；校验或竞争失败返回空
+     * @return 请求证明和账号绑定均已固定的 PROCESSING 快照；校验或竞争失败返回空
      */
     public Optional<State> claimProcessing(String id, String tenant, String identifier, String code,
                                             String purpose, String method, List<String> requestFields) {
@@ -346,13 +346,16 @@ public class PublicRegistrationStateStore {
             return Optional.empty();
         }
         try {
+            String identifierHash = hash(identifier);
             State state = objectMapper.readValue(snapshot, State.class);
-            if (state.expired() || state.identifierHash == null || !tenant.equals(state.tenant)
-                    || !purpose.equals(state.purpose) || !method.equals(state.method)
-                    || !hash(identifier).equals(state.identifierHash)) {
+            // 直启密码流程在 start 阶段没有账号输入；首次 COMPLETE 原子绑定用户名，
+            // 已绑定流程则拒绝任何标识替换，防止同一浏览器凭证切换提交主体。
+            boolean identifierMatches = state.identifierHash == null || identifierHash.equals(state.identifierHash);
+            if (state.expired() || !identifierMatches || !tenant.equals(state.tenant)
+                    || !purpose.equals(state.purpose) || !method.equals(state.method)) {
                 return Optional.empty();
             }
-            List<String> fields = new ArrayList<>(Arrays.asList(id, tenant, purpose, method, state.identifierHash,
+            List<String> fields = new ArrayList<>(Arrays.asList(id, tenant, purpose, method, identifierHash,
                     String.valueOf(state.subjectId), String.valueOf(state.subjectVersion),
                     String.valueOf(state.recoveryChannelHash), "password-registration-claim-v1"));
             fields.addAll(requestFields);
@@ -364,6 +367,7 @@ public class PublicRegistrationStateStore {
             }
             byte[] salt = PublicAccountRequestVerifier.newSalt();
             state.processing = true;
+            state.identifierHash = identifierHash;
             state.verifierVersion = PublicAccountRequestVerifier.VERSION;
             state.verifierSalt = Base64.getEncoder().encodeToString(salt);
             state.requestVerifier = Base64.getEncoder().encodeToString(

@@ -97,24 +97,26 @@ class PublicRegistrationRedisTest {
                 csrf, null, "COMPLETE", true)).isEmpty();
     }
 
-    /** 密码注册不创建验证码，进入 PROCESSING 后同绑定只能重放同一请求。 */
+    /** 直启密码注册在首次 COMPLETE 绑定账号，不创建验证码且同请求可重放。 */
     @Test
     void passwordRegistrationClaimsAtomicallyWithoutVerificationCode() throws Exception {
-        String id = store.create("tenant-test", "password", "registration", "alice");
+        String id = store.create("tenant-test", "password", "registration");
         ids.add(id);
         String browser = PublicAccountOpaqueCredential.generate();
         java.util.Map<String, Object> grant = store.bindBrowser(id, "tenant-test", "registration", browser).get();
         assertThat(grant.get("nextAction")).isEqualTo("COMPLETE");
         List<String> request = java.util.Arrays.asList("Test-Only-Password-2030", "terms-v1");
 
-        assertThat(store.claimPasswordProcessing(id, "tenant-test", "b@example.test", "registration",
-                "password", request)).isEmpty();
         assertThat(store.issueCode(id, "tenant-test", "alice", "registration", "password")).isEmpty();
         assertThat(redis.hasKey(key(id) + ":code")).isFalse();
 
         PublicRegistrationStateStore.State first = store.claimPasswordProcessing(id, "tenant-test",
                 "alice", "registration", "password", request).get();
         assertThat(first.processing).isTrue();
+        assertThat(store.claimPasswordProcessing(id, "tenant-test", "alice", "registration", "password",
+                request)).isPresent();
+        assertThat(store.claimPasswordProcessing(id, "tenant-test", "bob", "registration", "password",
+                request)).isEmpty();
         assertThat(redis.hasKey(key(id) + ":code")).isFalse();
         assertThat(redis.hasKey(key(id) + ":attempts")).isFalse();
         assertThat(store.claimPasswordProcessing(id, "tenant-test", "alice", "registration", "password",

@@ -10,7 +10,17 @@
 
 
 
-日期：2026-10-19。状态：待评审实施；本文交付设计，不代表功能或目标环境已验收。
+## 当前边界（2026-10-20 收敛）
+
+用户已把本期交付收敛为“内网公开注册的基础安全”，不再按完整公网账号安全包推进。本期只实现用户名密码注册，并直接复用 `tenant_login_policy` 的 `registration_methods=password`、`registration_user_type` 和 `mode`；`SELF_SERVICE` 返回 ACTIVE，`APPROVAL_REQUIRED` 返回 PENDING_APPROVAL，`DISABLED` 关闭。注册命中已存在用户名时明确返回“用户名已存在”；同流程已提交结果优先读取操作记录，保证重试幂等。
+
+安全面只保留既有匿名 Cookie、严格 JSON、Origin/Fetch Metadata、CSRF、一次性动作票据、限流、TTL、Redis PROCESSING CAS 与同库操作记录；不新增邮件、短信、图形验证码、外部挑战供应商、新中间件、新角色模型或更大配置面。密码重置相关实现保留但继续受既有开关关闭，本期不启用、不验收。浏览器入口仍由 `apollo.deployment.browser-origin` 决定 scheme/origin；`/api` 是随 `spark-user-web` 部署的 NGINX 同源代理边界，当前模型按一跳可信 NGINX 处理，HTTPS 终止在 NGINX 时后端可继续 HTTP，`X-Forwarded-For` 只在直连对端是可信 NGINX 时接受。
+
+本边界下的密码注册闭环和前端直启路径已本地实现并通过定向回归、真实 Redis 矩阵、前端单测、类型检查和构建；提交为 spark-iam-server `eb70e8f`、spark-user-web `e1f5dec`。这些仍只是本地验证，不代表浏览器 HTTPS/NGINX 组合、Redis Cluster、目标数据库、生产部署或目标环境验收。后续若需要扩展邮箱注册、挑战、邮件、密码重置或公网部署，必须回到下方原分阶段门禁另行决策。
+
+证据与实现契约见[详细设计边界](../architecture/public-registration-security/detailed-design.md#基础密码注册边界2026-10-20)和[验证记录](../architecture/public-registration-security/verification.md#基础密码注册闭环检查2026-10-20)。
+
+日期：2026-10-19。状态：2026-10-20 基础密码注册边界已完成本地实现；完整公网安全包仍待评审，目标环境未验收。
 适用仓库：spark-iam-server、spark-user-web（用户所称 spark-iam-web 的当前目录）；必要时联动 spark-signature。首期保持现有 `/{tenant}/registration/**` 服务路径与前端 `/api` 薄代理边界，不新增 OAuth 端点或更改 issuer。
 
 ## 配套设计与当前优先级

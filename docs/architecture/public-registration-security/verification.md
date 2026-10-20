@@ -342,3 +342,19 @@ JDK 8、离线 `local-framework-source`，显式开启 E2E 后定向新用例 **
 按用户确认的简化边界接入 `tenant_login_policy` 中的密码注册：policy 不再隐藏 password；start 仅接受策略内且运行时可用的 password/email；password 流程初始动作固定 COMPLETE。状态存储新增密码专用 PROCESSING CAS，不读取验证码键；发码入口只允许 EMAIL。注册重名返回明确 `USERNAME_EXISTS/用户名已存在`；同流程已提交结果先读操作记录，不因账号已存在改写历史。匿名 Cookie 按 `apollo.deployment.browser-origin` 的 HTTPS scheme 派生：HTTPS 继续使用 `__Host-public-account` + Secure，HTTP 内网使用 `public-account` 且不带 Secure。未新增邮件、图形验证码、外部挑战、新中间件或新配置模型；密码重置仍不启用。
 
 第一轮定向回归 57 项通过（13 项显式门控 Redis 跳过）；公开账号相关回归 157 项通过（89 项显式门控 Redis/MySQL/PostgreSQL 跳过）。随后使用本机一次性隔离 Redis 8.6.1（loopback 随机端口、禁用持久化、验证后停止移除）执行真实 Redis 状态矩阵 **17 项、0 失败、0 错误、0 跳过，BUILD SUCCESS**，日志 `/tmp/public-registration-password-redis.log`。真实 Redis 覆盖密码流程初始 COMPLETE、错误标识拒绝、发码方式限定 EMAIL、一次进入 PROCESSING、改请求拒绝和同请求重放保留。该证据不宣称浏览器、HTTPS/NGINX、Redis Cluster、目标数据库、生产部署或目标环境验收。
+
+## 公开注册浏览器交互检查（2026-10-20）
+
+本地 NGINX 继续使用 `http://localhost:3000` 提供构建产物，后端固定 jar 监听 `8701`。真实浏览器注册 `browser_test_20261020` 与 `browser_test_20261020_2` 均进入 ACTIVE 成功页；当时两个账号按用户要求保留在本地 MySQL `apollo_dev_iam.sys_users` 中，不做删除（后续检查点已按最终清理要求删除 `_2`）。重复提交第一个用户名时，页面显示服务端“用户名已存在”，不再退化为泛化流程过期错误。成功面板展示账号、注册方式、状态和返回登录动作。
+
+长账号展示改用完整宽度账号行，并叠加 `white-space: normal`、`word-break: break-word` 和 `overflow-wrap: anywhere`；不再对账号值做 `overflow: hidden` 截断。用本次前端构建产物抽取的静态成功页在 360px 窄屏验证：账号值换行为 3 行，`scrollWidth` 等于 `clientWidth`，页面无横向溢出，注册方式和状态保持在账号下方，返回登录按钮未重叠。`public-account-flow` 专项测试 **15 项、0 失败**，`vue-tsc` 与生产构建均通过。
+
+应用创建表单的图标字段已同步改为可选，空图标请求省略字段；该字段仍缺已登录管理后台的真实浏览器提交验证。以上均为本机 MySQL/Redis/NGINX/Chrome 证据，不覆盖 HTTPS/NGINX 生产组合、Redis Cluster、目标数据库、生产部署或目标环境验收。
+
+## 公开注册、OAuth 授权与测试账号清理检查点（2026-10-20）
+
+继续在 `http://localhost:3000` 使用真实 Chrome 执行注册闭环。`browser_test_20261020_3`、`browser_test_20261020_3_long_overflow_2026`、`browser_test_20261020_3_authz` 三个新账号均通过页面提交并进入成功面板；面板正确展示登录账号、注册方式「账号密码」、状态「正常」和「返回登录」动作。长账号在桌面视口（`clientWidth=1512`）验证 `scrollWidth=1512`，账号、下一步提示和返回登录按钮纵向排布且无重叠。
+
+从受保护路由 `/app-identity/application-management` 发起真实登录时，BFF 正确跳到带 `interaction_id` 和 `csrf_token` 的租户登录页。先提交错误密码，页面返回「帐号或密码错误，请重试」并停留在同一交互流程；随后使用 `browser_test_20261020_3_authz` 登录成功。`master` 客户端按配置进入 OAuth 授权确认页，同意授权后回调完成并进入应用列表页。页面用户菜单确认当前身份为该新建账号；本次证据区分 OAuth/BFF 回调成功与业务应用页面可访问，未单独建立更细粒度 API 权限断言。
+
+验证后按用户要求清理临时账号：物理删除 `_2` 与上述 `_3` 系列账号，并同步删除对应角色关系、用户协议记录、本次登录日志和公开注册操作状态；保留且仅保留 `browser_test_20261020`（id `2112514704105787392`，`master`，启用）。已删除账号的浏览器会话通过真实退出确认页清理，最终落在 `/signed-out`。以上结果仅覆盖本机 MySQL/Redis/NGINX/Chrome 链路，不构成目标环境、HTTPS 生产组合、Redis Cluster 或生产验收。
