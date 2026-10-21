@@ -198,6 +198,35 @@ class InteractionFrontendRegistryTest {
     }
 
     @Test
+    void hashRouterPageAndErrorPathsAreAccepted() {
+        Map<InteractionPage, String> pages = pages();
+        pages.put(InteractionPage.LOGIN, "/#/auth/login");
+        InteractionFrontendRegistry registry = new InteractionFrontendRegistry(
+                DeploymentContractTestSupport.contract(BROWSER_ORIGIN), "spark-user-web",
+                Collections.singletonList(new InteractionFrontendRegistry.Frontend(
+                        "spark-user-web", URI.create(BROWSER_ORIGIN), "/", "v1", pages,
+                        "/#/auth/error", true)));
+
+        assertEquals(URI.create(BROWSER_ORIGIN + "/#/auth/login"),
+                registry.pageUrl(null, "tenant-a", InteractionPage.LOGIN));
+        assertEquals(URI.create(BROWSER_ORIGIN + "/#/auth/error?error=invalid_interaction&tenant=tenant-a"),
+                registry.errorUrl("invalid_interaction", "tenant-a"));
+    }
+
+    @Test
+    void malformedHashRouterPathsFailClosed() {
+        assertThrows(IllegalArgumentException.class, () -> registry(
+                new InteractionFrontendRegistry.Frontend("spark-user-web", URI.create(BROWSER_ORIGIN),
+                        "/", "v1", pagePaths("/#//login"), true)));
+        assertThrows(IllegalArgumentException.class, () -> registry(
+                new InteractionFrontendRegistry.Frontend("spark-user-web", URI.create(BROWSER_ORIGIN),
+                        "/", "v1", pagePaths("/#/auth/login#/ghost"), true)));
+        assertThrows(IllegalArgumentException.class, () -> registry(
+                new InteractionFrontendRegistry.Frontend("spark-user-web", URI.create(BROWSER_ORIGIN),
+                        "/", "v1", pages(), "/#/auth/error?debug=1", true)));
+    }
+
+    @Test
     void registryLookupIsReadOnlyAndKeySensitive() {
         InteractionFrontendRegistry registry = registry(defaultFrontend());
 

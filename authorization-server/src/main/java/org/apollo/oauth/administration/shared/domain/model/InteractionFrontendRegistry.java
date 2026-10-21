@@ -38,6 +38,8 @@ public class InteractionFrontendRegistry {
     private static final String DEFAULT_ERROR_PATH = "/auth/error";
     private static final String ERROR_CODE_PATTERN = "[a-z][a-z0-9_]{0,63}";
     private static final String ERROR_FALLBACK_CODE = "server_error";
+    private static final String SAFE_PATH_PATTERN = "/[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*";
+    private static final String SAFE_HASH_ROUTE_PATTERN = "/[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*";
 
     private final DeploymentContract contract;
     private final Map<String, Frontend> frontends;
@@ -308,13 +310,12 @@ public class InteractionFrontendRegistry {
      * @return 合法返回 true
      */
     private static boolean isValidErrorPath(String value) {
-        return value != null && value.matches("/[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*")
+        return value != null && isValidRoutedPath(value)
                 && !value.contains(TENANT_PLACEHOLDER);
     }
 
     private static void validatePagePath(String frontendAppId, InteractionPage page, String value) {
-        if (value == null || value.length() > 256
-                || !value.matches("/[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*")) {
+        if (!isValidRoutedPath(value)) {
             throw new IllegalArgumentException("interaction frontend page path is invalid: appId="
                     + frontendAppId + ", page=" + page.routeName());
         }
@@ -324,6 +325,33 @@ public class InteractionFrontendRegistry {
                         + frontendAppId + ", page=" + page.routeName());
             }
         }
+    }
+
+    /**
+     * 判断页面 / 异常页路径是否合法，并支持前端 hash 路由。
+     *
+     * <p>普通路径形如 {@code /auth/login}；hash 路径形如 {@code /#/auth/login} 或
+     * {@code /auth/#/auth/login}。{@code #} 只能出现一次，且后面必须是完整的 hash 路由；
+     * 查询、编码字符与额外片段仍然拒绝，避免把外部输入扩散成不受控 URL。</p>
+     *
+     * @param value 待校验路径
+     * @return 合法返回 true
+     */
+    private static boolean isValidRoutedPath(String value) {
+        if (value == null || value.length() > 256) {
+            return false;
+        }
+        int hashIndex = value.indexOf('#');
+        if (hashIndex < 0) {
+            return value.matches(SAFE_PATH_PATTERN);
+        }
+        if (value.indexOf('#', hashIndex + 1) >= 0) {
+            return false;
+        }
+        String pathBeforeHash = value.substring(0, hashIndex);
+        String hashRoute = value.substring(hashIndex + 1);
+        return ("/".equals(pathBeforeHash) || pathBeforeHash.matches(SAFE_PATH_PATTERN))
+                && hashRoute.matches(SAFE_HASH_ROUTE_PATTERN);
     }
 
     /**

@@ -67,7 +67,8 @@ public class ApolloInteractionFrontendsProperties {
         private List<Page> pages = new ArrayList<>();
 
         /**
-         * 受控异常页路径（origin 下的绝对路径），用于落点解析失败、交互失效等需要友好提示的场景。
+         * 受控异常页路径（origin 下的绝对路径，支持 {@code /#/...} 形式的 hash 路由），
+         * 用于落点解析失败、交互失效等需要友好提示的场景。
          *
          * <p>异常页路径不再写死：每个登记前端声明自己的异常页；**留空即沿用
          * {@link InteractionFrontendRegistry} 的 {@code DEFAULT_ERROR_PATH}**（现为 {@code /auth/error}），
@@ -89,7 +90,7 @@ public class ApolloInteractionFrontendsProperties {
         /** 页面类型，必须对应 {@code InteractionPage} 支持的类型。 */
         private String type;
 
-        /** 页面路径，必须是安全的绝对应用路径并拼接在 {@code basePath} 之后。 */
+        /** 页面路径，必须是安全的绝对应用路径（支持 {@code /#/...} hash 路由）并拼接在 {@code basePath} 之后。 */
         private String path;
     }
 }
