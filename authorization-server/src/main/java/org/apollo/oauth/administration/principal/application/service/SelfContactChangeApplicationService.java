@@ -1,5 +1,6 @@
 package org.apollo.oauth.administration.principal.application.service;
 
+import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
 import com.github.sparkzxl.core.support.LoginExpireException;
 import java.security.SecureRandom;
 import java.util.List;
@@ -18,9 +19,8 @@ import org.apollo.oauth.administration.principal.application.port.ContactEmailSe
 import org.apollo.oauth.administration.principal.application.port.SelfContactEmailCodeStore;
 import org.apollo.oauth.administration.shared.application.port.AuthenticatedUserContext;
 import org.apollo.oauth.iam.authorization.application.port.SmsCodeService;
-import org.apollo.oauth.sharedkernel.messaging.PhoneNumberUtil;
-import org.apollo.oauth.sharedkernel.messaging.SmsApiService;
-import org.apollo.oauth.sharedkernel.messaging.SmsTemplateTypeEnum;
+import org.apollo.oauth.sharedkernel.common.PhoneNumberUtil;
+import org.apollo.oauth.administration.platform.application.port.SmsApiService;
 import org.springframework.stereotype.Service;
 
 /**
@@ -88,7 +88,7 @@ public class SelfContactChangeApplicationService {
         assertPhoneNumberAvailable(target);
         Boolean sent;
         try {
-            sent = smsApiService.sendVerificationCode(target, SmsTemplateTypeEnum.CHANGE_PHONE);
+            sent = smsApiService.sendVerificationCode(target, SmsTemplateEnum.CHANGE_PHONE);
         } catch (RuntimeException exception) {
             throw new IllegalStateException("短信验证码发送失败，请稍后重试", exception);
         }
@@ -114,7 +114,7 @@ public class SelfContactChangeApplicationService {
         assertPhoneNumberAvailable(target);
         boolean verified;
         try {
-            verified = smsCodeService.checkVerificationCode(target, code, SmsTemplateTypeEnum.CHANGE_PHONE);
+            verified = smsCodeService.checkVerificationCode(target, code, SmsTemplateEnum.CHANGE_PHONE);
         } catch (RuntimeException exception) {
             verified = false;
         }

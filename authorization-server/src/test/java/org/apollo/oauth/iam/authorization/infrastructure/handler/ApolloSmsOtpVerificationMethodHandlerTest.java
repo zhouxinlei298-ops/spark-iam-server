@@ -1,5 +1,6 @@
 package org.apollo.oauth.iam.authorization.infrastructure.handler;
 
+import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
 import com.github.sparkzxl.iam.authentication.OtpVerificationProof;
 import com.github.sparkzxl.iam.authentication.VerificationCommand;
 import com.github.sparkzxl.iam.authentication.VerificationErrorCode;
@@ -22,10 +23,9 @@ import org.apollo.oauth.iam.authorization.domain.model.VerificationChallengeBind
 import org.apollo.oauth.iam.authorization.domain.model.VerificationCredential;
 import org.apollo.oauth.iam.authorization.domain.repository.UserVerificationCredentialRepository;
 import org.apollo.oauth.iam.authorization.infrastructure.repository.ApolloVerificationChallengeStore;
-import org.apollo.oauth.sharedkernel.messaging.SmsApiService;
-import org.apollo.oauth.sharedkernel.messaging.SmsCodeException;
-import org.apollo.oauth.sharedkernel.messaging.SmsErrorCode;
-import org.apollo.oauth.sharedkernel.messaging.SmsTemplateTypeEnum;
+import org.apollo.oauth.administration.platform.application.port.SmsApiService;
+import org.apollo.oauth.administration.platform.application.exception.SmsCodeException;
+import org.apollo.oauth.administration.platform.application.exception.SmsErrorCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -74,7 +74,7 @@ class ApolloSmsOtpVerificationMethodHandlerTest {
         when(contactFacade.revealPhoneNumber(any(), any())).thenReturn(PHONE);
         when(challengeStore.start(any(VerificationChallengeBinding.class), any(Duration.class), eq(FIXED_NOW)))
                 .thenReturn("challenge-1");
-        when(smsApiService.sendVerificationCode(eq(PHONE), eq(SmsTemplateTypeEnum.LOGIN))).thenReturn(Boolean.TRUE);
+        when(smsApiService.sendVerificationCode(eq(PHONE), eq(SmsTemplateEnum.LOGIN))).thenReturn(Boolean.TRUE);
 
         handler().begin(request(VerificationCommand.begin(VerificationMethod.SMS_OTP)));
 
@@ -88,7 +88,7 @@ class ApolloSmsOtpVerificationMethodHandlerTest {
         assertThat(binding.getValue().method()).isEqualTo("SMS_OTP");
         assertThat(binding.getValue().deliveryTarget()).isEqualTo(PHONE);
         verify(challengeStore).start(any(VerificationChallengeBinding.class), eq(Duration.ofMinutes(1)), eq(FIXED_NOW));
-        verify(smsApiService).sendVerificationCode(PHONE, SmsTemplateTypeEnum.LOGIN);
+        verify(smsApiService).sendVerificationCode(PHONE, SmsTemplateEnum.LOGIN);
     }
 
     @Test
@@ -96,7 +96,7 @@ class ApolloSmsOtpVerificationMethodHandlerTest {
         when(contactFacade.revealPhoneNumber(any(), any())).thenReturn(PHONE);
         when(challengeStore.start(any(VerificationChallengeBinding.class), any(Duration.class), any(LocalDateTime.class)))
                 .thenReturn("challenge-1");
-        when(smsApiService.sendVerificationCode(eq(PHONE), eq(SmsTemplateTypeEnum.LOGIN))).thenReturn(Boolean.FALSE);
+        when(smsApiService.sendVerificationCode(eq(PHONE), eq(SmsTemplateEnum.LOGIN))).thenReturn(Boolean.FALSE);
 
         assertThatThrownBy(() -> handler().begin(request(VerificationCommand.begin(VerificationMethod.SMS_OTP))))
                 .isInstanceOf(IllegalStateException.class)
@@ -110,7 +110,7 @@ class ApolloSmsOtpVerificationMethodHandlerTest {
         when(contactFacade.revealPhoneNumber(any(), any())).thenReturn(PHONE);
         when(challengeStore.claim(any(VerificationChallengeBinding.class), eq(FIXED_NOW)))
                 .thenReturn(Optional.of("challenge-1"));
-        when(smsCodeService.checkVerificationCode(PHONE, "123456", SmsTemplateTypeEnum.LOGIN)).thenReturn(true);
+        when(smsCodeService.checkVerificationCode(PHONE, "123456", SmsTemplateEnum.LOGIN)).thenReturn(true);
         when(challengeStore.complete("challenge-1", FIXED_NOW)).thenReturn(true);
 
         VerificationResult result = handler().verify(complete(VerificationMethod.SMS_OTP, "123456"));
@@ -143,7 +143,7 @@ class ApolloSmsOtpVerificationMethodHandlerTest {
         when(contactFacade.revealPhoneNumber(any(), any())).thenReturn(PHONE);
         when(challengeStore.claim(any(VerificationChallengeBinding.class), eq(FIXED_NOW)))
                 .thenReturn(Optional.of("challenge-1"));
-        when(smsCodeService.checkVerificationCode(PHONE, "123456", SmsTemplateTypeEnum.LOGIN)).thenReturn(false);
+        when(smsCodeService.checkVerificationCode(PHONE, "123456", SmsTemplateEnum.LOGIN)).thenReturn(false);
         when(challengeStore.fail("challenge-1", 5)).thenReturn(true);
 
         assertThatThrownBy(() -> handler().verify(complete(VerificationMethod.SMS_OTP, "123456")))
@@ -161,7 +161,7 @@ class ApolloSmsOtpVerificationMethodHandlerTest {
         when(contactFacade.revealPhoneNumber(any(), any())).thenReturn(PHONE);
         when(challengeStore.claim(any(VerificationChallengeBinding.class), eq(FIXED_NOW)))
                 .thenReturn(Optional.of("challenge-1"));
-        when(smsCodeService.checkVerificationCode(PHONE, "123456", SmsTemplateTypeEnum.LOGIN))
+        when(smsCodeService.checkVerificationCode(PHONE, "123456", SmsTemplateEnum.LOGIN))
                 .thenThrow(new SmsCodeException(SmsErrorCode.SMS_CODE_MATCH_ERROR));
         when(challengeStore.fail("challenge-1", 5)).thenReturn(true);
 
@@ -176,7 +176,7 @@ class ApolloSmsOtpVerificationMethodHandlerTest {
         when(contactFacade.revealPhoneNumber(any(), any())).thenReturn(PHONE);
         when(challengeStore.claim(any(VerificationChallengeBinding.class), eq(FIXED_NOW)))
                 .thenReturn(Optional.of("challenge-1"));
-        when(smsCodeService.checkVerificationCode(PHONE, "123456", SmsTemplateTypeEnum.LOGIN)).thenReturn(true);
+        when(smsCodeService.checkVerificationCode(PHONE, "123456", SmsTemplateEnum.LOGIN)).thenReturn(true);
         when(challengeStore.complete("challenge-1", FIXED_NOW)).thenReturn(false);
 
         assertThatThrownBy(() -> handler().verify(complete(VerificationMethod.SMS_OTP, "123456")))
@@ -216,7 +216,7 @@ class ApolloSmsOtpVerificationMethodHandlerTest {
         when(secretCipher.decrypt("ciphertext")).thenReturn("13800001111");
         when(challengeStore.claim(any(VerificationChallengeBinding.class), eq(FIXED_NOW)))
                 .thenReturn(Optional.of("challenge-1"));
-        when(smsCodeService.checkVerificationCode("13800001111", "123456", SmsTemplateTypeEnum.LOGIN))
+        when(smsCodeService.checkVerificationCode("13800001111", "123456", SmsTemplateEnum.LOGIN))
                 .thenReturn(true);
         when(challengeStore.complete("challenge-1", FIXED_NOW)).thenReturn(true);
 
@@ -236,7 +236,7 @@ class ApolloSmsOtpVerificationMethodHandlerTest {
         when(contactFacade.revealPhoneNumber(any(), any())).thenReturn(PHONE);
         when(challengeStore.claim(any(VerificationChallengeBinding.class), eq(FIXED_NOW)))
                 .thenReturn(Optional.of("challenge-1"));
-        when(smsCodeService.checkVerificationCode(PHONE, "123456", SmsTemplateTypeEnum.LOGIN)).thenReturn(true);
+        when(smsCodeService.checkVerificationCode(PHONE, "123456", SmsTemplateEnum.LOGIN)).thenReturn(true);
         when(challengeStore.complete("challenge-1", FIXED_NOW)).thenReturn(true);
 
         handler().verify(complete(VerificationMethod.SMS_OTP, "123456"));

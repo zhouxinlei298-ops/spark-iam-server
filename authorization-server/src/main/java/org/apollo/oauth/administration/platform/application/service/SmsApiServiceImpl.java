@@ -1,5 +1,6 @@
 package org.apollo.oauth.administration.platform.application.service;
 
+import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
 import cn.hutool.core.text.StrFormatter;
 import cn.hutool.core.util.RandomUtil;
 import com.github.sparkzxl.cache.redis.RedisOps;
@@ -12,17 +13,16 @@ import java.util.List;
 import java.util.TreeMap;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apollo.oauth.administration.platform.application.service.sms.SmsSendContext;
-import org.apollo.oauth.administration.platform.application.service.sms.SmsSendStrategy;
+import org.apollo.oauth.administration.platform.application.model.SmsSendContext;
+import org.apollo.oauth.administration.platform.application.port.SmsSendStrategy;
 import org.apollo.oauth.administration.platform.domain.repository.SmsRecordRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.SmsRecord;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.administration.shared.domain.constant.SmsParamConstant;
 import org.apollo.oauth.iam.authorization.infrastructure.properties.SmsPlatformProperties;
-import org.apollo.oauth.sharedkernel.messaging.PhoneNumberUtil;
-import org.apollo.oauth.sharedkernel.messaging.SmsApiService;
-import org.apollo.oauth.sharedkernel.messaging.SmsPlatformEnum;
-import org.apollo.oauth.sharedkernel.messaging.SmsTemplateTypeEnum;
+import org.apollo.oauth.sharedkernel.common.PhoneNumberUtil;
+import org.apollo.oauth.administration.platform.application.port.SmsApiService;
+import org.apollo.oauth.administration.platform.domain.model.SmsPlatformEnum;
 import org.apollo.oauth.sharedkernel.oauth.OauthConstant;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -54,7 +54,7 @@ public class SmsApiServiceImpl implements SmsApiService {
      * {@inheritDoc}
      */
     @Override
-    public Boolean sendVerificationCode(String mobile, SmsTemplateTypeEnum smsTemplateTypeEnum) {
+    public Boolean sendVerificationCode(String mobile, SmsTemplateEnum smsTemplateTypeEnum) {
         String tenantId = currentTenantProvider.currentTenantId();
         ArgumentAssert.notBlank(mobile, "手机号不能为空");
         mobile = mobile.trim();
@@ -88,7 +88,7 @@ public class SmsApiServiceImpl implements SmsApiService {
     }
 
     private SmsRecord buildSmsRecord(String mobile,
-                                     SmsTemplateTypeEnum smsTemplateTypeEnum,
+                                     SmsTemplateEnum smsTemplateTypeEnum,
                                      String smsTemplateId,
                                      TreeMap<String, Object> templateParams,
                                      String templateContent) {
@@ -103,7 +103,7 @@ public class SmsApiServiceImpl implements SmsApiService {
     }
 
     private SmsSendContext buildSmsSendContext(String mobile,
-                                               SmsTemplateTypeEnum smsTemplateTypeEnum,
+                                               SmsTemplateEnum smsTemplateEnum,
                                                String smsTemplateId,
                                                String sign,
                                                TreeMap<String, Object> templateParams,
@@ -111,7 +111,7 @@ public class SmsApiServiceImpl implements SmsApiService {
                                                SmsRecord smsRecord) {
         return new SmsSendContext()
                 .setMobile(mobile)
-                .setSmsTemplateType(smsTemplateTypeEnum)
+                .setSmsTemplateEnum(smsTemplateEnum)
                 .setSmsTemplateId(smsTemplateId)
                 .setSign(sign)
                 .setTemplateParams(templateParams)

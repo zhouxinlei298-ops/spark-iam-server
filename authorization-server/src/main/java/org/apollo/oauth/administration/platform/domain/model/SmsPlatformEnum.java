@@ -1,4 +1,4 @@
-package org.apollo.oauth.sharedkernel.messaging;
+package org.apollo.oauth.administration.platform.domain.model;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
 import com.fasterxml.jackson.annotation.JsonValue;

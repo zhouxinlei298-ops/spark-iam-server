@@ -1,5 +1,6 @@
 package org.apollo.oauth.iam.authorization.application;
 
+import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
 import com.github.sparkzxl.iam.authentication.VerificationMethod;
 import com.github.sparkzxl.iam.authentication.VerificationMethodRegistry;
 import java.time.Clock;
@@ -18,8 +19,7 @@ import org.apollo.oauth.iam.authorization.application.port.VerificationSecretCip
 import org.apollo.oauth.iam.authorization.domain.model.AuthenticatedSubject;
 import org.apollo.oauth.iam.authorization.domain.model.VerificationCredential;
 import org.apollo.oauth.iam.authorization.domain.repository.UserVerificationCredentialRepository;
-import org.apollo.oauth.sharedkernel.messaging.SmsApiService;
-import org.apollo.oauth.sharedkernel.messaging.SmsTemplateTypeEnum;
+import org.apollo.oauth.administration.platform.application.port.SmsApiService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -227,7 +227,7 @@ class VerificationCredentialManagementServiceTest {
     void smsEnrollmentStoresEncryptedTargetAndSendsCodeToTheNewNumber() {
         bindSubject();
         when(secretCipher.encrypt("13800001111")).thenReturn(CIPHERTEXT);
-        when(smsApiService.sendVerificationCode("13800001111", SmsTemplateTypeEnum.CHANGE_PHONE))
+        when(smsApiService.sendVerificationCode("13800001111", SmsTemplateEnum.CHANGE_PHONE))
                 .thenReturn(Boolean.TRUE);
 
         VerificationCredentialManagementService.SmsEnrollmentView view =
@@ -236,7 +236,7 @@ class VerificationCredentialManagementServiceTest {
         assertThat(view.getTargetMasked()).isEqualTo("138****1111");
         verify(credentialRepository).savePendingTarget("tenant-a", 42L, "SMS_OTP", "DEFAULT", CIPHERTEXT,
                 "138****1111", SMS_DISPLAY_NAME, FIXED_INSTANT);
-        verify(smsApiService).sendVerificationCode("13800001111", SmsTemplateTypeEnum.CHANGE_PHONE);
+        verify(smsApiService).sendVerificationCode("13800001111", SmsTemplateEnum.CHANGE_PHONE);
         verifyNoInteractions(smsCodeService);
     }
 
@@ -254,7 +254,7 @@ class VerificationCredentialManagementServiceTest {
     void smsEnrollmentFailsClosedWhenTheCodeCannotBeDelivered() {
         bindSubject();
         when(secretCipher.encrypt("13800001111")).thenReturn(CIPHERTEXT);
-        when(smsApiService.sendVerificationCode("13800001111", SmsTemplateTypeEnum.CHANGE_PHONE))
+        when(smsApiService.sendVerificationCode("13800001111", SmsTemplateEnum.CHANGE_PHONE))
                 .thenReturn(Boolean.FALSE);
 
         assertThatIllegalStateException().isThrownBy(() -> service().startSmsEnrollment("13800001111"))
@@ -270,7 +270,7 @@ class VerificationCredentialManagementServiceTest {
         when(credentialRepository.findInstance("tenant-a", 42L, "SMS_OTP", "DEFAULT"))
                 .thenReturn(Optional.of(pendingSms()));
         when(secretCipher.decrypt(CIPHERTEXT)).thenReturn("13800001111");
-        when(smsCodeService.checkVerificationCode("13800001111", "123456", SmsTemplateTypeEnum.CHANGE_PHONE))
+        when(smsCodeService.checkVerificationCode("13800001111", "123456", SmsTemplateEnum.CHANGE_PHONE))
                 .thenReturn(true);
         when(credentialRepository.activatePending(9L, FIXED_INSTANT)).thenReturn(true);
 
@@ -299,7 +299,7 @@ class VerificationCredentialManagementServiceTest {
         when(credentialRepository.findInstance("tenant-a", 42L, "SMS_OTP", "DEFAULT"))
                 .thenReturn(Optional.of(pendingSms()));
         when(secretCipher.decrypt(CIPHERTEXT)).thenReturn("13800001111");
-        when(smsCodeService.checkVerificationCode("13800001111", "123456", SmsTemplateTypeEnum.CHANGE_PHONE))
+        when(smsCodeService.checkVerificationCode("13800001111", "123456", SmsTemplateEnum.CHANGE_PHONE))
                 .thenReturn(false);
 
         assertThatIllegalArgumentException().isThrownBy(() -> service().confirmSmsEnrollment("123456"))

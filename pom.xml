@@ -112,7 +112,7 @@
             </dependency>
             <dependency>
                 <groupId>org.apollo.gateway</groupId>
-                <artifactId>data-gateway-sdk</artifactId>
+                <artifactId>data-gateway-sdk-spring-boot-starter</artifactId>
                 <version>${data-gateway-sdk.version}</version>
             </dependency>
             <dependency>

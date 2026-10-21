@@ -1,6 +1,5 @@
 package org.apollo.oauth.bootstrap;
 
-import com.github.lianjiatech.retrofit.spring.boot.core.RetrofitScan;
 import org.apache.ibatis.annotations.Mapper;
 import org.apollo.security.keyring.infrastructure.runtime.SecurityKeyringConfiguration;
 import org.mybatis.spring.annotation.MapperScan;
@@ -20,10 +19,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @Import(SecurityKeyringConfiguration.class)
 @SpringBootApplication(scanBasePackages = {"org.apollo.oauth"})
 @MapperScan(basePackages = {"org.apollo.oauth.administration", "org.apollo.oauth.iam"}, annotationClass = Mapper.class)
-@RetrofitScan(basePackages = {
-        "org.apollo.open.docking.client",
-        "org.apollo.oauth.administration.shared.infrastructure.client"
-})
 @EnableScheduling
 @EnableDiscoveryClient
 @EnableAsync(proxyTargetClass = true)

@@ -1,5 +1,6 @@
 package org.apollo.oauth.administration.principal.application.service;
 
+import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.support.LoginExpireException;
 import java.util.Collections;
@@ -13,11 +14,9 @@ import org.apollo.oauth.administration.principal.application.model.UserDTO;
 import org.apollo.oauth.administration.principal.application.model.UserVO;
 import org.apollo.oauth.administration.principal.application.port.ContactEmailSender;
 import org.apollo.oauth.administration.principal.application.port.SelfContactEmailCodeStore;
-import org.apollo.oauth.administration.shared.application.port.AuthenticatedUserContext;
 import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextAuthenticatedUserContext;
 import org.apollo.oauth.iam.authorization.application.port.SmsCodeService;
-import org.apollo.oauth.sharedkernel.messaging.SmsApiService;
-import org.apollo.oauth.sharedkernel.messaging.SmsTemplateTypeEnum;
+import org.apollo.oauth.administration.platform.application.port.SmsApiService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,7 +83,7 @@ class SelfContactChangeApplicationServiceTest {
     void phoneNumberChangeSendsCodeToTheTenantCheckedTarget() {
         bindCurrentUser();
         when(userService.list(any(UserDTO.class))).thenReturn(Collections.emptyList());
-        when(smsApiService.sendVerificationCode(PHONE, SmsTemplateTypeEnum.CHANGE_PHONE)).thenReturn(true);
+        when(smsApiService.sendVerificationCode(PHONE, SmsTemplateEnum.CHANGE_PHONE)).thenReturn(true);
 
         PhoneNumberChangeCodeRequest request = new PhoneNumberChangeCodeRequest();
         request.setPhoneNumber(" " + PHONE + " ");
@@ -94,7 +93,7 @@ class SelfContactChangeApplicationServiceTest {
         ArgumentCaptor<UserDTO> query = ArgumentCaptor.forClass(UserDTO.class);
         verify(userService).list(query.capture());
         assertThat(query.getValue().getPhoneNumber()).isEqualTo(PHONE);
-        verify(smsApiService).sendVerificationCode(PHONE, SmsTemplateTypeEnum.CHANGE_PHONE);
+        verify(smsApiService).sendVerificationCode(PHONE, SmsTemplateEnum.CHANGE_PHONE);
         verifyNoInteractions(contactEmailSender, emailCodeStore);
     }
 
@@ -102,7 +101,7 @@ class SelfContactChangeApplicationServiceTest {
     void phoneNumberChangeVerifiesCodeBeforeTheProtectedWrite() {
         bindCurrentUser();
         when(userService.list(any(UserDTO.class))).thenReturn(Collections.emptyList());
-        when(smsCodeService.checkVerificationCode(PHONE, "123456", SmsTemplateTypeEnum.CHANGE_PHONE))
+        when(smsCodeService.checkVerificationCode(PHONE, "123456", SmsTemplateEnum.CHANGE_PHONE))
                 .thenReturn(true);
 
         PhoneNumberChangeRequest request = new PhoneNumberChangeRequest();
@@ -111,7 +110,7 @@ class SelfContactChangeApplicationServiceTest {
 
         assertThat(service.changePhoneNumber(request)).isTrue();
 
-        verify(smsCodeService).checkVerificationCode(PHONE, "123456", SmsTemplateTypeEnum.CHANGE_PHONE);
+        verify(smsCodeService).checkVerificationCode(PHONE, "123456", SmsTemplateEnum.CHANGE_PHONE);
         verify(userService).updateMyPhoneNumber(USER_ID, TENANT_ID, PHONE);
     }
 
@@ -156,7 +155,7 @@ class SelfContactChangeApplicationServiceTest {
     void invalidPhoneAndEmailCodesDoNotReachTheProtectedWrite() {
         bindCurrentUser();
         when(userService.list(any(UserDTO.class))).thenReturn(Collections.emptyList());
-        when(smsCodeService.checkVerificationCode(PHONE, "654321", SmsTemplateTypeEnum.CHANGE_PHONE))
+        when(smsCodeService.checkVerificationCode(PHONE, "654321", SmsTemplateEnum.CHANGE_PHONE))
                 .thenReturn(false);
         when(emailCodeStore.verify(TENANT_ID, USER_ID, EMAIL, "654321")).thenReturn(false);
 
@@ -233,7 +232,7 @@ class SelfContactChangeApplicationServiceTest {
     void smsSendFailureFailsClosedWithoutAWrite() {
         bindCurrentUser();
         when(userService.list(any(UserDTO.class))).thenReturn(Collections.emptyList());
-        when(smsApiService.sendVerificationCode(PHONE, SmsTemplateTypeEnum.CHANGE_PHONE))
+        when(smsApiService.sendVerificationCode(PHONE, SmsTemplateEnum.CHANGE_PHONE))
                 .thenReturn(false);
 
         PhoneNumberChangeCodeRequest request = new PhoneNumberChangeCodeRequest();

@@ -1,9 +1,9 @@
 package org.apollo.oauth.iam.authorization.infrastructure.security;
 
+import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
 import com.github.sparkzxl.cache.redis.RedisOps;
 import org.apollo.oauth.iam.authorization.application.port.SmsCodeService;
-import org.apollo.oauth.sharedkernel.messaging.SmsCodeException;
-import org.apollo.oauth.sharedkernel.messaging.SmsTemplateTypeEnum;
+import org.apollo.oauth.administration.platform.application.exception.SmsCodeException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -40,7 +40,7 @@ class SmsCodeServiceImplTest {
         when(redisTemplate.execute(any(RedisScript.class), anyList(), eq("123456"))).thenReturn(1L);
 
         assertThatCode(() -> service().checkVerificationCode("13800000000", "123456",
-                SmsTemplateTypeEnum.LOGIN)).doesNotThrowAnyException();
+                SmsTemplateEnum.LOGIN)).doesNotThrowAnyException();
 
         verify(redisTemplate).execute(any(RedisScript.class), anyList(), eq("123456"));
         verify(redisOps, never()).del(any(String.class));
@@ -53,7 +53,7 @@ class SmsCodeServiceImplTest {
         when(redisOps.get(any(String.class), eq(false))).thenReturn("123456");
 
         assertThatThrownBy(() -> service().checkVerificationCode("13800000000", "654321",
-                SmsTemplateTypeEnum.LOGIN)).isInstanceOf(SmsCodeException.class);
+                SmsTemplateEnum.LOGIN)).isInstanceOf(SmsCodeException.class);
 
         verify(redisTemplate).execute(any(RedisScript.class), anyList(), eq("654321"));
         verify(redisOps, never()).del(any(String.class));
@@ -66,7 +66,7 @@ class SmsCodeServiceImplTest {
         when(redisOps.get(any(String.class), eq(false))).thenReturn(null);
 
         assertThatThrownBy(() -> service().checkVerificationCode("13800000000", "123456",
-                SmsTemplateTypeEnum.LOGIN)).isInstanceOf(SmsCodeException.class);
+                SmsTemplateEnum.LOGIN)).isInstanceOf(SmsCodeException.class);
     }
 
     private SmsCodeService service() {

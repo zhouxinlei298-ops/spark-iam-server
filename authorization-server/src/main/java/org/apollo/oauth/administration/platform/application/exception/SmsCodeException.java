@@ -1,4 +1,4 @@
-package org.apollo.oauth.sharedkernel.messaging;
+package org.apollo.oauth.administration.platform.application.exception;
 
 import com.github.sparkzxl.core.support.BaseUncheckedException;
 import com.github.sparkzxl.core.support.code.IErrorCode;

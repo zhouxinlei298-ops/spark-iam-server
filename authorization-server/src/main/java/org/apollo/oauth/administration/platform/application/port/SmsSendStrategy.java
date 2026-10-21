@@ -1,6 +1,8 @@
-package org.apollo.oauth.administration.platform.application.service.sms;
+package org.apollo.oauth.administration.platform.application.port;
 
-import org.apollo.oauth.sharedkernel.messaging.SmsPlatformEnum;
+import org.apollo.oauth.administration.platform.application.model.SmsSendContext;
+
+import org.apollo.oauth.administration.platform.domain.model.SmsPlatformEnum;
 
 /**
  * 短信发送策略

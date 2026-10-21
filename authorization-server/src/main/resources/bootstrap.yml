@@ -57,13 +57,7 @@ spring:
           - dataId: redis.yaml
             group: ${nacos.group}
             refresh: true
-          - dataId: resilience4j.yaml
-            group: ${nacos.group}
-            refresh: true
           - dataId: common-alarm.yaml
-            group: ${nacos.group}
-            refresh: true
-          - dataId: api-docking-sdk.yaml
             group: ${nacos.group}
             refresh: true
           - dataId: common-seata.yaml

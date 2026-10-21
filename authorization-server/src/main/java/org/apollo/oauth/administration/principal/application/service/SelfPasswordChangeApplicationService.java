@@ -1,5 +1,6 @@
 package org.apollo.oauth.administration.principal.application.service;
 
+import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -9,9 +10,8 @@ import org.apollo.oauth.administration.platform.application.service.UserProtecti
 import org.apollo.oauth.administration.shared.application.port.AuthenticatedUserContext;
 import org.apollo.oauth.administration.shared.infrastructure.utils.PasswordUtils;
 import org.apollo.oauth.iam.authorization.application.port.SmsCodeService;
-import org.apollo.oauth.sharedkernel.messaging.PhoneNumberUtil;
-import org.apollo.oauth.sharedkernel.messaging.SmsApiService;
-import org.apollo.oauth.sharedkernel.messaging.SmsTemplateTypeEnum;
+import org.apollo.oauth.sharedkernel.common.PhoneNumberUtil;
+import org.apollo.oauth.administration.platform.application.port.SmsApiService;
 import org.springframework.stereotype.Service;
 
 /**
@@ -42,7 +42,7 @@ public class SelfPasswordChangeApplicationService {
     public boolean sendCode(String phoneNumber) {
         requireOwner(phoneNumber);
         ArgumentAssert.isTrue(Boolean.TRUE.equals(smsApiService.sendVerificationCode(
-                phoneNumber, SmsTemplateTypeEnum.FORGOT_PASSWORD)), "短信验证码发送失败");
+                phoneNumber, SmsTemplateEnum.FORGOT_PASSWORD)), "短信验证码发送失败");
         return true;
     }
 
@@ -60,7 +60,7 @@ public class SelfPasswordChangeApplicationService {
                 && password.matches(".*[a-zA-Z].*") && password.matches(".*[0-9].*"), "密码格式不正确");
         ArgumentAssert.isTrue(code != null && code.matches("[0-9]{6}"), "验证码格式不正确");
         ArgumentAssert.isTrue(smsCodeService.checkVerificationCode(phoneNumber, code,
-                SmsTemplateTypeEnum.FORGOT_PASSWORD), "短信验证码错误或已过期");
+                SmsTemplateEnum.FORGOT_PASSWORD), "短信验证码错误或已过期");
         User update = new User();
         update.setId(owner.getId());
         update.setVersion(owner.getVersion());

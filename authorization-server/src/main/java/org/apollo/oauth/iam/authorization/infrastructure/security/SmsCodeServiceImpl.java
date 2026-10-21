@@ -1,5 +1,6 @@
 package org.apollo.oauth.iam.authorization.infrastructure.security;
 
+import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
 import cn.hutool.core.text.StrFormatter;
 import com.github.sparkzxl.cache.redis.RedisOps;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
@@ -7,9 +8,8 @@ import java.util.Collections;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.iam.authorization.application.port.SmsCodeService;
-import org.apollo.oauth.sharedkernel.messaging.SmsCodeException;
-import org.apollo.oauth.sharedkernel.messaging.SmsErrorCode;
-import org.apollo.oauth.sharedkernel.messaging.SmsTemplateTypeEnum;
+import org.apollo.oauth.administration.platform.application.exception.SmsCodeException;
+import org.apollo.oauth.administration.platform.application.exception.SmsErrorCode;
 import org.apollo.oauth.sharedkernel.oauth.OauthConstant;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -44,7 +44,7 @@ public class SmsCodeServiceImpl implements SmsCodeService {
      * {@inheritDoc}
      */
     @Override
-    public boolean checkVerificationCode(String username, String code, SmsTemplateTypeEnum smsTypeEnum) {
+    public boolean checkVerificationCode(String username, String code, SmsTemplateEnum smsTypeEnum) {
         String tenantId = RequestLocalContextHolder.getTenantId();
         String cacheKey = StrFormatter.format(OauthConstant.SMS_CODE_CACHE_KEY, tenantId, username, smsTypeEnum.name());
         Long consumed = redisOps.getRedisTemplate().execute(CONSUME_SCRIPT,

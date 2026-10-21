@@ -1,6 +1,6 @@
 package org.apollo.oauth.iam.authorization.application.port;
 
-import org.apollo.oauth.sharedkernel.messaging.SmsTemplateTypeEnum;
+import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
 
 /**
  * 验证码 服务类
@@ -15,9 +15,9 @@ public interface SmsCodeService {
      *
      * @param username    用户名
      * @param code        验证码
-     * @param smsTypeEnum 验证码类型
+     * @param smsTemplateEnum 验证码类型
      * @return boolean
      */
-    boolean checkVerificationCode(String username, String code, SmsTemplateTypeEnum smsTypeEnum);
+    boolean checkVerificationCode(String username, String code, SmsTemplateEnum smsTemplateEnum);
 
 }

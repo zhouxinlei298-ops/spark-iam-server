@@ -1,6 +1,5 @@
 package org.apollo.oauth.bootstrap;
 
-import com.github.lianjiatech.retrofit.spring.boot.core.RetrofitScan;
 import org.apache.ibatis.annotations.Mapper;
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.annotation.MapperScan;
@@ -25,13 +24,4 @@ class IamServerApplicationMapperScanTest {
                 mapperScan.basePackages());
     }
 
-    @Test
-    void scansAdministrationInfrastructureRetrofitClientsExplicitly() {
-        RetrofitScan retrofitScan = IamServerApplication.class.getAnnotation(RetrofitScan.class);
-
-        assertArrayEquals(new String[]{
-                "org.apollo.open.docking.client",
-                "org.apollo.oauth.administration.shared.infrastructure.client"
-        }, retrofitScan.basePackages());
-    }
 }

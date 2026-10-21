@@ -2,7 +2,7 @@ package org.apollo.oauth.iam.authorization.infrastructure.properties;
 
 import com.github.sparkzxl.sms.autoconfigure.SmsProperties;
 import lombok.Data;
-import org.apollo.oauth.sharedkernel.messaging.SmsPlatformEnum;
+import org.apollo.oauth.administration.platform.domain.model.SmsPlatformEnum;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**

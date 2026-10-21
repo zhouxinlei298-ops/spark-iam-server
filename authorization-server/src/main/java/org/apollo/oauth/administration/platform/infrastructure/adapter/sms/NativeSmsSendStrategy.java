@@ -1,4 +1,7 @@
-package org.apollo.oauth.administration.platform.application.service.sms;
+package org.apollo.oauth.administration.platform.infrastructure.adapter.sms;
+
+import org.apollo.oauth.administration.platform.application.model.SmsSendContext;
+import org.apollo.oauth.administration.platform.application.port.SmsSendStrategy;
 
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.sms.entity.SmsResult;
@@ -7,7 +10,7 @@ import com.github.sparkzxl.sms.service.ISmsService;
 import com.google.common.collect.Sets;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.platform.infrastructure.entity.SmsRecord;
-import org.apollo.oauth.sharedkernel.messaging.SmsPlatformEnum;
+import org.apollo.oauth.administration.platform.domain.model.SmsPlatformEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

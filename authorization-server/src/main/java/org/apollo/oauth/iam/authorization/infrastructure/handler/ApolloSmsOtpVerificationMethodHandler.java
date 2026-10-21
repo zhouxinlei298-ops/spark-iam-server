@@ -1,5 +1,6 @@
 package org.apollo.oauth.iam.authorization.infrastructure.handler;
 
+import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
 import com.github.sparkzxl.iam.authentication.OtpVerificationProof;
 import com.github.sparkzxl.iam.authentication.VerificationCommand;
 import com.github.sparkzxl.iam.authentication.VerificationErrorCode;
@@ -28,8 +29,7 @@ import org.apollo.oauth.iam.authorization.domain.repository.UserVerificationCred
 import org.apollo.oauth.iam.authorization.infrastructure.repository.ApolloVerificationChallengeStore;
 import org.apollo.oauth.sharedkernel.identity.SubjectId;
 import org.apollo.oauth.sharedkernel.identity.TenantId;
-import org.apollo.oauth.sharedkernel.messaging.SmsApiService;
-import org.apollo.oauth.sharedkernel.messaging.SmsTemplateTypeEnum;
+import org.apollo.oauth.administration.platform.application.port.SmsApiService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -127,7 +127,7 @@ public class ApolloSmsOtpVerificationMethodHandler implements VerificationMethod
         boolean verified;
         try {
             verified = smsCodeService.checkVerificationCode(binding.deliveryTarget(),
-                    ((OtpVerificationProof) proof).value(), SmsTemplateTypeEnum.LOGIN);
+                    ((OtpVerificationProof) proof).value(), SmsTemplateEnum.LOGIN);
         } catch (RuntimeException exception) {
             challengeStore.fail(challengeId, MAX_ATTEMPTS);
             throw exception;
@@ -147,7 +147,7 @@ public class ApolloSmsOtpVerificationMethodHandler implements VerificationMethod
         challengeStore.invalidate(binding);
         challengeStore.start(binding, CHALLENGE_TTL, timestamp(request.now()));
         try {
-            Boolean sent = smsApiService.sendVerificationCode(binding.deliveryTarget(), SmsTemplateTypeEnum.LOGIN);
+            Boolean sent = smsApiService.sendVerificationCode(binding.deliveryTarget(), SmsTemplateEnum.LOGIN);
             if (!Boolean.TRUE.equals(sent)) {
                 throw new IllegalStateException("Unable to send verification code");
             }

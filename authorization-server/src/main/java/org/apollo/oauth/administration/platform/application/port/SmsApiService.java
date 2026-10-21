@@ -1,4 +1,7 @@
-package org.apollo.oauth.sharedkernel.messaging;
+package org.apollo.oauth.administration.platform.application.port;
+
+import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
+
 
 /**
  * 短信发送 服务类
@@ -15,8 +18,8 @@ public interface SmsApiService {
      * 短信验证码发送
      *
      * @param mobile              手机号
-     * @param smsTemplateTypeEnum 短信模板类型枚举类
+     * @param smsTemplateEnum 短信模板类型枚举类
      * @return String
      */
-    Boolean sendVerificationCode(String mobile, SmsTemplateTypeEnum smsTemplateTypeEnum);
+    Boolean sendVerificationCode(String mobile, SmsTemplateEnum smsTemplateEnum);
 }

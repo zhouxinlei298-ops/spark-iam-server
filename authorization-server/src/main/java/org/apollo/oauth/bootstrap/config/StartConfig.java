@@ -5,10 +5,9 @@ import com.github.sparkzxl.log.event.HttpRequestLogListener;
 import com.github.sparkzxl.log.event.OptLogListener;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.platform.application.service.OperateLogService;
+import org.apollo.oauth.administration.platform.infrastructure.config.DataSmsProperties;
 import org.apollo.oauth.bootstrap.framework.handler.LocalDateTimeTypeHandler;
 import org.apollo.oauth.iam.authorization.infrastructure.properties.SmsPlatformProperties;
-import org.apollo.open.docking.config.PlatformConfig;
-import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,7 +19,7 @@ import org.springframework.context.annotation.Configuration;
  * @since 2023-08-30 16:02:29
  */
 @Slf4j
-@EnableConfigurationProperties(SmsPlatformProperties.class)
+@EnableConfigurationProperties({SmsPlatformProperties.class, DataSmsProperties.class})
 @Configuration
 public class StartConfig {
 
@@ -67,17 +66,6 @@ public class StartConfig {
                         record.getCategory(), record.getBizNo(), exception);
             }
         });
-    }
-
-    /**
-     * 平台配置。
-     *
-     * @return 处理结果
-     */
-    @Bean
-    @ConfigurationProperties(prefix = "platform")
-    public PlatformConfig platformConfig() {
-        return new PlatformConfig();
     }
 
 }

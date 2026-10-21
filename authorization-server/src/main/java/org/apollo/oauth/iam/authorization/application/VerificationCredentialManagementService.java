@@ -1,5 +1,6 @@
 package org.apollo.oauth.iam.authorization.application;
 
+import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
 import com.github.sparkzxl.iam.authentication.VerificationMethod;
 import java.time.Clock;
 import java.time.Instant;
@@ -18,9 +19,8 @@ import org.apollo.oauth.iam.authorization.application.port.VerificationSecretCip
 import org.apollo.oauth.iam.authorization.domain.model.AuthenticatedSubject;
 import org.apollo.oauth.iam.authorization.domain.model.VerificationCredential;
 import org.apollo.oauth.iam.authorization.domain.repository.UserVerificationCredentialRepository;
-import org.apollo.oauth.sharedkernel.messaging.PhoneNumberUtil;
-import org.apollo.oauth.sharedkernel.messaging.SmsApiService;
-import org.apollo.oauth.sharedkernel.messaging.SmsTemplateTypeEnum;
+import org.apollo.oauth.sharedkernel.common.PhoneNumberUtil;
+import org.apollo.oauth.administration.platform.application.port.SmsApiService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
@@ -212,7 +212,7 @@ public class VerificationCredentialManagementService {
         credentialRepository.savePendingTarget(subject.tenantId(), subject.userId(),
                 VerificationMethod.SMS_OTP.value(), INSTANCE_DEFAULT, secretCipher.encrypt(target), masked,
                 SMS_DISPLAY_NAME, now());
-        Boolean sent = smsApiService.sendVerificationCode(target, SmsTemplateTypeEnum.CHANGE_PHONE);
+        Boolean sent = smsApiService.sendVerificationCode(target, SmsTemplateEnum.CHANGE_PHONE);
         if (!Boolean.TRUE.equals(sent)) {
             throw new IllegalStateException("Unable to send verification code");
         }
@@ -242,7 +242,7 @@ public class VerificationCredentialManagementService {
         boolean verified;
         try {
             verified = smsCodeService.checkVerificationCode(target, normalizedCode,
-                    SmsTemplateTypeEnum.CHANGE_PHONE);
+                    SmsTemplateEnum.CHANGE_PHONE);
         } catch (RuntimeException exception) {
             verified = false;
         }
