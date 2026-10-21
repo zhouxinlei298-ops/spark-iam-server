@@ -45,7 +45,6 @@ public class ApplicationSaveDTO implements Serializable {
     private String appUrl;
 
     @ApiModelProperty("应用图标地址")
-    @NotEmpty(message = "应用图标地址不能为空")
     private String icon;
 
     @ApiModelProperty("应用类型 SERVER:服务应用;APP:手机应用;PC:PC网页应用;WAP:手机网页应用")
