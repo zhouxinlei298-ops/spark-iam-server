@@ -8,6 +8,7 @@ import org.apollo.oauth.administration.oauth.infrastructure.entity.Application;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClient;
 import org.apollo.oauth.administration.oauth.application.service.ApplicationClientFlowProvisioner;
 import org.apollo.oauth.administration.platform.domain.repository.AutoSegmentSequenceRepository;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -32,30 +33,33 @@ class ApplicationProtocolProfileProvisioningTest {
     @Mock private ApplicationProvisioningPolicy applicationProvisioningPolicy;
     @Mock private ApplicationClientFlowProvisioner tenantAuthenticationFlowProvisioner;
     @Mock private ApplicationClientAdmissionValidator applicationClientAdmissionValidator;
+    @Mock private CurrentTenantProvider currentTenantProvider;
     @InjectMocks private ApplicationServiceImpl service;
 
     private void prepare() {
+        when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
         when(autoSegmentSequenceRepository.getSegmentSequenceId("application")).thenReturn(BigDecimal.ONE);
         when(applicationProvisioningPolicy.defaultClient(any())).thenReturn(new ApplicationClient());
         when(applicationProvisioningPolicy.defaultScopeCodes(any())).thenReturn(Collections.emptySet());
         when(applicationRepository.save(any())).thenAnswer(invocation -> {
             Application saved = invocation.getArgument(0);
-            saved.setTenantId("stored-tenant"); saved.setCreatedBy(7L);
+            saved.setCreatedBy(7L);
             return true;
         });
     }
     @Test
-    void registersDefaultUsingSavedApplicationRatherThanSubmittedTenant() {
+    void registersDefaultUsingCurrentTenantRatherThanSubmittedTenant() {
         prepare();
         assertThat(service.save(new ApplicationSaveDTO().setTenantId("submitted-tenant"))).isTrue();
-        verify(applicationProtocolProfileRepository).createDefault("AP1", "stored-tenant", 7L);
+        verify(applicationProtocolProfileRepository).createDefault("AP1", "platform-iam", 7L);
+        verify(applicationRepository).save(argThat(application -> "platform-iam".equals(application.getTenantId())));
         verify(applicationClientRepository).save(any());
     }
     @Test
     void failsApplicationCreationWhenDefaultRegistrationFails() {
         prepare();
         doThrow(new IllegalStateException("profile persistence rejected"))
-                .when(applicationProtocolProfileRepository).createDefault("AP1", "stored-tenant", 7L);
+                .when(applicationProtocolProfileRepository).createDefault("AP1", "platform-iam", 7L);
         assertThatThrownBy(() -> service.save(new ApplicationSaveDTO()))
                 .isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(applicationClientRepository, tenantAuthenticationFlowProvisioner);
@@ -63,11 +67,12 @@ class ApplicationProtocolProfileProvisioningTest {
 
     @Test
     void customIdIsTrimmedAndSharedByAllDependentProvisioningWithoutSequenceAllocation() {
+        when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
         when(applicationProvisioningPolicy.defaultClient(any())).thenAnswer(invocation ->
                 new ApplicationClient().setAppId(((Application) invocation.getArgument(0)).getAppId()));
         when(applicationProvisioningPolicy.defaultScopeCodes(any())).thenReturn(Collections.emptySet());
         when(applicationRepository.save(any())).thenReturn(true);
-        assertThat(service.save(new ApplicationSaveDTO().setTenantId("platform-iam")
+        assertThat(service.save(new ApplicationSaveDTO().setTenantId("submitted-tenant")
                 .setAppId("  apollo-iam-introspection  "))).isTrue();
         verifyNoInteractions(autoSegmentSequenceRepository);
         verify(applicationRepository).existsByAppIdGlobally("apollo-iam-introspection");
@@ -92,6 +97,7 @@ class ApplicationProtocolProfileProvisioningTest {
     @org.junit.jupiter.params.provider.ValueSource(strings = {"AP123", "ap123", "App", "app_id", "app/id", "-app",
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})
     void invalidOrReservedCustomIdFailsBeforeAnyWrite(String requested) {
+        when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
         assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppId(requested)))
                 .isInstanceOf(RuntimeException.class);
         verifyNoInteractions(applicationRepository, autoSegmentSequenceRepository, applicationProvisioningPolicy,
@@ -101,6 +107,7 @@ class ApplicationProtocolProfileProvisioningTest {
     @Test
     void globalConflictFailsBeforeProvisioningWithoutFallingBackToGeneratedId() {
         when(applicationRepository.existsByAppIdGlobally("taken-id")).thenReturn(true);
+        when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
         assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setTenantId("another-tenant").setAppId("taken-id")))
                 .isInstanceOf(RuntimeException.class).hasMessageContaining("应用标识已被使用");
         verify(applicationRepository, never()).save(any());
@@ -112,6 +119,7 @@ class ApplicationProtocolProfileProvisioningTest {
     void generatedCollisionFailsClosedWithoutPartialProvisioning() {
         when(autoSegmentSequenceRepository.getSegmentSequenceId("application")).thenReturn(BigDecimal.ONE);
         when(applicationRepository.existsByAppIdGlobally("AP1")).thenReturn(true);
+        when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
         assertThatThrownBy(() -> service.save(new ApplicationSaveDTO()))
                 .isInstanceOf(RuntimeException.class).hasMessageContaining("应用标识已被使用");
         verifyNoInteractions(applicationProvisioningPolicy, applicationClientRepository, applicationProtocolProfileRepository);
@@ -122,6 +130,7 @@ class ApplicationProtocolProfileProvisioningTest {
         when(applicationProvisioningPolicy.defaultClient(any())).thenReturn(new ApplicationClient());
         when(applicationProvisioningPolicy.defaultScopeCodes(any())).thenReturn(Collections.emptySet());
         when(applicationRepository.save(any())).thenThrow(new IllegalStateException("namespace conflict"));
+        when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
         assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppId("claimed-id")))
                 .hasMessage("namespace conflict");
         verifyNoInteractions(applicationProtocolProfileRepository, applicationClientRepository,
@@ -134,5 +143,17 @@ class ApplicationProtocolProfileProvisioningTest {
         assertThat(transaction.rollbackFor()).contains(Exception.class);
         assertThat(java.util.Arrays.stream(org.apollo.oauth.administration.oauth.application.model.ApplicationUpdateDTO.class
                 .getDeclaredFields()).map(java.lang.reflect.Field::getName)).doesNotContain("appId");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.NullAndEmptySource
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"   "})
+    void blankCurrentTenantFailsClosedBeforeAdmissionOrWrite(String tenantId) {
+        when(currentTenantProvider.currentTenantId()).thenReturn(tenantId);
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setTenantId("submitted-tenant")))
+                .isInstanceOf(RuntimeException.class).hasMessageContaining("租户不能为空");
+        verifyNoInteractions(applicationRepository, applicationProvisioningPolicy,
+                applicationClientAdmissionValidator, applicationClientRepository,
+                applicationProtocolProfileRepository);
     }
 }

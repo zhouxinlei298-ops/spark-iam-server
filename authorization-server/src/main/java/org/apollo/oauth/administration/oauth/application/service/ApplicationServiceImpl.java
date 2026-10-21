@@ -9,6 +9,7 @@ import com.github.sparkzxl.iam.core.oauth2.OAuth2PkceMethods;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ResponseTypes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.oauth.application.convert.ApplicationConvert;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationDTO;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationSaveDTO;
@@ -19,7 +20,7 @@ import org.apollo.oauth.administration.oauth.infrastructure.entity.Application;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClient;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClientSecret;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationMfa;
-import org.apollo.oauth.administration.oauth.application.service.ApplicationClientFlowProvisioner;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.administration.platform.domain.repository.AutoSegmentSequenceRepository;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
@@ -58,6 +59,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ApplicationProvisioningPolicy applicationProvisioningPolicy;
     private final ApplicationClientFlowProvisioner tenantAuthenticationFlowProvisioner;
     private final ApplicationClientAdmissionValidator applicationClientAdmissionValidator;
+    private final CurrentTenantProvider currentTenantProvider;
 
     /**
      * 分页条件查询
@@ -280,7 +282,12 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public boolean save(ApplicationSaveDTO applicationSaveDto) {
         saveCheck(applicationSaveDto);
+        String tenantId = currentTenantProvider.currentTenantId();
+        tenantId = StringUtils.trimToNull(tenantId);
+        ArgumentAssert.notEmpty(tenantId, "租户不能为空");
         Application application = convertApplicationSaveModel(applicationSaveDto);
+        // 租户只来自请求上下文；请求体里的 tenantId 仅作为兼容字段保留，创建时必须覆盖，防止跨租户写入。
+        application.setTenantId(tenantId);
         String applicationId = resolveApplicationId(applicationSaveDto.getAppId());
         application.setAppId(applicationId);
         application.setAppSecret(applicationProvisioningPolicy.appSecret(application));

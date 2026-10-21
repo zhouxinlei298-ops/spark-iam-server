@@ -33,11 +33,11 @@ public interface ApplicationClientScopeRepository extends IService<ApplicationCl
     List<ApplicationClientScope> listByAppIdForProtocol(String appId);
 
     /**
-     * 替换（按应用ID）。
+     * 差异同步（按应用ID），保留仍关联 Scope 的授权策略。
      *
      * @param tenantId   租户ID
      * @param appId      应用ID
-     * @param scopeCodes 作用域编码参数
+     * @param scopeCodes 目标作用域编码；新关联默认不自动授权，保留关联不改写 auto_approve
      */
     void replaceByAppId(String tenantId, String appId, Collection<String> scopeCodes);
 

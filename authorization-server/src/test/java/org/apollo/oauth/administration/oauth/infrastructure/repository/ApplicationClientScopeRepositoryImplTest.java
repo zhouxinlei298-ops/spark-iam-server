@@ -69,7 +69,7 @@ class ApplicationClientScopeRepositoryImplTest {
         when(applicationClientScopeMapper.listByAppIdForProtocol(APP_ID))
                 .thenReturn(Collections.emptyList());
         // ServiceImpl 的删除/批量写需要 MyBatis 元数据，这里只桩掉这两个内部调用，聚焦失效行为。
-        doReturn(true).when(repository).remove(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+        doReturn(Collections.emptyList()).when(repository).list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
         doReturn(true).when(repository).saveBatch(any());
         repository.listByAppIdForProtocol(APP_ID);
 
@@ -96,5 +96,51 @@ class ApplicationClientScopeRepositoryImplTest {
     void blankAppIdShortCircuitsWithoutCacheOrDatabase() {
         assertThat(repository.listByAppIdForProtocol(" ")).isEmpty();
         verify(applicationClientScopeMapper, never()).listByAppIdForProtocol(any());
+    }
+
+    @Test
+    void replaceByAppIdPreservesRetainedScopeConsentPolicy() {
+        ApplicationClientScope retained = new ApplicationClientScope()
+                .setId(1L)
+                .setTenantId("tenant-a")
+                .setAppId(APP_ID)
+                .setScopeCode("openid")
+                .setAutoApprove(Boolean.TRUE);
+        ApplicationClientScope removed = new ApplicationClientScope()
+                .setId(2L)
+                .setTenantId("tenant-a")
+                .setAppId(APP_ID)
+                .setScopeCode("legacy")
+                .setAutoApprove(Boolean.FALSE);
+        doReturn(Arrays.asList(retained, removed)).when(repository)
+                .list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+        doReturn(true).when(repository).remove(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+        doReturn(true).when(repository).saveBatch(any());
+
+        repository.replaceByAppId("tenant-a", APP_ID, Arrays.asList("openid", "profile"));
+
+        org.mockito.ArgumentCaptor<List<ApplicationClientScope>> savedRecords =
+                org.mockito.ArgumentCaptor.forClass((Class) List.class);
+        verify(repository).saveBatch(savedRecords.capture());
+        assertThat(savedRecords.getValue()).usingRecursiveFieldByFieldElementComparator()
+                .containsExactly(new ApplicationClientScope()
+                        .setTenantId("tenant-a")
+                        .setAppId(APP_ID)
+                        .setScopeCode("profile")
+                        .setAutoApprove(Boolean.FALSE));
+        verify(repository).remove(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+        assertThat(repository.listByAppIdForProtocol(APP_ID)).isEmpty();
+        verify(applicationClientScopeMapper).listByAppIdForProtocol(APP_ID);
+    }
+
+    @Test
+    void replaceByEmptyScopeSetRemovesAllAssociations() {
+        doReturn(true).when(repository).remove(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+
+        repository.replaceByAppId("tenant-a", APP_ID, Collections.emptySet());
+
+        verify(repository).remove(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+        verify(repository, never()).list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+        verify(repository, never()).saveBatch(any());
     }
 }

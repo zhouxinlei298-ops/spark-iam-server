@@ -4,6 +4,9 @@ import com.github.sparkzxl.iam.core.oauth2.*;
 import com.github.sparkzxl.iam.oidc.client.idtoken.OidcJwsAlgorithm;
 
 import java.net.URI;
+import java.net.Inet4Address;
+import java.net.Inet6Address;
+import java.net.InetAddress;
 import java.util.*;
 
 import org.apache.commons.lang3.StringUtils;
@@ -191,13 +194,16 @@ public final class ApolloClientSpecification {
 
     private Optional<String> publicClientFailure(RegisteredClientSnapshot client) {
         if (client.isClientCredentialConfigured() || !client.getClientCredentialVerifiers().isEmpty()
+                || client.isAutoApprove()
                 || !client.isPkceRequired()
                 || !OAuth2PkceMethods.S256.equalsIgnoreCase(normalize(client.getCodeChallengeMethod()))
                 || !Collections.singleton(OAuth2Grant.AUTHORIZATION_CODE.value()).equals(grants(client))
                 || !Collections.singleton(OAuth2ResponseTypes.CODE)
                 .equals(normalizedResponseTypes(client))
                 || client.getRedirectUris().isEmpty()) {
-            return Optional.of("public client must use authorization_code with PKCE S256 and without a secret");
+            return client.isAutoApprove()
+                    ? Optional.of("public client must not skip consent")
+                    : Optional.of("public client must use authorization_code with PKCE S256 and without a secret");
         }
         return Optional.empty();
     }
@@ -259,7 +265,7 @@ public final class ApolloClientSpecification {
                 return true;
             }
             return "http".equalsIgnoreCase(uri.getScheme())
-                    && (isLoopback(uri.getHost()) || isConfiguredHttpOrigin(uri));
+                    && (isNonPublicHttpHost(uri.getHost()) || isConfiguredHttpOrigin(uri));
         } catch (IllegalArgumentException exception) {
             return false;
         }
@@ -274,12 +280,133 @@ public final class ApolloClientSpecification {
         }
     }
 
-    private static boolean isLoopback(String host) {
+    /**
+     * 判断 HTTP 回调是否使用非公网地址。
+     *
+     * <p>为避免管理端登记时发生 DNS 依赖，只对 IP 字面量做网段判定；{@code localhost}
+     * 作为本机约定继续放行。其他 HTTP 域名仍必须精确匹配部署 browser-origin。</p>
+     *
+     * @param host URI 解析后的 host
+     * @return 非公网 IP、IPv4-mapped IPv6 或 localhost 时为 true
+     */
+    private static boolean isNonPublicHttpHost(String host) {
         String normalized = normalizeHost(host);
         return "localhost".equals(normalized)
-                || "::1".equals(normalized)
-                || "0:0:0:0:0:0:0:1".equals(normalized)
-                || normalized.startsWith("127.");
+                || (isIpLiteral(normalized) && isNonPublicInetAddress(normalized));
+    }
+
+    private static boolean isIpLiteral(String host) {
+        return host.indexOf(':') >= 0 || isDecimalIPv4(host);
+    }
+
+    private static boolean isDecimalIPv4(String host) {
+        String[] labels = host.split("\\.", -1);
+        if (labels.length != 4) {
+            return false;
+        }
+        for (String label : labels) {
+            if (!label.matches("\\d{1,3}")) {
+                return false;
+            }
+            if (Integer.parseInt(label) > 255) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isNonPublicInetAddress(String host) {
+        try {
+            InetAddress address = InetAddress.getByName(host);
+            if (address.isAnyLocalAddress()
+                    || address.isLoopbackAddress()
+                    || address.isLinkLocalAddress()
+                    || address.isSiteLocalAddress()) {
+                return true;
+            }
+            if (address instanceof Inet4Address) {
+                return isNonPublicIPv4(address.getAddress());
+            }
+            if (address instanceof Inet6Address) {
+                return isNonPublicIPv6(address.getAddress());
+            }
+            return false;
+        } catch (Exception exception) {
+            return false;
+        }
+    }
+
+    private static boolean isNonPublicIPv4(byte[] address) {
+        int first = address[0] & 0xff;
+        int second = address[1] & 0xff;
+        int third = address[2] & 0xff;
+
+        if (first == 0 || first == 10 || first == 127) {
+            return true;
+        }
+        // 100.64/10：Carrier-Grade NAT。
+        if (first == 100 && second >= 64 && second <= 127) {
+            return true;
+        }
+        if (first == 169 && second == 254) {
+            return true;
+        }
+        if (first == 172 && second >= 16 && second <= 31) {
+            return true;
+        }
+        if (first == 192 && second == 168) {
+            return true;
+        }
+        // IETF 协议、文档与基准测试等特殊用途网段不属于公网单播。
+        if (first == 192 && second == 0 && (third == 0 || third == 2)) {
+            return true;
+        }
+        if (first == 198 && ((second == 18 || second == 19)
+                || (second == 51 && third == 100))) {
+            return true;
+        }
+        if (first == 203 && second == 0 && third == 113) {
+            return true;
+        }
+        return first >= 224;
+    }
+
+    private static boolean isNonPublicIPv6(byte[] address) {
+        int first = address[0] & 0xff;
+        int second = address[1] & 0xff;
+
+        // fc00::/7 唯一本地地址；fe80::/10 链路本地；ff00::/8 多播。
+        if (first >= 0xfc && first <= 0xfd) {
+            return true;
+        }
+        if (first == 0xfe && (second & 0xc0) == 0x80) {
+            return true;
+        }
+        if (first == 0xff) {
+            return true;
+        }
+        // 2001:db8::/32 文档专用。
+        if (first == 0x20 && second == 0x01
+                && (address[2] & 0xff) == 0x0d && (address[3] & 0xff) == 0xb8) {
+            return true;
+        }
+        // ::ffff:0:0/96 使用内嵌 IPv4 的实际网段判定。
+        if (isZeroRange(address, 0, 10)
+                && address[10] == (byte) 0xff && address[11] == (byte) 0xff) {
+            return isNonPublicIPv4(Arrays.copyOfRange(address, 12, 16));
+        }
+        // 64:ff9b:1::/48 本地-use NAT64 前缀。
+        return first == 0x64 && second == 0xff
+                && (address[2] & 0xff) == 0x9b && (address[3] & 0xff) == 0x01;
+    }
+
+    private static boolean isZeroRange(byte[] address, int from, int to) {
+        for (int index = from; index < to; index++) {
+            if (address[index] != 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private boolean isConfiguredHttpOrigin(URI uri) {

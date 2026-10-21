@@ -67,6 +67,36 @@ class ApolloClientSpecificationRedirectConvergenceTest {
     }
 
     @Test
+    void callbackValidationAllowsNonPublicHttpIpTargets() {
+        ApolloClientSpecification specification = new ApolloClientSpecification();
+
+        specification.validateCallbackUris(String.join(" ",
+                "http://127.0.0.1:3000/callback",
+                "http://10.1.2.3/callback",
+                "http://172.16.0.1/callback",
+                "http://172.31.255.254/callback",
+                "http://192.168.1.1/callback",
+                "http://100.64.0.1/callback",
+                "http://100.127.255.254/callback",
+                "http://[fd00::1]:8080/callback"));
+    }
+
+    @Test
+    void callbackValidationRejectsPublicHttpButKeepsHttpsDomainSupport() {
+        ApolloClientSpecification specification = new ApolloClientSpecification();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> specification.validateCallbackUris("http://172.32.0.1/callback"));
+        assertThrows(IllegalArgumentException.class,
+                () -> specification.validateCallbackUris("http://100.128.0.1/callback"));
+
+        specification.validateCallbackUris(String.join(" ",
+                "https://172.16.0.1/callback",
+                "https://100.100.100.100/callback",
+                "https://api.example.com/callback"));
+    }
+
+    @Test
     void publicClientWithoutRedirectUriIsStillRejected() {
         ApolloClientSpecification specification = new ApolloClientSpecification();
         RegisteredClientSnapshot snapshot = RegisteredClientSnapshot.builder()
@@ -90,6 +120,45 @@ class ApolloClientSpecificationRedirectConvergenceTest {
                 .build();
 
         assertNotNull(specification.rejectionReason(snapshot).orElse(null));
+    }
+
+    @Test
+    void publicClientCannotSkipConsent() {
+        ApolloClientSpecification specification = new ApolloClientSpecification();
+        RegisteredClientSnapshot snapshot = RegisteredClientSnapshot.builder()
+                .applicationId(ApplicationId.of("public-client"))
+                .tenantId(TenantId.of("tenant-a"))
+                .registrationId("1")
+                .applicationName("Public")
+                .applicationType("pc")
+                .clientUri("https://client.example.com")
+                .applicationEnabled(true)
+                .clientEnabled(true)
+                .redirectUris(Collections.singleton("https://client.example.com/callback"))
+                .grantTypes(values("authorization_code"))
+                .responseTypes(Collections.singleton("code"))
+                .scopes(values("openid"))
+                .pkceRequired(true)
+                .codeChallengeMethod("S256")
+                .authorizationCodeTtlSeconds(300L)
+                .accessTokenTtlSeconds(3600L)
+                .refreshTokenTtlSeconds(86400L)
+                .idTokenTtlSeconds(3600L)
+                .autoApprove(true)
+                .build();
+
+        assertEquals("public client must not skip consent",
+                specification.rejectionReason(snapshot).orElse(null));
+    }
+
+    @Test
+    void serverClientMayDeclareClientLevelTrust() {
+        ApolloClientSpecification specification = new ApolloClientSpecification();
+
+        assertNull(specification.rejectionReason(server("refresh_token extension_password", CLUSTER_HTTP)
+                .toBuilder()
+                .autoApprove(true)
+                .build()).orElse(null));
     }
 
     @Test

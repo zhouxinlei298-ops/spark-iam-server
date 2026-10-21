@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.apollo.oauth.administration.oauth.domain.repository.ApplicationClientScopeRepository;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClientScope;
@@ -63,21 +64,50 @@ public class ApplicationClientScopeRepositoryImpl extends ServiceImpl<Applicatio
      */
     @Override
     public void replaceByAppId(String tenantId, String appId, Collection<String> scopeCodes) {
-        removeByAppId(appId);
+        if (tenantId == null || tenantId.trim().isEmpty()) {
+            throw new IllegalArgumentException("tenantId must not be blank");
+        }
+        if (appId == null || appId.trim().isEmpty()) {
+            throw new IllegalArgumentException("appId must not be blank");
+        }
+        String normalizedTenantId = tenantId.trim();
+        String normalizedAppId = appId.trim();
         if (scopeCodes == null || scopeCodes.isEmpty()) {
-            evictProtocolCache(appId);
+            removeByAppId(normalizedAppId);
             return;
         }
+        // 客户端更新可增删 Scope，但不能整表重建：保留关联的 auto_approve 是 Scope 级同意策略的事实来源。
+        List<ApplicationClientScope> existingRecords = list(new LambdaQueryWrapper<ApplicationClientScope>()
+                .eq(ApplicationClientScope::getTenantId, normalizedTenantId)
+                .eq(ApplicationClientScope::getAppId, normalizedAppId));
+        Set<String> desiredScopeCodes = new LinkedHashSet<>();
         List<ApplicationClientScope> records = new ArrayList<>();
         for (String scopeCode : scopeCodes) {
-            records.add(new ApplicationClientScope()
-                    .setTenantId(tenantId)
-                    .setAppId(appId)
-                    .setScopeCode(scopeCode)
-                    .setAutoApprove(Boolean.FALSE));
+            if (scopeCode == null || scopeCode.trim().isEmpty()) {
+                continue;
+            }
+            String desiredScopeCode = scopeCode.trim();
+            if (desiredScopeCodes.add(desiredScopeCode) && existingRecords.stream()
+                    .noneMatch(existing -> desiredScopeCode.equals(existing.getScopeCode()))) {
+                records.add(new ApplicationClientScope()
+                        .setTenantId(normalizedTenantId)
+                        .setAppId(normalizedAppId)
+                        .setScopeCode(desiredScopeCode)
+                        .setAutoApprove(Boolean.FALSE));
+            }
+        }
+        List<Long> removedIds = existingRecords.stream()
+                .filter(existing -> existing.getId() != null && !desiredScopeCodes.contains(existing.getScopeCode()))
+                .map(ApplicationClientScope::getId)
+                .collect(Collectors.toList());
+        if (!removedIds.isEmpty()) {
+            remove(new LambdaQueryWrapper<ApplicationClientScope>()
+                    .eq(ApplicationClientScope::getTenantId, normalizedTenantId)
+                    .eq(ApplicationClientScope::getAppId, normalizedAppId)
+                    .in(ApplicationClientScope::getId, removedIds));
         }
         saveBatch(records);
-        evictProtocolCache(appId);
+        evictProtocolCache(normalizedAppId);
     }
 
     /**
