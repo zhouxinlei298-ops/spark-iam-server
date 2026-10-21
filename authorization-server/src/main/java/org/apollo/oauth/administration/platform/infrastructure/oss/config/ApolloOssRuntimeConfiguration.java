@@ -83,17 +83,18 @@ public class ApolloOssRuntimeConfiguration {
     }
 
     /**
-     * 报告生效版本、摘要和有效期，不暴露存储位置与凭据。
+     * 报告生效版本、摘要和有效期，不暴露存储位置与凭据。OSS是托管文件管理能力，
+     * 首份快照未发布时不应把认证核心服务判定为不可用；文件操作域仍保持失败关闭。
      *
      * @param runtime 固定服务身份的OSS运行时
-     * @return 快照有效时UP，否则OUT_OF_SERVICE
+     * @return 快照有效时UP，等待首份发布或快照过期时UNKNOWN
      */
     @Bean
     public HealthIndicator apolloOssRuntimeHealth(OssPublishedRuntime runtime) {
         return () -> {
             Instant expiry = runtime.getValidUntil();
             boolean valid = expiry != null && expiry.isAfter(Instant.now());
-            Health.Builder health = valid ? Health.up() : Health.outOfService();
+            Health.Builder health = valid ? Health.up() : Health.unknown();
             health.withDetail("effectiveVersion", runtime.getEffectiveVersion());
             if (runtime.getEffectiveDigest() != null) {
                 health.withDetail("sha256", runtime.getEffectiveDigest());

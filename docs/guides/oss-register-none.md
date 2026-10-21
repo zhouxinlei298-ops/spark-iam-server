@@ -74,7 +74,7 @@ oss:
 | 项 | 期望 |
 | --- | --- |
 | 启动 | 正常启动；日志不出现 `store cannot be empty.`（说明 `register` 已生效） |
-| `/actuator/health` | `UP`；OSS 运行时健康指示在快照有效期内为 `UP`，否则 `OUT_OF_SERVICE` |
+| `/actuator/health` | 核心依赖正常时 `UP`；OSS 运行时健康指示在快照有效期内为 `UP`，等待首份发布或快照过期时为 `UNKNOWN`，不把核心服务聚合为 `OUT_OF_SERVICE` |
 | `/actuator/beans` | 存在框架装配的 `ossExecutorFactoryContext`、`ossTemplate`；开启 bucket-check 时存在 `ossBucketCheckWorker` |
 | 桶检查 | `PENDING → RUNNING → SUCCEEDED / FAILED` |
 | 附件链路 | 取址/下载回归通过（`apollo.oss.runtime.enabled=true` 时） |
@@ -91,7 +91,7 @@ oss:
 | `register: yaml` 但 `configs` 为空 | 启动失败：`In yaml mode, configList cannot be empty.`（不放松） | 补齐 `configs` 或改用 `none` |
 | `register: none` + `oss.enabled: false` | starter 不装配；宿主需要工厂时启动期缺 bean 失败 | 需要托管运行时时保持 `enabled: true` |
 | Nacos 仍保留占位凭据 | 功能可用但未达成目标 | 删除 `configs` 整段（含占位值） |
-| 快照无效/过期 | 健康指示 `OUT_OF_SERVICE`；操作域拒绝建立 | 修复发布快照，不改静态配置 |
+| 快照无效/过期 | 健康指示 `UNKNOWN`，核心服务保持可用；操作域拒绝建立 | 修复发布快照，不改静态配置 |
 
 ## 6. 回滚
 
