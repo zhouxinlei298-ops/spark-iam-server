@@ -9,6 +9,7 @@ import org.apollo.oauth.administration.platform.infrastructure.oss.runtime.Apoll
 import org.apollo.oauth.administration.platform.infrastructure.oss.runtime.OssPublishedRuntime;
 import org.apollo.oauth.administration.platform.infrastructure.oss.secret.OssSealedCredentialStore;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.actuate.health.Health;
 import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -60,19 +61,24 @@ public class ApolloOssRuntimeConfiguration {
      * @param factory       创建固定代际OSS操作句柄的工厂
      * @param ossProperties      当前服务固定目标的OSS运行时属性
      * @param store         OSS凭据数据库密文存储
+     * @param applicationName Spring应用身份，同时作为OSS消费服务身份
      * @return 固定服务身份的OSS发布运行时
      */
     @Bean
     public OssPublishedRuntime apolloOssPublishedRuntime(
             OssExecutorFactoryContext factory,
             ApolloOssProperties ossProperties,
-            OssSealedCredentialStore store) {
-        ApolloOssProperties.Runtime settings = ossProperties.getRuntime();
+            OssSealedCredentialStore store,
+            @Value("${spring.application.name:}") String applicationName) {
+        String serviceCode = applicationName == null ? "" : applicationName.trim();
+        if (serviceCode.isEmpty()) {
+            throw new IllegalArgumentException("OSS运行服务身份未配置");
+        }
         return new OssPublishedRuntime(
                 factory,
                 store,
-                "apollo-user-center",
-                settings.getEnvironment(),
+                serviceCode,
+                ossProperties.getRuntime().getEnvironment(),
                 Clock.systemUTC());
     }
 

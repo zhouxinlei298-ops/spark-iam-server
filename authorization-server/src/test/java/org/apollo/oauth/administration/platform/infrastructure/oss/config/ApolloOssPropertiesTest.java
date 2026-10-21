@@ -46,6 +46,6 @@ class ApolloOssPropertiesTest {
         assertThat(properties.getUploadCleanup().getIntervalMs()).isEqualTo(60000L);
         assertThat(properties.getRuntime().isEnabled()).isTrue();
         assertThat(properties.getRuntime().getEnvironment()).isEqualTo("local");
-        assertThat(properties.getRuntime().getDataId()).isEqualTo("apollo-oss-config.yaml");
+        assertThat(properties.getRuntime().getDataId()).isEqualTo("spark-oss-config.yaml");
     }
 }

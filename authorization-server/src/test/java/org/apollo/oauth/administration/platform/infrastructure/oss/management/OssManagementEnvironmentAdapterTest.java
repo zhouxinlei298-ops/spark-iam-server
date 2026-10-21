@@ -59,6 +59,19 @@ class OssManagementEnvironmentAdapterTest {
     }
 
     @Test
+    void currentTargetUsesConfiguredServiceDataId() {
+        OssManagementEnvironmentAdapter adapter =
+                new OssManagementEnvironmentAdapter(
+                        publicationSettings(),
+                        mock(NacosConfigManager.class),
+                        new MockEnvironment(),
+                        tenantRepository(),
+                        mock(org.apollo.oauth.administration.platform.application.service.DictService.class),
+                        mock(OssSealedCredentialStore.class));
+        assertThat(adapter.target().getDataId()).isEqualTo("spark-oss-config.yaml");
+    }
+
+    @Test
     void selectedTargetTenantsMustComeFromRegisteredDirectory() {
         ApolloOssProperties properties = publicationSettings();
         properties.getPublication().setAllowedNamespaces(Collections.singletonList("namespace"));

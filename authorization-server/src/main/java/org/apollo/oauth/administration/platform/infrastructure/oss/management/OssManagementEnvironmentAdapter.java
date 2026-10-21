@@ -53,7 +53,8 @@ public class OssManagementEnvironmentAdapter implements OssManagementEnvironment
         String namespace = settings.getNamespace() == null ? manager.getNacosConfigProperties().getNamespace() : settings.getNamespace();
         String group = settings.getGroup() == null ? manager.getNacosConfigProperties().getGroup() : settings.getGroup();
         String environment = settings.getEnvironment() == null ? deployment.getProperty("spring.profiles.active") : settings.getEnvironment();
-        return new OssPublicationTargetDefinition(namespace == null ? "" : namespace, group, environment);
+        return new OssPublicationTargetDefinition(
+                namespace == null ? "" : namespace, group, settings.getDataId(), environment);
     }
 
     /**

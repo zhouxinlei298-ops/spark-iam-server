@@ -130,7 +130,6 @@ public class ApolloOssProperties {
          */
         private String environment;
 
-
         /**
          * 专属OSS配置Nacos地址；未设置时沿用当前服务配置。
          */
@@ -149,7 +148,7 @@ public class ApolloOssProperties {
         /**
          * 业务侧固定订阅DataId；由部署配置定义，不由快照覆盖。
          */
-        private String dataId = "apollo-oss-config.yaml";
+        private String dataId = "spark-oss-config.yaml";
 
     }
 

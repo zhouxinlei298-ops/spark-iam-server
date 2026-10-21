@@ -11,7 +11,7 @@ import lombok.Getter;
 @Getter
 public final class OssPublicationTargetDefinition {
 
-    public static final String DATA_ID = "apollo-oss-config.yaml";
+    public static final String DATA_ID = "spark-oss-config.yaml";
 
     private final String namespaceId;
 
