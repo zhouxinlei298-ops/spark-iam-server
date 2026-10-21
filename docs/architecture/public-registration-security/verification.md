@@ -318,6 +318,33 @@ JDK 8、离线 `local-framework-source`，显式开启 E2E 后 **2 项、0 失�
 
 专用同表映射 ExplicitTenantUser 继承 User 字段和 @TableLogic，独立注册 Mapper，避免显式租户入口影响普通 User 的框架租户边界。每个专用查询和更新保留可信 tenant 条件。新增注册先后顺序测试；原生 selectList 的一级缓存由专用 InnerInterceptor 清理，保留在线校验及恢复快照的即时可见性，不改普通查询缓存。
 
+
+## 本地 OAuth / 注册页联动验证（2026-10-21）
+
+本检查点只覆盖本机 local 运行与页面回归；不扩展实现范围，不代表生产、HTTPS/反向代理、多实例或目标环境验收。本轮没有修改 Nacos、没有提交、推送、发布或操作开发/生产环境；也不回显密码、token、Cookie 或密钥。
+
+- 环境与启动：`authorization-server` 使用 Zulu JDK 8、`local` profile、本机 Nacos namespace `998b79c4-8597-47ac-851b-b459f2428ad6` / `DEFAULT_GROUP`，启动目录显式注入 `APOLLO_SECURITY_KEY_DIR=/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark-iam-server/security`。进程于 09:05:57 在 8701 就绪；DB、Redis、Nacos discovery/config 健康。
+- 配置加载证据：`/master/registration/policy` 返回 HTTP 200 且 `deliveryAvailable=false`；`POST /master/registration/start` 携带 `Origin: http://localhost:3000` 时通过公开 HTTP 过滤器进入业务校验并返回 HTTP 400，改用 `http://localhost:5174` 时在过滤器边界返回 HTTP 403。该差异证明本机配置中的 `public-account.http.allowed-origins` 已被当前进程实际加载并参与精确 Origin 判定。
+- 后端定向回归：`PublicAccountBrowserAccessTest`、`PublicAccountHttpFilterTest`、`PublicRegistrationControllerTest`、`PublicRegistrationControllerLayeringTest` 共 42 项，0 失败、0 错误、0 跳过。SparkIAM framework 的页面解析/Flow redirect 新增回归共 5 项通过，修复后的 `iam-web-core` SNAPSHOT 已安装到本机 Maven 仓库供宿主启动使用。
+- 前端回归：`oauth-interaction.spec.ts` 20 项通过；`vue-tsc` 通过；生产构建成功并重建本机 Nginx 绑定的 `spark-user-web/dist`。本机 3000 Nginx 继续通过 `/api` 代理到 8701。
+- 浏览器页面回归：`http://localhost:3000/tenant/master/auth/register` 正常渲染注册策略、密码满足状态与条款控件；在两次密码不一致时展示“两次输入的密码不一致”，未产生后端注册写入。以 `master` 客户端和 S256 PKCE 发起本机 `/api/oauth/authorize` 后，受控 303 进入 `/tenant/master/auth/login`，登录页账号/密码输入与注册入口均可见。
+- 运行限制：本机 OSS 运行快照仍为 `effectiveVersion=0`，`/actuator/health` 因此整体为 `OUT_OF_SERVICE` / HTTP 503；该问题早于本轮公开注册链路，未通过放宽健康语义或修改共享配置掩盖。真实验证码投递仍关闭。完整 HTTPS/代理 Origin、多标签页、多实例 Redis、恢复渠道和目标环境验收仍未完成。
+- 工作区边界记录：验证期间 09:07:11，`spark-iam` 的授权页面边界修复和测试由本会话之外的本地操作提交为 `16f0e70f3e78`；本轮未执行任何 Git 提交命令，也未回滚或改写该提交。`spark-iam-server` 的 PhoneNumberUtil 迁移暂存/工作区状态与 `spark-user-web` 的公开注册/OAuth 页面未提交改动均按原样保留。
+
+
+## 公开注册 → 登录 → OAuth 完整链路（2026-10-21）
+
+本检查点补齐了真实浏览器创建账号、密码登录、OAuth 授权同意、BFF 回调与会话建立的完整链路证据。全程在本机 Chrome 内完成，不涉及开发/生产环境；测试账号已物理删除，不回显密码、token、Cookie 或密钥。
+
+- 注册：在 `http://localhost:3000/tenant/master/auth/register` 创建唯一测试账号，策略为密码注册（`deliveryAvailable=false`），提交后页面展示 `REGISTRATION COMPLETE`、`正常` 状态和返回登录入口。服务端 `UserMapper.insert` 确认写入 `sys_users`（status=1），`sys_public_account_operation` 写入对应操作记录。
+- OAuth 入口：以 `master` 客户端 + S256 PKCE 发起 `/api/oauth/authorize`，服务端 303 进入 `/tenant/master/auth/login` 并携带 `interaction_id`。
+- 登录：登录页提交新账号密码后，服务端日志记录 `authentication.complete` `PASSWORD` 方法并匹配新用户 ID；前端正确跳转到 `/tenant/master/auth/consent`。
+- Consent：授权确认页展示 `Authing cloud server` 及 `OIDC 基础`、`用户资料`、`邮箱`、`电话` 四个 scope；点击「同意并授权」后 BFF callback 完成授权码交换并创建会话，浏览器到达前端页面。首次落点为 `/403`，原因是新用户无角色/菜单权限，属前端 RBAC 预期行为而非 OAuth 失败。
+- 会话验证：导航到根路径 `/` 后页面标题为 `首页 - Authora`，页面问候语显示测试账号用户名，仪表板正常渲染，确认 BFF 会话有效且登录状态持久。
+- Fail-closed 回归：原始 interaction 被消费后重新导航到登录页，页面显示「登录请求已失效」，验证了单次交互消费和拒绝重放的 fail-closed 行为。
+- 清理：物理删除测试账号及其关联的 `sys_users`、`sys_user_role_relation`、`sys_user_consent`、`sys_public_account_operation` 记录，删除后复查均为 0。测试账号 ID 为 `2112715606452256768`，用户名前缀 `browser_full_20261021_`。
+- 剩余限制：不覆盖多实例 Redis、目标环境 HTTPS/代理、真实投递渠道或生产 RBAC 初始化流程；新用户首次登录的默认首页路由可能需要根据角色菜单策略调整。
+
 隔离双库的删除列改为数值 SMALLINT，以真实对应框架生成的 is_delete=0；其他验证/启用状态仍为 BOOLEAN。此前 PostgreSQL BOOLEAN 删除列的手写 FALSE 证据已不适用于此框架配置；目标 PostgreSQL 表类型、完整宿主结构及驱动仍须独立核对，不操作业务库结构。原有租户分组统计 XML 和包含已删除账号的用户名唯一性计数不在本轮查询改造范围。
 
 ## Mapper 边界、用户 SQL 审计与注销上传互斥（2026-10-20）
