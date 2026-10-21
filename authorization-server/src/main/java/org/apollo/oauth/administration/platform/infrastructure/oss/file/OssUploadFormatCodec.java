@@ -20,7 +20,7 @@ public final class OssUploadFormatCodec {
     }
 
     /**
-     * 解析持久化格式列表，拒绝非法编码。
+     * 解析持久化格式列表，拒绝非法编码；支持内置格式和管理员配置的自定义扩展名。
      *
      * @param json 持久化文件格式的JSON数组文本
      * @return 规范化的文件格式列表
@@ -43,7 +43,7 @@ public final class OssUploadFormatCodec {
             }
             return OssUploadFormatPolicy.normalize(formats);
         } catch (Exception e) {
-            throw new IllegalArgumentException("附件格式规则必须为受支持的规范化数组");
+            throw new IllegalArgumentException("附件格式规则必须为规范化数组");
         }
     }
 

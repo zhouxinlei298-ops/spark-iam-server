@@ -52,8 +52,7 @@ public class OssUploadContentVerifier {
         }
         int dot = name.lastIndexOf('.');
         String extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
-        if (!OssUploadFormatPolicy.supported(extension)
-                || !formats.contains(extension)) {
+        if (!OssUploadFormatPolicy.uploadAllowed(extension, formats)) {
             throw new RejectedException(OssErrorCodeEnum.FILE_FORMAT_FORBIDDEN.getCode());
         }
         return extension;
@@ -117,7 +116,7 @@ public class OssUploadContentVerifier {
             if (size != expected) {
                 throw new RejectedException(OssErrorCodeEnum.ACTUAL_SIZE_MISMATCH.getCode());
             }
-            byte[] header = new byte[8];
+            byte[] header = new byte[64];
             try (InputStream source = Files.newInputStream(temporary)) {
                 int offset = 0, n;
                 while (offset < header.length
@@ -176,13 +175,13 @@ public class OssUploadContentVerifier {
                     }
                 }
                 media = "application/pdf";
-            } else {
+            } else if (OssUploadFormatPolicy.parsable(extension)) {
                 String actual =
                         (header[0] == (byte) 0xff
                                 && header[1] == (byte) 0xd8
                                 && header[2] == (byte) 0xff)
                                 ? "jpeg"
-                                : Arrays.equals(
+                                : startsWith(
                                 header,
                                 new byte[]{(byte) 137, 80, 78, 71, 13, 10, 26, 10})
                                   ? "png"
@@ -226,6 +225,12 @@ public class OssUploadContentVerifier {
                     }
                 }
                 media = "image/" + actual;
+            } else {
+                // 自定义扩展名没有协议内内容解析器；只保留大小、摘要与配置白名单校验。
+                if (containsExecutableOrScriptSignature(header)) {
+                    throw new RejectedException(OssErrorCodeEnum.UNSAFE_CONTENT.getCode());
+                }
+                media = "application/octet-stream";
             }
             StringBuilder hex = new StringBuilder();
             for (byte value : digest.digest()) {
@@ -250,6 +255,64 @@ public class OssUploadContentVerifier {
                 }
             }
         }
+
+    }
+
+    /**
+     * 初始化会话展示的媒体类型；默认格式使用解析器结果，自定义格式按通用字节流处理。
+     *
+     * @param extension 已批准的规范化扩展名
+     * @return 媒体类型
+     */
+    static String mediaType(String extension) {
+        return OssUploadFormatPolicy.parsable(extension)
+                ? OssOfficeContentVerifier.mediaType(extension)
+                : "application/octet-stream";
+    }
+
+    private static boolean containsExecutableOrScriptSignature(byte[] header) {
+        return startsWith(header, new byte[]{'M', 'Z'})
+                || startsWith(header, new byte[]{0x7f, 'E', 'L', 'F'})
+                || startsWith(header, new byte[]{'#', '!'})
+                || startsWithAsciiIgnoreCase(header, "<?php")
+                || startsWithAsciiIgnoreCase(header, "<script")
+                || startsWithAsciiIgnoreCase(header, "<html")
+                || startsWithAsciiIgnoreCase(header, "<svg")
+                || startsWithAsciiIgnoreCase(header, "<!doctype html")
+                || startsWithAsciiIgnoreCase(header, "javascript:")
+                || startsWith(header, new byte[]{(byte) 0xfe, (byte) 0xed, (byte) 0xfa, (byte) 0xce})
+                || startsWith(header, new byte[]{(byte) 0xce, (byte) 0xfa, (byte) 0xed, (byte) 0xfe})
+                || startsWith(header, new byte[]{(byte) 0xca, (byte) 0xfe, (byte) 0xba, (byte) 0xbe});
+    }
+
+    private static boolean startsWith(byte[] header, byte[] prefix) {
+        if (header.length < prefix.length) {
+            return false;
+        }
+        for (int index = 0; index < prefix.length; index++) {
+            if (header[index] != prefix[index]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean startsWithAsciiIgnoreCase(byte[] header, String prefix) {
+        if (header.length < prefix.length()) {
+            return false;
+        }
+        for (int index = 0; index < prefix.length(); index++) {
+            byte expected = (byte) Character.toLowerCase(prefix.charAt(index));
+            char actualChar = (char) (header[index] & 0xff);
+            if (actualChar >= 'A' && actualChar <= 'Z') {
+                actualChar = (char) (actualChar + ('a' - 'A'));
+            }
+            byte actual = (byte) actualChar;
+            if (actual != expected) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

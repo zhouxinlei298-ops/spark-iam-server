@@ -161,6 +161,10 @@ public enum OssErrorCodeEnum {
      */
     UNSAFE_PDF("UNSAFE_PDF", "PDF内容不安全"),
     /**
+     * 附件内容包含脚本或可执行特征。
+     */
+    UNSAFE_CONTENT("UNSAFE_CONTENT", "附件内容不安全"),
+    /**
      * 已验证对象晋升失败。
      */
     VERIFIED_OBJECT_PROMOTION_FAILED("VERIFIED_OBJECT_PROMOTION_FAILED", "已验证对象晋升失败"),

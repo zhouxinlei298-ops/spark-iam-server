@@ -300,7 +300,7 @@ public class OssUploadPersistence {
                                           : OssUploadModeEnum.MULTIPART.getCode())
                         .setOriginalFileName(name)
                         .setMediaType(
-                                OssOfficeContentVerifier.mediaType(extension))
+                                OssUploadContentVerifier.mediaType(extension))
                         .setMd5Hint(hint)
                         .setExpectedSizeBytes(size)
                         .setPartSizeBytes(part)

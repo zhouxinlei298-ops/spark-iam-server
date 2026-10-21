@@ -138,6 +138,35 @@ class OssUploadContentVerifierTest {
     }
 
     @Test
+    void configuredCustomExtensionPassesAsGenericVerifiedStream() {
+        byte[] bytes = {1, 2, 3, 4};
+        OssUploadContentVerifier.Result result =
+                verify(bytes, "report.CSV", Arrays.asList("csv"), bytes.length);
+
+        assertThat(result.getExtension()).isEqualTo("csv");
+        assertThat(result.getMediaType()).isEqualTo("application/octet-stream");
+        assertThat(result.getSha256()).hasSize(64);
+    }
+
+    @Test
+    void customUploadContainingExecutableOrScriptContentIsRefused() {
+        for (byte[] bytes : Arrays.asList(
+                "#!/bin/sh\necho attack\n".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "<?php echo 1; ?>".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "<script>alert(1)</script>".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                new byte[]{'M', 'Z', 0, 1})) {
+            assertThatThrownBy(
+                    () ->
+                            verify(
+                                    bytes,
+                                    "payload.dat",
+                                    Arrays.asList("dat"),
+                                    bytes.length))
+                    .hasMessage("UNSAFE_CONTENT: 附件内容不安全");
+        }
+    }
+
+    @Test
     void actualShorterAndLongerThanDeclarationAreRejected() throws Exception {
         byte[] bytes = image("png");
         for (long declared : new long[]{bytes.length - 1, bytes.length + 1})
