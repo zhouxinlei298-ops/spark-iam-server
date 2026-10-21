@@ -55,6 +55,28 @@ class ApplicationProtocolProfileProvisioningTest {
         verify(applicationRepository).save(argThat(application -> "platform-iam".equals(application.getTenantId())));
         verify(applicationClientRepository).save(any());
     }
+
+    @Test
+    void publicAuthorizationCodeCallbackKeepsGrantRestrictedToAuthorizationCode() {
+        prepare();
+        assertThat(service.save(new ApplicationSaveDTO().setAppType("pc")
+                .setRedirectUri("http://172.16.22.191:3000/callback")
+                .setLogoutRedirectUri("http://172.16.22.191:3000/logout-callback"))).isTrue();
+        verify(applicationClientRepository).save(argThat(client ->
+                "authorization_code".equals(client.getGrantTypes())
+                        && Boolean.TRUE.equals(client.getEnablePkce())
+                        && "S256".equals(client.getCodeChallengeMethod())));
+    }
+
+    @Test
+    void serverAuthorizationCodeCallbackAddsRefreshTokenForTrustedClient() {
+        prepare();
+        assertThat(service.save(new ApplicationSaveDTO().setAppType("server")
+                .setRedirectUri("http://172.16.22.191:3000/callback")
+                .setLogoutRedirectUri("http://172.16.22.191:3000/logout-callback"))).isTrue();
+        verify(applicationClientRepository).save(argThat(client ->
+                "authorization_code refresh_token".equals(client.getGrantTypes())));
+    }
     @Test
     void failsApplicationCreationWhenDefaultRegistrationFails() {
         prepare();

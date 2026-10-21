@@ -20,6 +20,7 @@ import org.apollo.oauth.administration.oauth.infrastructure.entity.Application;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClient;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClientSecret;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationMfa;
+import org.apollo.oauth.administration.shared.contract.application.AppTypeEnum;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.administration.platform.domain.repository.AutoSegmentSequenceRepository;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
@@ -295,8 +296,10 @@ public class ApplicationServiceImpl implements ApplicationService {
         if (org.apache.commons.lang3.StringUtils.isNotBlank(applicationSaveDto.getRedirectUri())) {
             applicationClient.setRedirectUri(applicationSaveDto.getRedirectUri());
             applicationClient.setLogoutRedirectUri(applicationSaveDto.getLogoutRedirectUri());
-            String grantTypes = String.join(" ", OAuth2Grant.AUTHORIZATION_CODE.value(), OAuth2Grant.REFRESH_TOKEN.value());
-            applicationClient.setGrantTypes(grantTypes);
+            // 公共客户端准入只允许 authorization_code；refresh_token 仅授予可信服务端客户端。
+            applicationClient.setGrantTypes(AppTypeEnum.SERVER.getCode().equalsIgnoreCase(application.getAppType())
+                    ? String.join(" ", OAuth2Grant.AUTHORIZATION_CODE.value(), OAuth2Grant.REFRESH_TOKEN.value())
+                    : OAuth2Grant.AUTHORIZATION_CODE.value());
             applicationClient.setResponseTypeCode(OAuth2ResponseTypes.CODE);
             applicationClient.setResponseTypes(OAuth2ResponseTypes.CODE);
             applicationClient.setEnablePkce(Boolean.TRUE);

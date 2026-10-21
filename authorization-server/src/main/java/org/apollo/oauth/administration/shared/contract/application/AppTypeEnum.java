@@ -1,5 +1,7 @@
 package org.apollo.oauth.administration.shared.contract.application;
 
+import lombok.Getter;
+
 import java.util.Objects;
 
 /**
@@ -8,6 +10,7 @@ import java.util.Objects;
  * @author zhouxinlei
  * @since 2024-05-24 11:40:17
  */
+@Getter
 public enum AppTypeEnum {
 
     SERVER("server", "服务端应用"),
@@ -23,14 +26,6 @@ public enum AppTypeEnum {
     AppTypeEnum(String code, String desc) {
         this.code = code;
         this.desc = desc;
-    }
-
-    public String getCode() {
-        return code;
-    }
-
-    public String getDesc() {
-        return desc;
     }
 
     public static String getDesc(String code) {

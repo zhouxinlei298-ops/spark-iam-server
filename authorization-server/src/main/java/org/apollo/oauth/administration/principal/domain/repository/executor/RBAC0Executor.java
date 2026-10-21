@@ -7,18 +7,16 @@ import java.util.concurrent.CompletableFuture;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apollo.oauth.administration.principal.application.convert.RoleConvert;
+import org.apollo.oauth.administration.principal.application.convert.*;
 import org.apollo.oauth.administration.principal.application.model.RBAC0DTO;
 import org.apollo.oauth.administration.principal.application.model.RBACDTO;
+import org.apollo.oauth.administration.principal.domain.query.RbacMembershipQuery;
 import org.apollo.oauth.administration.principal.infrastructure.entity.RBAC0Data;
 import org.apollo.oauth.administration.principal.infrastructure.entity.RBACData;
 import org.apollo.oauth.administration.principal.infrastructure.entity.Role;
 import org.apollo.oauth.administration.principal.domain.repository.UserRoleRelationRepository;
 import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 import org.apollo.oauth.administration.principal.infrastructure.entity.UserRoleRelation;
-import org.apollo.oauth.administration.principal.application.convert.EnterpriseConvert;
-import org.apollo.oauth.administration.principal.application.convert.OrganizationConvert;
-import org.apollo.oauth.administration.principal.application.convert.StationConvert;
 import org.apollo.oauth.administration.principal.domain.repository.OrganizationRepository;
 import org.apollo.oauth.administration.principal.infrastructure.entity.Enterprise;
 import org.apollo.oauth.administration.principal.infrastructure.entity.Organization;
@@ -49,9 +47,8 @@ public class RBAC0Executor extends AbstractRBACExecutor {
     @Autowired
     private UserRoleRelationRepository userRoleRelationRepository;
 
-
     @Autowired
-    private org.apollo.oauth.administration.principal.domain.query.RbacMembershipQuery rbacMembershipQuery;
+    private RbacMembershipQuery rbacMembershipQuery;
 
     /**
      * {@inheritDoc}
@@ -63,7 +60,7 @@ public class RBAC0Executor extends AbstractRBACExecutor {
         rbacData.setRbacModelName(type().getName());
         RBAC0Data rbac0 = new RBAC0Data();
         if (UserTypeEnum.ENTERPRISE.getCode().equals(userType)) {
-            EnterpriseInfo enterpriseInfo = org.apollo.oauth.administration.principal.application.convert.MembershipSnapshotConvert.INSTANCE.enterprise(rbacMembershipQuery.getEnterpriseByUserId(id, RBAC0Executor.DEFAULT_ORGANIZATION_ID));
+            EnterpriseInfo enterpriseInfo = MembershipSnapshotConvert.INSTANCE.enterprise(rbacMembershipQuery.getEnterpriseByUserId(id, RBAC0Executor.DEFAULT_ORGANIZATION_ID));
             rbac0.setEnterprise(enterpriseInfo);
         } else if (ObjectUtils.isNotEmpty(organizationId)) {
             Organization organization = organizationRepository.getByIdCache(organizationId);
@@ -72,13 +69,9 @@ public class RBAC0Executor extends AbstractRBACExecutor {
         }
 
         // 优化：并行查询角色和岗位数据
-        CompletableFuture<List<RoleInfo>> roleFuture = CompletableFuture.supplyAsync(() -> {
-            return org.apollo.oauth.administration.principal.application.convert.MembershipSnapshotConvert.INSTANCE.roles(rbacMembershipQuery.roleListByUserId(id, DEFAULT_ORGANIZATION_ID));
-        }, rbacExecutorService);
+        CompletableFuture<List<RoleInfo>> roleFuture = CompletableFuture.supplyAsync(() -> MembershipSnapshotConvert.INSTANCE.roles(rbacMembershipQuery.roleListByUserId(id, DEFAULT_ORGANIZATION_ID)), rbacExecutorService);
 
-        CompletableFuture<List<StationInfo>> stationFuture = CompletableFuture.supplyAsync(() -> {
-            return org.apollo.oauth.administration.principal.application.convert.MembershipSnapshotConvert.INSTANCE.stations(rbacMembershipQuery.stationListByUserId(id, DEFAULT_ORGANIZATION_ID));
-        }, rbacExecutorService);
+        CompletableFuture<List<StationInfo>> stationFuture = CompletableFuture.supplyAsync(() -> MembershipSnapshotConvert.INSTANCE.stations(rbacMembershipQuery.stationListByUserId(id, DEFAULT_ORGANIZATION_ID)), rbacExecutorService);
 
         // 等待所有查询完成
         CompletableFuture.allOf(roleFuture, stationFuture).join();
