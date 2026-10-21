@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.Setter;
 import org.apollo.oauth.iam.authorization.application.model.typed.AuthorizationInteractionCommandDTO;
 
+import java.io.Serializable;
+
 /**
  * <p>
  * 统一授权交互恢复请求，支持 typed command 与既有同意决策。
@@ -17,10 +19,9 @@ import org.apollo.oauth.iam.authorization.application.model.typed.AuthorizationI
 @Getter
 @Setter
 @JsonIgnoreProperties
-public class AuthorizationInteractionResumeDTO extends StrictAuthorizationInteractionDTO {
+public class AuthorizationInteractionResumeDTO extends StrictAuthorizationInteractionDTO implements Serializable {
 
-    private static final long serialVersionUID = 1L;
-
+    private static final long serialVersionUID = -1065828531909088481L;
     private String interactionId;
     private String csrfToken;
     private AuthorizationInteractionCommandDTO command;
