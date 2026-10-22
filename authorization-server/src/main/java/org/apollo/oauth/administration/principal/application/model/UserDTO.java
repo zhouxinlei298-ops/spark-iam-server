@@ -10,6 +10,7 @@ import org.apollo.oauth.administration.platform.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.platform.domain.model.ProtectionOwnerType;
 import org.apollo.oauth.administration.shared.domain.model.dto.CustomDTO;
 import org.apollo.protection.sdk.spring.ProtectedExactCondition;
+import org.apollo.oauth.administration.principal.domain.query.RbacDataCriteria;
 
 /**
  * <p>
@@ -18,6 +19,8 @@ import org.apollo.protection.sdk.spring.ProtectedExactCondition;
  *
  * @author zhouxinlei
  * @since 2022-12-06
+ * @see RbacDataCriteria
+ * @see UserPageVO
  */
 @Data
 @NoArgsConstructor
@@ -74,4 +77,16 @@ public class UserDTO extends CustomDTO<Long> implements Serializable {
 
     @ApiModelProperty("状态 0禁用,1启用")
     private Boolean status;
+
+    /**
+     * RBAC 结构化查询条件；只控制过滤，不控制结果是否返回 RBAC 快照。
+     */
+    @ApiModelProperty("RBAC权限模型查询条件")
+    private RbacDataCriteria rbacDataQuery;
+
+    /**
+     * 是否返回 RBAC 权限快照；与 {@link #rbacDataQuery} 相互独立。
+     */
+    @ApiModelProperty("是否返回RBAC权限模型数据")
+    private Boolean rbacDataEnabled;
 }

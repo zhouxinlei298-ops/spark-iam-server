@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.apollo.oauth.administration.principal.infrastructure.mapper.UserMapper">
+
+    <select id="selectRbacPage" resultType="org.apollo.oauth.administration.principal.infrastructure.entity.User">
+        SELECT u.*
+        FROM sys_users u
+        <where>
+            u.is_delete = 0
+            <!-- 自定义 SQL 不依赖租户拦截器的隐式条件，租户和权限模型都必须显式固定。 -->
+            AND u.tenant_id = #{tenantId}
+            AND u.rbac_model = #{rbac.rbacModel}
+            <!-- 请求中的角色/岗位 ID 由 LongToStringTypeHandler 在 JDBC 绑定阶段转为字符串。 -->
+            <if test="ew != null and ew.sqlSegment != null and ew.sqlSegment != ''">
+                AND (${ew.sqlSegment})
+            </if>
+            <if test="rbac != null and rbac.rbac0 != null">
+                <!-- 组织 ID 与组织名称都是可选条件；有值时仍限制在用户的同一个组织行。 -->
+                <if test="rbac.rbac0.organization != null and (rbac.rbac0.organization.organizationId != null or (rbac.rbac0.organization.organizationName != null and rbac.rbac0.organization.organizationName != ''))">
+                    AND EXISTS (
+                        SELECT 1
+                        FROM sys_organization o
+                        WHERE o.id = u.org_id
+                          AND o.is_delete = 0
+                          AND o.tenant_id = #{tenantId}
+                        <if test="rbac.rbac0.organization.organizationId != null">
+                            AND o.id = #{rbac.rbac0.organization.organizationId}
+                        </if>
+                        <if test="rbac.rbac0.organization.organizationName != null and rbac.rbac0.organization.organizationName != ''">
+                            AND o.label LIKE CONCAT('%', #{rbac.rbac0.organization.organizationName}, '%')
+                        </if>
+                    )
+                </if>
+                <!-- 企业条件与组织条件相互独立；企业字段有任意一个有值时，才启用企业关系过滤。 -->
+                <if test="rbac.rbac0.enterprise != null and ((rbac.rbac0.enterprise.socialCreditCode != null and rbac.rbac0.enterprise.socialCreditCode != '') or (rbac.rbac0.enterprise.enterpriseName != null and rbac.rbac0.enterprise.enterpriseName != ''))">
+                    AND EXISTS (
+                        SELECT 1
+                        FROM sys_user_role_relation urr
+                        INNER JOIN sys_enterprise e ON e.social_credit_code = urr.relation_id
+                        WHERE urr.user_id = u.id
+                          AND urr.relation_type = 'enterprise'
+                          AND urr.organization_id = 0
+                          AND urr.tenant_id = #{tenantId}
+                          AND e.is_delete = 0
+                          AND e.tenant_id = #{tenantId}
+                        <if test="rbac.rbac0.enterprise.socialCreditCode != null and rbac.rbac0.enterprise.socialCreditCode != ''">
+                            AND urr.relation_id = #{rbac.rbac0.enterprise.socialCreditCode}
+                        </if>
+                        <if test="rbac.rbac0.enterprise.enterpriseName != null and rbac.rbac0.enterprise.enterpriseName != ''">
+                            AND e.enterprise_name LIKE CONCAT('%', #{rbac.rbac0.enterprise.enterpriseName}, '%')
+                        </if>
+                    )
+                </if>
+                <if test="rbac.rbac0.roleIdList != null and rbac.rbac0.roleIdList.size() > 0">
+                    AND EXISTS (
+                        SELECT 1
+                        FROM sys_user_role_relation urr
+                        WHERE urr.user_id = u.id
+                          AND urr.tenant_id = #{tenantId}
+                          AND urr.relation_type = 'role'
+                          AND urr.organization_id = 0
+                          AND urr.relation_id IN
+                          <foreach collection="rbac.rbac0.roleIdList" item="roleId" open="(" separator="," close=")">
+                              #{roleId,typeHandler=org.apollo.oauth.administration.principal.infrastructure.mapper.handler.LongToStringTypeHandler}
+                          </foreach>
+                    )
+                </if>
+                <if test="rbac.rbac0.stationIdList != null and rbac.rbac0.stationIdList.size() > 0">
+                    AND EXISTS (
+                        SELECT 1
+                        FROM sys_user_role_relation urr
+                        WHERE urr.user_id = u.id
+                          AND urr.tenant_id = #{tenantId}
+                          AND urr.relation_type = 'station'
+                          AND urr.organization_id = 0
+                          AND urr.relation_id IN
+                          <foreach collection="rbac.rbac0.stationIdList" item="stationId" open="(" separator="," close=")">
+                              #{stationId,typeHandler=org.apollo.oauth.administration.principal.infrastructure.mapper.handler.LongToStringTypeHandler}
+                          </foreach>
+                    )
+                </if>
+            </if>
+            <if test="rbac != null and rbac.rbac1 != null">
+                <choose>
+                    <when test="rbac.rbac1.organizationMatchMode != null and rbac.rbac1.organizationMatchMode.name() == 'ALL'">
+                        <foreach collection="rbac.rbac1.organizationList" item="item" open=" AND " separator=" AND ">
+                            <include refid="RBAC1_Group_Condition"/>
+                        </foreach>
+                    </when>
+                    <otherwise>
+                        AND (
+                            <foreach collection="rbac.rbac1.organizationList" item="item" separator=" OR ">
+                                <include refid="RBAC1_Group_Condition"/>
+                            </foreach>
+                        )
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="rbac != null and rbac.rbac2 != null">
+                <choose>
+                    <when test="rbac.rbac2.organizationMatchMode != null and rbac.rbac2.organizationMatchMode.name() == 'ALL'">
+                        <foreach collection="rbac.rbac2.dataList" item="item" open=" AND " separator=" AND ">
+                            <include refid="RBAC2_Group_Condition"/>
+                        </foreach>
+                    </when>
+                    <otherwise>
+                        AND (
+                            <foreach collection="rbac.rbac2.dataList" item="item" separator=" OR ">
+                                <include refid="RBAC2_Group_Condition"/>
+                            </foreach>
+                        )
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+        ORDER BY u.created_at DESC
+    </select>
+
+    <!-- RBAC1：每个组合代表一个组织角色组合，组合之间由 MatchMode 控制 ANY/ALL。 -->
+    <sql id="RBAC1_Group_Condition">
+        (
+        <choose>
+            <when test="item.organization != null and (item.organization.organizationId != null or (item.organization.organizationName != null and item.organization.organizationName != ''))">
+                EXISTS (
+                    SELECT 1
+                    FROM sys_user_role_relation urr
+                    INNER JOIN sys_organization o ON o.id = urr.organization_id
+                    WHERE urr.user_id = u.id
+                      AND urr.relation_type = 'role'
+                      AND urr.tenant_id = #{tenantId}
+                      AND urr.organization_id > 0
+                      AND o.is_delete = 0
+                      AND o.tenant_id = #{tenantId}
+                    <if test="item.organization.organizationId != null">
+                        AND o.id = #{item.organization.organizationId}
+                    </if>
+                    <if test="item.organization.organizationName != null and item.organization.organizationName != ''">
+                        AND o.label LIKE CONCAT('%', #{item.organization.organizationName}, '%')
+                    </if>
+                    <if test="item.roleIdList != null and item.roleIdList.size() > 0">
+                        AND urr.relation_id IN
+                        <foreach collection="item.roleIdList" item="roleId" open="(" separator="," close=")">
+                            #{roleId,typeHandler=org.apollo.oauth.administration.principal.infrastructure.mapper.handler.LongToStringTypeHandler}
+                        </foreach>
+                    </if>
+                )
+            </when>
+            <otherwise>
+                EXISTS (
+                    SELECT 1
+                    FROM sys_user_role_relation urr
+                    WHERE urr.user_id = u.id
+                      AND urr.relation_type = 'role'
+                      AND urr.tenant_id = #{tenantId}
+                      AND urr.organization_id > 0
+                      AND urr.relation_id IN
+                      <foreach collection="item.roleIdList" item="roleId" open="(" separator="," close=")">
+                          #{roleId,typeHandler=org.apollo.oauth.administration.principal.infrastructure.mapper.handler.LongToStringTypeHandler}
+                      </foreach>
+                )
+            </otherwise>
+        </choose>
+        )
+    </sql>
+
+    <!-- RBAC2：有组织时角色和岗位必须落在同一组织；无组织时校验器禁止同时查询角色和岗位。 -->
+    <sql id="RBAC2_Group_Condition">
+        (
+        <choose>
+            <when test="item.organization != null and (item.organization.organizationId != null or (item.organization.organizationName != null and item.organization.organizationName != ''))">
+                <choose>
+                    <when test="item.roleIdList != null and item.roleIdList.size() > 0">
+                        EXISTS (
+                            SELECT 1
+                            FROM sys_user_role_relation urr
+                            INNER JOIN sys_organization o ON o.id = urr.organization_id
+                            WHERE urr.user_id = u.id
+                              AND urr.relation_type = 'role'
+                              AND urr.tenant_id = #{tenantId}
+                              AND urr.organization_id > 0
+                              AND o.is_delete = 0
+                              AND o.tenant_id = #{tenantId}
+                            <if test="item.organization.organizationId != null">
+                                AND o.id = #{item.organization.organizationId}
+                            </if>
+                            <if test="item.organization.organizationName != null and item.organization.organizationName != ''">
+                                AND o.label LIKE CONCAT('%', #{item.organization.organizationName}, '%')
+                            </if>
+                            AND urr.relation_id IN
+                            <foreach collection="item.roleIdList" item="roleId" open="(" separator="," close=")">
+                                #{roleId,typeHandler=org.apollo.oauth.administration.principal.infrastructure.mapper.handler.LongToStringTypeHandler}
+                            </foreach>
+                        )
+                    </when>
+                    <otherwise>
+                        EXISTS (
+                            SELECT 1
+                            FROM sys_user_role_relation urr
+                            INNER JOIN sys_organization o ON o.id = urr.organization_id
+                            WHERE urr.user_id = u.id
+                              AND urr.relation_type IN ('role', 'station')
+                              AND urr.tenant_id = #{tenantId}
+                              AND urr.organization_id > 0
+                              AND o.is_delete = 0
+                              AND o.tenant_id = #{tenantId}
+                            <if test="item.organization.organizationId != null">
+                                AND o.id = #{item.organization.organizationId}
+                            </if>
+                            <if test="item.organization.organizationName != null and item.organization.organizationName != ''">
+                                AND o.label LIKE CONCAT('%', #{item.organization.organizationName}, '%')
+                            </if>
+                        )
+                    </otherwise>
+                </choose>
+                <if test="item.stationIdList != null and item.stationIdList.size() > 0">
+                    AND EXISTS (
+                        SELECT 1
+                        FROM sys_user_role_relation urr
+                        INNER JOIN sys_organization o ON o.id = urr.organization_id
+                        WHERE urr.user_id = u.id
+                          AND urr.relation_type = 'station'
+                          AND urr.tenant_id = #{tenantId}
+                          AND urr.organization_id > 0
+                          AND o.is_delete = 0
+                          AND o.tenant_id = #{tenantId}
+                        <if test="item.organization.organizationId != null">
+                            AND o.id = #{item.organization.organizationId}
+                        </if>
+                        <if test="item.organization.organizationName != null and item.organization.organizationName != ''">
+                            AND o.label LIKE CONCAT('%', #{item.organization.organizationName}, '%')
+                        </if>
+                        <if test="item.roleIdList != null and item.roleIdList.size() > 0">
+                            AND EXISTS (
+                                SELECT 1 FROM sys_user_role_relation role_relation
+                                WHERE role_relation.user_id = urr.user_id
+                                  AND role_relation.organization_id = urr.organization_id
+                                  AND role_relation.tenant_id = #{tenantId}
+                                  AND role_relation.relation_type = 'role'
+                                  AND role_relation.relation_id IN
+                                <foreach collection="item.roleIdList" item="roleId" open="(" separator="," close=")">
+                                    #{roleId,typeHandler=org.apollo.oauth.administration.principal.infrastructure.mapper.handler.LongToStringTypeHandler}
+                                </foreach>
+                            )
+                        </if>
+                        AND urr.relation_id IN
+                        <foreach collection="item.stationIdList" item="stationId" open="(" separator="," close=")">
+                            #{stationId,typeHandler=org.apollo.oauth.administration.principal.infrastructure.mapper.handler.LongToStringTypeHandler}
+                        </foreach>
+                    )
+                </if>
+            </when>
+            <otherwise>
+                <!-- 无组织边界时只允许单一角色或单一岗位条件，避免跨组织组合误命中。 -->
+                <if test="item.roleIdList != null and item.roleIdList.size() > 0">
+                    EXISTS (
+                        SELECT 1
+                        FROM sys_user_role_relation urr
+                        WHERE urr.user_id = u.id
+                          AND urr.relation_type = 'role'
+                          AND urr.tenant_id = #{tenantId}
+                          AND urr.organization_id > 0
+                          AND urr.relation_id IN
+                          <foreach collection="item.roleIdList" item="roleId" open="(" separator="," close=")">
+                              #{roleId,typeHandler=org.apollo.oauth.administration.principal.infrastructure.mapper.handler.LongToStringTypeHandler}
+                          </foreach>
+                    )
+                </if>
+                <if test="item.stationIdList != null and item.stationIdList.size() > 0">
+                    <if test="item.roleIdList != null and item.roleIdList.size() > 0">AND</if>
+                    EXISTS (
+                        SELECT 1
+                        FROM sys_user_role_relation urr
+                        WHERE urr.user_id = u.id
+                          AND urr.relation_type = 'station'
+                          AND urr.tenant_id = #{tenantId}
+                          AND urr.organization_id > 0
+                          AND urr.relation_id IN
+                          <foreach collection="item.stationIdList" item="stationId" open="(" separator="," close=")">
+                              #{stationId,typeHandler=org.apollo.oauth.administration.principal.infrastructure.mapper.handler.LongToStringTypeHandler}
+                          </foreach>
+                    )
+                </if>
+            </otherwise>
+        </choose>
+        )
+    </sql>
+</mapper>

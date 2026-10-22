@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.github.sparkzxl.core.entity.cache.CacheKey;
 import com.github.sparkzxl.core.entity.cache.CacheKeyBuilder;
 import com.github.sparkzxl.mybatis.base.service.impl.SuperCacheServiceImpl;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.google.common.collect.Maps;
 import java.io.Serializable;
 import java.util.Collection;
@@ -16,13 +18,16 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.oauth.administration.principal.domain.repository.UserRepository;
+import org.apollo.oauth.administration.principal.domain.query.RbacDataCriteria;
 import org.apollo.oauth.administration.principal.infrastructure.entity.User;
+import org.apollo.oauth.administration.principal.infrastructure.mapper.ExplicitTenantUserMapper;
 import org.apollo.oauth.administration.principal.infrastructure.mapper.UserMapper;
 import org.apollo.oauth.administration.principal.infrastructure.entity.TenantUser;
 import org.apollo.oauth.administration.platform.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
 import org.apollo.oauth.administration.shared.infrastructure.cache.UserCacheKeyBuilder;
 import org.apollo.oauth.administration.shared.infrastructure.cache.UserCodeCacheKeyBuilder;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,12 +40,32 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  *
  * @author zhouxinlei
  * @since 2022-12-06
+ * @see UserRepository
+ * @see UserMapper
+ * @see RbacDataCriteria
  */
 @Repository
 public class UserRepositoryImpl extends SuperCacheServiceImpl<UserMapper, User> implements UserRepository {
 
-    @org.springframework.beans.factory.annotation.Autowired
-    private org.apollo.oauth.administration.principal.infrastructure.mapper.ExplicitTenantUserMapper explicitTenantUserMapper;
+    @Autowired
+    private ExplicitTenantUserMapper explicitTenantUserMapper;
+
+    /**
+     * 按 RBAC 结构化条件分页查询用户。
+     *
+     * <p>RBAC 条件由 {@link UserMapper#selectRbacPage} 对应的 XML 统一维护，租户 ID 必须由应用层校验后传入。</p>
+     *
+     * @param page          分页参数
+     * @param queryWrapper  基础用户与保护字段条件
+     * @param rbacDataQuery RBAC 结构化查询条件
+     * @param tenantId      已校验的当前租户 ID
+     * @return 用户分页结果
+     */
+    @Override
+    public Page<User> pageByRbac(Page<User> page, QueryWrapper<User> queryWrapper,
+                                 RbacDataCriteria rbacDataQuery, String tenantId) {
+        return baseMapper.selectRbacPage(page, queryWrapper, rbacDataQuery, tenantId);
+    }
 
     /** {@inheritDoc} */
     @Override

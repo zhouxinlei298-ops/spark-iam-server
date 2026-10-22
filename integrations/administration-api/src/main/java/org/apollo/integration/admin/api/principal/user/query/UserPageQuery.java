@@ -13,6 +13,7 @@ import org.apollo.integration.admin.api.shared.query.AttributeCondition;
  *
  * @author zhouxinlei
  * @since 2026-10-03
+ * @see RBACDataQuery
  */
 @Data
 @Builder
@@ -41,4 +42,8 @@ public class UserPageQuery implements Serializable {
     private Integer positionStatus;
     /** 扩展属性查询条件。 */
     private List<AttributeCondition> conditionList;
+    /** RBAC权限模型查询条件。 */
+    private RBACDataQuery rbacDataQuery;
+    /** 是否返回RBAC权限模型数据；与rbacDataQuery相互独立。 */
+    private Boolean rbacDataEnabled;
 }

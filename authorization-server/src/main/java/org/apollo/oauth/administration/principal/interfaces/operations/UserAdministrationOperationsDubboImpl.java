@@ -41,6 +41,7 @@ import org.apollo.integration.admin.api.principal.organization.ref.StationRef;
 import org.apollo.integration.admin.api.shared.paging.PageResult;
 import org.apollo.oauth.administration.principal.application.model.*;
 import org.apollo.oauth.administration.principal.application.service.UserService;
+import org.apollo.oauth.administration.principal.interfaces.support.RbacDataQueryAdapter;
 import org.apollo.oauth.administration.principal.application.model.OrganizationRoleStationDTO;
 import org.apollo.oauth.administration.principal.application.model.OrganizationSaveDTO;
 import org.apollo.oauth.administration.principal.infrastructure.entity.OrganizationRoleData;
@@ -60,6 +61,9 @@ import java.util.stream.Collectors;
  *
  * @author zhouxinlei
  * @since 2026-07-20
+ * @see UserAdministrationOperations
+ * @see UserService
+ * @see UserPageVO
  */
 @Service
 @DubboService
@@ -69,7 +73,12 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
     private final UserService userService;
 
     /**
-     * {@inheritDoc}
+     * 通过 Dubbo 执行 RBAC 用户分页。
+     *
+     * <p>该入口固定调用 {@code pageByRbac}，因此必须存在可信租户上下文；查询条件和结果注入开关保持独立。</p>
+     *
+     * @param query 用户分页查询参数
+     * @return 用户分页结果；参数为空时返回空页
      */
     @Override
     public PageResult<UserResult> pageUsers(UserPageQuery query) {
@@ -77,7 +86,8 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
             return PageResult.of(Collections.emptyList(), 0, 0, 0);
         }
         UserDTO userDto = toUserDto(query);
-        Page<UserPageVO> voPage = userService.page(new Page<>(query.getCurrent(), query.getSize()), userDto);
+        Page<UserPageVO> voPage = userService.pageByRbac(
+                new Page<>(query.getCurrent(), query.getSize()), userDto);
         List<UserResult> records = voPage.getRecords().stream()
                 .map(UserAdministrationOperationsDubboImpl::toUserResultFromPage)
                 .collect(Collectors.toList());
@@ -203,6 +213,8 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
         dto.setPositionStatus(query.getPositionStatus());
         dto.setStatus(query.getStatus());
         dto.setConditionList(AdministrationAttributeConditionMapper.toDomain(query.getConditionList()));
+        dto.setRbacDataQuery(RbacDataQueryAdapter.toInternal(query.getRbacDataQuery()));
+        dto.setRbacDataEnabled(query.getRbacDataEnabled());
         return dto;
     }
 
@@ -406,6 +418,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
                 .positionStatusName(vo.getPositionStatusName())
                 .status(vo.getStatus())
                 .statusName(vo.getStatusName())
+                .rbacData(toRbacResult(vo.getRbacData()))
                 .organizationCount(vo.getOrganizationCount())
                 .createdAt(vo.getCreatedAt())
                 .customData(vo.getCustomData())

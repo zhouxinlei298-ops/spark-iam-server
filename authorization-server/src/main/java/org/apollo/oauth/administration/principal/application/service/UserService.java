@@ -23,17 +23,29 @@ import org.apollo.oauth.administration.principal.application.model.*;
  *
  * @author zhouxinlei
  * @since 2022-12-06
+ * @see UserDTO
+ * @see UserPageVO
  */
 public interface UserService {
 
     /**
-     * 用户信息分页条件查询
+     * 管理端普通用户分页；只使用用户基础条件，返回结果统计组织数量。
      *
-     * @param page     分页入参
-     * @param userDto: 用户信息DTO分页查询对象
-     * @return Page<UserVO>
+     * @param page    分页参数
+     * @param userDto 用户查询条件
+     * @return 用户分页结果
      */
-    Page<UserPageVO> page(Page<User> page, UserDTO userDto);
+    Page<UserPageVO> pageByManagement(Page<User> page, UserDTO userDto);
+
+    /**
+     * RBAC用户分页；RBAC结构化查询条件可选，传入时才按条件过滤。
+     * rbacDataEnabled只控制是否返回RBAC权限快照。
+     *
+     * @param page    分页参数
+     * @param userDto RBAC用户查询条件
+     * @return 用户分页结果
+     */
+    Page<UserPageVO> pageByRbac(Page<User> page, UserDTO userDto);
 
     /**
      * 用户信息集合条件查询

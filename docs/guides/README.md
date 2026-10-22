@@ -25,6 +25,7 @@
 | SP9-4 协议面能力与受众 | [protocol-plane-and-audience.md](protocol-plane-and-audience.md) | [protocol-plane-configuration-sources.drawio](../diagrams/protocol-plane-configuration-sources.drawio) |
 | SP9-5 `oss.register: none` | [oss-register-none.md](oss-register-none.md) | [oss-register-none-startup-order.drawio](../diagrams/oss-register-none-startup-order.drawio) |
 | SP9-6 通用故障排查与错误码矩阵 | [error-matrix-and-troubleshooting.md](error-matrix-and-troubleshooting.md) | — |
+| Administration 用户分页 RBAC SDK | [administration-user-page-rbac-sdk.md](administration-user-page-rbac-sdk.md) | — |
 
 ## WS9 交付门禁状态（2026-10-16）
 

@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import lombok.*;
 import lombok.experimental.Accessors;
 import org.apollo.oauth.administration.shared.domain.model.vo.CustomVO;
+import org.apollo.oauth.administration.principal.infrastructure.entity.RBACData;
 import org.springframework.format.annotation.DateTimeFormat;
 
 /**
@@ -21,6 +22,8 @@ import org.springframework.format.annotation.DateTimeFormat;
  *
  * @author zhouxinlei
  * @since 2022-12-06
+ * @see RBACData
+ * @see UserDTO
  */
 @Data
 @NoArgsConstructor
@@ -117,6 +120,12 @@ public class UserPageVO extends CustomVO implements Serializable {
 
     @ApiModelProperty("组织机构数量")
     private Long organizationCount;
+
+    /**
+     * 按用户自身权限模型装配的 RBAC 快照；未启用结果注入时为 null。
+     */
+    @ApiModelProperty("RBAC权限模型数据")
+    private RBACData rbacData;
 
     /**
      * 获取状态名称。

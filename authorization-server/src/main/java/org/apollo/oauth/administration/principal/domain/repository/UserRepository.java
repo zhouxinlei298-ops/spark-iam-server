@@ -1,5 +1,8 @@
 package org.apollo.oauth.administration.principal.domain.repository;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apollo.oauth.administration.principal.domain.query.RbacDataCriteria;
 import com.github.sparkzxl.mybatis.base.service.SuperCacheService;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +15,8 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.User;
  *
  * @author zhouxinlei
  * @since 2022-12-06
+ * @see User
+ * @see RbacDataCriteria
  */
 public interface UserRepository extends SuperCacheService<User> {
 
@@ -86,5 +91,19 @@ public interface UserRepository extends SuperCacheService<User> {
      * @return List<User>
      */
     List<User> listByOrganizationIdList(List<Long> organizationIdList);
+
+    /**
+     * 按RBAC结构化条件分页查询用户。
+     *
+     * <p>RBAC EXISTS条件由UserMapper.xml统一管理；tenantId必须是已校验的当前租户。</p>
+     *
+     * @param page         MyBatis Plus分页参数
+     * @param queryWrapper 基础用户条件、扩展ID条件和保护字段检索条件
+     * @param rbacDataQuery RBAC结构化查询条件
+     * @param tenantId     已校验的当前租户ID
+     * @return 用户分页结果
+     */
+    Page<User> pageByRbac(Page<User> page, QueryWrapper<User> queryWrapper,
+                          RbacDataCriteria rbacDataQuery, String tenantId);
 
 }

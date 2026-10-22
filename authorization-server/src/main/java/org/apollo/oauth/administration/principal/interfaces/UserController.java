@@ -36,6 +36,9 @@ import org.springframework.web.bind.annotation.*;
  *
  * @author zhouxinlei
  * @since 2022-12-06
+ * @see UserService
+ * @see UserDTO
+ * @see UserPageVO
  */
 @Slf4j
 @ResponseResult
@@ -50,23 +53,63 @@ public class UserController {
     private final CurrentTenantProvider currentTenantProvider;
 
     /**
-     * 用户分页查询。
+     * 管理端用户分页查询；返回组织数量，不返回RBAC权限快照。
      *
      * @param current 当前页
      * @param size    每页数量
      * @param userDto 用户请求参数
      * @return 分页结果
      */
-    @ApiOperation(value = "用户信息分页查询", httpMethod = "POST", response = UserPageVO.class)
+    @ApiOperation(value = "管理端用户信息分页查询", httpMethod = "POST", response = UserPageVO.class)
     @ApiImplicitParams({
             @ApiImplicitParam(name = "current", value = "当前页", dataType = "int", example = "1"),
             @ApiImplicitParam(name = "size", value = "分页显示数量", dataType = "int", example = "10"),
     })
+    @HttpRequestLog(value = "管理端用户信息分页查询")
+    @PostMapping("/page/management")
+    public Page<UserPageVO> pageByManagement(@RequestParam(value = "current") Integer current,
+                                             @RequestParam(value = "size") Integer size,
+                                             @RequestBody UserDTO userDto) {
+        return userService.pageByManagement(new Page<>(current, size), userDto);
+    }
+
+    /**
+     * RBAC用户分页查询；RBAC结构化条件可选，rbacDataEnabled独立控制权限快照注入。
+     *
+     * @param current 当前页
+     * @param size    每页数量
+     * @param userDto RBAC用户请求参数
+     * @return 用户分页结果
+     */
+    @ApiOperation(value = "RBAC用户信息分页查询", httpMethod = "POST", response = UserPageVO.class)
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "current", value = "当前页", dataType = "int", example = "1"),
+            @ApiImplicitParam(name = "size", value = "分页显示数量", dataType = "int", example = "10"),
+    })
+    @HttpRequestLog(value = "RBAC用户信息分页查询")
+    @PostMapping("/page/rbac")
+    public Page<UserPageVO> pageByRbac(@RequestParam(value = "current") Integer current,
+                                       @RequestParam(value = "size") Integer size,
+                                       @RequestBody UserDTO userDto) {
+        return userService.pageByRbac(new Page<>(current, size), userDto);
+    }
+
+    /**
+     * 兼容旧前端的用户分页入口；语义等同于管理端分页。
+     *
+     * @param current 当前页
+     * @param size    每页数量
+     * @param userDto 用户请求参数
+     * @return 分页结果
+     */
+    @Deprecated
+    @ApiOperation(value = "用户信息分页查询（兼容旧接口）", httpMethod = "POST", response = UserPageVO.class)
     @HttpRequestLog(value = "用户信息分页查询")
     @PostMapping("/page")
-    public Page<UserPageVO> userPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
+    public Page<UserPageVO> userPage(@RequestParam(value = "current") Integer current,
+                                     @RequestParam(value = "size") Integer size,
                                      @RequestBody UserDTO userDto) {
-        return userService.page(new Page<>(current, size), userDto);
+        return userService.pageByManagement(new Page<>(current, size), userDto);
     }
 
     /**

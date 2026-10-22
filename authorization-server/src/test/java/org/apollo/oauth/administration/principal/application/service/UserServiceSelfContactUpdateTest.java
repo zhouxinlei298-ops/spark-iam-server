@@ -14,7 +14,6 @@ import org.apollo.oauth.administration.principal.domain.repository.PasswordBlock
 import org.apollo.oauth.administration.principal.domain.repository.UserRepository;
 import org.apollo.oauth.administration.principal.domain.repository.UserRoleRelationRepository;
 import org.apollo.oauth.administration.principal.infrastructure.entity.User;
-import org.apollo.oauth.administration.principal.application.service.OrganizationService;
 import org.apollo.oauth.administration.platform.application.service.UserProtectionService;
 import org.apollo.oauth.administration.platform.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
@@ -51,6 +50,7 @@ import static org.mockito.Mockito.when;
  *
  * @author zhouxinlei
  * @since 2026-09-22
+ * @see UserServiceImpl
  */
 @ExtendWith(MockitoExtension.class)
 class UserServiceSelfContactUpdateTest {
@@ -71,9 +71,9 @@ class UserServiceSelfContactUpdateTest {
     private UserServiceImpl service;
 
     private void buildService() {
-        service = new UserServiceImpl(userRepository, mock(ExtendedAttributeService.class),
+        service = UserServiceTestSupport.newUserService(userRepository, mock(ExtendedAttributeService.class),
                 mock(UserRoleRelationRepository.class), mock(PasswordBlockRepository.class),
-                mock(OrganizationService.class), mock(RBACExecutorFactory.class),
+                mock(RBACExecutorFactory.class),
                 userCenterProtectionOperations, mock(UserProtectionService.class),
                 mock(ProtectedQueryCriteriaApplier.class), new RequestContextCurrentTenantProvider(),
                 protectedProjectionLifecycle);

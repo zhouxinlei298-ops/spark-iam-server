@@ -13,7 +13,6 @@ import org.apollo.oauth.administration.principal.domain.repository.PasswordBlock
 import org.apollo.oauth.administration.principal.domain.repository.UserRepository;
 import org.apollo.oauth.administration.principal.domain.repository.UserRoleRelationRepository;
 import org.apollo.oauth.administration.principal.infrastructure.entity.User;
-import org.apollo.oauth.administration.principal.application.service.OrganizationService;
 import org.apollo.oauth.administration.platform.application.service.UserProtectionService;
 import org.apollo.oauth.administration.platform.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
@@ -40,9 +39,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** 用户修改只读取一次可信记录，并在保护回调成功后维护扩展资料。
+/**
+ * 用户修改只读取一次可信记录，并在保护回调成功后维护扩展资料。
+ *
  * @author zhouxinlei
  * @since 2026-10-16
+ * @see UserServiceImpl
  */
 class UserServiceProfileUpdateTest {
     private final UserRepository repository = mock(UserRepository.class);
@@ -52,9 +54,9 @@ class UserServiceProfileUpdateTest {
     private final ProtectedProjectionLifecycle projections = mock(ProtectedProjectionLifecycle.class);
     @SuppressWarnings("unchecked")
     private final ProtectedQueryCriteriaApplier<QueryWrapper<?>> criteria = mock(ProtectedQueryCriteriaApplier.class);
-    private final UserServiceImpl service = new UserServiceImpl(repository, attributes,
+    private final UserServiceImpl service = UserServiceTestSupport.newUserService(repository, attributes,
             mock(UserRoleRelationRepository.class), mock(PasswordBlockRepository.class),
-            mock(OrganizationService.class), executors, protection, mock(UserProtectionService.class),
+            executors, protection, mock(UserProtectionService.class),
             criteria, new RequestContextCurrentTenantProvider(), projections);
 
     @Test

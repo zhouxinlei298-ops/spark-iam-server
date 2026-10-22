@@ -18,14 +18,17 @@ import org.apollo.integration.admin.api.shared.paging.PageResult;
  *
  * @author zhouxinlei
  * @since 2026-10-03
+ * @see UserPageQuery
+ * @see UserResult
  */
 public interface UserAdministrationOperations {
 
     /**
-     * 分页用户。
+     * RBAC用户分页；rbacDataQuery可选，传入时作为结构化过滤条件。
+     * rbacDataEnabled只控制是否返回RBAC权限快照。
      *
-     * @param query 查询参数
-     * @return 分页结果
+     * @param query 用户分页查询参数
+     * @return 用户分页结果
      */
     PageResult<UserResult> pageUsers(UserPageQuery query);
 

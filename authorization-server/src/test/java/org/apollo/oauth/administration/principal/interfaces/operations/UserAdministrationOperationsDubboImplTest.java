@@ -6,6 +6,9 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import org.apollo.integration.admin.api.principal.user.query.OrganizationQuery;
+import org.apollo.integration.admin.api.principal.user.query.RBAC0Query;
+import org.apollo.integration.admin.api.principal.user.query.RBACDataQuery;
 import org.apollo.integration.admin.api.principal.user.query.UserPageQuery;
 import org.apollo.integration.admin.api.principal.user.query.UserQuery;
 import org.apollo.integration.admin.api.principal.user.result.UserResult;
@@ -32,6 +35,7 @@ import static org.mockito.Mockito.when;
  *
  * @author zhouxinlei
  * @since 2026-08-20
+ * @see UserAdministrationOperationsDubboImpl
  */
 @ExtendWith(MockitoExtension.class)
 class UserAdministrationOperationsDubboImplTest {
@@ -98,10 +102,18 @@ class UserAdministrationOperationsDubboImplTest {
 
         Page<UserPageVO> page = new Page<>(2, 10, 25);
         page.setRecords(Collections.singletonList(pageVo));
-        when(userService.page(any(Page.class), any(UserDTO.class))).thenReturn(page);
+        when(userService.pageByRbac(any(Page.class), any(UserDTO.class))).thenReturn(page);
 
         PageResult<UserResult> result = operations.pageUsers(
-                UserPageQuery.builder().current(2).size(10).build());
+                UserPageQuery.builder().current(2).size(10)
+                        .rbacDataQuery(RBACDataQuery.builder()
+                                .rbacModel("RBAC0")
+                                .rbac0(RBAC0Query.builder()
+                                        .organization(OrganizationQuery.builder().organizationId(9L).build())
+                                        .build())
+                                .build())
+                        .rbacDataEnabled(Boolean.TRUE)
+                        .build());
 
         assertEquals(25, result.getTotal());
         assertEquals(2, result.getCurrent());
@@ -112,5 +124,10 @@ class UserAdministrationOperationsDubboImplTest {
         assertEquals(createdAt, user.getCreatedAt());
         assertEquals("启用", user.getStatusName());
         assertEquals(customData, user.getCustomData());
+        ArgumentCaptor<UserDTO> dtoCaptor = ArgumentCaptor.forClass(UserDTO.class);
+        verify(userService).pageByRbac(any(Page.class), dtoCaptor.capture());
+        assertEquals("RBAC0", dtoCaptor.getValue().getRbacDataQuery().getRbacModel());
+        assertEquals(9L, dtoCaptor.getValue().getRbacDataQuery()
+                .getRbac0().getOrganization().getOrganizationId());
     }
 }

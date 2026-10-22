@@ -21,28 +21,29 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.principal.application.model.RBAC0DTO;
 import org.apollo.oauth.administration.principal.application.model.RBACDTO;
-import org.apollo.oauth.administration.principal.application.service.ExtendedAttributeService;
 import org.apollo.oauth.administration.principal.domain.repository.executor.IRBACExecutor;
 import org.apollo.oauth.administration.principal.domain.repository.executor.RBACExecutorFactory;
 import org.apollo.oauth.administration.principal.infrastructure.entity.RBACData;
 import org.apollo.oauth.administration.principal.application.convert.UserConvert;
 import org.apollo.oauth.administration.principal.application.model.*;
+import org.apollo.oauth.administration.principal.application.service.query.OrganizationCountEnhancer;
+import org.apollo.oauth.administration.principal.application.service.query.RBACDataPageAssemblerFactory;
+import org.apollo.oauth.administration.principal.application.service.query.RBACDataQueryValidator;
+import org.apollo.oauth.administration.principal.application.service.query.UserPageEnhanceContext;
+import org.apollo.oauth.administration.principal.application.service.query.UserPageRelationSnapshotLoader;
 import org.apollo.oauth.administration.principal.domain.repository.PasswordBlockRepository;
 import org.apollo.oauth.administration.principal.domain.repository.UserRepository;
 import org.apollo.oauth.administration.principal.domain.repository.UserRoleRelationRepository;
 import org.apollo.oauth.administration.principal.infrastructure.entity.PasswordBlock;
 import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 import org.apollo.oauth.administration.principal.infrastructure.entity.UserRoleRelation;
-import org.apollo.oauth.administration.principal.application.model.OrganizationSaveDTO;
-import org.apollo.oauth.administration.principal.application.service.OrganizationService;
+import org.apollo.oauth.administration.principal.domain.query.RbacDataCriteria;
 import org.apollo.oauth.administration.platform.application.service.UserProtectionService;
 import org.apollo.oauth.administration.platform.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.platform.domain.model.ProtectionOwnerType;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
-import org.apollo.oauth.administration.shared.domain.constant.enums.RelationTypeEnum;
 import org.apollo.oauth.administration.shared.domain.constant.enums.TemplateTypeEnum;
-import org.apollo.oauth.administration.shared.domain.constant.enums.UserTypeEnum;
 import org.apollo.oauth.administration.shared.infrastructure.cache.UserCodeCacheKeyBuilder;
 import org.apollo.oauth.administration.shared.infrastructure.utils.PasswordUtils;
 import org.apollo.oauth.protection.operation.ProtectionWritePlan;
@@ -65,6 +66,9 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * @author zhouxinlei
  * @since 2022-12-06
+ * @see UserService
+ * @see UserRepository
+ * @see UserPageVO
  */
 @Slf4j
 @Service
@@ -75,30 +79,64 @@ public class UserServiceImpl implements UserService {
     private final ExtendedAttributeService extendedAttributeService;
     private final UserRoleRelationRepository userRoleRelationRepository;
     private final PasswordBlockRepository passwordBlockRepository;
-    private final OrganizationService organizationService;
     private final RBACExecutorFactory rbacExecutorFactory;
     private final UserCenterProtectionOperations userCenterProtectionOperations;
     private final UserProtectionService userProtectionService;
     private final ProtectedQueryCriteriaApplier<QueryWrapper<?>> protectedQueryCriteriaApplier;
     private final CurrentTenantProvider currentTenantProvider;
     private final ProtectedProjectionLifecycle protectedProjectionLifecycle;
+    private final RBACDataQueryValidator rbacDataQueryValidator;
+    private final UserPageRelationSnapshotLoader userPageRelationSnapshotLoader;
+    private final OrganizationCountEnhancer organizationCountEnhancer;
+    private final RBACDataPageAssemblerFactory rbacDataPageAssemblerFactory;
 
     /**
-     * 分页条件查询
+     * 管理端普通用户分页；只统计组织数量，不加载RBAC快照。
      *
-     * @param userDto: 用户信息DTO对象
-     * @param page:    分页入参
-     * @return Page<UserVO>
-     * @author zhouxinlei
-     * @since 2022-12-06
+     * @param page    分页参数
+     * @param userDto 用户查询条件
+     * @return 用户分页
      */
     @Override
     @ProtectedOperation(ownerType = ProtectionOwnerType.Code.USER, query = true)
-    public Page<UserPageVO> page(Page<User> page, UserDTO userDto) {
+    public Page<UserPageVO> pageByManagement(Page<User> page, UserDTO userDto) {
+        ArgumentAssert.notNull(userDto, "用户查询条件不能为空");
+        ArgumentAssert.isTrue(userDto.getRbacDataQuery() == null,
+                "管理分页不支持RBAC查询条件");
+        ArgumentAssert.isTrue(!Boolean.TRUE.equals(userDto.getRbacDataEnabled()),
+                "管理分页不支持返回RBAC数据");
+        return doPage(page, userDto, false);
+    }
+
+    /**
+     * RBAC 用户分页；结构化条件控制过滤，结果开关控制权限快照注入。
+     *
+     * <p>两个开关相互独立：传入 {@code rbacDataQuery} 时走 RBAC 过滤；
+     * {@code rbacDataEnabled=true} 时无论是否过滤都装配结果快照。</p>
+     *
+     * @param page    分页参数
+     * @param userDto RBAC 用户查询条件
+     * @return 用户分页结果
+     */
+    @Override
+    @ProtectedOperation(ownerType = ProtectionOwnerType.Code.USER, query = true)
+    public Page<UserPageVO> pageByRbac(Page<User> page, UserDTO userDto) {
+        ArgumentAssert.notNull(userDto, "用户查询条件不能为空");
+        return doPage(page, userDto, true);
+    }
+
+    private Page<UserPageVO> doPage(Page<User> page, UserDTO userDto, boolean rbacPage) {
+        // 1. 先校验查询契约和数量上限，非法请求不进入数据库。
         queryPageCheck(userDto);
+        RbacDataCriteria rbacDataQuery = rbacPage ? userDto.getRbacDataQuery() : null;
+        String rbacTenantId = null;
+        // 2. RBAC 分页和结果注入都依赖可信租户，不能依赖租户拦截器隐式兜底。
+        if (rbacPage || Boolean.TRUE.equals(userDto.getRbacDataEnabled())) {
+            rbacTenantId = currentTenantProvider.currentTenantId();
+            ArgumentAssert.isTrue(StringUtils.isNotBlank(rbacTenantId), "租户不能为空");
+        }
         User user = convertPageQueryUser(userDto);
         QueryWrapper<User> queryWrapper = new QueryWrapper<>(user);
-        buildPageQueryWrapper(user, queryWrapper);
         if (CollectionUtils.isNotEmpty(userDto.getUserIdList())) {
             queryWrapper.lambda().in(User::getId, userDto.getUserIdList().stream().distinct().collect(Collectors.toList()));
         }
@@ -112,8 +150,18 @@ public class UserServiceImpl implements UserService {
             }
         }
         applyProtectedQueryCriteria(queryWrapper);
-        Page<User> userPage = userRepository.page(page, queryWrapper);
-        return enhancePageResult(convertUserVoPage(userPage));
+        if (rbacDataQuery == null) {
+            // 3. 无 RBAC 过滤仍走普通分页，但 RBAC 入口必须显式固定租户和排序。
+            if (rbacTenantId != null) {
+                queryWrapper.lambda().eq(User::getTenantId, rbacTenantId);
+            }
+            queryWrapper.lambda().orderByDesc(User::getCreatedAt);
+        }
+        // 4. RBAC 过滤条件由 XML 统一维护，避免在 Java 中拼接 SQL 片段。
+        Page<User> userPage = rbacDataQuery == null
+                ? userRepository.page(page, queryWrapper)
+                : userRepository.pageByRbac(page, queryWrapper, rbacDataQuery, rbacTenantId);
+        return enhancePageResult(convertUserVoPage(userPage), userDto);
     }
 
     /**
@@ -124,7 +172,8 @@ public class UserServiceImpl implements UserService {
      * @since 2022-12-06
      */
     private void queryPageCheck(UserDTO userDto) {
-
+        rbacDataQueryValidator.validateListSize(userDto.getUserIdList());
+        rbacDataQueryValidator.validate(userDto.getRbacDataQuery());
     }
 
     /**
@@ -140,18 +189,6 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * 构建分页查询条件
-     *
-     * @param user:         用户信息
-     * @param queryWrapper: 查询Wrapper
-     * @author zhouxinlei
-     * @since 2022-12-06
-     */
-    private void buildPageQueryWrapper(User user, QueryWrapper<User> queryWrapper) {
-        queryWrapper.lambda().orderByDesc(User::getCreatedAt);
-    }
-
-    /**
      * 分页,增强返回参数追加
      *
      * @param userVoPage: 分页显示VO
@@ -159,61 +196,12 @@ public class UserServiceImpl implements UserService {
      * @author zhouxinlei
      * @since 2022-12-06
      */
-    private Page<UserPageVO> enhancePageResult(Page<UserPageVO> userVoPage) {
-        if (CollectionUtils.isNotEmpty(userVoPage.getRecords())) {
-            List<Long> userIdList = userVoPage.getRecords().stream()
-                    .map(UserPageVO::getId).collect(Collectors.toList());
-
-            // 同步查询用户角色关系
-            List<UserRoleRelation> userRoleRelationList = userRoleRelationRepository.list(
-                    new LambdaQueryWrapper<UserRoleRelation>()
-                            .in(UserRoleRelation::getUserId, userIdList));
-
-            // 优化：单次遍历，分类统计
-            Map<Long, Long> userEnterpriseCountMap = new HashMap<>();
-            Map<Long, Set<Long>> userOrganizationMap = new HashMap<>();
-            String enterpriseCode = RelationTypeEnum.ENTERPRISE.getCode();
-
-            for (UserRoleRelation relation : userRoleRelationList) {
-                Long userId = relation.getUserId();
-                String relationType = relation.getRelationType();
-                Long organizationId = relation.getOrganizationId();
-
-                if (enterpriseCode.equals(relationType) && organizationId == 0L) {
-                    // 企业用户：统计关联企业数量
-                    userEnterpriseCountMap.merge(userId, 1L, Long::sum);
-                } else if (!enterpriseCode.equals(relationType) && organizationId != 0L) {
-                    // 普通用户：收集去重的组织ID
-                    userOrganizationMap.computeIfAbsent(userId, k -> new HashSet<>()).add(organizationId);
-                }
-            }
-
-            // 转换组织数量 Map
-            Map<Long, Integer> userOrganizationCountMap = userOrganizationMap.entrySet().stream()
-                    .collect(Collectors.toMap(
-                            Map.Entry::getKey,
-                            e -> e.getValue().size()
-                    ));
-
-            userVoPage.getRecords().forEach(userVo -> {
-                String userType = userVo.getUserType();
-                String rbacModel = userVo.getRbacModel();
-                Long userId = userVo.getId();
-                Long organizationCount;
-
-                if (UserTypeEnum.ENTERPRISE.getCode().equals(userType)) {
-                    // 企业用户
-                    organizationCount = userEnterpriseCountMap.getOrDefault(userId, 0L);
-                } else if (RBACModelEnum.RBAC0.getCode().equals(rbacModel)
-                        && ObjectUtils.isNotEmpty(userVo.getOrganizationId())) {
-                    // RBAC0 且有组织ID
-                    organizationCount = 1L;
-                } else {
-                    // 其他情况
-                    organizationCount = (long) userOrganizationCountMap.getOrDefault(userId, 0);
-                }
-                userVo.setOrganizationCount(organizationCount);
-            });
+    private Page<UserPageVO> enhancePageResult(Page<UserPageVO> userVoPage, UserDTO userDto) {
+        UserPageEnhanceContext context =
+                userPageRelationSnapshotLoader.load(userVoPage.getRecords());
+        organizationCountEnhancer.enhance(userVoPage.getRecords(), context);
+        if (Boolean.TRUE.equals(userDto.getRbacDataEnabled())) {
+            rbacDataPageAssemblerFactory.assemble(userVoPage.getRecords(), context);
         }
         return userVoPage;
     }

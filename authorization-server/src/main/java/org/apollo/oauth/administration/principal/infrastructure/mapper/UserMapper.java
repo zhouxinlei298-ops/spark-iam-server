@@ -1,8 +1,12 @@
 package org.apollo.oauth.administration.principal.infrastructure.mapper;
 
 import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.github.sparkzxl.mybatis.base.mapper.SuperMapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.*;
+import org.apollo.oauth.administration.principal.domain.query.RbacDataCriteria;
 import org.apollo.oauth.administration.principal.infrastructure.entity.TenantUser;
 import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 
@@ -15,6 +19,8 @@ import java.util.List;
  *
  * @author zhouxinlei
  * @since 2022-12-06
+ * @see User
+ * @see RbacDataCriteria
  */
 @Mapper
 public interface UserMapper extends SuperMapper<User> {
@@ -30,5 +36,19 @@ public interface UserMapper extends SuperMapper<User> {
     @InterceptorIgnore(tenantLine = "true")
     @Select("SELECT COUNT(*) FROM sys_users WHERE tenant_id = #{tenantId} AND username = #{username}")
     long countByTenantIdAndUsername(@Param("tenantId") String tenantId, @Param("username") String username);
+
+    /**
+     * RBAC结构化用户分页；SQL统一由UserMapper.xml维护。
+     *
+     * @param page          分页参数
+     * @param queryWrapper  基础用户与保护字段条件
+     * @param rbacDataQuery RBAC结构化条件
+     * @param tenantId      已校验的当前租户ID
+     * @return 用户分页
+     */
+    Page<User> selectRbacPage(Page<User> page,
+                              @Param(Constants.WRAPPER) QueryWrapper<User> queryWrapper,
+                              @Param("rbac") RbacDataCriteria rbacDataQuery,
+                              @Param("tenantId") String tenantId);
 
 }

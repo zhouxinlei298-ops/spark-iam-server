@@ -1,10 +1,15 @@
 package org.apollo.oauth.administration.principal.application.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.github.sparkzxl.core.support.LoginExpireException;
-import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.List;
+import java.time.LocalDateTime;
 import org.apollo.oauth.administration.principal.application.model.UserDTO;
+import org.apollo.oauth.administration.principal.application.model.UserPageVO;
 import org.apollo.oauth.administration.principal.application.service.ExtendedAttributeService;
 import org.apollo.oauth.administration.principal.domain.repository.executor.RBACExecutorFactory;
 import org.apollo.oauth.administration.principal.application.model.PersonalInfo;
@@ -12,42 +17,93 @@ import org.apollo.oauth.administration.principal.domain.repository.PasswordBlock
 import org.apollo.oauth.administration.principal.domain.repository.UserRepository;
 import org.apollo.oauth.administration.principal.domain.repository.UserRoleRelationRepository;
 import org.apollo.oauth.administration.principal.infrastructure.entity.User;
-import org.apollo.oauth.administration.principal.application.service.OrganizationService;
+import org.apollo.oauth.administration.principal.infrastructure.entity.RBACData;
+import org.apollo.oauth.administration.principal.application.service.query.RBACDataPageAssemblerFactory;
+import org.apollo.oauth.administration.principal.application.service.query.UserPageEnhanceContext;
+import org.apollo.oauth.administration.principal.domain.query.RbacOrganizationCriteria;
+import org.apollo.oauth.administration.principal.domain.query.Rbac0Criteria;
+import org.apollo.oauth.administration.principal.domain.query.RbacDataCriteria;
 import org.apollo.oauth.administration.platform.application.service.UserProtectionService;
-import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
 import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.same;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 
 /**
- * 身份自服务个人资料查询：与管理面用户视图解耦，不加载 RBAC 数据。
+ * 用户服务分页与身份自服务契约测试。
+ *
+ * <p>覆盖管理分页、RBAC 分页、查询条件与结果注入的独立开关、租户失败关闭以及个人资料边界。</p>
  *
  * @author zhouxinlei
  * @since 2026-09-17
+ * @see UserServiceImpl
+ * @see UserServiceTestSupport
  */
 class UserServiceImplTest {
+
+    @org.junit.jupiter.api.BeforeAll
+    static void initMybatisPlusMetadata() {
+        MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "");
+        TableInfoHelper.initTableInfo(assistant, User.class);
+    }
 
     private final UserProtectionService protection = mock(UserProtectionService.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final RBACExecutorFactory rbacExecutorFactory = mock(RBACExecutorFactory.class);
+    private final UserRoleRelationRepository userRoleRelationRepository =
+            mock(UserRoleRelationRepository.class);
     @SuppressWarnings("unchecked")
     private final ProtectedQueryCriteriaApplier<QueryWrapper<?>> criteriaApplier =
             mock(ProtectedQueryCriteriaApplier.class);
-    private final UserServiceImpl userService = new UserServiceImpl(userRepository,
-            mock(ExtendedAttributeService.class), mock(UserRoleRelationRepository.class),
-            mock(PasswordBlockRepository.class), mock(OrganizationService.class), rbacExecutorFactory,
+    private final CurrentTenantProvider currentTenantProvider = mock(CurrentTenantProvider.class);
+    private final UserServiceImpl userService = UserServiceTestSupport.newUserService(userRepository,
+            mock(ExtendedAttributeService.class), userRoleRelationRepository,
+            mock(PasswordBlockRepository.class), rbacExecutorFactory,
             mock(UserCenterProtectionOperations.class), protection,
-            criteriaApplier, new RequestContextCurrentTenantProvider(),
+            criteriaApplier, currentTenantProvider,
             mock(ProtectedProjectionLifecycle.class));
+
+    @Test
+    void snapshotOnlyFailsWhenTenantIsMissing() {
+        assertThatThrownBy(() -> userService.pageByRbac(new Page<>(),
+                new UserDTO().setRbacDataEnabled(Boolean.TRUE)))
+                .hasMessageContaining("租户不能为空");
+        verify(userRepository, never()).page(any(Page.class), any(QueryWrapper.class));
+    }
+
+    @Test
+    void rbacPageWithoutQueryOrSnapshotStillFailsWhenTenantIsMissing() {
+        assertThatThrownBy(() -> userService.pageByRbac(new Page<>(), new UserDTO()))
+                .hasMessageContaining("租户不能为空");
+        verify(userRepository, never()).page(any(Page.class), any(QueryWrapper.class));
+    }
+
+    @Test
+    void pageRejectsOversizedUserIdListBeforeQuery() {
+        UserDTO userDto = new UserDTO().setUserIdList(Collections.nCopies(51, 1L));
+
+        assertThatThrownBy(() -> userService.pageByManagement(new Page<>(), userDto))
+                .hasMessageContaining("50");
+        verifyNoInteractions(userRepository);
+    }
 
     @Test
     void managementListLimitsTheDatabaseQueryBeforeReadingUsers() {
@@ -161,6 +217,183 @@ class UserServiceImplTest {
         verify(userRepository).updateById(update.capture());
         assertThat(update.getValue().getId()).isEqualTo(42L);
         assertThat(update.getValue().getVersion()).isEqualTo(9);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void normalPageKeepsCreatedAtOrderInsideWrapper() {
+        when(userRepository.page(any(Page.class), any(QueryWrapper.class))).thenReturn(new Page<>());
+
+        userService.pageByManagement(new Page<>(), new UserDTO());
+
+        ArgumentCaptor<QueryWrapper<User>> wrapperCaptor = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(userRepository).page(any(Page.class), wrapperCaptor.capture());
+        assertThat(wrapperCaptor.getValue().getSqlSegment()).endsWith("ORDER BY created_at DESC");
+        verifyNoInteractions(currentTenantProvider);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void rbacPageLeavesOrderingToMapperXml() {
+        RbacDataCriteria rbacDataQuery = RbacDataCriteria.builder()
+                .rbacModel("RBAC0")
+                .rbac0(Rbac0Criteria.builder()
+                        .organization(RbacOrganizationCriteria.builder().organizationId(9L).build())
+                        .build())
+                .build();
+        UserDTO userDto = new UserDTO();
+        userDto.setRbacDataQuery(rbacDataQuery);
+        userDto.setRbacDataEnabled(Boolean.TRUE);
+        when(currentTenantProvider.currentTenantId()).thenReturn("tenant-1");
+        when(userRepository.pageByRbac(any(Page.class), any(QueryWrapper.class),
+                any(RbacDataCriteria.class), any(String.class))).thenReturn(new Page<>());
+
+        userService.pageByRbac(new Page<>(), userDto);
+
+        ArgumentCaptor<QueryWrapper<User>> wrapperCaptor = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(userRepository).pageByRbac(any(Page.class), wrapperCaptor.capture(),
+                any(RbacDataCriteria.class), any(String.class));
+        assertThat(wrapperCaptor.getValue().getSqlSegment()).doesNotContain("ORDER BY");
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void rbacPageWithoutQueryUsesOrdinaryPageAndInjectsResultWhenEnabled() {
+        when(currentTenantProvider.currentTenantId()).thenReturn("tenant-1");
+        RBACDataPageAssemblerFactory assemblerFactory = mock(RBACDataPageAssemblerFactory.class);
+        UserServiceImpl rbacUserService = UserServiceTestSupport.newUserService(userRepository,
+                mock(ExtendedAttributeService.class), userRoleRelationRepository,
+                mock(PasswordBlockRepository.class), rbacExecutorFactory,
+                mock(UserCenterProtectionOperations.class), protection,
+                criteriaApplier, currentTenantProvider,
+                mock(ProtectedProjectionLifecycle.class), assemblerFactory);
+        User user = new User().setId(31L).setRbacModel("RBAC0");
+        Page<User> userPage = new Page<>();
+        userPage.setRecords(Collections.singletonList(user));
+        when(userRepository.page(any(Page.class), any(QueryWrapper.class))).thenReturn(userPage);
+        when(userRoleRelationRepository.listByUserIds(anyList())).thenReturn(Collections.emptyList());
+        doAnswer(invocation -> {
+            List<UserPageVO> records = invocation.getArgument(0);
+            records.get(0).setRbacData(new RBACData());
+            return null;
+        }).when(assemblerFactory).assemble(anyList(), any(UserPageEnhanceContext.class));
+
+        UserDTO userDto = new UserDTO();
+        userDto.setRbacDataEnabled(Boolean.TRUE);
+        Page<UserPageVO> result = rbacUserService.pageByRbac(new Page<>(), userDto);
+
+        assertThat(result.getRecords()).hasSize(1);
+        assertThat(result.getRecords().get(0).getRbacData()).isNotNull();
+        ArgumentCaptor<QueryWrapper<User>> wrapperCaptor = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(userRepository).page(any(Page.class), wrapperCaptor.capture());
+        assertThat(wrapperCaptor.getValue().getSqlSegment())
+                .contains("tenant_id = #{ew.paramNameValuePairs.MPGENVAL1}")
+                .endsWith("ORDER BY created_at DESC");
+        verify(userRepository, never()).pageByRbac(any(Page.class), any(QueryWrapper.class),
+                any(RbacDataCriteria.class), any());
+        verify(assemblerFactory).assemble(anyList(), any(UserPageEnhanceContext.class));
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void rbacQueryFiltersWithoutRequiringResultSnapshot() {
+        RbacDataCriteria rbacDataQuery = RbacDataCriteria.builder()
+                .rbacModel("RBAC0")
+                .rbac0(Rbac0Criteria.builder()
+                        .organization(RbacOrganizationCriteria.builder().organizationId(9L).build())
+                        .build())
+                .build();
+        UserDTO userDto = new UserDTO();
+        userDto.setRbacDataQuery(rbacDataQuery);
+        when(currentTenantProvider.currentTenantId()).thenReturn("tenant-1");
+        when(userRepository.pageByRbac(any(Page.class), any(QueryWrapper.class),
+                any(RbacDataCriteria.class), any(String.class))).thenReturn(new Page<>());
+
+        Page<UserPageVO> result = userService.pageByRbac(new Page<>(), userDto);
+
+        assertThat(result.getRecords()).isEmpty();
+        verify(userRepository).pageByRbac(any(Page.class), any(QueryWrapper.class),
+                any(RbacDataCriteria.class), any(String.class));
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void rbacPageCoversIndependentQueryAndResultSwitchCombinations() {
+        assertThatThrownBy(() -> userService.pageByManagement(new Page<>(),
+                new UserDTO().setRbacDataQuery(rbac0Query())))
+                .hasMessageContaining("管理分页不支持RBAC查询条件");
+        assertThatThrownBy(() -> userService.pageByManagement(new Page<>(),
+                new UserDTO().setRbacDataEnabled(Boolean.TRUE)))
+                .hasMessageContaining("管理分页不支持返回RBAC数据");
+
+        RBACDataPageAssemblerFactory assemblerFactory = mock(RBACDataPageAssemblerFactory.class);
+        UserServiceImpl rbacUserService = UserServiceTestSupport.newUserService(userRepository,
+                mock(ExtendedAttributeService.class), userRoleRelationRepository,
+                mock(PasswordBlockRepository.class), rbacExecutorFactory,
+                mock(UserCenterProtectionOperations.class), protection,
+                criteriaApplier, currentTenantProvider,
+                mock(ProtectedProjectionLifecycle.class), assemblerFactory);
+        stubRelationSnapshot();
+        when(currentTenantProvider.currentTenantId()).thenReturn("tenant-1");
+        RbacDataCriteria query = rbac0Query();
+        when(userRepository.pageByRbac(any(Page.class), any(QueryWrapper.class),
+                same(query), eq("tenant-1"))).thenReturn(singleUserPage());
+        when(userRepository.page(any(Page.class), any(QueryWrapper.class)))
+                .thenReturn(singleUserPage());
+        doAnswer(invocation -> {
+            List<UserPageVO> records = invocation.getArgument(0);
+            records.get(0).setRbacData(new RBACData());
+            return null;
+        }).when(assemblerFactory).assemble(anyList(), any(UserPageEnhanceContext.class));
+
+        UserDTO queryAndSnapshot = new UserDTO().setRbacDataQuery(query)
+                .setRbacDataEnabled(Boolean.TRUE);
+        Page<UserPageVO> queryAndSnapshotResult =
+                rbacUserService.pageByRbac(new Page<>(), queryAndSnapshot);
+        assertThat(queryAndSnapshotResult.getRecords().get(0).getRbacData()).isNotNull();
+        verify(userRepository, times(1)).pageByRbac(any(Page.class), any(QueryWrapper.class),
+                same(query), eq("tenant-1"));
+
+        UserDTO queryOnly = new UserDTO().setRbacDataQuery(query);
+        Page<UserPageVO> queryOnlyResult = rbacUserService.pageByRbac(new Page<>(), queryOnly);
+        assertThat(queryOnlyResult.getRecords().get(0).getRbacData()).isNull();
+        verify(userRepository, times(2)).pageByRbac(any(Page.class), any(QueryWrapper.class),
+                same(query), eq("tenant-1"));
+
+        UserDTO snapshotOnly = new UserDTO().setRbacDataEnabled(Boolean.TRUE);
+        Page<UserPageVO> snapshotOnlyResult =
+                rbacUserService.pageByRbac(new Page<>(), snapshotOnly);
+        assertThat(snapshotOnlyResult.getRecords().get(0).getRbacData()).isNotNull();
+        verify(userRepository, times(1)).page(any(Page.class), any(QueryWrapper.class));
+
+        UserDTO neither = new UserDTO();
+        Page<UserPageVO> neitherResult = rbacUserService.pageByRbac(new Page<>(), neither);
+        assertThat(neitherResult.getRecords().get(0).getRbacData()).isNull();
+        verify(userRepository, times(2)).page(any(Page.class), any(QueryWrapper.class));
+
+        verify(assemblerFactory, times(2)).assemble(anyList(), any(UserPageEnhanceContext.class));
+        verifyNoMoreInteractions(userRepository, assemblerFactory);
+    }
+
+    private RbacDataCriteria rbac0Query() {
+        return RbacDataCriteria.builder()
+                .rbacModel("RBAC0")
+                .rbac0(Rbac0Criteria.builder()
+                        .organization(RbacOrganizationCriteria.builder().organizationId(9L).build())
+                        .build())
+                .build();
+    }
+
+    private Page<User> singleUserPage() {
+        Page<User> userPage = new Page<>();
+        userPage.setRecords(Collections.singletonList(
+                new User().setId(31L).setRbacModel("RBAC0")));
+        return userPage;
+    }
+
+    private void stubRelationSnapshot() {
+        when(userRoleRelationRepository.listByUserIds(anyList()))
+                .thenReturn(Collections.emptyList());
     }
 
 }
