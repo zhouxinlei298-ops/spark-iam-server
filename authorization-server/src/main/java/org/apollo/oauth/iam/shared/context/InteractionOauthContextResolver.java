@@ -33,14 +33,9 @@ public class InteractionOauthContextResolver implements OauthContextResolver<Aut
         if (StringUtils.isBlank(tenantId)) {
             return Optional.empty();
         }
-        OauthContext context = OauthContext.of(OauthContext.Source.OAUTH_INTERACTION)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, tenantId);
         String clientId = source.originalRequest() != null ? source.originalRequest().clientId() : null;
-        if (StringUtils.isNotBlank(clientId)) {
-            context = context.withClientId(clientId);
-        }
-        context = context.withTenantId(TenantId.of(tenantId));
-        return Optional.of(context);
+        return Optional.of(OauthContext.of(clientId, OauthContext.Source.OAUTH_INTERACTION)
+                .withTenantId(TenantId.of(tenantId)));
     }
 
     private String stringAttribute(Object value) {

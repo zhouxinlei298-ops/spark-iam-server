@@ -94,6 +94,9 @@ public class ApolloOauthContextBinder implements OauthContextBinder {
 
     private void validateTenantId(OauthContext context, String tenantId) {
         TenantId typedTenantId = context.tenantId();
+        if (typedTenantId == null || StringUtils.isBlank(tenantId)) {
+            throw new IllegalStateException("Apollo OAuth context requires a typed tenantId");
+        }
         if (typedTenantId != null && !typedTenantId.value().equals(tenantId)) {
             throw new IllegalStateException("Typed tenantId conflicts with the reserved tenant attribute");
         }

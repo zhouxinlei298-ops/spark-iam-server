@@ -3,6 +3,7 @@ package org.apollo.oauth.administration.shared.infrastructure.security;
 import com.github.sparkzxl.core.constant.BaseContextConstants;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.iam.core.context.OauthContext;
+import com.github.sparkzxl.iam.core.context.TenantId;
 import com.github.sparkzxl.iam.core.context.OauthContextScope;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -100,7 +101,7 @@ class RequestContextPortBindingTest {
         attributes.put(BaseContextConstants.JWT_KEY_USER_ID, subject);
         attributes.put(BaseContextConstants.JWT_KEY_ACCOUNT, account);
         return OauthContext.of("master", OauthContext.Source.ADMIN_BEARER)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, tenantId)
+                .withTenantId(TenantId.of(tenantId))
                 .withAttributes(attributes);
     }
 }

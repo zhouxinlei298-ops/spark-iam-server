@@ -272,7 +272,6 @@ class ApolloProtocolPolicyServiceTest {
     private void bindClientContext(String tenantId) {
         OauthContextHolder.bindDirect(OauthContext.of("client-a",
                         OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
-                .withAttribute("tenantId", tenantId)
                 .withTenantId(TenantId.of(tenantId)));
     }
 }

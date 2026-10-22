@@ -3,6 +3,7 @@ package org.apollo.oauth.iam.authorization.interfaces;
 import com.github.sparkzxl.core.constant.BaseContextConstants;
 import com.github.sparkzxl.iam.core.context.OauthContext;
 import com.github.sparkzxl.iam.core.context.OauthContextHolder;
+import com.github.sparkzxl.iam.core.context.TenantId;
 import java.lang.reflect.Field;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -101,7 +102,7 @@ class IamSignKeyControllerContractTest {
         Map<String, Object> attributes = new LinkedHashMap<>();
         attributes.put(BaseContextConstants.JWT_KEY_USER_ID, subject);
         return OauthContext.of("master", OauthContext.Source.ADMIN_BEARER)
-                .withAttribute("tenantId", "tenant-a")
+                .withTenantId(TenantId.of("tenant-a"))
                 .withAttributes(attributes);
     }
 

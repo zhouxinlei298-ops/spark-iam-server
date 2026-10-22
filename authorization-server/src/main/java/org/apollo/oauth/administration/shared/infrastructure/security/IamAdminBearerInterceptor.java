@@ -5,6 +5,7 @@ import com.github.sparkzxl.iam.core.user.CredentialGenerationValidator;
 import com.github.sparkzxl.iam.core.context.OauthContext;
 import com.github.sparkzxl.iam.core.context.OauthContextManager;
 import com.github.sparkzxl.iam.core.context.OauthContextScope;
+import com.github.sparkzxl.iam.core.context.TenantId;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2Grant;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.server.token.Authorization;
@@ -114,6 +115,11 @@ public class IamAdminBearerInterceptor implements HandlerInterceptor {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return false;
         }
+        String effectiveTenantId = effectiveTenantId(request, token, registeredClientId, actorTenantId);
+        if (StringUtils.isBlank(effectiveTenantId)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return false;
+        }
         Map<String, Object> attributes = new LinkedHashMap<>();
         attributes.put(BaseContextConstants.JWT_TOKEN_HEADER, token);
         attributes.put(BaseContextConstants.JWT_KEY_USER_ID, identity.principal().subject());
@@ -121,7 +127,7 @@ public class IamAdminBearerInterceptor implements HandlerInterceptor {
         attributes.put(BaseContextConstants.JWT_KEY_NAME, identity.principal().displayName());
         attributes.put("userType", identity.claims() != null ? identity.claims().get("userType") : null);
         OauthContext oauthContext = OauthContext.of(registeredClientId, OauthContext.Source.ADMIN_BEARER)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, effectiveTenantId(request, token, registeredClientId, actorTenantId))
+                .withTenantId(TenantId.of(effectiveTenantId))
                 .withAttribute("actorTenantId", actorTenantId)
                 .withAttributes(attributes);
         request.setAttribute(CONTEXT_SCOPE_ATTRIBUTE, oauthContextManager.bind(oauthContext));

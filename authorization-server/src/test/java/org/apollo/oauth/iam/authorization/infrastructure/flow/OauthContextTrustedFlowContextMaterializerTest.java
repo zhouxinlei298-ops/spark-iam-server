@@ -2,8 +2,8 @@ package org.apollo.oauth.iam.authorization.infrastructure.flow;
 
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.iam.core.context.OauthContext;
-import com.github.sparkzxl.iam.core.context.OauthContextAttributes;
 import com.github.sparkzxl.iam.core.context.OauthContextHolder;
+import com.github.sparkzxl.iam.core.context.TenantId;
 import com.github.sparkzxl.iam.flow.FlowContext;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -66,8 +66,7 @@ class OauthContextTrustedFlowContextMaterializerTest {
         assertThrows(IllegalStateException.class, () -> materializer.materialize(context));
         assertFalse(context.clientAttributes().containsKey(FlowContext.KEY_TENANT_ID));
 
-        bindContext("client-1", " ");
-        assertThrows(IllegalStateException.class, () -> materializer.materialize(context));
+        assertThrows(IllegalArgumentException.class, () -> bindContext("client-1", " "));
         assertFalse(context.clientAttributes().containsKey(FlowContext.KEY_TENANT_ID));
     }
 
@@ -88,7 +87,7 @@ class OauthContextTrustedFlowContextMaterializerTest {
 
     private static void bindContext(String clientId, String tenantId) {
         OauthContext context = OauthContext.of(clientId, OauthContext.Source.OAUTH_INTERACTION)
-                .withAttribute(OauthContextAttributes.TENANT_ID, tenantId);
+                .withTenantId(TenantId.of(tenantId));
         OauthContextHolder.bindDirect(context);
     }
 }

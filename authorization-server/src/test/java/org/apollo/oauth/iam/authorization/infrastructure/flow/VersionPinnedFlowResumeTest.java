@@ -5,6 +5,7 @@ import com.github.sparkzxl.iam.authentication.VerificationCommand;
 import com.github.sparkzxl.iam.authentication.VerificationMethod;
 import com.github.sparkzxl.iam.core.context.OauthContext;
 import com.github.sparkzxl.iam.core.context.OauthContextHolder;
+import com.github.sparkzxl.iam.core.context.TenantId;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.core.user.IdentityPrincipal;
 import com.github.sparkzxl.iam.flow.ExecutionRequirement;
@@ -67,7 +68,7 @@ class VersionPinnedFlowResumeTest {
     @BeforeEach
     void bindTenant() {
         OauthContextHolder.bindDirect(OauthContext.of("client-a", OauthContext.Source.TRUSTED_OPERATION)
-                .withAttribute("tenantId", "tenant-a"));
+                .withTenantId(TenantId.of("tenant-a")));
     }
 
     @AfterEach

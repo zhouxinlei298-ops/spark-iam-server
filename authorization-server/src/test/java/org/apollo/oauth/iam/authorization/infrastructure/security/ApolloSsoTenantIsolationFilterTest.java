@@ -4,6 +4,7 @@ import com.github.sparkzxl.iam.core.audit.IamAuditEvent;
 import com.github.sparkzxl.iam.core.audit.IamAuditEventType;
 import com.github.sparkzxl.iam.core.context.OauthContext;
 import com.github.sparkzxl.iam.core.context.OauthContextHolder;
+import com.github.sparkzxl.iam.core.context.TenantId;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.core.user.IdentityPrincipal;
 import com.github.sparkzxl.iam.spring.web.sso.SsoSessionAuthenticationFilter;
@@ -20,7 +21,6 @@ import java.util.UUID;
 import javax.servlet.FilterChain;
 import javax.servlet.http.Cookie;
 import org.apollo.oauth.iam.telemetry.infrastructure.security.SecurityAuditReferenceHasher;
-import org.apollo.oauth.iam.shared.context.ApolloOauthContextBinder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -114,7 +114,7 @@ class ApolloSsoTenantIsolationFilterTest {
                 events::add);
         MockHttpServletRequest request = authorizeRequest(identity("tenant-a"));
         OauthContext context = OauthContext.of("client-a", OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-b");
+                .withTenantId(TenantId.of("tenant-b"));
         OauthContext previous = OauthContextHolder.bindDirect(context);
 
         try {
@@ -146,8 +146,7 @@ class ApolloSsoTenantIsolationFilterTest {
                 cookieProvider, sessionServiceProvider, listenerProvider, policyService, "/oauth2/authorize");
         MockHttpServletRequest request = authorizeRequest(identity("tenant-a"));
         OauthContext context = OauthContext.of("client-a", OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-a")
-                .withTenantId(com.github.sparkzxl.iam.core.context.TenantId.of("tenant-a"));
+                .withTenantId(TenantId.of("tenant-a"));
         OauthContext previous = OauthContextHolder.bindDirect(context);
 
         try {
@@ -236,8 +235,7 @@ class ApolloSsoTenantIsolationFilterTest {
             throws Exception {
         OauthContext context = clientTenant != null
                 ? OauthContext.of(OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
-                  .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, clientTenant)
-                  .withTenantId(com.github.sparkzxl.iam.core.context.TenantId.of(clientTenant))
+                  .withTenantId(TenantId.of(clientTenant))
                 : null;
         OauthContext previous = context != null ? OauthContextHolder.bindDirect(context) : null;
         try {

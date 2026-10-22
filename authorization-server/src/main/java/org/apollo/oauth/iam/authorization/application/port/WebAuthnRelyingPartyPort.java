@@ -16,6 +16,7 @@ import java.util.Optional;
  * @author zhouxinlei
  * @version 1.0
  * @since 2026-09-12 00:00:00
+ * @see org.apollo.oauth.iam.authorization.infrastructure.config.ApolloWebAuthnRpConfigurationFactory
  */
 public interface WebAuthnRelyingPartyPort {
 
@@ -24,7 +25,7 @@ public interface WebAuthnRelyingPartyPort {
      *
      * @param tenantId SparkIAM 标准租户领域隔离标识
      * @param clientId 客户端 ID
-     * @return RP 配置可选值
+     * @return RP 配置可选值；租户、客户端未配置，配置未启用或配置非法时为空
      */
     Optional<WebAuthnRpConfiguration> resolve(TenantId tenantId, String clientId);
 }

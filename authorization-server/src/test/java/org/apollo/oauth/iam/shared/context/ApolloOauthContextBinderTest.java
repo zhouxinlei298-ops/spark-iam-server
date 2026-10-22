@@ -35,9 +35,9 @@ class ApolloOauthContextBinderTest {
     }
 
     @Test
-    void legacyTenantAttributeBindsWhenTypedTenantIdIsAbsent() {
+    void typedTenantIdBindsTheReservedTenantAttribute() {
         OauthContext context = OauthContext.of("client-a", OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-a");
+                .withTenantId(TenantId.of("tenant-a"));
 
         OauthContextScope scope = binder.bind(context);
 
@@ -58,12 +58,24 @@ class ApolloOauthContextBinderTest {
     }
 
     @Test
+    void rejectsTenantlessSecurityContext() {
+        OauthContext context = OauthContext.of("client-a",
+                OauthContext.Source.TRUSTED_OPERATION);
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> binder.bind(context));
+
+        assertTrue(exception.getMessage().contains("typed tenantId"));
+        assertFalse(OauthContextHolder.isBound());
+    }
+
+    @Test
     void restoresPreviousStateOnClose() {
         RequestLocalContextHolder.setTenantId("request-tenant");
         RequestLocalContextHolder.setUserId(99L);
 
         OauthContext context = OauthContext.of("client-a", OauthContext.Source.OAUTH_AUTHENTICATED_CLIENT)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-a");
+                .withTenantId(TenantId.of("tenant-a"));
 
         OauthContextScope scope = binder.bind(context);
         assertEquals("tenant-a", RequestLocalContextHolder.getTenantId());
@@ -78,7 +90,7 @@ class ApolloOauthContextBinderTest {
     @Test
     void sameTenantNestingReturnsNoOp() {
         OauthContext context = OauthContext.of("client-a", OauthContext.Source.ADMIN_BEARER)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-a");
+                .withTenantId(TenantId.of("tenant-a"));
 
         OauthContextScope outer = binder.bind(context);
         OauthContextScope inner = binder.bind(context);
@@ -92,9 +104,9 @@ class ApolloOauthContextBinderTest {
     @Test
     void crossTenantNestingThrows() {
         OauthContext first = OauthContext.of("client-a", OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-a");
+                .withTenantId(TenantId.of("tenant-a"));
         OauthContext second = OauthContext.of("client-b", OauthContext.Source.OAUTH_AUTHENTICATED_CLIENT)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-b");
+                .withTenantId(TenantId.of("tenant-b"));
 
         OauthContextScope outer = binder.bind(first);
 
@@ -105,20 +117,19 @@ class ApolloOauthContextBinderTest {
     }
 
     @Test
-    void typedTenantIdConflictFailsClosed() {
+    void reservedTenantAttributeRequiresTypedTenantId() {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> OauthContext.of("client-a", OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
-                        .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-a")
-                        .withTenantId(TenantId.of("tenant-b")));
+                        .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-a"));
 
-        assertTrue(exception.getMessage().contains("match the typed tenantId"));
+        assertTrue(exception.getMessage().contains("reserved tenant attribute requires the typed tenantId"));
         assertFalse(OauthContextHolder.isBound());
     }
 
     @Test
     void propagatesNonTenantAttributesToRequestLocalContextHolder() {
         OauthContext context = OauthContext.of("client-a", OauthContext.Source.ADMIN_BEARER)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-a")
+                .withTenantId(TenantId.of("tenant-a"))
                 .withAttribute(BaseContextConstants.JWT_KEY_USER_ID, "42")
                 .withAttribute("actorTenantId", "tenant-b");
 
@@ -134,7 +145,7 @@ class ApolloOauthContextBinderTest {
     void bindsTenantIdToMdcAndRestoresPreviousValueOnClose() {
         MDC.put(BaseContextConstants.TENANT_ID, "header-tenant");
         OauthContext context = OauthContext.of("client-a", OauthContext.Source.OAUTH_INTERACTION)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-a");
+                .withTenantId(TenantId.of("tenant-a"));
 
         OauthContextScope scope = binder.bind(context);
         assertEquals("tenant-a", MDC.get(BaseContextConstants.TENANT_ID));

@@ -8,7 +8,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.shared.contract.application.OAuthClientContextSnapshot;
 import org.apollo.oauth.administration.shared.contract.application.OAuthClientContextNotFoundException;
 import org.apollo.oauth.administration.shared.contract.application.OAuthClientContextSnapshotQuery;
-import org.apollo.oauth.iam.shared.context.ApolloOauthContextBinder;
 import org.apollo.oauth.sharedkernel.application.ApplicationId;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -24,8 +23,8 @@ import org.springframework.stereotype.Component;
  * <ol>
  *   <li><b>查询</b>：读取可信的客户端上下文快照（读模型 {@link OAuthClientContextSnapshotQuery}），
  *       不使用请求参数推导租户；</li>
- *   <li><b>校验</b>：快照租户为空即返回空（fail-closed，不绑定上下文）；租户快照总是
- *       同时写入类型化 {@code TenantId} 与 binder 保留键。</li>
+ *   <li><b>校验</b>：快照租户为空即返回空（fail-closed，不绑定上下文）；类型化
+ *       {@code TenantId} 由框架自动写入 binder 保留键。</li>
  * </ol>
  *
  * <p>clientId 与实际认证客户端的一致性由 token/introspection/revocation 链路认证后的断言保证
@@ -70,9 +69,8 @@ public final class ApolloClientContextSource implements OauthClientContextSource
             return Optional.empty();
         }
         String tenantId = snapshot.getTenantId().getValue();
-        OauthContext context = OauthContext.of(snapshot.getClientId().getValue(), OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, tenantId);
-        context = context.withTenantId(TenantId.of(tenantId));
-        return Optional.of(context);
+        return Optional.of(OauthContext.of(snapshot.getClientId().getValue(),
+                        OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
+                .withTenantId(TenantId.of(tenantId)));
     }
 }

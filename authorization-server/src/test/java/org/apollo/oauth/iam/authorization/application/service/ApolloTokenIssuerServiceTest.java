@@ -1,5 +1,6 @@
 package org.apollo.oauth.iam.authorization.application.service;
 
+import com.github.sparkzxl.iam.core.exception.IamException;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2Grant;
 import com.github.sparkzxl.iam.core.token.TokenPair;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
@@ -80,11 +81,11 @@ class ApolloTokenIssuerServiceTest {
         when(registeredClientRepository.findByClientId("social-client"))
                 .thenReturn(client(OAuth2Grant.CLIENT_CREDENTIALS));
 
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+        IamException exception = assertThrows(IamException.class,
                 () -> service.issueToken("social-client", "42", THIRD_LOGIN_GRANT,
                         "social client is unavailable"));
 
-        assertEquals("应用未授权当前登录方式", exception.getMessage());
+        assertEquals("unauthorized_client", exception.code());
         verify(userDetailsService, never()).loadBySubject("42");
         assertFalse(authorizationService.findByToken("access-token", AuthorizationTokenType.ACCESS_TOKEN).isPresent());
     }

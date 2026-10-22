@@ -1,6 +1,7 @@
 package org.apollo.oauth.iam.authorization.application.service;
 
 import com.github.sparkzxl.iam.authentication.*;
+import com.github.sparkzxl.iam.core.exception.IamExtensionException;
 import com.github.sparkzxl.iam.core.exception.IamException;
 import com.github.sparkzxl.iam.core.response.IamResponse;
 import com.github.sparkzxl.iam.core.response.IamResponses;
@@ -782,6 +783,13 @@ public class AuthorizationInteractionServiceImpl implements AuthorizationInterac
             AuthenticationRequest authenticationRequest = new AuthenticationRequest((String) tenantId, client.clientId(),
                     context.interactionId(), command, Instant.now());
             authentication = authenticationMethodRegistry.require(method).authenticate(authenticationRequest);
+        } catch (IamExtensionException exception) {
+            // 扩展边界已把未知基础设施失败收敛为 server_error；交互层必须保留该语义，
+            // 不能把它当成预期凭据拒绝上抛。
+            log.error("Password authentication handler failed: interactionId={}, tenantId={}, clientId={}, "
+                            + "exceptionType={}",
+                    context.interactionId(), tenantId, client.clientId(), exception.getClass().getName(), exception);
+            throw AuthorizationInteractionException.serverError(exception);
         } catch (IamException exception) {
             // 预期的凭据拒绝由认证适配器映射为协议错误，不能再包装成 server_error。
             throw exception;

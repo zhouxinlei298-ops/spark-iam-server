@@ -3,13 +3,13 @@ package org.apollo.oauth.iam.authorization.infrastructure.security;
 import com.github.sparkzxl.core.constant.BaseContextConstants;
 import com.github.sparkzxl.iam.core.context.OauthContext;
 import com.github.sparkzxl.iam.core.context.OauthContextHolder;
+import com.github.sparkzxl.iam.core.context.TenantId;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.core.user.IdentityPrincipal;
 import java.time.Instant;
 import java.util.Collections;
 import org.apollo.oauth.iam.authorization.domain.model.AuthenticatedSubject;
 import org.apollo.oauth.iam.authorization.infrastructure.security.ApolloUserDetailsService;
-import org.apollo.oauth.iam.shared.context.ApolloOauthContextBinder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -50,7 +50,7 @@ class ApolloAuthenticatedSubjectResolverTest {
     @Test
     void failsClosedWhenContextIsIncomplete() {
         OauthContextHolder.bindDirect(OauthContext.of("client-a", OauthContext.Source.AUTHENTICATED_IDENTITY)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-a"));
+                .withTenantId(TenantId.of("tenant-a")));
 
         assertThatIllegalStateException().isThrownBy(() -> resolver().currentSubject())
                 .withMessage("Authenticated request context is incomplete");
@@ -95,8 +95,9 @@ class ApolloAuthenticatedSubjectResolverTest {
 
     private static void bind(String tenantId, String subject, String clientId) {
         OauthContextHolder.bindDirect(OauthContext.of(clientId, OauthContext.Source.AUTHENTICATED_IDENTITY)
+                .withTenantId(TenantId.of(tenantId))
                 .withAttribute(BaseContextConstants.JWT_KEY_USER_ID, subject)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, tenantId));
+                .withAttribute(BaseContextConstants.JWT_KEY_ACCOUNT, "alice"));
     }
 
     private static AuthenticatedIdentity identity(String subject, String tenantId) {

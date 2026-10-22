@@ -149,7 +149,6 @@ class PolicyEnforcingClientAuthenticationProviderTest {
     @Test
     void boundContextTenantMatchingTheAuthenticatedClientIsAccepted() {
         bindContext(OauthContext.of("client-a", OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-a")
                 .withTenantId(TenantId.of("tenant-a")));
         ClientAuthenticationResult delegateResult = ClientAuthenticationResult.success(
                 RegisteredClient.builder("client-a").build());
@@ -165,7 +164,7 @@ class PolicyEnforcingClientAuthenticationProviderTest {
     @Test
     void boundContextTenantDifferentFromTheAuthenticatedClientFailsClosedAsInvalidClient() {
         bindContext(OauthContext.of("client-a", OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-b"));
+                .withTenantId(TenantId.of("tenant-b")));
         when(delegate.authenticate(any(ClientAuthenticationRequest.class))).thenReturn(
                 ClientAuthenticationResult.success(RegisteredClient.builder("client-a").build()));
 
@@ -180,7 +179,6 @@ class PolicyEnforcingClientAuthenticationProviderTest {
     @Test
     void boundTypedTenantIdDifferentFromTheAuthenticatedClientFailsClosedAsInvalidClient() {
         OauthContextHolder.bindDirect(OauthContext.of("client-a", OauthContext.Source.OAUTH_INTERACTION)
-                .withAttribute(ApolloOauthContextBinder.TENANT_ID_KEY, "tenant-b")
                 .withTenantId(TenantId.of("tenant-b")));
         when(delegate.authenticate(any(ClientAuthenticationRequest.class))).thenReturn(
                 ClientAuthenticationResult.success(RegisteredClient.builder("client-a").build()));

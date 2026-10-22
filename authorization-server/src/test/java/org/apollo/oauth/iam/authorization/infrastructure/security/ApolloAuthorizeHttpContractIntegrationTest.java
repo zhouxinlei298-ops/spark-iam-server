@@ -104,11 +104,10 @@ class ApolloAuthorizeHttpContractIntegrationTest {
     }
 
     @Test
-    void conflictingTypedTenantIdStopsAuthorizeFilterBeforeController() throws Exception {
+    void reservedTenantContractStopsAuthorizeFilterBeforeController() throws Exception {
         OAuth2ContextAttributeFilter filter = boundaryFilter(request -> Optional.of(
                 OauthContext.of(CLIENT_ID, OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
-                        .withAttribute("tenantId", TENANT_ID)
-                        .withTenantId(com.github.sparkzxl.iam.core.context.TenantId.of("tenant-b"))));
+                        .withAttribute("tenantId", TENANT_ID)));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth/authorize");
         MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicBoolean controllerReached = new AtomicBoolean();
@@ -116,8 +115,8 @@ class ApolloAuthorizeHttpContractIntegrationTest {
         filter.doFilter(request, response, (servletRequest, servletResponse) -> controllerReached.set(true));
 
         assertFalse(controllerReached.get());
-        // 绑定冲突发生在进入 MVC 之前，由边界按授权端点契约渲染；异常逃逸会被容器包装成
-        // ServletException，最终落到宿主业务信封（code/success/errorCode），标准客户端无法解析。
+        // 半租户上下文发生在进入 MVC 之前，由边界按授权端点契约渲染；
+        // 异常逃逸会被容器包装并落入宿主业务信封，标准客户端无法解析。
         assertEquals(500, response.getStatus());
         assertTrue(response.getContentAsString().contains("server_error"));
         assertFalse(response.getContentAsString().contains("errorCode"));
@@ -125,11 +124,11 @@ class ApolloAuthorizeHttpContractIntegrationTest {
     }
 
     /**
-     * 事故回归：宿主客户端上下文查询在类链接期失败（NoClassDefFoundError）时，边界必须按授权端点
-     * 契约渲染协议错误，而不是让异常逃逸成容器 500 / 宿主业务信封。
+     * 事故回归：宿主客户端上下文查询在类链接期失败（NoClassDefFoundError）时，协议边界不得吞掉
+     * Java Error；Error 必须交给容器处理。
      */
     @Test
-    void clientContextLinkageFailureRendersAuthorizeProtocolContract() throws Exception {
+    void clientContextLinkageFailurePropagatesJavaError() throws Exception {
         OAuth2ContextAttributeFilter filter = boundaryFilter(request -> {
             throw new NoClassDefFoundError(
                     "org/apollo/oauth/administration/shared/contract/application/OAuthClientContextNotFoundException");
@@ -138,13 +137,12 @@ class ApolloAuthorizeHttpContractIntegrationTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicBoolean controllerReached = new AtomicBoolean();
 
-        filter.doFilter(request, response, (servletRequest, servletResponse) -> controllerReached.set(true));
+        assertThrows(NoClassDefFoundError.class, () -> filter.doFilter(
+                request, response, (servletRequest, servletResponse) -> controllerReached.set(true)));
 
         assertFalse(controllerReached.get());
-        assertEquals(500, response.getStatus());
-        assertTrue(response.getContentAsString().contains("server_error"));
-        assertFalse(response.getContentAsString().contains("success"));
-        assertFalse(response.getContentAsString().contains("errorCode"));
+        assertEquals(200, response.getStatus());
+        assertTrue(response.getContentAsString().isEmpty());
     }
 
     private static OAuth2ContextAttributeFilter boundaryFilter(
@@ -193,10 +191,12 @@ class ApolloAuthorizeHttpContractIntegrationTest {
                 .tenantId(TenantId.of(TENANT_ID))
                 .registrationId("1")
                 .applicationName("Authorize Policy Client")
-                .applicationType("pc")
+                .applicationType("server")
                 .clientUri("https://client.example.test")
                 .applicationEnabled(true)
                 .clientEnabled(true)
+                .clientCredentialConfigured(true)
+                .clientCredentialVerifierItem("test-client-secret-hash")
                 .grantTypes(Collections.singleton(OAuth2Grant.AUTHORIZATION_CODE.value()))
                 .responseTypes(Collections.singleton("code"))
                 .redirectUris(Collections.singleton(REDIRECT_URI))
@@ -241,7 +241,14 @@ class ApolloAuthorizeHttpContractIntegrationTest {
             request.addParameter("state", "authorize-policy-state");
             request.addParameter("code_challenge", "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
             request.addParameter("code_challenge_method", "S256");
-            return controller.authorize(request);
+            OauthContext previous = OauthContextHolder.bindDirect(
+                    OauthContext.of(CLIENT_ID, OauthContext.Source.OAUTH_AUTHORIZATION_CLIENT)
+                            .withTenantId(com.github.sparkzxl.iam.core.context.TenantId.of(TENANT_ID)));
+            try {
+                return controller.authorize(request);
+            } finally {
+                OauthContextHolder.restore(previous);
+            }
         }
     }
 }
