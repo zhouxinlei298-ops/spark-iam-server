@@ -65,7 +65,8 @@ class AdministrationCredentialVerificationAuthenticatorTest {
     @Test
     void authenticatesAnActiveUserAndClearsTheApplicationFailureWindow() {
         when(protection.isLocked()).thenReturn(false);
-        when(userRepository.getByTenantIdAndUsername("tenant-a", "alice")).thenReturn(user("tenant-a", "correct-password"));
+        when(userRepository.getCredentialVerificationSubject("tenant-a", "alice"))
+                .thenReturn(user("tenant-a", "correct-password"));
         when(userProtectionService.maskedValues("tenant-a", 42L,
                 Arrays.asList(ProtectedFieldCode.USER_EMAIL, ProtectedFieldCode.USER_PHONE)))
                 .thenReturn(protectedValues("a****@example.com", "138****8000"));
@@ -82,7 +83,8 @@ class AdministrationCredentialVerificationAuthenticatorTest {
     @Test
     void recordsARejectedCredentialInTheApplicationScopedFailureWindow() {
         when(protection.isLocked()).thenReturn(false);
-        when(userRepository.getByTenantIdAndUsername("tenant-a", "alice")).thenReturn(user("tenant-a", "other-password"));
+        when(userRepository.getCredentialVerificationSubject("tenant-a", "alice"))
+                .thenReturn(user("tenant-a", "other-password"));
 
         CredentialVerificationResult result = authenticator.authenticate(request());
 
@@ -96,7 +98,7 @@ class AdministrationCredentialVerificationAuthenticatorTest {
     @Test
     void unknownUserIsAnExpectedFailureAndStillCountsTheCredentialFailure() {
         when(protection.isLocked()).thenReturn(false);
-        when(userRepository.getByTenantIdAndUsername("tenant-a", "alice")).thenReturn(null);
+        when(userRepository.getCredentialVerificationSubject("tenant-a", "alice")).thenReturn(null);
 
         CredentialVerificationResult result = authenticator.authenticate(request());
 
@@ -111,7 +113,7 @@ class AdministrationCredentialVerificationAuthenticatorTest {
     void userRepositoryFailurePropagatesWithoutBeingConvertedToBadCredentials() {
         when(protection.isLocked()).thenReturn(false);
         IllegalStateException failure = new IllegalStateException("user store unavailable");
-        when(userRepository.getByTenantIdAndUsername("tenant-a", "alice")).thenThrow(failure);
+        when(userRepository.getCredentialVerificationSubject("tenant-a", "alice")).thenThrow(failure);
 
         IllegalStateException thrown = assertThrows(IllegalStateException.class,
                 () -> authenticator.authenticate(request()));
@@ -125,9 +127,9 @@ class AdministrationCredentialVerificationAuthenticatorTest {
     void distinguishesLockedDisabledAndCrossTenantUsers() {
         when(protection.isLocked()).thenReturn(false);
         when(attemptProtector.resolve("tenant-a", "master", "disabled")).thenReturn(protection);
-        when(userRepository.getByTenantIdAndUsername("tenant-a", "disabled")).thenReturn(
+        when(userRepository.getCredentialVerificationSubject("tenant-a", "disabled")).thenReturn(
                 user("tenant-a", "correct-password").setStatus(false));
-        when(userRepository.getByTenantIdAndUsername("tenant-a", "alice")).thenReturn(
+        when(userRepository.getCredentialVerificationSubject("tenant-a", "alice")).thenReturn(
                 user("tenant-b", "correct-password"));
 
         CredentialVerificationResult disabled = authenticator.authenticate(request("disabled"));
@@ -138,6 +140,21 @@ class AdministrationCredentialVerificationAuthenticatorTest {
     }
 
     @Test
+    void disabledUserWithWrongPasswordCannotRevealAccountState() {
+        when(protection.isLocked()).thenReturn(false);
+        when(userRepository.getCredentialVerificationSubject("tenant-a", "alice")).thenReturn(
+                user("tenant-a", "correct-password").setStatus(false));
+
+        CredentialVerificationResult result = authenticator.authenticate(
+                request("alice", "wrong-password"));
+
+        assertFalse(result.isAuthenticated());
+        assertEquals(CredentialVerificationResult.Reason.INVALID_PASSWORD, result.reason());
+        verify(protection).recordFailure();
+        verify(loginAuditApplicationService).recordPasswordFailure(42L, "tenant-a");
+    }
+
+    @Test
     void lockedAccountDoesNotReadTheUserStore() {
         when(protection.isLocked()).thenReturn(true);
 
@@ -145,7 +162,7 @@ class AdministrationCredentialVerificationAuthenticatorTest {
 
         assertFalse(result.isAuthenticated());
         assertEquals(CredentialVerificationResult.Reason.ACCOUNT_LOCKED, result.reason());
-        verify(userRepository, never()).getByTenantIdAndUsername(anyString(), anyString());
+        verify(userRepository, never()).getCredentialVerificationSubject(anyString(), anyString());
     }
 
     /** 原密码验证后发生重置时，身份仍保留原读取的世代，不能靠再次取用户升级。 */
@@ -153,7 +170,7 @@ class AdministrationCredentialVerificationAuthenticatorTest {
     void resetDuringProjectionCannotPromoteTheOriginalPasswordProof() {
         java.util.concurrent.atomic.AtomicLong current = new java.util.concurrent.atomic.AtomicLong(51L);
         User original = user("tenant-a", "correct-password").setCredentialGeneration(51L).setVersion(3);
-        when(userRepository.getByTenantIdAndUsername("tenant-a", "alice")).thenReturn(original);
+        when(userRepository.getCredentialVerificationSubject("tenant-a", "alice")).thenReturn(original);
         when(userProtectionService.maskedValues("tenant-a", 42L,
                 Arrays.asList(ProtectedFieldCode.USER_EMAIL, ProtectedFieldCode.USER_PHONE))).thenAnswer(call -> {
                     current.incrementAndGet();
@@ -165,7 +182,7 @@ class AdministrationCredentialVerificationAuthenticatorTest {
         com.github.sparkzxl.iam.core.user.OnlineCredentialGenerationValidator validator =
                 new com.github.sparkzxl.iam.core.user.OnlineCredentialGenerationValidator((tenant, subject) -> current.get());
         assertFalse(validator.isCurrent(result.identity()));
-        verify(userRepository, times(1)).getByTenantIdAndUsername("tenant-a", "alice");
+        verify(userRepository, times(1)).getCredentialVerificationSubject("tenant-a", "alice");
         verifyNoMoreInteractions(userRepository);
     }
 
@@ -174,9 +191,13 @@ class AdministrationCredentialVerificationAuthenticatorTest {
     }
 
     private CredentialVerificationRequest request(String username) {
+        return request(username, "correct-password");
+    }
+
+    private CredentialVerificationRequest request(String username, String password) {
         return new CredentialVerificationRequest(RegisteredClient.builder("master")
                 .attributes(Collections.singletonMap("tenant_id", "tenant-a")).build(),
-                username, "correct-password");
+                username, password);
     }
 
     private User user(String tenantId, String password) {

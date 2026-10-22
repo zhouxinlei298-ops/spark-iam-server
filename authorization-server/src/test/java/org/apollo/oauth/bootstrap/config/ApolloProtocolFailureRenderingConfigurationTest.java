@@ -1,6 +1,7 @@
 package org.apollo.oauth.bootstrap.config;
 
 import com.github.sparkzxl.iam.core.exception.IamFailureClassifier;
+import com.github.sparkzxl.iam.core.exception.IamException;
 import com.github.sparkzxl.iam.core.response.IamResponse;
 import com.github.sparkzxl.iam.core.response.contract.IamErrorStatusPolicy;
 import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
@@ -105,5 +106,49 @@ class ApolloProtocolFailureRenderingConfigurationTest {
         Map<?, ?> body = (Map<?, ?>) response.body();
         assertThat(body.get("error")).isEqualTo(OAuth2ErrorCodes.INVALID_CLIENT);
         assertThat(body.get("error_description")).isEqualTo("Client authentication failed");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void disabledAccountUsesInvalidGrantEnvelopeAndStableInteractionCode() {
+        ProtocolErrorCatalog catalog = new ApolloProtocolFailureRenderingConfiguration()
+                .apolloProtocolErrorCatalog();
+        IamResponsePolicies policies = new ApolloProtocolFailureRenderingConfiguration()
+                .apolloIamResponsePolicies(catalog);
+        IamProtocolFailureRenderer renderer = new IamProtocolFailureRenderer(
+                IamFailureClassifier.standard(), policies, IamFailureEventPublisher.noOp());
+
+        IamResponse response = renderer.render(
+                new IamException(OAuth2ErrorCodes.ACCOUNT_DISABLED, "account disabled"),
+                new IamWebFailureContext("correlation-3", "interaction.resume", "POST",
+                        "/oauth/interactions/resume", IamWebResponseContract.INTERACTION));
+
+        assertThat(response.status()).isEqualTo(400);
+        Map<?, ?> body = (Map<?, ?>) response.body();
+        assertThat(body.get("error")).isEqualTo(OAuth2ErrorCodes.INVALID_GRANT);
+        assertThat(body.get("iam_error_code")).isEqualTo(OAuth2ErrorCodes.ACCOUNT_DISABLED);
+        assertThat(body.get("error_description")).isEqualTo("当前账号已停用，请联系管理员处理");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void lockedAccountUsesInvalidGrantEnvelopeAndTemporaryStateCode() {
+        ProtocolErrorCatalog catalog = new ApolloProtocolFailureRenderingConfiguration()
+                .apolloProtocolErrorCatalog();
+        IamResponsePolicies policies = new ApolloProtocolFailureRenderingConfiguration()
+                .apolloIamResponsePolicies(catalog);
+        IamProtocolFailureRenderer renderer = new IamProtocolFailureRenderer(
+                IamFailureClassifier.standard(), policies, IamFailureEventPublisher.noOp());
+
+        IamResponse response = renderer.render(
+                new IamException(OAuth2ErrorCodes.ACCOUNT_LOCKED, "account temporarily locked"),
+                new IamWebFailureContext("correlation-4", "interaction.resume", "POST",
+                        "/oauth/interactions/resume", IamWebResponseContract.INTERACTION));
+
+        assertThat(response.status()).isEqualTo(400);
+        Map<?, ?> body = (Map<?, ?>) response.body();
+        assertThat(body.get("error")).isEqualTo(OAuth2ErrorCodes.INVALID_GRANT);
+        assertThat(body.get("iam_error_code")).isEqualTo(OAuth2ErrorCodes.ACCOUNT_LOCKED);
+        assertThat(body.get("error_description")).isEqualTo("登录尝试次数过多，请稍后再试");
     }
 }

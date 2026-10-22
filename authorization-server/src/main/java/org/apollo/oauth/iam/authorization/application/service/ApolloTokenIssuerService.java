@@ -1,5 +1,7 @@
 package org.apollo.oauth.iam.authorization.application.service;
 
+import com.github.sparkzxl.iam.core.exception.IamException;
+import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2Grant;
 import com.github.sparkzxl.iam.core.token.TokenIssuer;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
@@ -75,16 +77,16 @@ public class ApolloTokenIssuerService {
         try {
             registeredClient = registeredClientRepository.findByClientId(appId);
         } catch (RegisteredClientNotFoundException exception) {
-            throw new IllegalArgumentException(missingClientMessage);
+            throw new IamException(OAuth2ErrorCodes.INVALID_GRANT, missingClientMessage, exception);
         }
         if (!registeredClient.grantTypes().contains(grant)) {
-            throw new IllegalArgumentException("应用未授权当前登录方式");
+            throw new IamException(OAuth2ErrorCodes.UNAUTHORIZED_CLIENT, "应用未授权当前登录方式");
         }
         AuthenticatedIdentity identity;
         try {
             identity = userDetailsService.loadBySubject(subject);
         } catch (UserIdentityNotFoundException exception) {
-            throw new IllegalArgumentException("用户不存在或已禁用");
+            throw new IamException(OAuth2ErrorCodes.INVALID_GRANT, "用户不存在或已禁用", exception);
         }
         TokenIssuanceSupport issuanceSupport = TokenIssuanceSupport.builder(tokenIssuer)
                 .idTokenClaimsBuilder(idTokenClaimsBuilder)

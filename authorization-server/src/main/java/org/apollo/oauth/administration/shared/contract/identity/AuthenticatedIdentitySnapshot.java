@@ -1,11 +1,13 @@
 package org.apollo.oauth.administration.shared.contract.identity;
 
+import lombok.Getter;
+import org.apollo.oauth.sharedkernel.identity.SubjectId;
+import org.apollo.oauth.sharedkernel.identity.TenantId;
+
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import org.apollo.oauth.sharedkernel.identity.SubjectId;
-import org.apollo.oauth.sharedkernel.identity.TenantId;
 
 /**
  * Authenticated身份快照。
@@ -13,26 +15,74 @@ import org.apollo.oauth.sharedkernel.identity.TenantId;
  * @author zhouxinlei
  * @since 2026-07-20
  */
+@Getter
 public final class AuthenticatedIdentitySnapshot implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * 主体ID。
+     */
     private final SubjectId subjectId;
+    /**
+     * 租户ID。
+     */
     private final TenantId tenantId;
+    /**
+     * 用户名。
+     */
     private final String username;
+    /**
+     * 名称
+     */
     private final String name;
+    /**
+     * Display名称
+     */
     private final String displayName;
+    /**
+     * 邮箱
+     */
     private final String email;
+    /**
+     * 手机号
+     */
     private final String phoneNumber;
+    /**
+     * Nickname
+     */
     private final String nickname;
+    /**
+     * Avatar
+     */
     private final String avatar;
+    /**
+     * Gender
+     */
     private final String gender;
+    /**
+     * Birthdate
+     */
     private final String birthdate;
+    /**
+     *  地址
+     */
     private final String address;
+    /**
+     *  邮箱验证状态
+     */
     private final Boolean emailVerified;
+    /**
+     *  手机号验证状态
+     */
     private final Boolean phoneNumberVerified;
+    /**
+     *  扩展属性
+     */
     private final Map<String, String> attributes;
-    /** 原认证读取的独立世代；缺失表示旧快照，不允许读取当前值补齐。 */
+    /**
+     *  原认证读取的独立世代，不推算或查询当前世代。
+     */
     private final Long credentialGeneration;
 
     /**
@@ -113,147 +163,4 @@ public final class AuthenticatedIdentitySnapshot implements Serializable {
                 attributes == null ? Collections.emptyMap() : attributes));
     }
 
-    /**
-     * 获取原认证读取的独立世代，不推算或查询当前世代。
-     *
-     * @return 原认证世代，旧快照缺失时为空
-     */
-    public Long getCredentialGeneration() {
-        return credentialGeneration;
-    }
-
-    /**
-     * 获取主体ID。
-     *
-     * @return 处理结果
-     */
-    public SubjectId getSubjectId() {
-        return subjectId;
-    }
-
-    /**
-     * 获取租户ID。
-     *
-     * @return 处理结果
-     */
-    public TenantId getTenantId() {
-        return tenantId;
-    }
-
-    /**
-     * 获取用户名。
-     *
-     * @return 字符串结果
-     */
-    public String getUsername() {
-        return username;
-    }
-
-    /**
-     * 获取名称。
-     *
-     * @return 字符串结果
-     */
-    public String getName() {
-        return name;
-    }
-
-    /**
-     * 获取Display名称。
-     *
-     * @return 字符串结果
-     */
-    public String getDisplayName() {
-        return displayName;
-    }
-
-    /**
-     * 获取邮箱。
-     *
-     * @return 字符串结果
-     */
-    public String getEmail() {
-        return email;
-    }
-
-    /**
-     * 获取手机号编号。
-     *
-     * @return 字符串结果
-     */
-    public String getPhoneNumber() {
-        return phoneNumber;
-    }
-
-    /**
-     * 获取Nickname。
-     *
-     * @return 字符串结果
-     */
-    public String getNickname() {
-        return nickname;
-    }
-
-    /**
-     * 获取Avatar。
-     *
-     * @return 字符串结果
-     */
-    public String getAvatar() {
-        return avatar;
-    }
-
-    /**
-     * 获取Gender。
-     *
-     * @return 字符串结果
-     */
-    public String getGender() {
-        return gender;
-    }
-
-    /**
-     * 获取Birthdate。
-     *
-     * @return 字符串结果
-     */
-    public String getBirthdate() {
-        return birthdate;
-    }
-
-    /**
-     * 获取地址。
-     *
-     * @return 字符串结果
-     */
-    public String getAddress() {
-        return address;
-    }
-
-    /**
-     * 获取邮箱Verified。
-     *
-     * @return 是否成功
-     */
-    public Boolean getEmailVerified() {
-        return emailVerified;
-    }
-
-    /**
-     * 获取手机号编号Verified。
-     *
-     * @return 是否成功
-     */
-    public Boolean getPhoneNumberVerified() {
-        return phoneNumberVerified;
-    }
-
-    /**
-     * 获取属性。
-     *
-     * @return 键值对结果
-     */
-    public Map<String, String> getAttributes() {
-        return attributes;
-    }
 }

@@ -1,13 +1,14 @@
 package org.apollo.oauth.iam.authorization.interfaces;
 
 import com.github.sparkzxl.iam.core.exception.DefaultIamFailureClassifier;
-import com.github.sparkzxl.iam.core.exception.IamExceptionResolver;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.core.response.contract.IamErrorStatusPolicy;
 import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
+import com.github.sparkzxl.iam.core.util.JsonUtils;
 import com.github.sparkzxl.iam.spring.web.failure.IamFailureEventPublisher;
 import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRenderer;
 import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
+import java.util.Map;
 import javax.servlet.http.HttpServletRequest;
 import org.apollo.oauth.bootstrap.config.ApolloProtocolFailureRenderingConfiguration;
 import org.apollo.oauth.bootstrap.support.advice.AuthorizationInteractionExceptionAdvice;
@@ -18,6 +19,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.web.servlet.HandlerMapping;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -71,9 +73,9 @@ class AuthorizationInteractionExceptionAdviceTest {
         advice.handle(new RuntimeException("unexpected boom"), request, response);
 
         assertEquals(500, response.getStatus());
-        String body = response.getContentAsString();
-        assertTrue(body.contains("\"error\":\"invalid_request\""));
-        assertTrue(body.contains("\"iam_error_code\":\"server_error\""));
+        Map<String, Object> body = JsonUtils.parseMap(response.getContentAsString());
+        assertEquals("server_error", body.get("error"));
+        assertFalse(body.containsKey("iam_error_code"));
     }
 
     @Test
@@ -92,13 +94,14 @@ class AuthorizationInteractionExceptionAdviceTest {
     }
 
     @Test
-    void illegalArgumentMapsToInvalidRequest() throws Exception {
+    void illegalArgumentUsesTheServerErrorFallbackWithoutInventingAProtocolCode() throws Exception {
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         advice.handle(new IllegalArgumentException("bad input"), request, response);
 
-        String expected = IamExceptionResolver.resolveCode(
-                new IllegalArgumentException("bad input"), OAuth2ErrorCodes.SERVER_ERROR);
-        assertTrue(response.getContentAsString().contains("\"iam_error_code\":\"" + expected + "\""));
+        assertEquals(500, response.getStatus());
+        Map<String, Object> body = JsonUtils.parseMap(response.getContentAsString());
+        assertEquals("server_error", body.get("error"));
+        assertFalse(body.containsKey("iam_error_code"));
     }
 }

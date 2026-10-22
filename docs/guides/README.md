@@ -26,6 +26,8 @@
 | SP9-5 `oss.register: none` | [oss-register-none.md](oss-register-none.md) | [oss-register-none-startup-order.drawio](../diagrams/oss-register-none-startup-order.drawio) |
 | SP9-6 通用故障排查与错误码矩阵 | [error-matrix-and-troubleshooting.md](error-matrix-and-troubleshooting.md) | — |
 | Administration 用户分页 RBAC SDK | [administration-user-page-rbac-sdk.md](administration-user-page-rbac-sdk.md) | — |
+| OAuth 失败契约使用/配置 | [oauth-failure-contract-implementation-guide.md](oauth-failure-contract-implementation-guide.md) | [oauth-host-failure-contract-flow-20261022.drawio](../diagrams/oauth-host-failure-contract-flow-20261022.drawio) |
+| Redis/数据库故障演练 | [oauth-middleware-failure-drill.md](oauth-middleware-failure-drill.md) | [oauth-host-failure-contract-flow-20261022.drawio](../diagrams/oauth-host-failure-contract-flow-20261022.drawio) |
 
 ## WS9 交付门禁状态（2026-10-16）
 

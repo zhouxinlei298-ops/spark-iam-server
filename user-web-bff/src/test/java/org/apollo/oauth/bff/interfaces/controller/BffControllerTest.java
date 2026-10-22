@@ -141,12 +141,34 @@ class BffControllerTest {
         assertEquals("csrf-token", result.get("csrf_token"));
         assertEquals("sub-1", result.get("sub"));
         assertEquals("alice", result.get("preferred_username"));
+        assertEquals("Alice Zhang", result.get("name"));
+        assertEquals("Ali", result.get("nickname"));
+        assertNull(result.get("username"));
         assertNull(result.get("tenant_id"));
         assertEquals("master", result.get("userType"));
         assertEquals("管理端用户", result.get("userTypeName"));
         assertEquals("a****e@example.com", result.get("email"));
         assertEquals("138****8000", result.get("phone_number"));
         assertEquals(true, result.get("can_switch_tenant"));
+    }
+
+    @Test
+    void sessionDoesNotFallbackDisplayNameIntoTheOidcNameClaim() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/bff/session");
+        AuthenticatedIdentity identity = identityWithoutOidcName(OauthConstant.APP_ID_MASTER);
+        BffSession session = new BffSession(SESSION_ID, identity, OauthConstant.APP_ID_MASTER, "csrf-token",
+                "access", REFRESH_TOKEN, "Bearer", Instant.now().plusSeconds(60), Collections.emptySet(),
+                Instant.now().plusSeconds(60), null);
+        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE, identity);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> result = (Map<String, Object>) controller.session(request, response).getBody();
+
+        assertEquals("alice", result.get("preferred_username"));
+        assertNull(result.get("name"));
+        assertEquals("Ali", result.get("nickname"));
     }
 
     @Test
@@ -471,11 +493,22 @@ class BffControllerTest {
 
     private AuthenticatedIdentity identity(String tenantId) {
         Map<String, Object> claims = new java.util.LinkedHashMap<>();
+        claims.put("name", "Alice Zhang");
+        claims.put("nickname", "Ali");
         claims.put("userType", "master");
         claims.put("userTypeName", "管理端用户");
         claims.put("phone_number", "138****8000");
         return new AuthenticatedIdentity(
-                new IdentityPrincipal("sub-1", "alice", "Alice", "a****e@example.com", tenantId,
+                new IdentityPrincipal("sub-1", "alice", "Ali", "a****e@example.com", tenantId,
+                        Collections.emptyMap()),
+                Collections.emptySet(), Instant.now(), claims);
+    }
+
+    private AuthenticatedIdentity identityWithoutOidcName(String tenantId) {
+        Map<String, Object> claims = new java.util.LinkedHashMap<>();
+        claims.put("nickname", "Ali");
+        return new AuthenticatedIdentity(
+                new IdentityPrincipal("sub-1", "alice", "Ali", "a****e@example.com", tenantId,
                         Collections.emptyMap()),
                 Collections.emptySet(), Instant.now(), claims);
     }

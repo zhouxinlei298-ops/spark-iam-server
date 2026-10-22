@@ -179,6 +179,10 @@ public class ApolloProtocolFailureRenderingConfiguration {
         put(descriptors, OAuth2ErrorCodes.INVALID_INTERACTION,
                 "登录交互无效、已过期或已被使用", false);
         put(descriptors, OAuth2ErrorCodes.INVALID_CREDENTIALS, "帐号或密码错误，请重试", false);
+        put(descriptors, OAuth2ErrorCodes.ACCOUNT_DISABLED,
+                "当前账号已停用，请联系管理员处理", false);
+        put(descriptors, OAuth2ErrorCodes.ACCOUNT_LOCKED,
+                "登录尝试次数过多，请稍后再试", true);
         put(descriptors, OAuth2ErrorCodes.SOCIAL_BIND_REQUIRED,
                 "社交身份需要先完成绑定后才能登录", false);
         put(descriptors, OAuth2ErrorCodes.UNSUPPORTED_TYPE, "不支持该交互类型", false);

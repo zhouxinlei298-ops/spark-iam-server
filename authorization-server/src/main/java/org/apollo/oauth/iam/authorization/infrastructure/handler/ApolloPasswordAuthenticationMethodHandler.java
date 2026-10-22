@@ -64,7 +64,7 @@ public class ApolloPasswordAuthenticationMethodHandler implements PasswordAuthen
                     client, proof.username(), new String(password)));
             if (!result.isAuthenticated() || result.identity() == null
                     || result.identity().principal() == null) {
-                throw new IamException(OAuth2ErrorCodes.INVALID_CREDENTIALS, "invalid credentials");
+                throw credentialFailure(result.reason());
             }
             return new AuthenticationResult(result.identity(), AuthenticationEvidenceFactory.password(
                     result.identity(), request.tenantId(), request.clientId(), request.now()));
@@ -76,12 +76,27 @@ public class ApolloPasswordAuthenticationMethodHandler implements PasswordAuthen
 
     private @NonNull PasswordAuthenticationProof getPasswordAuthenticationProof(AuthenticationRequest request) {
         if (!(request.command() instanceof AuthenticationCommand.Complete)) {
-            throw new IllegalArgumentException("password authentication requires completion command");
+            throw new IamException(OAuth2ErrorCodes.INVALID_REQUEST,
+                    "password authentication requires completion command");
         }
         AuthenticationCommand.Complete command = (AuthenticationCommand.Complete) request.command();
         if (!(command.proof() instanceof PasswordAuthenticationProof)) {
-            throw new IllegalArgumentException("password proof is required");
+            throw new IamException(OAuth2ErrorCodes.INVALID_REQUEST, "password proof is required");
         }
         return (PasswordAuthenticationProof) command.proof();
+    }
+
+    private IamException credentialFailure(CredentialVerificationResult.Reason reason) {
+        if (reason == CredentialVerificationResult.Reason.ACCOUNT_DISABLED) {
+            return new IamException(OAuth2ErrorCodes.ACCOUNT_DISABLED, "account disabled");
+        }
+        if (reason == CredentialVerificationResult.Reason.ACCOUNT_LOCKED) {
+            return new IamException(OAuth2ErrorCodes.ACCOUNT_LOCKED, "account temporarily locked");
+        }
+        if (reason == null) {
+            return new IamException(OAuth2ErrorCodes.SERVER_ERROR, "credential verification returned no reason");
+        }
+        // 用户不存在、密码错误和租户不匹配保持同一对外结果，避免账号探测。
+        return new IamException(OAuth2ErrorCodes.INVALID_CREDENTIALS, "invalid credentials");
     }
 }

@@ -60,6 +60,18 @@ public interface UserRepository extends SuperCacheService<User> {
     User getByTenantIdAndUsername(String tenantId, String username);
 
     /**
+     * 读取凭据校验所需的同租户、未删除用户，包含停用账号。
+     *
+     * <p>该读取只供认证适配器在完成密码校验后判断账号状态；其它业务查询仍使用
+     * {@link #getByTenantIdAndUsername(String, String)}，不得据此把停用账号暴露给管理或授权查询。</p>
+     *
+     * @param tenantId 已验证的租户标识
+     * @param username 待校验登录账号
+     * @return 同租户、未删除且包含停用状态的用户；无匹配时返回 null
+     */
+    User getCredentialVerificationSubject(String tenantId, String username);
+
+    /**
      * 根据用户编码查询用户详情
      *
      * @param code 用户编码

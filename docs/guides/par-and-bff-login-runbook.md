@@ -104,7 +104,7 @@ BFF 登录意图在 PAR 快照外单独保存：`prompt=login` / `prompt=consent
 | 混用认证方式 | Basic + 表单凭据同时出现 | `400 invalid_request` | 客户端认证链复用 token 端点，失败原因统一不回显 |
 | 回调未登记/PKCE 非法 | 参数与登记不一致 | `400 invalid_request` / `unsupported_response_type` | 在 PAR 阶段就失败，`/authorize` 不会二次判定 |
 | `resource` 为空或未绑定 | 受众策略生效 | `400 invalid_target` | 见 [application-profile-and-resource-catalog.md](application-profile-and-resource-catalog.md) |
-| 端点整体 500 | Redis 故障 | `500`，通用描述（收敛错误码 + `iam_error_code=server_error`） | 存储故障**不回落、不返还预算**；先恢复 Redis |
+| 端点整体 500 | Redis 故障 | `500 server_error`（通用描述，不泄漏内部码） | 存储故障**不回落、不返还预算**；先恢复 Redis |
 | 启动直接失败（无 Redis） | `par.enabled=true` 且无 `RedisOps` | 启动失败 | 这是设计行为：多实例不得退化为内存存储 |
 | 启动直接失败（声明强制 PAR） | `require-pushed-authorization-requests=true` | 启动失败 | 授权端点尚未消费前不得声明强制 PAR，保持 `false` |
 | 客户端构造失败 | `require-par=true` 但缺 `par-endpoint` | 启动失败 | 补齐端点或先去掉 `require-par` |

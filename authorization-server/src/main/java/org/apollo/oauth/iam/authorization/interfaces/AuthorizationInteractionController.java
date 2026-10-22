@@ -1,6 +1,8 @@
 package org.apollo.oauth.iam.authorization.interfaces;
 
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ParameterNames;
+import com.github.sparkzxl.iam.core.exception.IamException;
+import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionContext;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.annotations.Api;
@@ -222,7 +224,8 @@ public class AuthorizationInteractionController {
 
     private void validateRequest(StrictAuthorizationInteractionDTO request) {
         if (request == null || request.hasUnexpectedFields()) {
-            throw new IllegalArgumentException("Invalid authorization interaction request");
+            throw new IamException(OAuth2ErrorCodes.INVALID_REQUEST,
+                    "Invalid authorization interaction request");
         }
     }
 

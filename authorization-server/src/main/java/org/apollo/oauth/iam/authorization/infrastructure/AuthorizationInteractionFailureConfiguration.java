@@ -1,6 +1,8 @@
 package org.apollo.oauth.iam.authorization.infrastructure;
 
 import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRenderer;
+import com.github.sparkzxl.iam.spring.web.failure.IamWebResponseContract;
+import com.github.sparkzxl.iam.spring.web.failure.IamWebResponseContractRouteProvider;
 import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
 import com.github.sparkzxl.iam.spring.web.sso.SsoSessionCookieService;
 import com.github.sparkzxl.iam.sso.SsoSessionService;
@@ -10,6 +12,9 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.Collections;
+import java.util.Map;
 
 /**
  * <p>
@@ -37,6 +42,18 @@ import org.springframework.context.annotation.Configuration;
 @Slf4j
 @ConditionalOnProperty(prefix = "spark-iam", name = "enabled", havingValue = "true")
 public class AuthorizationInteractionFailureConfiguration {
+
+    /**
+     * 将 Apollo 交互端点纳入 SparkIAM 的协议失败路由。
+     *
+     * @return 交互端点响应契约路由
+     */
+    @Bean
+    public IamWebResponseContractRouteProvider apolloIamWebResponseContractRouteProvider() {
+        Map<String, IamWebResponseContract> routes =
+                Collections.singletonMap("/oauth/interactions", IamWebResponseContract.INTERACTION);
+        return () -> routes;
+    }
 
     /**
      * 装配交互端点第一批 Advice。

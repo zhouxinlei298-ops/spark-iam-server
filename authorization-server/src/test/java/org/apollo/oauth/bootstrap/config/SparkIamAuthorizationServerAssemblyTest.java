@@ -14,6 +14,9 @@ import com.github.sparkzxl.iam.spring.boot.autoconfigure.flow.AuthorizationServe
 import com.github.sparkzxl.iam.spring.boot.autoconfigure.flow.FlowEngineAutoConfiguration;
 import com.github.sparkzxl.iam.spring.boot.autoconfigure.server.IamAuthorizationServerAutoConfiguration;
 import com.github.sparkzxl.iam.spring.boot.autoconfigure.web.IamAuthorizationServerWebAutoConfiguration;
+import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureBoundaryFilter;
+import com.github.sparkzxl.iam.spring.web.failure.IamWebResponseContract;
+import com.github.sparkzxl.iam.spring.web.failure.ProtocolEndpointFailureContextResolver;
 import com.github.sparkzxl.iam.spring.web.server.client.ClientAuthenticationTransport;
 import com.github.sparkzxl.iam.spring.web.server.configuration.AuthorizationServerWebSettings;
 import com.github.sparkzxl.iam.spring.web.server.context.OAuth2ContextAttributeFilter;
@@ -35,6 +38,7 @@ import org.apollo.oauth.administration.shared.contract.application.OAuthClientCo
 import org.apollo.oauth.administration.shared.contract.application.OAuthClientContextSnapshotQuery;
 import org.apollo.oauth.iam.authorization.infrastructure.security.ApolloUserDetailsService;
 import org.apollo.oauth.iam.authorization.infrastructure.policy.ApolloProtocolPolicyService;
+import org.apollo.oauth.iam.authorization.infrastructure.AuthorizationInteractionFailureConfiguration;
 import org.apollo.oauth.iam.shared.context.ApolloOauthContextBinder;
 import org.apollo.oauth.sharedkernel.application.ApplicationId;
 import org.apollo.oauth.sharedkernel.identity.TenantId;
@@ -96,6 +100,21 @@ class SparkIamAuthorizationServerAssemblyTest {
             assertTrue(hasMvcMapping(handlerMapping, "/oauth/token", RequestMethod.POST));
             assertTrue(hasMvcMapping(handlerMapping, "/.well-known/openid-configuration", RequestMethod.GET));
             assertTrue(hasMvcMapping(handlerMapping, "/.well-known/jwks.json", RequestMethod.GET));
+        });
+    }
+
+    @Test
+    void registersProtocolFailureBoundaryAndHostInteractionContractRoute() {
+        contextRunner.withUserConfiguration(AuthorizationInteractionFailureConfiguration.class).run(context -> {
+            FilterRegistrationBean<?> registration = context.getBean(
+                    "iamProtocolFailureBoundaryFilterRegistration", FilterRegistrationBean.class);
+
+            assertInstanceOf(IamProtocolFailureBoundaryFilter.class, registration.getFilter());
+            assertTrue(registration.getUrlPatterns().contains("/*"));
+            assertEquals(org.springframework.core.Ordered.HIGHEST_PRECEDENCE + 19, registration.getOrder());
+            assertEquals(IamWebResponseContract.INTERACTION,
+                    context.getBean(ProtocolEndpointFailureContextResolver.class)
+                            .resolveContract("/oauth/interactions/interaction-1/resume"));
         });
     }
 

@@ -48,6 +48,17 @@ public interface ExplicitTenantUserMapper extends BaseMapper<ExplicitTenantUser>
         return selectOne(new QueryWrapper<ExplicitTenantUser>().select("*").lambda()
                 .eq(User::getTenantId, tenantId).eq(User::getUsername, username).eq(User::getStatus, true));
     }
+
+    /**
+     * 按显式可信租户读取凭据校验主体，包含停用账号但不包含逻辑删除用户。
+     *
+     * <p>调用方必须先完成密码校验，再根据 {@code status} 决定是否暴露账号停用状态。</p>
+     */
+    default User selectCredentialVerificationSubject(String tenantId, String username) {
+        return selectOne(new QueryWrapper<ExplicitTenantUser>().select("*").lambda()
+                .eq(User::getTenantId, tenantId).eq(User::getUsername, username));
+    }
+
     /** 按可信租户集合统计未删除用户，包含停用用户；空集合不执行查询。 */
     default java.util.List<org.apollo.oauth.administration.principal.infrastructure.entity.TenantUser>
             countByTenantIdList(java.util.List<String> tenantIds) {

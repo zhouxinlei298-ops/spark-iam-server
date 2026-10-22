@@ -20,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -62,6 +63,8 @@ class BffResponseAssemblerTest {
         assertEquals("2026-01-01 08:00:00", body.get("createdAt"));
         assertEquals("188****0664", body.get("phoneNumber"));
         assertEquals("master", body.get("tenantId"));
+        assertEquals("admin", body.get("preferred_username"));
+        assertFalse(body.containsKey("username"));
     }
 
     /**

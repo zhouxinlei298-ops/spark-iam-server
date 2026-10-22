@@ -8,10 +8,8 @@ import com.github.sparkzxl.iam.core.oauth2.OAuth2ResponseTypes;
 import com.github.sparkzxl.iam.server.client.RegisteredClient;
 import com.github.sparkzxl.iam.server.policy.ProtocolPolicy;
 import com.github.sparkzxl.iam.server.policy.ProtocolPolicyDecision;
-import com.github.sparkzxl.iam.server.policy.ProtocolPolicyEvent;
 import com.github.sparkzxl.iam.server.policy.ProtocolPolicyRequest;
 import java.util.Collections;
-import java.util.Objects;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 

@@ -1,5 +1,7 @@
 package org.apollo.oauth.iam.authorization.infrastructure.handler;
 
+import com.github.sparkzxl.iam.core.exception.IamException;
+import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.authentication.*;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.flow.FlowResult;
@@ -53,11 +55,13 @@ public final class ApolloSocialAuthenticationMethodHandler implements SocialAuth
     @Override
     public AuthenticationResult authenticate(AuthenticationRequest request) {
         if (!(request.command() instanceof AuthenticationCommand.Complete)) {
-            throw new IllegalArgumentException("social authentication requires completion command");
+            throw new IamException(OAuth2ErrorCodes.INVALID_REQUEST,
+                    "social authentication requires completion command");
         }
         AuthenticationCommand.Complete command = (AuthenticationCommand.Complete) request.command();
         if (!(command.proof() instanceof SocialAuthenticationProof)) {
-            throw new IllegalArgumentException("social callback proof is required");
+            throw new IamException(OAuth2ErrorCodes.INVALID_REQUEST,
+                    "social callback proof is required");
         }
         SocialAuthenticationProof proof = (SocialAuthenticationProof) command.proof();
         SocialLoginFlow socialLoginFlow = socialLoginFlowProvider.getObject();
@@ -66,9 +70,10 @@ public final class ApolloSocialAuthenticationMethodHandler implements SocialAuth
         if (!(result instanceof FlowResult.Completed)) {
             if (result instanceof FlowResult.Failed) {
                 FlowResult.Failed failed = (FlowResult.Failed) result;
-                throw new IllegalArgumentException(failed.errorCode());
+                throw new IamException(failed.errorCode(), "social authentication failed");
             }
-            throw new IllegalArgumentException("social authentication did not establish identity");
+            throw new IamException(OAuth2ErrorCodes.SERVER_ERROR,
+                    "social authentication did not establish identity");
         }
         AuthenticatedIdentity identity = ((FlowResult.Completed) result).identity();
         return new AuthenticationResult(identity, AuthenticationEvidenceFactory.social(

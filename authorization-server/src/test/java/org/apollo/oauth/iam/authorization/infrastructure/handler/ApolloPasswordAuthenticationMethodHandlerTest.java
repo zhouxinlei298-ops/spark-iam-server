@@ -1,0 +1,102 @@
+package org.apollo.oauth.iam.authorization.infrastructure.handler;
+
+import com.github.sparkzxl.iam.authentication.AuthenticationCommand;
+import com.github.sparkzxl.iam.authentication.AuthenticationMethod;
+import com.github.sparkzxl.iam.authentication.AuthenticationRequest;
+import com.github.sparkzxl.iam.authentication.PasswordAuthenticationProof;
+import com.github.sparkzxl.iam.core.exception.IamException;
+import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
+import com.github.sparkzxl.iam.server.authentication.CredentialVerificationAuthenticator;
+import com.github.sparkzxl.iam.server.authentication.CredentialVerificationResult;
+import com.github.sparkzxl.iam.server.client.RegisteredClient;
+import com.github.sparkzxl.iam.server.client.RegisteredClientRepository;
+import java.time.Instant;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
+
+/**
+ * 密码交互认证处理器必须稳定区分已验证账号的停用状态与普通凭据失败。
+ */
+@ExtendWith(MockitoExtension.class)
+class ApolloPasswordAuthenticationMethodHandlerTest {
+
+    @Mock
+    private CredentialVerificationAuthenticator authenticator;
+    @Mock
+    private RegisteredClientRepository clientRepository;
+
+    private ApolloPasswordAuthenticationMethodHandler handler;
+
+    @BeforeEach
+    void setUp() {
+        handler = new ApolloPasswordAuthenticationMethodHandler(authenticator, clientRepository);
+        lenient().when(clientRepository.findByClientId("master"))
+                .thenReturn(RegisteredClient.builder("master").build());
+    }
+
+    @Test
+    void verifiedDisabledAccountReturnsStableAccountStateCode() {
+        when(authenticator.authenticate(any())).thenReturn(CredentialVerificationResult.failed(
+                CredentialVerificationResult.Reason.ACCOUNT_DISABLED));
+
+        IamException failure = assertThrows(IamException.class, () -> handler.authenticate(request()));
+
+        assertEquals(OAuth2ErrorCodes.ACCOUNT_DISABLED, failure.code());
+    }
+
+    @Test
+    void wrongPasswordReturnsGenericCredentialFailure() {
+        when(authenticator.authenticate(any())).thenReturn(CredentialVerificationResult.failed(
+                CredentialVerificationResult.Reason.INVALID_PASSWORD));
+
+        IamException failure = assertThrows(IamException.class, () -> handler.authenticate(request()));
+
+        assertEquals(OAuth2ErrorCodes.INVALID_CREDENTIALS, failure.code());
+    }
+
+    @Test
+    void lockedAccountReturnsStableTemporaryStateCode() {
+        when(authenticator.authenticate(any())).thenReturn(CredentialVerificationResult.failed(
+                CredentialVerificationResult.Reason.ACCOUNT_LOCKED));
+
+        IamException failure = assertThrows(IamException.class, () -> handler.authenticate(request()));
+
+        assertEquals(OAuth2ErrorCodes.ACCOUNT_LOCKED, failure.code());
+    }
+
+    @Test
+    void unknownUserReturnsTheSameGenericCredentialFailure() {
+        when(authenticator.authenticate(any())).thenReturn(CredentialVerificationResult.failed(
+                CredentialVerificationResult.Reason.USER_NOT_FOUND));
+
+        IamException failure = assertThrows(IamException.class, () -> handler.authenticate(request()));
+
+        assertEquals(OAuth2ErrorCodes.INVALID_CREDENTIALS, failure.code());
+    }
+
+    @Test
+    void nonCompletionCommandReturnsStableInvalidRequest() {
+        AuthenticationRequest request = new AuthenticationRequest("tenant-a", "master", "interaction-1",
+                AuthenticationCommand.begin(AuthenticationMethod.PASSWORD), Instant.now());
+
+        IamException failure = assertThrows(IamException.class, () -> handler.authenticate(request));
+
+        assertEquals(OAuth2ErrorCodes.INVALID_REQUEST, failure.code());
+    }
+
+    private AuthenticationRequest request() {
+        PasswordAuthenticationProof proof = new PasswordAuthenticationProof("alice",
+                "wrong-password".toCharArray());
+        return new AuthenticationRequest("tenant-a", "master", "interaction-1",
+                AuthenticationCommand.complete(AuthenticationMethod.PASSWORD, proof), Instant.now());
+    }
+}

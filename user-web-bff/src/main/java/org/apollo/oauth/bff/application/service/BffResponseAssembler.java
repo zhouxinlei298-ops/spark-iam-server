@@ -63,11 +63,24 @@ public final class BffResponseAssembler {
         body.put("csrf_token", session.csrfToken());
         body.put("sub", identity.principal().subject());
         body.put("preferred_username", identity.principal().username());
-        body.put("name", identity.principal().displayName());
+        putIfNotBlank(body, "name", stringClaim(identity.claims(), "name"));
         body.put("email", identity.principal().email());
         body.put("can_switch_tenant", canSwitchTenant);
         enrichWithPersonalInfo(body, session);
+        // BFF 会话只暴露 OIDC 标准字段 preferred_username，避免与业务字段 username 重复。
+        body.remove("username");
         return body;
+    }
+
+    private String stringClaim(Map<String, Object> claims, String name) {
+        Object value = claims == null ? null : claims.get(name);
+        return value instanceof String ? (String) value : null;
+    }
+
+    private void putIfNotBlank(Map<String, Object> target, String key, String value) {
+        if (StringUtils.isNotBlank(value)) {
+            target.put(key, value);
+        }
     }
 
     /**

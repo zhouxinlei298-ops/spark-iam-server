@@ -1,6 +1,7 @@
 package org.apollo.oauth.administration.principal.infrastructure.repository;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.core.plugins.InterceptorIgnoreHelper;
 import org.apollo.oauth.administration.principal.infrastructure.entity.ExplicitTenantUser;
@@ -8,7 +9,12 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 import org.apollo.oauth.administration.principal.infrastructure.mapper.ExplicitTenantUserMapper;
 import org.apollo.oauth.administration.principal.infrastructure.mapper.UserMapper;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 
 /** 专用显式租户映射不能抢占普通 User 的框架 Mapper 注册或关闭其租户保护。 */
 class ExplicitTenantUserMapperContractTest {
@@ -30,5 +36,22 @@ class ExplicitTenantUserMapperContractTest {
             assertThat(TableInfoHelper.getTableInfo(ExplicitTenantUser.class).getLogicDeleteSql(false,true))
                     .isEqualTo("is_delete=0");
         }
+    }
+
+    @Test
+    void credentialLookupIncludesDisabledUsersWithinTheTrustedTenantAndUsernameScope() {
+        MybatisConfiguration configuration = new MybatisConfiguration();
+        configuration.addMapper(ExplicitTenantUserMapper.class);
+        ExplicitTenantUserMapper mapper = mock(ExplicitTenantUserMapper.class, CALLS_REAL_METHODS);
+        ExplicitTenantUser disabled = new ExplicitTenantUser();
+        disabled.setId(42L);
+        disabled.setStatus(false);
+        ArgumentCaptor<Wrapper<ExplicitTenantUser>> query = ArgumentCaptor.forClass(Wrapper.class);
+        doReturn(disabled).when(mapper).selectOne(query.capture());
+
+        assertThat(mapper.selectCredentialVerificationSubject("tenant-a", "alice")).isSameAs(disabled);
+        assertThat(query.getValue().getSqlSegment())
+                .contains("tenant_id", "username")
+                .doesNotContain("status");
     }
 }

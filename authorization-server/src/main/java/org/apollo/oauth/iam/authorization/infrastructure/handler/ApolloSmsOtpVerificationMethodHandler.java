@@ -1,5 +1,6 @@
 package org.apollo.oauth.iam.authorization.infrastructure.handler;
 
+import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
 import com.github.sparkzxl.iam.authentication.OtpVerificationProof;
 import com.github.sparkzxl.iam.authentication.VerificationCommand;
@@ -166,7 +167,7 @@ public class ApolloSmsOtpVerificationMethodHandler implements VerificationMethod
         try {
             userId = Long.parseLong(request.identity().principal().subject());
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException("verification subject is invalid");
+            throw new IamException(OAuth2ErrorCodes.INVALID_REQUEST, "verification subject is invalid");
         }
         return new VerificationChallengeBinding(request.tenantId(), userId, request.clientId(),
                 request.interactionId(), VerificationMethod.SMS_OTP.value(), target.trim());
@@ -183,7 +184,7 @@ public class ApolloSmsOtpVerificationMethodHandler implements VerificationMethod
         try {
             userId = Long.parseLong(request.identity().principal().subject());
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException("verification subject is invalid");
+            throw new IamException(OAuth2ErrorCodes.INVALID_REQUEST, "verification subject is invalid");
         }
         VerificationCredential credential = credentialRepository.findActive(request.tenantId(), userId,
                 VerificationMethod.SMS_OTP.value()).orElse(null);

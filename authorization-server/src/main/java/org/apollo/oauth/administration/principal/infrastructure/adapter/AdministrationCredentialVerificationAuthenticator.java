@@ -6,6 +6,7 @@ import com.github.sparkzxl.iam.server.authentication.CredentialVerificationReque
 import com.github.sparkzxl.iam.server.authentication.CredentialVerificationResult;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.oauth.application.port.CredentialAttemptProtectionPort;
 import org.apollo.oauth.administration.principal.domain.repository.UserRepository;
@@ -34,6 +35,7 @@ import org.springframework.stereotype.Component;
 public class AdministrationCredentialVerificationAuthenticator implements CredentialVerificationAuthenticator {
 
     private static final String TENANT_ID_ATTRIBUTE = "tenant_id";
+    private static final String DUMMY_PASSWORD_HASH = PasswordUtils.encodePassword(UUID.randomUUID().toString());
 
     private final UserRepository userRepository;
     private final UserProtectionService userProtectionService;
@@ -78,32 +80,34 @@ public class AdministrationCredentialVerificationAuthenticator implements Creden
         if (protection.isLocked()) {
             return CredentialVerificationResult.failed(CredentialVerificationResult.Reason.ACCOUNT_LOCKED);
         }
-        User user = userRepository.getByTenantIdAndUsername(tenantId, username);
-        if (user == null || user.getId() == null) {
+        User user = userRepository.getCredentialVerificationSubject(tenantId, username);
+        boolean knownUser = user != null && user.getId() != null;
+        if (!passwordMatches(request.password(), knownUser ? user : null)) {
             protection.recordFailure();
-            return CredentialVerificationResult.failed(CredentialVerificationResult.Reason.USER_NOT_FOUND);
-        }
-        if (!Boolean.TRUE.equals(user.getStatus())) {
-            protection.recordFailure();
-            loginAuditApplicationService.recordPasswordFailure(user.getId(), tenantId);
-            return CredentialVerificationResult.failed(CredentialVerificationResult.Reason.ACCOUNT_DISABLED);
+            if (knownUser) {
+                loginAuditApplicationService.recordPasswordFailure(user.getId(), tenantId);
+            }
+            return CredentialVerificationResult.failed(knownUser
+                    ? CredentialVerificationResult.Reason.INVALID_PASSWORD
+                    : CredentialVerificationResult.Reason.USER_NOT_FOUND);
         }
         if (!tenantId.equals(user.getTenantId())) {
             protection.recordFailure();
             loginAuditApplicationService.recordPasswordFailure(user.getId(), tenantId);
             return CredentialVerificationResult.failed(CredentialVerificationResult.Reason.TENANT_MISMATCH);
         }
-        if (!PasswordUtils.verifyPassword(request.password(), user.getPassword())) {
+        if (!Boolean.TRUE.equals(user.getStatus())) {
             protection.recordFailure();
             loginAuditApplicationService.recordPasswordFailure(user.getId(), tenantId);
-            return CredentialVerificationResult.failed(CredentialVerificationResult.Reason.INVALID_PASSWORD);
+            return CredentialVerificationResult.failed(CredentialVerificationResult.Reason.ACCOUNT_DISABLED);
         }
         AuthenticatedIdentitySnapshot snapshot = identitySnapshot(user);
-        if (snapshot == null || !tenantId.equals(snapshot.getTenantId().getValue())) {
+        if (snapshot == null) {
+            throw new IllegalStateException("authenticated user snapshot is unavailable");
+        }
+        if (!tenantId.equals(snapshot.getTenantId().getValue())) {
             protection.recordFailure();
-            return CredentialVerificationResult.failed(snapshot == null
-                    ? CredentialVerificationResult.Reason.ACCOUNT_DISABLED
-                    : CredentialVerificationResult.Reason.TENANT_MISMATCH);
+            return CredentialVerificationResult.failed(CredentialVerificationResult.Reason.TENANT_MISMATCH);
         }
         protection.recordSuccess();
         return CredentialVerificationResult.authenticated(identityMapper.map(snapshot));
@@ -114,9 +118,9 @@ public class AdministrationCredentialVerificationAuthenticator implements Creden
         return tenantId instanceof String && StringUtils.isNotBlank((String) tenantId) ? (String) tenantId : null;
     }
 
-    private boolean isActiveUserInTenant(User user, String tenantId) {
-        return user != null && user.getId() != null && Boolean.TRUE.equals(user.getStatus())
-                && tenantId.equals(user.getTenantId());
+    private boolean passwordMatches(String rawPassword, User user) {
+        return PasswordUtils.verifyPassword(rawPassword,
+                user == null ? DUMMY_PASSWORD_HASH : user.getPassword());
     }
 
     private AuthenticatedIdentitySnapshot identitySnapshot(User user) {

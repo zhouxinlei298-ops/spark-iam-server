@@ -141,6 +141,18 @@ public class UserRepositoryImpl extends SuperCacheServiceImpl<UserMapper, User> 
      * {@inheritDoc}
      */
     @Override
+    public User getCredentialVerificationSubject(String tenantId, String username) {
+        if (tenantId == null || tenantId.trim().isEmpty()
+                || username == null || username.trim().isEmpty()) {
+            return null;
+        }
+        return explicitTenantUserMapper.selectCredentialVerificationSubject(tenantId.trim(), username.trim());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public User getByCode(String code) {
         CacheKey cacheKey = new UserCodeCacheKeyBuilder().key(code);
         Function<CacheKey, Object> loader = k -> getObj(new LambdaQueryWrapper<User>()

@@ -2,6 +2,8 @@ package org.apollo.oauth.iam.authorization.infrastructure.handler;
 
 import com.github.sparkzxl.iam.authentication.*;
 import com.github.sparkzxl.iam.core.context.TenantId;
+import com.github.sparkzxl.iam.core.exception.IamException;
+import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.webauthn.*;
 import java.util.Objects;
@@ -82,11 +84,13 @@ public class ApolloPasskeyAuthenticationMethodHandler implements PasskeyAuthenti
     @Override
     public AuthenticationResult authenticate(AuthenticationRequest request) {
         if (!(request.command() instanceof AuthenticationCommand.Complete)) {
-            throw new IllegalArgumentException("passkey authentication requires completion command");
+            throw new IamException(OAuth2ErrorCodes.INVALID_REQUEST,
+                    "passkey authentication requires completion command");
         }
         AuthenticationCommand.Complete command = (AuthenticationCommand.Complete) request.command();
         if (!(command.proof() instanceof PasskeyAuthenticationProof)) {
-            throw new IllegalArgumentException("passkey assertion proof is required");
+            throw new IamException(OAuth2ErrorCodes.INVALID_REQUEST,
+                    "passkey assertion proof is required");
         }
         WebAuthnRpConfiguration configuration = resolveConfiguration(
                 TenantId.of(request.tenantId()), request.clientId());
@@ -113,7 +117,7 @@ public class ApolloPasskeyAuthenticationMethodHandler implements PasskeyAuthenti
                     "Passkey 校验未通过，请重新发起请求", failure);
         }
         if (!configuration.tenantId().equals(success.credential().tenantId())) {
-            throw new IllegalArgumentException("credential tenant mismatch");
+            throw new IamException(OAuth2ErrorCodes.INVALID_REQUEST, "credential tenant mismatch");
         }
         AuthenticatedIdentity identity = userDetailsService.loadBySubject(success.credential().userId());
         return new AuthenticationResult(identity, AuthenticationEvidenceFactory.passkey(identity,

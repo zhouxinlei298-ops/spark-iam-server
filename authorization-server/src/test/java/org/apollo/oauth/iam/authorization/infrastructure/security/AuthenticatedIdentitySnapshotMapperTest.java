@@ -87,6 +87,22 @@ class AuthenticatedIdentitySnapshotMapperTest {
     }
 
     @Test
+    void keepsLoginNameFullNameAndNicknameInDistinctFields() {
+        AuthenticatedIdentitySnapshot snapshot = new AuthenticatedIdentitySnapshot(
+                SubjectId.of("1"), TenantId.of("tenant-a"), "alice", "Alice Zhang", "Ali",
+                "a****e@example.com", null, "Ali", null, null, null, null,
+                Boolean.TRUE, Boolean.FALSE, new LinkedHashMap<>(), null);
+
+        AuthenticatedIdentity identity = mapper.map(snapshot);
+
+        assertEquals("alice", identity.principal().username());
+        assertEquals("Ali", identity.principal().displayName());
+        assertEquals("alice", identity.claims().get("preferred_username"));
+        assertEquals("Alice Zhang", identity.claims().get("name"));
+        assertEquals("Ali", identity.claims().get("nickname"));
+    }
+
+    @Test
     void leavesMalformedJsonAsString() {
         Map<String, String> attributes = new LinkedHashMap<>();
         attributes.put("broken", "{not valid json");

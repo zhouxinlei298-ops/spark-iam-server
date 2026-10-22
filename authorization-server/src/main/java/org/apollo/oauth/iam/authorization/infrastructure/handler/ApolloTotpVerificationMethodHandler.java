@@ -1,5 +1,6 @@
 package org.apollo.oauth.iam.authorization.infrastructure.handler;
 
+import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.authentication.OtpVerificationProof;
 import com.github.sparkzxl.iam.authentication.VerificationCommand;
 import com.github.sparkzxl.iam.authentication.VerificationErrorCode;
@@ -296,7 +297,7 @@ public class ApolloTotpVerificationMethodHandler implements VerificationMethodHa
         try {
             return Long.valueOf(identity.principal().subject());
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException("verification subject is invalid");
+            throw new IamException(OAuth2ErrorCodes.INVALID_REQUEST, "verification subject is invalid");
         }
     }
 
