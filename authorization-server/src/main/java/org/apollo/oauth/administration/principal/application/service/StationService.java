@@ -24,7 +24,7 @@ public interface StationService {
      * 岗位信息分页条件查询
      *
      * @param page        分页入参
-     * @param stationDto: 岗位信息DTO分页查询对象
+     * @param stationDto 岗位信息DTO分页查询对象
      * @return Page<StationVO>
      */
     Page<StationVO> page(Page<Station> page, StationDTO stationDto);
@@ -32,12 +32,17 @@ public interface StationService {
     /**
      * 岗位信息集合条件查询
      *
-     * @param stationDto: 岗位信息DTO查询对象
+     * @param stationDto 岗位信息DTO查询对象
      * @return List<StationVO>
      */
     List<StationVO> list(StationDTO stationDto);
 
-    /** 普通管理展示列表，最多返回500条主记录。 */
+    /**
+     * 查询岗位普通管理展示列表。
+     *
+     * @param stationDto 岗位查询对象
+     * @return 岗位展示列表，最多返回 500 条主记录
+     */
     List<StationVO> listForManagement(StationDTO stationDto);
 
     /**

@@ -23,7 +23,7 @@ public interface FlowResolutionAuditService {
      * Flow解析审计分页条件查询
      *
      * @param page                    分页入参
-     * @param flowResolutionAuditDto: Flow解析审计DTO分页查询对象
+     * @param flowResolutionAuditDto Flow解析审计DTO分页查询对象
      * @return Page<FlowResolutionAuditVO>
      */
     Page<FlowResolutionAuditVO> page(Page<FlowResolutionAudit> page, FlowResolutionAuditDTO flowResolutionAuditDto);
@@ -32,7 +32,7 @@ public interface FlowResolutionAuditService {
     /**
      * Flow解析审计集合条件查询
      *
-     * @param flowResolutionAuditDto: Flow解析审计DTO查询对象
+     * @param flowResolutionAuditDto Flow解析审计DTO查询对象
      * @return List<FlowResolutionAuditVO>
      */
     List<FlowResolutionAuditVO> list(FlowResolutionAuditDTO flowResolutionAuditDto);

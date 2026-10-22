@@ -25,7 +25,7 @@ public interface EnterpriseCaService {
      * 企业CA信息表分页条件查询
      *
      * @param page             分页入参
-     * @param enterpriseCaDto: 企业CA信息表DTO分页查询对象
+     * @param enterpriseCaDto 企业CA信息表DTO分页查询对象
      * @return Page<EnterpriseCaVO>
      */
     Page<EnterpriseCaVO> page(Page<EnterpriseCa> page, EnterpriseCaDTO enterpriseCaDto);
@@ -34,7 +34,7 @@ public interface EnterpriseCaService {
     /**
      * 企业CA信息表集合条件查询
      *
-     * @param enterpriseCaDto: 企业CA信息表DTO查询对象
+     * @param enterpriseCaDto 企业CA信息表DTO查询对象
      * @return List<EnterpriseCaVO>
      */
     List<EnterpriseCaVO> list(EnterpriseCaDTO enterpriseCaDto);

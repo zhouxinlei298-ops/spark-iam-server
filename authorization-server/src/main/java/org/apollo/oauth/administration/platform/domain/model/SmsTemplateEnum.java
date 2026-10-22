@@ -5,6 +5,8 @@ import lombok.Getter;
 
 /**
  * IAM 短信模板类型。
+ * @author zhouxinlei
+ * @since 2026-10-23
  */
 @Getter
 @AllArgsConstructor

@@ -25,7 +25,7 @@ public interface LoginLogService {
      * 登录日志分页条件查询
      *
      * @param page         分页入参
-     * @param loginLogDto: 登录日志DTO分页查询对象
+     * @param loginLogDto 登录日志DTO分页查询对象
      * @return Page<LoginLogVO>
      */
     Page<LoginLogVO> page(Page<LoginLog> page, LoginLogDTO loginLogDto);
@@ -34,7 +34,7 @@ public interface LoginLogService {
     /**
      * 登录日志集合条件查询
      *
-     * @param loginLogDto: 登录日志DTO查询对象
+     * @param loginLogDto 登录日志DTO查询对象
      * @return List<LoginLogVO>
      */
     List<LoginLogVO> list(LoginLogDTO loginLogDto);

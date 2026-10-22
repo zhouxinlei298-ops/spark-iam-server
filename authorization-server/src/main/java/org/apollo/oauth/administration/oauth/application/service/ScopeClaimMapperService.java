@@ -23,7 +23,7 @@ public interface ScopeClaimMapperService {
      * Scope扩展声明映射器分页条件查询
      *
      * @param page                 分页入参
-     * @param scopeClaimMapperDto: Scope扩展声明映射器DTO分页查询对象
+     * @param scopeClaimMapperDto Scope扩展声明映射器DTO分页查询对象
      * @return Page<ScopeClaimMapperVO>
      */
     Page<ScopeClaimMapperVO> page(Page<ScopeClaimMapper> page, ScopeClaimMapperDTO scopeClaimMapperDto);
@@ -32,7 +32,7 @@ public interface ScopeClaimMapperService {
     /**
      * Scope扩展声明映射器集合条件查询
      *
-     * @param scopeClaimMapperDto: Scope扩展声明映射器DTO查询对象
+     * @param scopeClaimMapperDto Scope扩展声明映射器DTO查询对象
      * @return List<ScopeClaimMapperVO>
      */
     List<ScopeClaimMapperVO> list(ScopeClaimMapperDTO scopeClaimMapperDto);

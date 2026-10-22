@@ -24,7 +24,7 @@ public interface RoleGroupService {
      * 角色组分页条件查询
      *
      * @param page          分页入参
-     * @param roleGroupDto: 角色组DTO分页查询对象
+     * @param roleGroupDto 角色组DTO分页查询对象
      * @return Page<RoleGroupVO>
      */
     Page<RoleGroupVO> page(Page<RoleGroup> page, RoleGroupDTO roleGroupDto);
@@ -33,7 +33,7 @@ public interface RoleGroupService {
     /**
      * 角色组集合条件查询
      *
-     * @param roleGroupDto: 角色组DTO查询对象
+     * @param roleGroupDto 角色组DTO查询对象
      * @return List<RoleGroupVO>
      */
     List<RoleGroupVO> list(RoleGroupDTO roleGroupDto);

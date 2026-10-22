@@ -40,8 +40,8 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 分页条件查询
      *
-     * @param flowEventOutboxDto: Flow事件outboxDTO对象
-     * @param page:               分页入参
+     * @param flowEventOutboxDto Flow事件outboxDTO对象
+     * @param page 分页入参
      * @return Page<FlowEventOutboxVO>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -59,7 +59,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 分页条件检查
      *
-     * @param flowEventOutboxDto: Flow事件outboxDTO对象
+     * @param flowEventOutboxDto Flow事件outboxDTO对象
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -70,7 +70,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 分页查询模型转换
      *
-     * @param flowEventOutboxDto: Flow事件outboxDTO对象
+     * @param flowEventOutboxDto Flow事件outboxDTO对象
      * @return FlowEventOutbox
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -82,8 +82,8 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 构建分页查询条件
      *
-     * @param flowEventOutbox: Flow事件outbox
-     * @param queryWrapper:    查询Wrapper
+     * @param flowEventOutbox Flow事件outbox
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -94,7 +94,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param flowEventOutboxVoPage: 分页显示VO
+     * @param flowEventOutboxVoPage 分页显示VO
      * @return Page<FlowEventOutbox>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -108,7 +108,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<FlowEventOutbox>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -120,7 +120,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 集合条件查询
      *
-     * @param flowEventOutboxDto: Flow事件outboxDTO对象
+     * @param flowEventOutboxDto Flow事件outboxDTO对象
      * @return List<FlowEventOutboxVO>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -139,7 +139,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 集合条件检查
      *
-     * @param flowEventOutboxDto: Flow事件outboxDTO对象
+     * @param flowEventOutboxDto Flow事件outboxDTO对象
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -150,7 +150,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 列表查询模型转换
      *
-     * @param flowEventOutboxDto: Flow事件outboxDTO对象
+     * @param flowEventOutboxDto Flow事件outboxDTO对象
      * @return Page<FlowEventOutbox>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -162,8 +162,8 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 构建列表查询条件
      *
-     * @param flowEventOutbox: Flow事件outbox
-     * @param queryWrapper:    查询Wrapper
+     * @param flowEventOutbox Flow事件outbox
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -174,7 +174,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 列表显示模型转换
      *
-     * @param flowEventOutboxList: Flow事件outbox列表
+     * @param flowEventOutboxList Flow事件outbox列表
      * @return List<FlowEventOutboxVO>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -186,7 +186,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param flowEventOutboxVoList: Flow事件outboxVO列表
+     * @param flowEventOutboxVoList Flow事件outboxVO列表
      * @return List<FlowEventOutbox>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -200,7 +200,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return FlowEventOutboxVO
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -215,7 +215,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 详情显示模型转换
      *
-     * @param flowEventOutbox: Flow事件outbox
+     * @param flowEventOutbox Flow事件outbox
      * @return FlowEventOutboxVO
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -227,7 +227,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param flowEventOutboxVo: Flow事件outboxVO
+     * @param flowEventOutboxVo Flow事件outboxVO
      * @return FlowEventOutbox
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -255,7 +255,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 保存检查
      *
-     * @param flowEventOutboxSaveDto: Flow事件outbox保存Dto
+     * @param flowEventOutboxSaveDto Flow事件outbox保存Dto
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -266,7 +266,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 新增模型转换
      *
-     * @param flowEventOutboxSaveDto: Flow事件outbox保存Dto
+     * @param flowEventOutboxSaveDto Flow事件outbox保存Dto
      * @return FlowEventOutbox
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -296,7 +296,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 更新检查
      *
-     * @param flowEventOutboxUpdateDto: Flow事件outbox更新对象
+     * @param flowEventOutboxUpdateDto Flow事件outbox更新对象
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -307,8 +307,8 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 构建修改条件
      *
-     * @param flowEventOutbox: Flow事件outbox
-     * @param updateWrapper:   更新Wrapper
+     * @param flowEventOutbox Flow事件outbox
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -320,7 +320,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 修改模型转换
      *
-     * @param flowEventOutboxUpdateDto: Flow事件outbox更新对象
+     * @param flowEventOutboxUpdateDto Flow事件outbox更新对象
      * @return FlowEventOutbox
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -333,7 +333,7 @@ public class FlowEventOutboxServiceImpl implements FlowEventOutboxService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38

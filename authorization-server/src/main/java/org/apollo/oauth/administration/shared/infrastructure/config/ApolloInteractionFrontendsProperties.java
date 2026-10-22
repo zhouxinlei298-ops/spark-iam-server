@@ -44,6 +44,8 @@ public class ApolloInteractionFrontendsProperties {
 
     /**
      * 前端登记配置项。
+      * @author zhouxinlei
+      * @since 2026-10-23
      */
     @Getter
     @Setter
@@ -82,6 +84,8 @@ public class ApolloInteractionFrontendsProperties {
 
     /**
      * 页面类型与前端路由映射。
+      * @author zhouxinlei
+      * @since 2026-10-23
      */
     @Getter
     @Setter

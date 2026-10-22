@@ -47,8 +47,8 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 分页条件查询
      *
-     * @param tenantSsoPolicyDto: 租户SSO策略DTO对象
-     * @param page:               分页入参
+     * @param tenantSsoPolicyDto 租户SSO策略DTO对象
+     * @param page 分页入参
      * @return Page<TenantSsoPolicyVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -66,7 +66,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 分页条件检查
      *
-     * @param tenantSsoPolicyDto: 租户SSO策略DTO对象
+     * @param tenantSsoPolicyDto 租户SSO策略DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -77,7 +77,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 分页查询模型转换
      *
-     * @param tenantSsoPolicyDto: 租户SSO策略DTO对象
+     * @param tenantSsoPolicyDto 租户SSO策略DTO对象
      * @return TenantSsoPolicy
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -89,8 +89,8 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 构建分页查询条件
      *
-     * @param tenantSsoPolicy: 租户SSO策略
-     * @param queryWrapper:    查询Wrapper
+     * @param tenantSsoPolicy 租户SSO策略
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -101,7 +101,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param tenantSsoPolicyVoPage: 分页显示VO
+     * @param tenantSsoPolicyVoPage 分页显示VO
      * @return Page<TenantSsoPolicy>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -115,7 +115,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<TenantSsoPolicy>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -127,7 +127,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 集合条件查询
      *
-     * @param tenantSsoPolicyDto: 租户SSO策略DTO对象
+     * @param tenantSsoPolicyDto 租户SSO策略DTO对象
      * @return List<TenantSsoPolicyVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -146,7 +146,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 集合条件检查
      *
-     * @param tenantSsoPolicyDto: 租户SSO策略DTO对象
+     * @param tenantSsoPolicyDto 租户SSO策略DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -157,7 +157,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 列表查询模型转换
      *
-     * @param tenantSsoPolicyDto: 租户SSO策略DTO对象
+     * @param tenantSsoPolicyDto 租户SSO策略DTO对象
      * @return Page<TenantSsoPolicy>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -169,8 +169,8 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 构建列表查询条件
      *
-     * @param tenantSsoPolicy: 租户SSO策略
-     * @param queryWrapper:    查询Wrapper
+     * @param tenantSsoPolicy 租户SSO策略
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -181,7 +181,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 列表显示模型转换
      *
-     * @param tenantSsoPolicyList: 租户SSO策略列表
+     * @param tenantSsoPolicyList 租户SSO策略列表
      * @return List<TenantSsoPolicyVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -193,7 +193,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param tenantSsoPolicyVoList: 租户SSO策略VO列表
+     * @param tenantSsoPolicyVoList 租户SSO策略VO列表
      * @return List<TenantSsoPolicy>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -207,7 +207,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return TenantSsoPolicyVO
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -222,7 +222,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 详情显示模型转换
      *
-     * @param tenantSsoPolicy: 租户SSO策略
+     * @param tenantSsoPolicy 租户SSO策略
      * @return TenantSsoPolicyVO
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -234,7 +234,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param tenantSsoPolicyVo: 租户SSO策略VO
+     * @param tenantSsoPolicyVo 租户SSO策略VO
      * @return TenantSsoPolicy
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -266,7 +266,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 保存检查
      *
-     * @param tenantSsoPolicySaveDto: 租户SSO策略保存Dto
+     * @param tenantSsoPolicySaveDto 租户SSO策略保存Dto
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -279,7 +279,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 新增模型转换
      *
-     * @param tenantSsoPolicySaveDto: 租户SSO策略保存Dto
+     * @param tenantSsoPolicySaveDto 租户SSO策略保存Dto
      * @return TenantSsoPolicy
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -313,7 +313,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 更新检查
      *
-     * @param tenantSsoPolicyUpdateDto: 租户SSO策略更新对象
+     * @param tenantSsoPolicyUpdateDto 租户SSO策略更新对象
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -326,8 +326,8 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 构建修改条件
      *
-     * @param tenantSsoPolicy: 租户SSO策略
-     * @param updateWrapper:   更新Wrapper
+     * @param tenantSsoPolicy 租户SSO策略
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -365,7 +365,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 修改模型转换
      *
-     * @param tenantSsoPolicyUpdateDto: 租户SSO策略更新对象
+     * @param tenantSsoPolicyUpdateDto 租户SSO策略更新对象
      * @return TenantSsoPolicy
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -378,7 +378,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24

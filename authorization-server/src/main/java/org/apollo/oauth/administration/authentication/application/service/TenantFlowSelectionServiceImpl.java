@@ -40,8 +40,8 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 分页条件查询
      *
-     * @param tenantFlowSelectionDto: 租户Flow选择状态DTO对象
-     * @param page:                   分页入参
+     * @param tenantFlowSelectionDto 租户Flow选择状态DTO对象
+     * @param page 分页入参
      * @return Page<TenantFlowSelectionVO>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -59,7 +59,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 分页条件检查
      *
-     * @param tenantFlowSelectionDto: 租户Flow选择状态DTO对象
+     * @param tenantFlowSelectionDto 租户Flow选择状态DTO对象
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -70,7 +70,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 分页查询模型转换
      *
-     * @param tenantFlowSelectionDto: 租户Flow选择状态DTO对象
+     * @param tenantFlowSelectionDto 租户Flow选择状态DTO对象
      * @return TenantFlowSelection
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -82,8 +82,8 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 构建分页查询条件
      *
-     * @param tenantFlowSelection: 租户Flow选择状态
-     * @param queryWrapper:        查询Wrapper
+     * @param tenantFlowSelection 租户Flow选择状态
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -94,7 +94,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 分页,增强返回参数追加
      *
-     * @param tenantFlowSelectionVoPage: 分页显示VO
+     * @param tenantFlowSelectionVoPage 分页显示VO
      * @return Page<TenantFlowSelection>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -108,7 +108,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<TenantFlowSelection>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -120,7 +120,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 集合条件查询
      *
-     * @param tenantFlowSelectionDto: 租户Flow选择状态DTO对象
+     * @param tenantFlowSelectionDto 租户Flow选择状态DTO对象
      * @return List<TenantFlowSelectionVO>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -139,7 +139,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 集合条件检查
      *
-     * @param tenantFlowSelectionDto: 租户Flow选择状态DTO对象
+     * @param tenantFlowSelectionDto 租户Flow选择状态DTO对象
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -150,7 +150,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 列表查询模型转换
      *
-     * @param tenantFlowSelectionDto: 租户Flow选择状态DTO对象
+     * @param tenantFlowSelectionDto 租户Flow选择状态DTO对象
      * @return Page<TenantFlowSelection>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -162,8 +162,8 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 构建列表查询条件
      *
-     * @param tenantFlowSelection: 租户Flow选择状态
-     * @param queryWrapper:        查询Wrapper
+     * @param tenantFlowSelection 租户Flow选择状态
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -174,7 +174,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 列表显示模型转换
      *
-     * @param tenantFlowSelectionList: 租户Flow选择状态列表
+     * @param tenantFlowSelectionList 租户Flow选择状态列表
      * @return List<TenantFlowSelectionVO>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -186,7 +186,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 集合,增强返回参数追加
      *
-     * @param tenantFlowSelectionVoList: 租户Flow选择状态VO列表
+     * @param tenantFlowSelectionVoList 租户Flow选择状态VO列表
      * @return List<TenantFlowSelection>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -200,7 +200,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return TenantFlowSelectionVO
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -215,7 +215,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 详情显示模型转换
      *
-     * @param tenantFlowSelection: 租户Flow选择状态
+     * @param tenantFlowSelection 租户Flow选择状态
      * @return TenantFlowSelectionVO
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -227,7 +227,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 单条，增强返回参数追加
      *
-     * @param tenantFlowSelectionVo: 租户Flow选择状态VO
+     * @param tenantFlowSelectionVo 租户Flow选择状态VO
      * @return TenantFlowSelection
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -255,7 +255,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 保存检查
      *
-     * @param tenantFlowSelectionSaveDto: 租户Flow选择状态保存Dto
+     * @param tenantFlowSelectionSaveDto 租户Flow选择状态保存Dto
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -266,7 +266,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 新增模型转换
      *
-     * @param tenantFlowSelectionSaveDto: 租户Flow选择状态保存Dto
+     * @param tenantFlowSelectionSaveDto 租户Flow选择状态保存Dto
      * @return TenantFlowSelection
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -296,7 +296,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 更新检查
      *
-     * @param tenantFlowSelectionUpdateDto: 租户Flow选择状态更新对象
+     * @param tenantFlowSelectionUpdateDto 租户Flow选择状态更新对象
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -307,8 +307,8 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 构建修改条件
      *
-     * @param tenantFlowSelection: 租户Flow选择状态
-     * @param updateWrapper:       更新Wrapper
+     * @param tenantFlowSelection 租户Flow选择状态
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -320,7 +320,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 修改模型转换
      *
-     * @param tenantFlowSelectionUpdateDto: 租户Flow选择状态更新对象
+     * @param tenantFlowSelectionUpdateDto 租户Flow选择状态更新对象
      * @return TenantFlowSelection
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -333,7 +333,7 @@ public class TenantFlowSelectionServiceImpl implements TenantFlowSelectionServic
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50

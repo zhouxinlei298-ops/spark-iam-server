@@ -23,7 +23,7 @@ public interface PlatformFlowDefinitionService {
      * 平台Flow定义分页条件查询
      *
      * @param page                       分页入参
-     * @param platformFlowDefinitionDto: 平台Flow定义DTO分页查询对象
+     * @param platformFlowDefinitionDto 平台Flow定义DTO分页查询对象
      * @return Page<PlatformFlowDefinitionVO>
      */
     Page<PlatformFlowDefinitionVO> page(Page<PlatformFlowDefinition> page, PlatformFlowDefinitionDTO platformFlowDefinitionDto);
@@ -32,7 +32,7 @@ public interface PlatformFlowDefinitionService {
     /**
      * 平台Flow定义集合条件查询
      *
-     * @param platformFlowDefinitionDto: 平台Flow定义DTO查询对象
+     * @param platformFlowDefinitionDto 平台Flow定义DTO查询对象
      * @return List<PlatformFlowDefinitionVO>
      */
     List<PlatformFlowDefinitionVO> list(PlatformFlowDefinitionDTO platformFlowDefinitionDto);

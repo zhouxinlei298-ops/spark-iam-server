@@ -12,7 +12,12 @@ import org.apollo.oauth.administration.shared.contract.scope.ScopePolicyQuery;
 import org.apollo.oauth.administration.shared.contract.scope.ScopePolicySnapshot;
 import org.springframework.stereotype.Component;
 
-/** 由数据 owner 映射不可变快照，不吞掉异常、不改变授权策略。 */
+/**
+ * 由数据 owner 映射不可变快照，不吞掉异常、不改变授权策略。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Component
 @RequiredArgsConstructor
 public class ScopePolicyQueryAdapter implements ScopePolicyQuery {

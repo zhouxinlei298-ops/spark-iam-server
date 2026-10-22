@@ -62,8 +62,8 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 分页条件查询
      *
-     * @param roleDto: 角色信息DTO对象
-     * @param page:    分页入参
+     * @param roleDto 角色信息DTO对象
+     * @param page 分页入参
      * @return Page<RoleVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -89,7 +89,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 分页条件检查
      *
-     * @param roleDto: 角色信息DTO对象
+     * @param roleDto 角色信息DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -100,7 +100,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 分页查询模型转换
      *
-     * @param roleDto: 角色信息DTO对象
+     * @param roleDto 角色信息DTO对象
      * @return Role
      * @author zhouxinlei
      * @since 2022-12-06
@@ -112,8 +112,8 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 构建分页查询条件
      *
-     * @param role:         角色信息
-     * @param queryWrapper: 查询Wrapper
+     * @param role 角色信息
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -128,7 +128,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param roleVoPage: 分页显示VO
+     * @param roleVoPage 分页显示VO
      * @return Page<Role>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -161,7 +161,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<Role>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -173,7 +173,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 集合条件查询
      *
-     * @param roleDto: 角色信息DTO对象
+     * @param roleDto 角色信息DTO对象
      * @return List<RoleVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -213,7 +213,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 集合条件检查
      *
-     * @param roleDto: 角色信息DTO对象
+     * @param roleDto 角色信息DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -224,7 +224,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 列表查询模型转换
      *
-     * @param roleDto: 角色信息DTO对象
+     * @param roleDto 角色信息DTO对象
      * @return Page<Role>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -236,8 +236,8 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 构建列表查询条件
      *
-     * @param role:         角色信息
-     * @param queryWrapper: 查询Wrapper
+     * @param role 角色信息
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -250,7 +250,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 列表显示模型转换
      *
-     * @param roleList: 角色信息列表
+     * @param roleList 角色信息列表
      * @return List<RoleVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -262,7 +262,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param roleVoList: 角色信息VO列表
+     * @param roleVoList 角色信息VO列表
      * @return List<Role>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -295,7 +295,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return RoleVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -310,7 +310,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 详情显示模型转换
      *
-     * @param role: 角色信息
+     * @param role 角色信息
      * @return RoleVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -322,7 +322,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param roleVO: 角色信息VO
+     * @param roleVO 角色信息VO
      * @return Role
      * @author zhouxinlei
      * @since 2022-12-06
@@ -354,7 +354,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 保存检查
      *
-     * @param roleSaveDto: 角色信息保存Dto
+     * @param roleSaveDto 角色信息保存Dto
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -367,7 +367,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 新增模型转换
      *
-     * @param roleSaveDto: 角色信息保存Dto
+     * @param roleSaveDto 角色信息保存Dto
      * @return Role
      * @author zhouxinlei
      * @since 2022-12-06
@@ -402,7 +402,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 更新检查
      *
-     * @param roleUpdateDto: 角色信息更新对象
+     * @param roleUpdateDto 角色信息更新对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -417,8 +417,8 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 构建修改条件
      *
-     * @param role:          角色信息
-     * @param updateWrapper: 更新Wrapper
+     * @param role 角色信息
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -430,7 +430,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 修改模型转换
      *
-     * @param roleUpdateDto: 角色信息更新对象
+     * @param roleUpdateDto 角色信息更新对象
      * @return Role
      * @author zhouxinlei
      * @since 2022-12-06
@@ -442,7 +442,7 @@ public class RoleServiceImpl implements RoleService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2022-12-06

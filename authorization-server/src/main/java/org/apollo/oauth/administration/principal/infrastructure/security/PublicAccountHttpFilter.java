@@ -207,11 +207,23 @@ public class PublicAccountHttpFilter extends OncePerRequestFilter {
         response.getWriter().write("{\"message\":\"公开账号请求被拒绝\"}");
     }
 
+    /**
+     * 公开账号请求正文超过固定上限时的内部信号。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     private static final class BodyLimitException extends IOException {
         private static final long serialVersionUID = 1L;
     }
 
-    /** 只在本请求生命周期内提供已验证正文，不设置请求属性或日志缓存。 */
+    /**
+     * 只在本请求生命周期内提供已验证正文，不设置请求属性或日志缓存。
+     *
+      * @author zhouxinlei
+      * @since 2026-10-23
+     */
     private static final class ReplayableRequest extends HttpServletRequestWrapper {
         private final byte[] body;
 

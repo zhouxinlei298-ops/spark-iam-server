@@ -25,7 +25,7 @@ public interface SocialProviderSecretAuditService {
      * 社交供应商密钥审计分页条件查询
      *
      * @param page                          分页入参
-     * @param socialProviderSecretAuditDto: 社交供应商密钥审计DTO分页查询对象
+     * @param socialProviderSecretAuditDto 社交供应商密钥审计DTO分页查询对象
      * @return Page<SocialProviderSecretAuditVO>
      */
     Page<SocialProviderSecretAuditVO> page(Page<SocialProviderSecretAudit> page, SocialProviderSecretAuditDTO socialProviderSecretAuditDto);
@@ -34,7 +34,7 @@ public interface SocialProviderSecretAuditService {
     /**
      * 社交供应商密钥审计集合条件查询
      *
-     * @param socialProviderSecretAuditDto: 社交供应商密钥审计DTO查询对象
+     * @param socialProviderSecretAuditDto 社交供应商密钥审计DTO查询对象
      * @return List<SocialProviderSecretAuditVO>
      */
     List<SocialProviderSecretAuditVO> list(SocialProviderSecretAuditDTO socialProviderSecretAuditDto);

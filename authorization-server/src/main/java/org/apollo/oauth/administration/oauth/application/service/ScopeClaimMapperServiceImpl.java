@@ -44,8 +44,8 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 分页条件查询
      *
-     * @param scopeClaimMapperDto: Scope扩展声明映射器DTO对象
-     * @param page:                分页入参
+     * @param scopeClaimMapperDto Scope扩展声明映射器DTO对象
+     * @param page 分页入参
      * @return Page<ScopeClaimMapperVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -63,7 +63,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 分页条件检查
      *
-     * @param scopeClaimMapperDto: Scope扩展声明映射器DTO对象
+     * @param scopeClaimMapperDto Scope扩展声明映射器DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -74,7 +74,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 分页查询模型转换
      *
-     * @param scopeClaimMapperDto: Scope扩展声明映射器DTO对象
+     * @param scopeClaimMapperDto Scope扩展声明映射器DTO对象
      * @return ScopeClaimMapper
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -86,8 +86,8 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 构建分页查询条件
      *
-     * @param scopeClaimMapper: Scope扩展声明映射器
-     * @param queryWrapper:     查询Wrapper
+     * @param scopeClaimMapper Scope扩展声明映射器
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -98,7 +98,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param scopeClaimMapperVoPage: 分页显示VO
+     * @param scopeClaimMapperVoPage 分页显示VO
      * @return Page<ScopeClaimMapper>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -112,7 +112,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<ScopeClaimMapper>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -124,7 +124,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 集合条件查询
      *
-     * @param scopeClaimMapperDto: Scope扩展声明映射器DTO对象
+     * @param scopeClaimMapperDto Scope扩展声明映射器DTO对象
      * @return List<ScopeClaimMapperVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -143,7 +143,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 集合条件检查
      *
-     * @param scopeClaimMapperDto: Scope扩展声明映射器DTO对象
+     * @param scopeClaimMapperDto Scope扩展声明映射器DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -154,7 +154,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 列表查询模型转换
      *
-     * @param scopeClaimMapperDto: Scope扩展声明映射器DTO对象
+     * @param scopeClaimMapperDto Scope扩展声明映射器DTO对象
      * @return Page<ScopeClaimMapper>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -166,8 +166,8 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 构建列表查询条件
      *
-     * @param scopeClaimMapper: Scope扩展声明映射器
-     * @param queryWrapper:     查询Wrapper
+     * @param scopeClaimMapper Scope扩展声明映射器
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -178,7 +178,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 列表显示模型转换
      *
-     * @param scopeClaimMapperList: Scope扩展声明映射器列表
+     * @param scopeClaimMapperList Scope扩展声明映射器列表
      * @return List<ScopeClaimMapperVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -190,7 +190,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param scopeClaimMapperVoList: Scope扩展声明映射器VO列表
+     * @param scopeClaimMapperVoList Scope扩展声明映射器VO列表
      * @return List<ScopeClaimMapper>
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -204,7 +204,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return ScopeClaimMapperVO
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -219,7 +219,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 详情显示模型转换
      *
-     * @param scopeClaimMapper: Scope扩展声明映射器
+     * @param scopeClaimMapper Scope扩展声明映射器
      * @return ScopeClaimMapperVO
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -231,7 +231,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param scopeClaimMapperVo: Scope扩展声明映射器VO
+     * @param scopeClaimMapperVo Scope扩展声明映射器VO
      * @return ScopeClaimMapper
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -259,7 +259,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 保存检查
      *
-     * @param scopeClaimMapperSaveDto: Scope扩展声明映射器保存Dto
+     * @param scopeClaimMapperSaveDto Scope扩展声明映射器保存Dto
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -277,7 +277,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 新增模型转换
      *
-     * @param scopeClaimMapperSaveDto: Scope扩展声明映射器保存Dto
+     * @param scopeClaimMapperSaveDto Scope扩展声明映射器保存Dto
      * @return ScopeClaimMapper
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -307,7 +307,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 更新检查
      *
-     * @param scopeClaimMapperUpdateDto: Scope扩展声明映射器更新对象
+     * @param scopeClaimMapperUpdateDto Scope扩展声明映射器更新对象
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -327,8 +327,8 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 构建修改条件
      *
-     * @param scopeClaimMapper: Scope扩展声明映射器
-     * @param updateWrapper:    更新Wrapper
+     * @param scopeClaimMapper Scope扩展声明映射器
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
      */
@@ -340,7 +340,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 修改模型转换
      *
-     * @param scopeClaimMapperUpdateDto: Scope扩展声明映射器更新对象
+     * @param scopeClaimMapperUpdateDto Scope扩展声明映射器更新对象
      * @return ScopeClaimMapper
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -353,7 +353,7 @@ public class ScopeClaimMapperServiceImpl implements ScopeClaimMapperService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24

@@ -22,6 +22,8 @@ import java.util.Optional;
 public class PublicPasswordResetRevocationDispatcher {
     /**
      * 内部执行结果，不直接作为公开密码重置的完成响应。
+      * @author zhouxinlei
+      * @since 2026-10-23
      */
     public enum Outcome {DISABLED, NOT_CLAIMED, COMPLETED, RETRY, FAILED, STALE}
 

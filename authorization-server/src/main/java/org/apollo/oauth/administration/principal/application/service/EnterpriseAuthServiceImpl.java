@@ -53,8 +53,8 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 分页条件查询
      *
-     * @param enterpriseAuthDto: 企业认证信息DTO对象
-     * @param page:              分页入参
+     * @param enterpriseAuthDto 企业认证信息DTO对象
+     * @param page 分页入参
      * @return Page<EnterpriseAuthVO>
      * @author lianghaibo
      * @since 2023-11-14
@@ -74,7 +74,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 分页条件检查
      *
-     * @param enterpriseAuthDto: 企业认证信息DTO对象
+     * @param enterpriseAuthDto 企业认证信息DTO对象
      * @author lianghaibo
      * @since 2023-11-14
      */
@@ -85,7 +85,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 分页查询模型转换
      *
-     * @param enterpriseAuthDto: 企业认证信息DTO对象
+     * @param enterpriseAuthDto 企业认证信息DTO对象
      * @return EnterpriseAuth
      * @author lianghaibo
      * @since 2023-11-14
@@ -97,8 +97,8 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 构建分页查询条件
      *
-     * @param enterpriseAuth: 企业认证信息
-     * @param queryWrapper:   查询Wrapper
+     * @param enterpriseAuth 企业认证信息
+     * @param queryWrapper 查询Wrapper
      * @author lianghaibo
      * @since 2023-11-14
      */
@@ -109,7 +109,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param enterpriseAuthVoPage: 分页显示VO
+     * @param enterpriseAuthVoPage 分页显示VO
      * @return Page<EnterpriseAuth>
      * @author lianghaibo
      * @since 2023-11-14
@@ -123,7 +123,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<EnterpriseAuth>
      * @author lianghaibo
      * @since 2023-11-14
@@ -135,7 +135,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 集合条件查询
      *
-     * @param enterpriseAuthDto: 企业认证信息DTO对象
+     * @param enterpriseAuthDto 企业认证信息DTO对象
      * @return List<EnterpriseAuthVO>
      * @author lianghaibo
      * @since 2023-11-14
@@ -156,7 +156,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 集合条件检查
      *
-     * @param enterpriseAuthDto: 企业认证信息DTO对象
+     * @param enterpriseAuthDto 企业认证信息DTO对象
      * @author lianghaibo
      * @since 2023-11-14
      */
@@ -167,7 +167,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 列表查询模型转换
      *
-     * @param enterpriseAuthDto: 企业认证信息DTO对象
+     * @param enterpriseAuthDto 企业认证信息DTO对象
      * @return Page<EnterpriseAuth>
      * @author lianghaibo
      * @since 2023-11-14
@@ -191,8 +191,8 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 构建列表查询条件
      *
-     * @param enterpriseAuth: 企业认证信息
-     * @param queryWrapper:   查询Wrapper
+     * @param enterpriseAuth 企业认证信息
+     * @param queryWrapper 查询Wrapper
      * @author lianghaibo
      * @since 2023-11-14
      */
@@ -203,7 +203,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 列表显示模型转换
      *
-     * @param enterpriseAuthList: 企业认证信息列表
+     * @param enterpriseAuthList 企业认证信息列表
      * @return List<EnterpriseAuthVO>
      * @author lianghaibo
      * @since 2023-11-14
@@ -215,7 +215,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param enterpriseAuthVoList: 企业认证信息VO列表
+     * @param enterpriseAuthVoList 企业认证信息VO列表
      * @return List<EnterpriseAuth>
      * @author lianghaibo
      * @since 2023-11-14
@@ -229,7 +229,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return EnterpriseAuthVO
      * @author lianghaibo
      * @since 2023-11-14
@@ -245,7 +245,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 详情显示模型转换
      *
-     * @param enterpriseAuth: 企业认证信息
+     * @param enterpriseAuth 企业认证信息
      * @return EnterpriseAuthVO
      * @author lianghaibo
      * @since 2023-11-14
@@ -257,7 +257,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param enterpriseAuthVo: 企业认证信息VO
+     * @param enterpriseAuthVo 企业认证信息VO
      * @return EnterpriseAuth
      * @author lianghaibo
      * @since 2023-11-14
@@ -296,7 +296,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 保存检查
      *
-     * @param enterpriseAuthSaveDto: 企业认证信息保存Dto
+     * @param enterpriseAuthSaveDto 企业认证信息保存Dto
      * @author lianghaibo
      * @since 2023-11-14
      */
@@ -310,7 +310,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 新增模型转换
      *
-     * @param enterpriseAuthSaveDto: 企业认证信息保存Dto
+     * @param enterpriseAuthSaveDto 企业认证信息保存Dto
      * @return EnterpriseAuth
      * @author lianghaibo
      * @since 2023-11-14
@@ -349,7 +349,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 更新检查
      *
-     * @param enterpriseAuthUpdateDto: 企业认证信息更新对象
+     * @param enterpriseAuthUpdateDto 企业认证信息更新对象
      * @author lianghaibo
      * @since 2023-11-14
      */
@@ -360,8 +360,8 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 构建修改条件
      *
-     * @param enterpriseAuth: 企业认证信息
-     * @param updateWrapper:  更新Wrapper
+     * @param enterpriseAuth 企业认证信息
+     * @param updateWrapper 更新Wrapper
      * @author lianghaibo
      * @since 2023-11-14
      */
@@ -391,7 +391,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 修改模型转换
      *
-     * @param enterpriseAuthUpdateDto: 企业认证信息更新对象
+     * @param enterpriseAuthUpdateDto 企业认证信息更新对象
      * @return EnterpriseAuth
      * @author lianghaibo
      * @since 2023-11-14
@@ -404,7 +404,7 @@ public class EnterpriseAuthServiceImpl implements EnterpriseAuthService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author lianghaibo
      * @since 2023-11-14

@@ -40,8 +40,8 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 分页条件查询
      *
-     * @param platformFlowDefinitionDto: 平台Flow定义DTO对象
-     * @param page:                      分页入参
+     * @param platformFlowDefinitionDto 平台Flow定义DTO对象
+     * @param page 分页入参
      * @return Page<PlatformFlowDefinitionVO>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -59,7 +59,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 分页条件检查
      *
-     * @param platformFlowDefinitionDto: 平台Flow定义DTO对象
+     * @param platformFlowDefinitionDto 平台Flow定义DTO对象
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -70,7 +70,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 分页查询模型转换
      *
-     * @param platformFlowDefinitionDto: 平台Flow定义DTO对象
+     * @param platformFlowDefinitionDto 平台Flow定义DTO对象
      * @return PlatformFlowDefinition
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -82,8 +82,8 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 构建分页查询条件
      *
-     * @param platformFlowDefinition: 平台Flow定义
-     * @param queryWrapper:           查询Wrapper
+     * @param platformFlowDefinition 平台Flow定义
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -94,7 +94,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 分页,增强返回参数追加
      *
-     * @param platformFlowDefinitionVoPage: 分页显示VO
+     * @param platformFlowDefinitionVoPage 分页显示VO
      * @return Page<PlatformFlowDefinition>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -108,7 +108,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<PlatformFlowDefinition>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -120,7 +120,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 集合条件查询
      *
-     * @param platformFlowDefinitionDto: 平台Flow定义DTO对象
+     * @param platformFlowDefinitionDto 平台Flow定义DTO对象
      * @return List<PlatformFlowDefinitionVO>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -139,7 +139,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 集合条件检查
      *
-     * @param platformFlowDefinitionDto: 平台Flow定义DTO对象
+     * @param platformFlowDefinitionDto 平台Flow定义DTO对象
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -150,7 +150,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 列表查询模型转换
      *
-     * @param platformFlowDefinitionDto: 平台Flow定义DTO对象
+     * @param platformFlowDefinitionDto 平台Flow定义DTO对象
      * @return Page<PlatformFlowDefinition>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -162,8 +162,8 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 构建列表查询条件
      *
-     * @param platformFlowDefinition: 平台Flow定义
-     * @param queryWrapper:           查询Wrapper
+     * @param platformFlowDefinition 平台Flow定义
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -174,7 +174,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 列表显示模型转换
      *
-     * @param platformFlowDefinitionList: 平台Flow定义列表
+     * @param platformFlowDefinitionList 平台Flow定义列表
      * @return List<PlatformFlowDefinitionVO>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -186,7 +186,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 集合,增强返回参数追加
      *
-     * @param platformFlowDefinitionVoList: 平台Flow定义VO列表
+     * @param platformFlowDefinitionVoList 平台Flow定义VO列表
      * @return List<PlatformFlowDefinition>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -200,7 +200,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return PlatformFlowDefinitionVO
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -215,7 +215,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 详情显示模型转换
      *
-     * @param platformFlowDefinition: 平台Flow定义
+     * @param platformFlowDefinition 平台Flow定义
      * @return PlatformFlowDefinitionVO
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -227,7 +227,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 单条，增强返回参数追加
      *
-     * @param platformFlowDefinitionVo: 平台Flow定义VO
+     * @param platformFlowDefinitionVo 平台Flow定义VO
      * @return PlatformFlowDefinition
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -255,7 +255,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 保存检查
      *
-     * @param platformFlowDefinitionSaveDto: 平台Flow定义保存Dto
+     * @param platformFlowDefinitionSaveDto 平台Flow定义保存Dto
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -266,7 +266,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 新增模型转换
      *
-     * @param platformFlowDefinitionSaveDto: 平台Flow定义保存Dto
+     * @param platformFlowDefinitionSaveDto 平台Flow定义保存Dto
      * @return PlatformFlowDefinition
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -296,7 +296,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 更新检查
      *
-     * @param platformFlowDefinitionUpdateDto: 平台Flow定义更新对象
+     * @param platformFlowDefinitionUpdateDto 平台Flow定义更新对象
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -307,8 +307,8 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 构建修改条件
      *
-     * @param platformFlowDefinition: 平台Flow定义
-     * @param updateWrapper:          更新Wrapper
+     * @param platformFlowDefinition 平台Flow定义
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -320,7 +320,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 修改模型转换
      *
-     * @param platformFlowDefinitionUpdateDto: 平台Flow定义更新对象
+     * @param platformFlowDefinitionUpdateDto 平台Flow定义更新对象
      * @return PlatformFlowDefinition
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -333,7 +333,7 @@ public class PlatformFlowDefinitionServiceImpl implements PlatformFlowDefinition
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50

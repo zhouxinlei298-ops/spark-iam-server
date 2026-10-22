@@ -42,8 +42,8 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 分页条件查询
      *
-     * @param templateFieldDto: 模板配置字段DTO对象
-     * @param page:             分页入参
+     * @param templateFieldDto 模板配置字段DTO对象
+     * @param page 分页入参
      * @return Page<TemplateFieldVO>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -61,7 +61,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 分页条件检查
      *
-     * @param templateFieldDto: 模板配置字段DTO对象
+     * @param templateFieldDto 模板配置字段DTO对象
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -72,7 +72,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 分页查询模型转换
      *
-     * @param templateFieldDto: 模板配置字段DTO对象
+     * @param templateFieldDto 模板配置字段DTO对象
      * @return TemplateField
      * @author zhouxinlei
      * @since 2023-04-18
@@ -84,8 +84,8 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 构建分页查询条件
      *
-     * @param templateField: 模板配置字段
-     * @param queryWrapper:  查询Wrapper
+     * @param templateField 模板配置字段
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -96,7 +96,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param templateFieldVoPage: 分页显示VO
+     * @param templateFieldVoPage 分页显示VO
      * @return Page<TemplateField>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -110,7 +110,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<TemplateField>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -122,7 +122,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 集合条件查询
      *
-     * @param templateFieldDto: 模板配置字段DTO对象
+     * @param templateFieldDto 模板配置字段DTO对象
      * @return List<TemplateFieldVO>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -141,7 +141,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 集合条件检查
      *
-     * @param templateFieldDto: 模板配置字段DTO对象
+     * @param templateFieldDto 模板配置字段DTO对象
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -152,7 +152,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 列表查询模型转换
      *
-     * @param templateFieldDto: 模板配置字段DTO对象
+     * @param templateFieldDto 模板配置字段DTO对象
      * @return Page<TemplateField>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -164,8 +164,8 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 构建列表查询条件
      *
-     * @param templateField: 模板配置字段
-     * @param queryWrapper:  查询Wrapper
+     * @param templateField 模板配置字段
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -176,7 +176,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 列表显示模型转换
      *
-     * @param templateFieldList: 模板配置字段列表
+     * @param templateFieldList 模板配置字段列表
      * @return List<TemplateFieldVO>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -188,7 +188,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param templateFieldVoList: 模板配置字段VO列表
+     * @param templateFieldVoList 模板配置字段VO列表
      * @return List<TemplateField>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -202,7 +202,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return TemplateFieldVO
      * @author zhouxinlei
      * @since 2023-04-18
@@ -217,7 +217,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 详情显示模型转换
      *
-     * @param templateField: 模板配置字段
+     * @param templateField 模板配置字段
      * @return TemplateFieldVO
      * @author zhouxinlei
      * @since 2023-04-18
@@ -229,7 +229,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param templateFieldVo: 模板配置字段VO
+     * @param templateFieldVo 模板配置字段VO
      * @return TemplateField
      * @author zhouxinlei
      * @since 2023-04-18
@@ -260,7 +260,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 保存检查
      *
-     * @param templateFieldSaveDto: 模板配置字段保存Dto
+     * @param templateFieldSaveDto 模板配置字段保存Dto
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -271,7 +271,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 新增模型转换
      *
-     * @param templateFieldSaveDto: 模板配置字段保存Dto
+     * @param templateFieldSaveDto 模板配置字段保存Dto
      * @return TemplateField
      * @author zhouxinlei
      * @since 2023-04-18
@@ -301,7 +301,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 更新检查
      *
-     * @param templateFieldUpdateDto: 模板配置字段更新对象
+     * @param templateFieldUpdateDto 模板配置字段更新对象
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -312,8 +312,8 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 构建修改条件
      *
-     * @param templateField: 模板配置字段
-     * @param updateWrapper: 更新Wrapper
+     * @param templateField 模板配置字段
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -325,7 +325,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 修改模型转换
      *
-     * @param templateFieldUpdateDto: 模板配置字段更新对象
+     * @param templateFieldUpdateDto 模板配置字段更新对象
      * @return TemplateField
      * @author zhouxinlei
      * @since 2023-04-18
@@ -338,7 +338,7 @@ public class TemplateFieldServiceImpl implements TemplateFieldService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2023-04-18

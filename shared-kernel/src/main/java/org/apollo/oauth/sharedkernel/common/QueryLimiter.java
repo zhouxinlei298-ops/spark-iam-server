@@ -9,7 +9,9 @@ package org.apollo.oauth.sharedkernel.common;
  */
 public final class QueryLimiter {
 
-    /** 普通管理列表主记录上限，不代表序列化字节上限。 */
+    /**
+     * 普通管理列表主记录上限，不代表序列化字节上限。
+     */
     public static final int MAX_LIST_SIZE = 500;
 
     private QueryLimiter() {

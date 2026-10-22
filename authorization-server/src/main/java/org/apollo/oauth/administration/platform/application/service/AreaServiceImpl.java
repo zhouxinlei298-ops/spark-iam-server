@@ -72,7 +72,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 分页条件检查
      *
-     * @param areaDto: 地区表DTO对象
+     * @param areaDto 地区表DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -83,7 +83,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 分页查询模型转换
      *
-     * @param areaDto: 地区表DTO对象
+     * @param areaDto 地区表DTO对象
      * @return AreaResponse
      * @author zhouxinlei
      * @since 2022-12-06
@@ -95,8 +95,8 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 构建分页查询条件
      *
-     * @param area:         地区表
-     * @param queryWrapper: 查询Wrapper
+     * @param area 地区表
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -107,7 +107,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param areaVoPage: 分页显示VO
+     * @param areaVoPage 分页显示VO
      * @return Page<AreaResponse>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -121,7 +121,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<AreaResponse>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -133,7 +133,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 集合条件查询
      *
-     * @param areaDto: 地区表DTO对象
+     * @param areaDto 地区表DTO对象
      * @return List<AreaVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -168,7 +168,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 集合条件检查
      *
-     * @param areaDto: 地区表DTO对象
+     * @param areaDto 地区表DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -179,7 +179,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 列表查询模型转换
      *
-     * @param areaDto: 地区表DTO对象
+     * @param areaDto 地区表DTO对象
      * @return Page<AreaResponse>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -191,8 +191,8 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 构建列表查询条件
      *
-     * @param area:         地区表
-     * @param queryWrapper: 查询Wrapper
+     * @param area 地区表
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -203,7 +203,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 列表显示模型转换
      *
-     * @param areaList: 地区表列表
+     * @param areaList 地区表列表
      * @return List<AreaVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -215,7 +215,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param areaVOList: 地区表VO列表
+     * @param areaVOList 地区表VO列表
      * @return List<AreaResponse>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -229,7 +229,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return AreaVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -254,7 +254,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 详情显示模型转换
      *
-     * @param area: 地区表
+     * @param area 地区表
      * @return AreaVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -266,7 +266,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param areaVO: 地区表VO
+     * @param areaVO 地区表VO
      * @return AreaResponse
      * @author zhouxinlei
      * @since 2022-12-06
@@ -294,7 +294,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 保存检查
      *
-     * @param areaSaveDto: 地区表保存Dto
+     * @param areaSaveDto 地区表保存Dto
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -305,7 +305,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 新增模型转换
      *
-     * @param areaSaveDto: 地区表保存Dto
+     * @param areaSaveDto 地区表保存Dto
      * @return AreaResponse
      * @author zhouxinlei
      * @since 2022-12-06
@@ -335,7 +335,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 更新检查
      *
-     * @param areaUpdateDto: 地区表更新对象
+     * @param areaUpdateDto 地区表更新对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -346,8 +346,8 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 构建修改条件
      *
-     * @param area:          地区表
-     * @param updateWrapper: 更新Wrapper
+     * @param area 地区表
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -359,7 +359,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 修改模型转换
      *
-     * @param areaUpdateDto: 地区表更新对象
+     * @param areaUpdateDto 地区表更新对象
      * @return AreaResponse
      * @author zhouxinlei
      * @since 2022-12-06
@@ -372,7 +372,7 @@ public class AreaServiceImpl implements AreaService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2022-12-06

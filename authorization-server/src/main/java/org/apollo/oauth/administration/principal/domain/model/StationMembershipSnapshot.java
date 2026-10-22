@@ -5,7 +5,12 @@ import java.time.*;
 import java.math.BigDecimal;
 import com.alibaba.fastjson.JSONObject;
 
-/** 关联查询的独立只读投影；不携带持久化行为或用户凭据。 */
+/**
+ * 关联查询的独立只读投影；不携带持久化行为或用户凭据。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Value
 public class StationMembershipSnapshot {
     Long id;

@@ -94,7 +94,8 @@ public interface OssStorageCheckTaskMapper extends BaseMapper<OssStorageCheckTas
      *
      * @param finishedAt 任务结束的UTC时间
      * @param taskId     检查任务主键
-     * @param state      state参数
+     * @param state         state参数
+     * @param previousToken 任务开始时读取的防护令牌
      * @return 实际影响行数；条件更新返回0表示版本、状态或租约不匹配
      */
     int rejectChangedConfiguration(@Param("finishedAt") LocalDateTime finishedAt,

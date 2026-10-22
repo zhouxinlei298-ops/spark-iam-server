@@ -23,7 +23,7 @@ public interface TenantFlowExecutionService {
      * 租户Flow执行步骤分页条件查询
      *
      * @param page                    分页入参
-     * @param tenantFlowExecutionDto: 租户Flow执行步骤DTO分页查询对象
+     * @param tenantFlowExecutionDto 租户Flow执行步骤DTO分页查询对象
      * @return Page<TenantFlowExecutionVO>
      */
     Page<TenantFlowExecutionVO> page(Page<TenantFlowExecution> page, TenantFlowExecutionDTO tenantFlowExecutionDto);
@@ -32,7 +32,7 @@ public interface TenantFlowExecutionService {
     /**
      * 租户Flow执行步骤集合条件查询
      *
-     * @param tenantFlowExecutionDto: 租户Flow执行步骤DTO查询对象
+     * @param tenantFlowExecutionDto 租户Flow执行步骤DTO查询对象
      * @return List<TenantFlowExecutionVO>
      */
     List<TenantFlowExecutionVO> list(TenantFlowExecutionDTO tenantFlowExecutionDto);

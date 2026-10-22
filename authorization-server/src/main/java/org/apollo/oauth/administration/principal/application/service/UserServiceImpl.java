@@ -167,7 +167,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 分页条件检查
      *
-     * @param userDto: 用户信息DTO对象
+     * @param userDto 用户信息DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -179,7 +179,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 分页查询模型转换
      *
-     * @param userDto: 用户信息DTO对象
+     * @param userDto 用户信息DTO对象
      * @return User
      * @author zhouxinlei
      * @since 2022-12-06
@@ -191,7 +191,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param userVoPage: 分页显示VO
+     * @param userVoPage 分页显示VO
      * @return Page<User>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -209,7 +209,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<User>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -221,7 +221,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 集合条件查询
      *
-     * @param userDto: 用户信息DTO对象
+     * @param userDto 用户信息DTO对象
      * @return List<UserVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -274,7 +274,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 集合条件检查
      *
-     * @param userDto: 用户信息DTO对象
+     * @param userDto 用户信息DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -285,7 +285,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 列表查询模型转换
      *
-     * @param userDto: 用户信息DTO对象
+     * @param userDto 用户信息DTO对象
      * @return Page<User>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -308,8 +308,8 @@ public class UserServiceImpl implements UserService {
     /**
      * 构建列表查询条件
      *
-     * @param user:         用户信息
-     * @param queryWrapper: 查询Wrapper
+     * @param user 用户信息
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -320,7 +320,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 列表显示模型转换
      *
-     * @param userList: 用户信息列表
+     * @param userList 用户信息列表
      * @return List<UserVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -332,7 +332,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param userVoList: 用户信息VO列表
+     * @param userVoList 用户信息VO列表
      * @return List<User>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -344,7 +344,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return UserVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -402,7 +402,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 详情显示模型转换
      *
-     * @param user: 用户信息
+     * @param user 用户信息
      * @return UserVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -414,7 +414,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param userVo: 用户信息VO
+     * @param userVo 用户信息VO
      * @return User
      * @author zhouxinlei
      * @since 2022-12-06
@@ -486,7 +486,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 保存检查
      *
-     * @param userSaveDto: 用户信息保存Dto
+     * @param userSaveDto 用户信息保存Dto
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -505,7 +505,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 新增模型转换
      *
-     * @param userSaveDto: 用户信息保存Dto
+     * @param userSaveDto 用户信息保存Dto
      * @return User
      * @author zhouxinlei
      * @since 2022-12-06
@@ -630,7 +630,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 更新检查
      *
-     * @param userUpdateDto: 用户信息更新对象
+     * @param userUpdateDto 用户信息更新对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -641,7 +641,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 修改模型转换
      *
-     * @param userUpdateDto: 用户信息更新对象
+     * @param userUpdateDto 用户信息更新对象
      * @return User
      * @author zhouxinlei
      * @since 2022-12-06
@@ -919,7 +919,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2022-12-06
@@ -939,7 +939,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 物理删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2022-12-06

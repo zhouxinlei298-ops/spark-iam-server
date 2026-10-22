@@ -15,44 +15,44 @@ import org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFie
 public interface ProtectedFieldValueRepository extends IService<ProtectedFieldValue> {
 
     /**
-     * 获取。
+     * 按租户、主体和字段编码获取唯一保护投影。
      *
      * @param tenantId  租户ID
-     * @param ownerType 所有者类型参数
-     * @param ownerId   所有者ID
-     * @param fieldCode 字段编码参数
-     * @return 处理结果
+     * @param ownerType 主体类型
+     * @param ownerId   主体 ID
+     * @param fieldCode 保护字段编码
+     * @return 唯一匹配的保护投影；无匹配时返回 null
      */
     ProtectedFieldValue get(String tenantId, String ownerType, Long ownerId, String fieldCode);
 
     /**
-     * 列表。
+     * 查询主体集合在指定保护字段下的投影。
      *
      * @param tenantId  租户ID
-     * @param ownerType 所有者类型参数
-     * @param ownerIds  所有者ID集合
-     * @param fieldCode 字段编码参数
+     * @param ownerType 主体类型
+     * @param ownerIds  主体 ID 集合
+     * @param fieldCode 保护字段编码
      * @return 结果列表，无匹配记录时为空
      */
     List<ProtectedFieldValue> list(String tenantId, String ownerType, Collection<Long> ownerIds, String fieldCode);
 
     /**
-     * 列表。
+     * 查询主体集合下的全部保护投影。
      *
      * @param tenantId  租户ID
-     * @param ownerType 所有者类型参数
-     * @param ownerIds  所有者ID集合
+     * @param ownerType 主体类型
+     * @param ownerIds  主体 ID 集合
      * @return 结果列表，无匹配记录时为空
      */
     List<ProtectedFieldValue> list(String tenantId, String ownerType, Collection<Long> ownerIds);
 
     /**
-     * 查询EqIdx列表。
+     * 按精确等值索引查询指定保护字段的投影。
      *
      * @param tenantId  租户ID
-     * @param ownerType 所有者类型参数
-     * @param fieldCode 字段编码参数
-     * @param eqIdx     eqIdx参数
+     * @param ownerType 主体类型
+     * @param fieldCode 保护字段编码
+     * @param eqIdx     等值检索索引
      * @return 结果列表，无匹配记录时为空
      */
     List<ProtectedFieldValue> listByEqIdx(String tenantId, String ownerType, String fieldCode, String eqIdx);
@@ -78,29 +78,29 @@ public interface ProtectedFieldValueRepository extends IService<ProtectedFieldVa
     long countCompleteByScope(String tenantId, String ownerType, String fieldCode);
 
     /**
-     * 替换。
+     * 按投影自然键插入或以版本号乐观替换投影。
      *
-     * @param value 值参数
-     * @return 是否成功
+     * @param value 待写入的保护投影
+     * @return 新增或更新成功返回 true；并发版本冲突或更新未命中返回 false
      */
     boolean replace(ProtectedFieldValue value);
 
     /**
-     * 删除。
+     * 删除主体在指定字段编码集合下的保护投影。
      *
      * @param tenantId   租户ID
-     * @param ownerType  所有者类型参数
-     * @param ownerId    所有者ID
-     * @param fieldCodes 字段编码参数
+     * @param ownerType  主体类型
+     * @param ownerId    主体 ID
+     * @param fieldCodes 待删除的保护字段编码集合；为空时不执行删除
      */
     void delete(String tenantId, String ownerType, Long ownerId, Set<String> fieldCodes);
 
     /**
-     * 删除All。
+     * 删除主体在指定范围内的全部保护投影。
      *
      * @param tenantId  租户ID
-     * @param ownerType 所有者类型参数
-     * @param ownerId   所有者ID
+     * @param ownerType 主体类型
+     * @param ownerId   主体 ID
      */
     void deleteAll(String tenantId, String ownerType, Long ownerId);
 

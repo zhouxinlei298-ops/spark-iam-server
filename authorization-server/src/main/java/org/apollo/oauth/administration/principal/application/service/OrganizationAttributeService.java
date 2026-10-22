@@ -24,7 +24,7 @@ public interface OrganizationAttributeService {
      * 组织属性分页条件查询
      *
      * @param page                      分页入参
-     * @param organizationAttributeDto: 组织属性DTO分页查询对象
+     * @param organizationAttributeDto 组织属性DTO分页查询对象
      * @return Page<OrganizationAttributeVO>
      */
     Page<OrganizationAttributeVO> page(Page<OrganizationAttribute> page, OrganizationAttributeDTO organizationAttributeDto);
@@ -33,7 +33,7 @@ public interface OrganizationAttributeService {
     /**
      * 组织属性集合条件查询
      *
-     * @param organizationAttributeDto: 组织属性DTO查询对象
+     * @param organizationAttributeDto 组织属性DTO查询对象
      * @return List<OrganizationAttributeVO>
      */
     List<OrganizationAttributeVO> list(OrganizationAttributeDTO organizationAttributeDto);

@@ -24,7 +24,7 @@ public interface RoleService {
      * 角色信息分页条件查询
      *
      * @param page     分页入参
-     * @param roleDto: 角色信息DTO分页查询对象
+     * @param roleDto 角色信息DTO分页查询对象
      * @return Page<RoleVO>
      */
     Page<RoleVO> page(Page<Role> page, RoleDTO roleDto);
@@ -33,12 +33,17 @@ public interface RoleService {
     /**
      * 角色信息集合条件查询
      *
-     * @param roleDto: 角色信息DTO查询对象
+     * @param roleDto 角色信息DTO查询对象
      * @return List<RoleVO>
      */
     List<RoleVO> list(RoleDTO roleDto);
 
-    /** 普通管理展示列表，最多返回500条主记录。 */
+    /**
+     * 查询角色普通管理展示列表。
+     *
+     * @param roleDto 角色查询对象
+     * @return 角色展示列表，最多返回 500 条主记录
+     */
     List<RoleVO> listForManagement(RoleDTO roleDto);
 
 

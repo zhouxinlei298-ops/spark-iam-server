@@ -33,7 +33,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * description: 代码生成
+ * Apollo 分层代码生成器，按数据库表与限界上下文生成交互、应用、基础设施与契约模板。
  *
  * @author zhouxinlei
  * @since 2022-03-02 18:59:08

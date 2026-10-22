@@ -23,7 +23,7 @@ public interface ApplicationTokenPolicyService {
      * 应用令牌TTL覆盖策略分页条件查询
      *
      * @param page                       分页入参
-     * @param applicationTokenPolicyDto: 应用令牌TTL覆盖策略DTO分页查询对象
+     * @param applicationTokenPolicyDto 应用令牌TTL覆盖策略DTO分页查询对象
      * @return Page<ApplicationTokenPolicyVO>
      */
     Page<ApplicationTokenPolicyVO> page(Page<ApplicationTokenPolicy> page, ApplicationTokenPolicyDTO applicationTokenPolicyDto);
@@ -32,7 +32,7 @@ public interface ApplicationTokenPolicyService {
     /**
      * 应用令牌TTL覆盖策略集合条件查询
      *
-     * @param applicationTokenPolicyDto: 应用令牌TTL覆盖策略DTO查询对象
+     * @param applicationTokenPolicyDto 应用令牌TTL覆盖策略DTO查询对象
      * @return List<ApplicationTokenPolicyVO>
      */
     List<ApplicationTokenPolicyVO> list(ApplicationTokenPolicyDTO applicationTokenPolicyDto);

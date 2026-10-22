@@ -47,8 +47,8 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 分页条件查询
      *
-     * @param socialProviderConfigDto: 社交供应商配置DTO对象
-     * @param page:                    分页入参
+     * @param socialProviderConfigDto 社交供应商配置DTO对象
+     * @param page 分页入参
      * @return Page<SocialProviderConfigVO>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -66,7 +66,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 分页条件检查
      *
-     * @param socialProviderConfigDto: 社交供应商配置DTO对象
+     * @param socialProviderConfigDto 社交供应商配置DTO对象
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -77,7 +77,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 分页查询模型转换
      *
-     * @param socialProviderConfigDto: 社交供应商配置DTO对象
+     * @param socialProviderConfigDto 社交供应商配置DTO对象
      * @return SocialProviderConfig
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -89,8 +89,8 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 构建分页查询条件
      *
-     * @param socialProviderConfig: 社交供应商配置
-     * @param queryWrapper:         查询Wrapper
+     * @param socialProviderConfig 社交供应商配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -101,7 +101,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 分页,增强返回参数追加
      *
-     * @param socialProviderConfigVoPage: 分页显示VO
+     * @param socialProviderConfigVoPage 分页显示VO
      * @return Page<SocialProviderConfig>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -116,7 +116,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<SocialProviderConfig>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -128,7 +128,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 集合条件查询
      *
-     * @param socialProviderConfigDto: 社交供应商配置DTO对象
+     * @param socialProviderConfigDto 社交供应商配置DTO对象
      * @return List<SocialProviderConfigVO>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -147,7 +147,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 集合条件检查
      *
-     * @param socialProviderConfigDto: 社交供应商配置DTO对象
+     * @param socialProviderConfigDto 社交供应商配置DTO对象
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -158,7 +158,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 列表查询模型转换
      *
-     * @param socialProviderConfigDto: 社交供应商配置DTO对象
+     * @param socialProviderConfigDto 社交供应商配置DTO对象
      * @return Page<SocialProviderConfig>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -170,8 +170,8 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 构建列表查询条件
      *
-     * @param socialProviderConfig: 社交供应商配置
-     * @param queryWrapper:         查询Wrapper
+     * @param socialProviderConfig 社交供应商配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -182,7 +182,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 列表显示模型转换
      *
-     * @param socialProviderConfigList: 社交供应商配置列表
+     * @param socialProviderConfigList 社交供应商配置列表
      * @return List<SocialProviderConfigVO>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -194,7 +194,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 集合,增强返回参数追加
      *
-     * @param socialProviderConfigVoList: 社交供应商配置VO列表
+     * @param socialProviderConfigVoList 社交供应商配置VO列表
      * @return List<SocialProviderConfig>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -209,7 +209,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return SocialProviderConfigVO
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -224,7 +224,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 详情显示模型转换
      *
-     * @param socialProviderConfig: 社交供应商配置
+     * @param socialProviderConfig 社交供应商配置
      * @return SocialProviderConfigVO
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -236,7 +236,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 单条，增强返回参数追加
      *
-     * @param socialProviderConfigVo: 社交供应商配置VO
+     * @param socialProviderConfigVo 社交供应商配置VO
      * @return SocialProviderConfig
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -294,7 +294,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 保存检查
      *
-     * @param socialProviderConfigSaveDto: 社交供应商配置保存Dto
+     * @param socialProviderConfigSaveDto 社交供应商配置保存Dto
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -305,7 +305,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 新增模型转换
      *
-     * @param socialProviderConfigSaveDto: 社交供应商配置保存Dto
+     * @param socialProviderConfigSaveDto 社交供应商配置保存Dto
      * @return SocialProviderConfig
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -351,7 +351,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 更新检查
      *
-     * @param socialProviderConfigUpdateDto: 社交供应商配置更新对象
+     * @param socialProviderConfigUpdateDto 社交供应商配置更新对象
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -362,8 +362,8 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 构建修改条件
      *
-     * @param socialProviderConfig: 社交供应商配置
-     * @param updateWrapper:        更新Wrapper
+     * @param socialProviderConfig 社交供应商配置
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -375,7 +375,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 修改模型转换
      *
-     * @param socialProviderConfigUpdateDto: 社交供应商配置更新对象
+     * @param socialProviderConfigUpdateDto 社交供应商配置更新对象
      * @return SocialProviderConfig
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -388,7 +388,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -402,7 +402,7 @@ public class SocialProviderConfigServiceImpl implements SocialProviderConfigServ
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16

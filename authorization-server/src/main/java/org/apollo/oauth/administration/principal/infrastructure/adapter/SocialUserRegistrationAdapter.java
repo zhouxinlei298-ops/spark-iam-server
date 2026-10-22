@@ -13,7 +13,12 @@ import org.apollo.oauth.administration.shared.infrastructure.utils.PasswordUtils
 import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
 import org.springframework.stereotype.Component;
 
-/** 用户领域负责社交注册实体、随机凭据与受保护持久化。 */
+/**
+ * 用户领域负责社交注册实体、随机凭据与受保护持久化。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor

@@ -23,7 +23,7 @@ public interface ApplicationClientFlowBindingService {
      * 客户端Flow绑定分页条件查询
      *
      * @param page                             分页入参
-     * @param applicationClientFlowBindingDto: 客户端Flow绑定DTO分页查询对象
+     * @param applicationClientFlowBindingDto 客户端Flow绑定DTO分页查询对象
      * @return Page<ApplicationClientFlowBindingVO>
      */
     Page<ApplicationClientFlowBindingVO> page(Page<ApplicationClientFlowBinding> page, ApplicationClientFlowBindingDTO applicationClientFlowBindingDto);
@@ -32,7 +32,7 @@ public interface ApplicationClientFlowBindingService {
     /**
      * 客户端Flow绑定集合条件查询
      *
-     * @param applicationClientFlowBindingDto: 客户端Flow绑定DTO查询对象
+     * @param applicationClientFlowBindingDto 客户端Flow绑定DTO查询对象
      * @return List<ApplicationClientFlowBindingVO>
      */
     List<ApplicationClientFlowBindingVO> list(ApplicationClientFlowBindingDTO applicationClientFlowBindingDto);

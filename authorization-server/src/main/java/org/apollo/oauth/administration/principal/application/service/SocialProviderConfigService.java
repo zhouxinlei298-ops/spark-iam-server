@@ -25,7 +25,7 @@ public interface SocialProviderConfigService {
      * 社交供应商配置分页条件查询
      *
      * @param page                     分页入参
-     * @param socialProviderConfigDto: 社交供应商配置DTO分页查询对象
+     * @param socialProviderConfigDto 社交供应商配置DTO分页查询对象
      * @return Page<SocialProviderConfigVO>
      */
     Page<SocialProviderConfigVO> page(Page<SocialProviderConfig> page, SocialProviderConfigDTO socialProviderConfigDto);
@@ -34,7 +34,7 @@ public interface SocialProviderConfigService {
     /**
      * 社交供应商配置集合条件查询
      *
-     * @param socialProviderConfigDto: 社交供应商配置DTO查询对象
+     * @param socialProviderConfigDto 社交供应商配置DTO查询对象
      * @return List<SocialProviderConfigVO>
      */
     List<SocialProviderConfigVO> list(SocialProviderConfigDTO socialProviderConfigDto);

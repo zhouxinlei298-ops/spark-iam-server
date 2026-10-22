@@ -12,7 +12,12 @@ import org.apollo.protection.sdk.mapping.ProtectedEntityScanner;
 import org.apollo.protection.sdk.write.ProtectedFieldInput;
 import org.apollo.oauth.administration.platform.application.port.ProtectedFieldBulkPort;
 
-/** 业务领域内部通用行适配器，保留单字段读写及 MyBatis 租户拦截。 */
+/**
+ * 业务领域内部通用行适配器，保留单字段读写及 MyBatis 租户拦截。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 final class StaticProtectedFieldBulkAdapter<E> implements ProtectedFieldBulkPort {
 
     private static final String ID_COLUMN = "id";

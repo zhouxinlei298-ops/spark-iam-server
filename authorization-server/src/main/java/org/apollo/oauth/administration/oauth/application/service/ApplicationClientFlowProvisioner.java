@@ -13,7 +13,12 @@ import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationCl
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClientFlowBinding;
 import org.springframework.stereotype.Service;
 
-/** 客户端领域负责默认 Flow 绑定的持久化。 */
+/**
+ * 客户端领域负责默认 Flow 绑定的持久化。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Service
 @RequiredArgsConstructor
 public class ApplicationClientFlowProvisioner {

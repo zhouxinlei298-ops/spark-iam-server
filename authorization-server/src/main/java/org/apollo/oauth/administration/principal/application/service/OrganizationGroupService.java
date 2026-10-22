@@ -25,7 +25,7 @@ public interface OrganizationGroupService {
      * 组织类别分页条件查询
      *
      * @param page                  分页入参
-     * @param organizationGroupDto: 组织类别DTO分页查询对象
+     * @param organizationGroupDto 组织类别DTO分页查询对象
      * @return Page<OrganizationGroupVO>
      */
     Page<OrganizationGroupVO> page(Page<OrganizationGroup> page, OrganizationGroupDTO organizationGroupDto);
@@ -34,12 +34,17 @@ public interface OrganizationGroupService {
     /**
      * 组织类别集合条件查询
      *
-     * @param organizationGroupDto: 组织类别DTO查询对象
+     * @param organizationGroupDto 组织类别DTO查询对象
      * @return List<OrganizationGroupVO>
      */
     List<OrganizationGroupVO> list(OrganizationGroupDTO organizationGroupDto);
 
-    /** 普通管理展示列表，最多返回500条主记录。 */
+    /**
+     * 查询组织类别普通管理展示列表。
+     *
+     * @param organizationGroupDto 组织类别查询对象
+     * @return 组织类别展示列表，最多返回 500 条主记录
+     */
     List<OrganizationGroupVO> listForManagement(OrganizationGroupDTO organizationGroupDto);
 
 

@@ -41,8 +41,8 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 分页条件查询
      *
-     * @param passwordSecurityDto: 密码安全配置DTO对象
-     * @param page:                分页入参
+     * @param passwordSecurityDto 密码安全配置DTO对象
+     * @param page 分页入参
      * @return Page<PasswordSecurityVO>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -60,7 +60,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 分页条件检查
      *
-     * @param passwordSecurityDto: 密码安全配置DTO对象
+     * @param passwordSecurityDto 密码安全配置DTO对象
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -71,7 +71,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 分页查询模型转换
      *
-     * @param passwordSecurityDto: 密码安全配置DTO对象
+     * @param passwordSecurityDto 密码安全配置DTO对象
      * @return PasswordSecurity
      * @author zhouxinlei
      * @since 2024-04-26
@@ -83,8 +83,8 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 构建分页查询条件
      *
-     * @param passwordSecurity: 密码安全配置
-     * @param queryWrapper:     查询Wrapper
+     * @param passwordSecurity 密码安全配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -95,7 +95,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param passwordSecurityVoPage: 分页显示VO
+     * @param passwordSecurityVoPage 分页显示VO
      * @return Page<PasswordSecurity>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -109,7 +109,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<PasswordSecurity>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -121,7 +121,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 集合条件查询
      *
-     * @param passwordSecurityDto: 密码安全配置DTO对象
+     * @param passwordSecurityDto 密码安全配置DTO对象
      * @return List<PasswordSecurityVO>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -140,7 +140,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 集合条件检查
      *
-     * @param passwordSecurityDto: 密码安全配置DTO对象
+     * @param passwordSecurityDto 密码安全配置DTO对象
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -151,7 +151,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 列表查询模型转换
      *
-     * @param passwordSecurityDto: 密码安全配置DTO对象
+     * @param passwordSecurityDto 密码安全配置DTO对象
      * @return Page<PasswordSecurity>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -163,8 +163,8 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 构建列表查询条件
      *
-     * @param passwordSecurity: 密码安全配置
-     * @param queryWrapper:     查询Wrapper
+     * @param passwordSecurity 密码安全配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -175,7 +175,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 列表显示模型转换
      *
-     * @param passwordSecurityList: 密码安全配置列表
+     * @param passwordSecurityList 密码安全配置列表
      * @return List<PasswordSecurityVO>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -187,7 +187,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param passwordSecurityVoList: 密码安全配置VO列表
+     * @param passwordSecurityVoList 密码安全配置VO列表
      * @return List<PasswordSecurity>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -201,7 +201,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return PasswordSecurityVO
      * @author zhouxinlei
      * @since 2024-04-26
@@ -216,7 +216,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 详情显示模型转换
      *
-     * @param passwordSecurity: 密码安全配置
+     * @param passwordSecurity 密码安全配置
      * @return PasswordSecurityVO
      * @author zhouxinlei
      * @since 2024-04-26
@@ -228,7 +228,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param passwordSecurityVO: 密码安全配置VO
+     * @param passwordSecurityVO 密码安全配置VO
      * @return PasswordSecurity
      * @author zhouxinlei
      * @since 2024-04-26
@@ -256,7 +256,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 保存检查
      *
-     * @param passwordSecuritySaveDto: 密码安全配置保存Dto
+     * @param passwordSecuritySaveDto 密码安全配置保存Dto
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -267,7 +267,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 新增模型转换
      *
-     * @param passwordSecuritySaveDto: 密码安全配置保存Dto
+     * @param passwordSecuritySaveDto 密码安全配置保存Dto
      * @return PasswordSecurity
      * @author zhouxinlei
      * @since 2024-04-26
@@ -297,7 +297,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 更新检查
      *
-     * @param passwordSecurityUpdateDto: 密码安全配置更新对象
+     * @param passwordSecurityUpdateDto 密码安全配置更新对象
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -308,8 +308,8 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 构建修改条件
      *
-     * @param passwordSecurity: 密码安全配置
-     * @param updateWrapper:    更新Wrapper
+     * @param passwordSecurity 密码安全配置
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -321,7 +321,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 修改模型转换
      *
-     * @param passwordSecurityUpdateDto: 密码安全配置更新对象
+     * @param passwordSecurityUpdateDto 密码安全配置更新对象
      * @return PasswordSecurity
      * @author zhouxinlei
      * @since 2024-04-26
@@ -334,7 +334,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2024-04-26
@@ -348,7 +348,7 @@ public class PasswordSecurityServiceImpl implements PasswordSecurityService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2024-04-26

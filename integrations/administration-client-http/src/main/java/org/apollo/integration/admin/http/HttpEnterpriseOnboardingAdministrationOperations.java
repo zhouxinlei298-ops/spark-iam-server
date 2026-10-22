@@ -6,7 +6,12 @@ import org.apollo.integration.admin.api.principal.enterprise.ref.EnterpriseRef;
 import org.apollo.integration.admin.http.internal.HttpInvocationExecutor;
 import org.apollo.integration.admin.http.internal.AdministrationPaths;
 
-/** 独立企业初始化客户端；保留原注册关联路径。 */
+/**
+ * 独立企业初始化客户端；保留原注册关联路径。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 public class HttpEnterpriseOnboardingAdministrationOperations implements EnterpriseOnboardingAdministrationOperations {
     private final HttpInvocationExecutor executor;
     public HttpEnterpriseOnboardingAdministrationOperations(HttpInvocationExecutor executor) { this.executor = executor; }

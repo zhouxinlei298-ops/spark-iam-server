@@ -132,6 +132,13 @@ public final class TenantPasskeyWebAuthnPolicy {
         }
     }
 
+    /**
+     * Java 8 环境下的集合兼容工具。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     private static final class CollectionsCompat {
         private CollectionsCompat() {
         }

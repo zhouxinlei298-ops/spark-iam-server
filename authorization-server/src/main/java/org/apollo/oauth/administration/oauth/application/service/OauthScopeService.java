@@ -23,7 +23,7 @@ public interface OauthScopeService {
      * 全局Scope目录分页条件查询
      *
      * @param page           分页入参
-     * @param oauthScopeDto: 全局Scope目录DTO分页查询对象
+     * @param oauthScopeDto 全局Scope目录DTO分页查询对象
      * @return Page<OauthScopeVO>
      */
     Page<OauthScopeVO> page(Page<OauthScope> page, OauthScopeDTO oauthScopeDto);
@@ -32,7 +32,7 @@ public interface OauthScopeService {
     /**
      * 全局Scope目录集合条件查询
      *
-     * @param oauthScopeDto: 全局Scope目录DTO查询对象
+     * @param oauthScopeDto 全局Scope目录DTO查询对象
      * @return List<OauthScopeVO>
      */
     List<OauthScopeVO> list(OauthScopeDTO oauthScopeDto);

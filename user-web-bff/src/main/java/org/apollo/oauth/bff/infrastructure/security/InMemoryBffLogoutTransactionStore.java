@@ -53,6 +53,8 @@ public final class InMemoryBffLogoutTransactionStore implements BffLogoutTransac
 
     /**
      * 不可变的浏览器绑定与到期时间，供原子消费使用。
+      * @author zhouxinlei
+      * @since 2026-10-23
      */
     private static final class Entry {
         private final String browserBinding;

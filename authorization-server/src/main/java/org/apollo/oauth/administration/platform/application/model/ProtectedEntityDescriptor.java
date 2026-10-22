@@ -5,6 +5,8 @@ import org.apollo.oauth.administration.platform.application.port.ProtectedFieldB
 /**
  * 业务提供方注册描述，与 JSON 目录中的字段策略描述分离。
  * <p>owner: 业务领域；consumer: platform protection。仅登记类与访问能力，不承载行数据。
+ * @author zhouxinlei
+ * @since 2026-10-23
  */
 @lombok.Value
 public class ProtectedEntityDescriptor {

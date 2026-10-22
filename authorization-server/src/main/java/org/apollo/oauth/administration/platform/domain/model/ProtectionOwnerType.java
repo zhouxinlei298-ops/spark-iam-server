@@ -70,6 +70,8 @@ public enum ProtectionOwnerType {
      * <p>Java 注解不能调用枚举的 {@code name()} 或 {@link #getCode()}，因此将编码集中在此处。
      * ownerType 与 fieldCode 分别定位主体和保护字段，不能以业务请求值拼接或互相推导；常量只进入
      * 目录、投影和查询约束，明文、密文和掩码不得存放在常量中。错误编码会使 SDK fail-closed。</p>
+      * @author zhouxinlei
+      * @since 2026-10-23
      */
     public static final class Code {
 

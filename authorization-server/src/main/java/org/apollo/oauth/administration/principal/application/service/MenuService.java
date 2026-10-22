@@ -28,7 +28,7 @@ public interface MenuService {
      * 菜单分页条件查询
      *
      * @param page     分页入参
-     * @param menuDto: 菜单DTO分页查询对象
+     * @param menuDto 菜单DTO分页查询对象
      * @return Page<MenuVO>
      */
     Page<MenuVO> page(Page<Menu> page, MenuDTO menuDto);
@@ -37,7 +37,7 @@ public interface MenuService {
     /**
      * 菜单集合条件查询
      *
-     * @param menuDto: 菜单DTO查询对象
+     * @param menuDto 菜单DTO查询对象
      * @return List<MenuVO>
      */
     List<MenuVO> list(MenuDTO menuDto);

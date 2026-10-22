@@ -23,7 +23,7 @@ public interface MenuAttributeService {
      * 菜单属性分页条件查询
      *
      * @param page              分页入参
-     * @param menuAttributeDto: 菜单属性DTO分页查询对象
+     * @param menuAttributeDto 菜单属性DTO分页查询对象
      * @return Page<MenuAttributeVO>
      */
     Page<MenuAttributeVO> page(Page<MenuAttribute> page, MenuAttributeDTO menuAttributeDto);
@@ -32,7 +32,7 @@ public interface MenuAttributeService {
     /**
      * 菜单属性集合条件查询
      *
-     * @param menuAttributeDto: 菜单属性DTO查询对象
+     * @param menuAttributeDto 菜单属性DTO查询对象
      * @return List<MenuAttributeVO>
      */
     List<MenuAttributeVO> list(MenuAttributeDTO menuAttributeDto);

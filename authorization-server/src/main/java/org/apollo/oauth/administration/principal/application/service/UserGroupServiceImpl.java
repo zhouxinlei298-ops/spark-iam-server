@@ -40,8 +40,8 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 分页条件查询
      *
-     * @param userGroupDto: 用户组DTO对象
-     * @param page:         分页入参
+     * @param userGroupDto 用户组DTO对象
+     * @param page 分页入参
      * @return Page<UserGroupVO>
      * @author zhouxinlei
      * @since 2023-08-16
@@ -59,7 +59,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 分页条件检查
      *
-     * @param userGroupDto: 用户组DTO对象
+     * @param userGroupDto 用户组DTO对象
      * @author zhouxinlei
      * @since 2023-08-16
      */
@@ -70,7 +70,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 分页查询模型转换
      *
-     * @param userGroupDto: 用户组DTO对象
+     * @param userGroupDto 用户组DTO对象
      * @return UserGroup
      * @author zhouxinlei
      * @since 2023-08-16
@@ -82,8 +82,8 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 构建分页查询条件
      *
-     * @param userGroup:    用户组
-     * @param queryWrapper: 查询Wrapper
+     * @param userGroup 用户组
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-08-16
      */
@@ -94,7 +94,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param userGroupVoPage: 分页显示VO
+     * @param userGroupVoPage 分页显示VO
      * @return Page<UserGroup>
      * @author zhouxinlei
      * @since 2023-08-16
@@ -111,7 +111,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<UserGroup>
      * @author zhouxinlei
      * @since 2023-08-16
@@ -123,7 +123,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 集合条件查询
      *
-     * @param userGroupDto: 用户组DTO对象
+     * @param userGroupDto 用户组DTO对象
      * @return List<UserGroupVO>
      * @author zhouxinlei
      * @since 2023-08-16
@@ -142,7 +142,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 集合条件检查
      *
-     * @param userGroupDto: 用户组DTO对象
+     * @param userGroupDto 用户组DTO对象
      * @author zhouxinlei
      * @since 2023-08-16
      */
@@ -153,7 +153,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 列表查询模型转换
      *
-     * @param userGroupDto: 用户组DTO对象
+     * @param userGroupDto 用户组DTO对象
      * @return Page<UserGroup>
      * @author zhouxinlei
      * @since 2023-08-16
@@ -165,8 +165,8 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 构建列表查询条件
      *
-     * @param userGroup:    用户组
-     * @param queryWrapper: 查询Wrapper
+     * @param userGroup 用户组
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-08-16
      */
@@ -177,7 +177,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 列表显示模型转换
      *
-     * @param userGroupList: 用户组列表
+     * @param userGroupList 用户组列表
      * @return List<UserGroupVO>
      * @author zhouxinlei
      * @since 2023-08-16
@@ -189,7 +189,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param userGroupVoList: 用户组VO列表
+     * @param userGroupVoList 用户组VO列表
      * @return List<UserGroup>
      * @author zhouxinlei
      * @since 2023-08-16
@@ -203,7 +203,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return UserGroupVO
      * @author zhouxinlei
      * @since 2023-08-16
@@ -218,7 +218,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 详情显示模型转换
      *
-     * @param userGroup: 用户组
+     * @param userGroup 用户组
      * @return UserGroupVO
      * @author zhouxinlei
      * @since 2023-08-16
@@ -230,7 +230,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param userGroupVO: 用户组VO
+     * @param userGroupVO 用户组VO
      * @return UserGroup
      * @author zhouxinlei
      * @since 2023-08-16
@@ -258,7 +258,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 保存检查
      *
-     * @param userGroupSaveDto: 用户组保存Dto
+     * @param userGroupSaveDto 用户组保存Dto
      * @author zhouxinlei
      * @since 2023-08-16
      */
@@ -269,7 +269,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 新增模型转换
      *
-     * @param userGroupSaveDto: 用户组保存Dto
+     * @param userGroupSaveDto 用户组保存Dto
      * @return UserGroup
      * @author zhouxinlei
      * @since 2023-08-16
@@ -299,7 +299,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 更新检查
      *
-     * @param userGroupUpdateDto: 用户组更新对象
+     * @param userGroupUpdateDto 用户组更新对象
      * @author zhouxinlei
      * @since 2023-08-16
      */
@@ -310,8 +310,8 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 构建修改条件
      *
-     * @param userGroup:     用户组
-     * @param updateWrapper: 更新Wrapper
+     * @param userGroup 用户组
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2023-08-16
      */
@@ -323,7 +323,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 修改模型转换
      *
-     * @param userGroupUpdateDto: 用户组更新对象
+     * @param userGroupUpdateDto 用户组更新对象
      * @return UserGroup
      * @author zhouxinlei
      * @since 2023-08-16
@@ -336,7 +336,7 @@ public class UserGroupServiceImpl implements UserGroupService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2023-08-16

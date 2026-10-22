@@ -7,7 +7,12 @@ import org.apollo.oauth.administration.principal.domain.query.RbacMembershipQuer
 import org.apollo.oauth.administration.principal.domain.model.*;
 import org.apollo.oauth.administration.principal.infrastructure.mapper.UserRoleRelationMapper;
 
-/** 复用既有联表 SQL；不增加查询、缓存或故障降级。 */
+/**
+ * 复用既有联表 SQL；不增加查询、缓存或故障降级。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Component
 @RequiredArgsConstructor
 public class RbacMembershipQueryAdapter implements RbacMembershipQuery {

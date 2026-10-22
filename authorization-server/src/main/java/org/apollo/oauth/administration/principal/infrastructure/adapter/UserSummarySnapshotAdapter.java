@@ -11,7 +11,12 @@ import org.apollo.oauth.administration.principal.domain.repository.UserRepositor
 import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 import org.springframework.stereotype.Component;
 
-/** 用户领域负责实体到最小授权摘要的映射。 */
+/**
+ * 用户领域负责实体到最小授权摘要的映射。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Component
 @RequiredArgsConstructor
 public class UserSummarySnapshotAdapter implements UserSummarySnapshotPort {

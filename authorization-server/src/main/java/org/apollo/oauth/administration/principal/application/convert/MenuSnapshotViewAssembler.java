@@ -8,7 +8,12 @@ import org.apollo.oauth.administration.principal.application.model.MenuInfoTree;
 import org.apollo.oauth.administration.principal.infrastructure.entity.Resource;
 import org.springframework.beans.BeanUtils;
 
-/** 将不可变读取快照转换为既有 HTTP 展示模型，不改变序列化契约。 */
+/**
+ * 将不可变读取快照转换为既有 HTTP 展示模型，不改变序列化契约。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 public final class MenuSnapshotViewAssembler {
     private MenuSnapshotViewAssembler() { }
 

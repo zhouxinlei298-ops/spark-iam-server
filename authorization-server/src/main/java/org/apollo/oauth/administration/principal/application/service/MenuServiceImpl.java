@@ -75,8 +75,8 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 分页条件查询
      *
-     * @param menuDto: 菜单DTO对象
-     * @param page:    分页入参
+     * @param menuDto 菜单DTO对象
+     * @param page 分页入参
      * @return Page<MenuVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -110,7 +110,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 分页条件检查
      *
-     * @param menuDto: 菜单DTO对象
+     * @param menuDto 菜单DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -121,7 +121,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 分页查询模型转换
      *
-     * @param menuDto: 菜单DTO对象
+     * @param menuDto 菜单DTO对象
      * @return Menu
      * @author zhouxinlei
      * @since 2022-12-06
@@ -133,8 +133,8 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 构建分页查询条件
      *
-     * @param menu:         菜单
-     * @param queryWrapper: 查询Wrapper
+     * @param menu 菜单
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -145,7 +145,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param menuVoPage: 分页显示VO
+     * @param menuVoPage 分页显示VO
      * @return Page<Menu>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -159,7 +159,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<Menu>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -171,7 +171,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 集合条件查询
      *
-     * @param menuDto: 菜单DTO对象
+     * @param menuDto 菜单DTO对象
      * @return List<MenuVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -198,7 +198,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 集合条件检查
      *
-     * @param menuDto: 菜单DTO对象
+     * @param menuDto 菜单DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -209,7 +209,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 列表查询模型转换
      *
-     * @param menuDto: 菜单DTO对象
+     * @param menuDto 菜单DTO对象
      * @return Page<Menu>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -221,8 +221,8 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 构建列表查询条件
      *
-     * @param menu:         菜单
-     * @param queryWrapper: 查询Wrapper
+     * @param menu 菜单
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -233,7 +233,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 列表显示模型转换
      *
-     * @param menuList: 菜单列表
+     * @param menuList 菜单列表
      * @return List<MenuVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -245,7 +245,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param menuVoList: 菜单VO列表
+     * @param menuVoList 菜单VO列表
      * @return List<Menu>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -259,7 +259,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return MenuVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -274,7 +274,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 详情显示模型转换
      *
-     * @param menu: 菜单
+     * @param menu 菜单
      * @return MenuVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -286,7 +286,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param menuVo: 菜单VO
+     * @param menuVo 菜单VO
      * @return Menu
      * @author zhouxinlei
      * @since 2022-12-06
@@ -356,7 +356,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 保存检查
      *
-     * @param menuSaveDto: 菜单保存Dto
+     * @param menuSaveDto 菜单保存Dto
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -369,7 +369,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 新增模型转换
      *
-     * @param menuSaveDto: 菜单保存Dto
+     * @param menuSaveDto 菜单保存Dto
      * @return Menu
      * @author zhouxinlei
      * @since 2022-12-06
@@ -403,7 +403,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 更新检查
      *
-     * @param menuUpdateDto: 菜单更新对象
+     * @param menuUpdateDto 菜单更新对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -418,8 +418,8 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 构建修改条件
      *
-     * @param menu:          菜单
-     * @param updateWrapper: 更新Wrapper
+     * @param menu 菜单
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -431,7 +431,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 修改模型转换
      *
-     * @param menuUpdateDto: 菜单更新对象
+     * @param menuUpdateDto 菜单更新对象
      * @return Menu
      * @author zhouxinlei
      * @since 2022-12-06
@@ -444,7 +444,7 @@ public class MenuServiceImpl implements MenuService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2022-12-06

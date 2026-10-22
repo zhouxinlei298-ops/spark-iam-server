@@ -83,6 +83,8 @@ public class DataProtectionAdapterProperties {
      * 批量治理任务执行预算配置。
      *
      * <p>批次大小、单轮批次上限和租约时长只用于控制单次调度的工作量，不改变任务状态机语义。</p>
+      * @author zhouxinlei
+      * @since 2026-10-23
      */
     public static class BulkTask {
 
@@ -133,6 +135,8 @@ public class DataProtectionAdapterProperties {
 
     /**
      * 运行模式空表初始化配置。
+      * @author zhouxinlei
+      * @since 2026-10-23
      */
     public static class Bootstrap {
 

@@ -20,7 +20,7 @@ public interface IamObservabilityEventService {
      * IAM统一可观测性事件分页条件查询
      *
      * @param page                      分页入参
-     * @param iamObservabilityEventDto: IAM统一可观测性事件DTO分页查询对象
+     * @param iamObservabilityEventDto IAM统一可观测性事件DTO分页查询对象
      * @return Page<IamObservabilityEventVO>
      */
     Page<IamObservabilityEventVO> page(Page<IamObservabilityEvent> page, IamObservabilityEventDTO iamObservabilityEventDto);

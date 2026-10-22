@@ -356,6 +356,8 @@ public class InteractionFrontendRegistry {
 
     /**
      * 前端登记项。
+      * @author zhouxinlei
+      * @since 2026-10-23
      */
     @Getter
     public static final class Frontend {

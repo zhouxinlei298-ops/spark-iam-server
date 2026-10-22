@@ -40,8 +40,8 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 分页条件查询
      *
-     * @param parameterDto: 系统参数DTO对象
-     * @param page:         分页入参
+     * @param parameterDto 系统参数DTO对象
+     * @param page 分页入参
      * @return Page<ParameterVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -59,7 +59,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 分页条件检查
      *
-     * @param parameterDto: 系统参数DTO对象
+     * @param parameterDto 系统参数DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -70,7 +70,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 分页查询模型转换
      *
-     * @param parameterDto: 系统参数DTO对象
+     * @param parameterDto 系统参数DTO对象
      * @return Parameter
      * @author zhouxinlei
      * @since 2022-12-06
@@ -82,8 +82,8 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 构建分页查询条件
      *
-     * @param parameter:    系统参数
-     * @param queryWrapper: 查询Wrapper
+     * @param parameter 系统参数
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -94,7 +94,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param parameterVoPage: 分页显示VO
+     * @param parameterVoPage 分页显示VO
      * @return Page<Parameter>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -108,7 +108,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<Parameter>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -120,7 +120,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 集合条件查询
      *
-     * @param parameterDto: 系统参数DTO对象
+     * @param parameterDto 系统参数DTO对象
      * @return List<ParameterVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -139,7 +139,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 集合条件检查
      *
-     * @param parameterDto: 系统参数DTO对象
+     * @param parameterDto 系统参数DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -150,7 +150,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 列表查询模型转换
      *
-     * @param parameterDto: 系统参数DTO对象
+     * @param parameterDto 系统参数DTO对象
      * @return Page<Parameter>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -162,8 +162,8 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 构建列表查询条件
      *
-     * @param parameter:    系统参数
-     * @param queryWrapper: 查询Wrapper
+     * @param parameter 系统参数
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -174,7 +174,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 列表显示模型转换
      *
-     * @param parameterList: 系统参数列表
+     * @param parameterList 系统参数列表
      * @return List<ParameterVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -186,7 +186,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param parameterVOList: 系统参数VO列表
+     * @param parameterVOList 系统参数VO列表
      * @return List<Parameter>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -200,7 +200,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return ParameterVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -215,7 +215,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 详情显示模型转换
      *
-     * @param parameter: 系统参数
+     * @param parameter 系统参数
      * @return ParameterVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -227,7 +227,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param parameterVO: 系统参数VO
+     * @param parameterVO 系统参数VO
      * @return Parameter
      * @author zhouxinlei
      * @since 2022-12-06
@@ -255,7 +255,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 保存检查
      *
-     * @param parameterSaveDto: 系统参数保存Dto
+     * @param parameterSaveDto 系统参数保存Dto
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -266,7 +266,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 新增模型转换
      *
-     * @param parameterSaveDto: 系统参数保存Dto
+     * @param parameterSaveDto 系统参数保存Dto
      * @return Parameter
      * @author zhouxinlei
      * @since 2022-12-06
@@ -296,7 +296,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 更新检查
      *
-     * @param parameterUpdateDto: 系统参数更新对象
+     * @param parameterUpdateDto 系统参数更新对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -307,8 +307,8 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 构建修改条件
      *
-     * @param parameter:     系统参数
-     * @param updateWrapper: 更新Wrapper
+     * @param parameter 系统参数
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -320,7 +320,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 修改模型转换
      *
-     * @param parameterUpdateDto: 系统参数更新对象
+     * @param parameterUpdateDto 系统参数更新对象
      * @return Parameter
      * @author zhouxinlei
      * @since 2022-12-06
@@ -333,7 +333,7 @@ public class ParameterServiceImpl implements ParameterService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2022-12-06

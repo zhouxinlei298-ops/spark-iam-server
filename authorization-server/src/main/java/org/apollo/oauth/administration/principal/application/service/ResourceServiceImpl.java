@@ -56,7 +56,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 分页条件检查
      *
-     * @param resourceDto: 资源信息DTO对象
+     * @param resourceDto 资源信息DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -67,7 +67,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 分页查询模型转换
      *
-     * @param resourceDto: 资源信息DTO对象
+     * @param resourceDto 资源信息DTO对象
      * @return Resource
      * @author zhouxinlei
      * @since 2022-12-06
@@ -79,8 +79,8 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 构建分页查询条件
      *
-     * @param resource:     资源信息
-     * @param queryWrapper: 查询Wrapper
+     * @param resource 资源信息
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -91,7 +91,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param resourceVoPage: 分页显示VO
+     * @param resourceVoPage 分页显示VO
      * @return Page<Resource>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -108,7 +108,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<Resource>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -120,7 +120,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 集合条件查询
      *
-     * @param resourceDto: 资源信息DTO对象
+     * @param resourceDto 资源信息DTO对象
      * @return List<ResourceVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -140,7 +140,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 集合条件检查
      *
-     * @param resourceDto: 资源信息DTO对象
+     * @param resourceDto 资源信息DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -151,7 +151,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 列表查询模型转换
      *
-     * @param resourceDto: 资源信息DTO对象
+     * @param resourceDto 资源信息DTO对象
      * @return Page<Resource>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -163,8 +163,8 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 构建列表查询条件
      *
-     * @param resource:     资源信息
-     * @param queryWrapper: 查询Wrapper
+     * @param resource 资源信息
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -175,7 +175,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 列表显示模型转换
      *
-     * @param resourceList: 资源信息列表
+     * @param resourceList 资源信息列表
      * @return List<ResourceVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -187,7 +187,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param resourceVoList: 资源信息VO列表
+     * @param resourceVoList 资源信息VO列表
      * @return List<Resource>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -204,7 +204,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return ResourceVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -219,7 +219,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 详情显示模型转换
      *
-     * @param resource: 资源信息
+     * @param resource 资源信息
      * @return ResourceVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -231,7 +231,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param resourceVo: 资源信息VO
+     * @param resourceVo 资源信息VO
      * @return Resource
      * @author zhouxinlei
      * @since 2022-12-06
@@ -259,7 +259,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 保存检查
      *
-     * @param resourceSaveDto: 资源信息保存Dto
+     * @param resourceSaveDto 资源信息保存Dto
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -270,7 +270,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 新增模型转换
      *
-     * @param resourceSaveDto: 资源信息保存Dto
+     * @param resourceSaveDto 资源信息保存Dto
      * @return Resource
      * @author zhouxinlei
      * @since 2022-12-06
@@ -300,7 +300,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 更新检查
      *
-     * @param resourceUpdateDto: 资源信息更新对象
+     * @param resourceUpdateDto 资源信息更新对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -311,8 +311,8 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 构建修改条件
      *
-     * @param resource:      资源信息
-     * @param updateWrapper: 更新Wrapper
+     * @param resource 资源信息
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -324,7 +324,7 @@ public class ResourceServiceImpl implements ResourceService {
     /**
      * 修改模型转换
      *
-     * @param resourceUpdateDto: 资源信息更新对象
+     * @param resourceUpdateDto 资源信息更新对象
      * @return Resource
      * @author zhouxinlei
      * @since 2022-12-06

@@ -67,10 +67,22 @@ public interface OssPublicationTargetMapper extends BaseMapper<OssPublicationTar
     @org.apache.ibatis.annotations.Options(useCache = false, flushCache = org.apache.ibatis.annotations.Options.FlushCachePolicy.TRUE)
     List<OssPublicationTarget> findManagedTarget(@Param("targetId") Long targetId);
 
-    /** 版本条件更新是目标及关联关系变更的共同事务入口。 */
+    /**
+     * 按原版本递增目标版本，作为目标及关联关系变更的共同事务入口。
+     *
+     * @param targetId 受控发布目标主键
+     * @param version  读取目标时获得的原版本号
+     * @return 实际影响行数；返回 0 表示目标不存在或版本已并发变更
+     */
     int advanceTargetVersion(@Param("targetId") Long targetId, @Param("version") long version);
 
-    /** 返回用于校验命令的原快照；已取得的下一个版本随当前事务整体提交或回滚。 */
+    /**
+     * 在可写事务中取得目标修改权并返回用于校验命令的原快照。
+     *
+     * @param targetId 受控发布目标主键
+     * @return 目标快照列表；目标不存在时为空
+     * @throws IllegalStateException 不在可写事务中或版本条件更新失败时抛出
+     */
     default List<OssPublicationTarget> claimManagedTarget(Long targetId) {
         if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
                 || org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {

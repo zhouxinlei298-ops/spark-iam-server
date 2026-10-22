@@ -41,8 +41,8 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 分页条件查询
      *
-     * @param organizationAttributeDto: 组织属性DTO对象
-     * @param page:                     分页入参
+     * @param organizationAttributeDto 组织属性DTO对象
+     * @param page 分页入参
      * @return Page<OrganizationAttributeVO>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -60,7 +60,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 分页条件检查
      *
-     * @param organizationAttributeDto: 组织属性DTO对象
+     * @param organizationAttributeDto 组织属性DTO对象
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -70,7 +70,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 分页查询模型转换
      *
-     * @param organizationAttributeDto: 组织属性DTO对象
+     * @param organizationAttributeDto 组织属性DTO对象
      * @return OrganizationAttribute
      * @author zhouxinlei
      * @since 2023-08-29
@@ -82,8 +82,8 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 构建分页查询条件
      *
-     * @param organizationAttribute: 组织属性
-     * @param queryWrapper:          查询Wrapper
+     * @param organizationAttribute 组织属性
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -94,7 +94,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 分页,增强返回参数追加
      *
-     * @param organizationAttributeVoPage: 分页显示VO
+     * @param organizationAttributeVoPage 分页显示VO
      * @return Page<OrganizationAttribute>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -108,7 +108,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<OrganizationAttribute>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -120,7 +120,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 集合条件查询
      *
-     * @param organizationAttributeDto: 组织属性DTO对象
+     * @param organizationAttributeDto 组织属性DTO对象
      * @return List<OrganizationAttributeVO>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -139,7 +139,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 集合条件检查
      *
-     * @param organizationAttributeDto: 组织属性DTO对象
+     * @param organizationAttributeDto 组织属性DTO对象
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -149,7 +149,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 列表查询模型转换
      *
-     * @param organizationAttributeDto: 组织属性DTO对象
+     * @param organizationAttributeDto 组织属性DTO对象
      * @return Page<OrganizationAttribute>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -161,8 +161,8 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 构建列表查询条件
      *
-     * @param organizationAttribute: 组织属性
-     * @param queryWrapper:          查询Wrapper
+     * @param organizationAttribute 组织属性
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -173,7 +173,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 列表显示模型转换
      *
-     * @param organizationAttributeList: 组织属性列表
+     * @param organizationAttributeList 组织属性列表
      * @return List<OrganizationAttributeVO>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -185,7 +185,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 集合,增强返回参数追加
      *
-     * @param organizationAttributeVoList: 组织属性VO列表
+     * @param organizationAttributeVoList 组织属性VO列表
      * @return List<OrganizationAttribute>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -199,7 +199,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return OrganizationAttributeVO
      * @author zhouxinlei
      * @since 2023-08-29
@@ -214,7 +214,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 详情显示模型转换
      *
-     * @param organizationAttribute: 组织属性
+     * @param organizationAttribute 组织属性
      * @return OrganizationAttributeVO
      * @author zhouxinlei
      * @since 2023-08-29
@@ -226,7 +226,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 单条，增强返回参数追加
      *
-     * @param organizationAttributeVO: 组织属性VO
+     * @param organizationAttributeVO 组织属性VO
      * @return OrganizationAttribute
      * @author zhouxinlei
      * @since 2023-08-29
@@ -254,7 +254,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 保存检查
      *
-     * @param organizationAttributeSaveDto: 组织属性保存Dto
+     * @param organizationAttributeSaveDto 组织属性保存Dto
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -265,7 +265,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 新增模型转换
      *
-     * @param organizationAttributeSaveDto: 组织属性保存Dto
+     * @param organizationAttributeSaveDto 组织属性保存Dto
      * @return OrganizationAttribute
      * @author zhouxinlei
      * @since 2023-08-29
@@ -307,7 +307,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 更新检查
      *
-     * @param organizationAttributeUpdateDto: 组织属性更新对象
+     * @param organizationAttributeUpdateDto 组织属性更新对象
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -318,8 +318,8 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 构建修改条件
      *
-     * @param organizationAttribute: 组织属性
-     * @param updateWrapper:         更新Wrapper
+     * @param organizationAttribute 组织属性
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -331,7 +331,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 修改模型转换
      *
-     * @param organizationAttributeUpdateDto: 组织属性更新对象
+     * @param organizationAttributeUpdateDto 组织属性更新对象
      * @return OrganizationAttribute
      * @author zhouxinlei
      * @since 2023-08-29
@@ -344,7 +344,7 @@ public class OrganizationAttributeServiceImpl implements OrganizationAttributeSe
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2023-08-29

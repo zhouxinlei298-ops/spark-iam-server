@@ -34,6 +34,12 @@ public interface TenantInfoMapper extends BaseMapper<TenantInfo> {
     @org.apache.ibatis.annotations.Options(useCache = false, flushCache = org.apache.ibatis.annotations.Options.FlushCachePolicy.TRUE)
     Long findUploadInitializationVersion(@Param("tenantId") String tenantId);
 
-    /** 按目录占位原版本仲裁上传初始化事务。 */
+    /**
+     * 按目录占位原版本递增上传初始化版本。
+     *
+     * @param tenantId 经过认证或管理校验的租户标识
+     * @param version  读取目录占位时获得的原版本号
+     * @return 实际影响行数；返回 0 表示租户不存在或版本已并发变更
+     */
     int advanceUploadInitializationVersion(@Param("tenantId") String tenantId, @Param("version") long version);
 }

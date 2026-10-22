@@ -58,8 +58,8 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 分页条件查询
      *
-     * @param socialProviderDto: 社交供应商DTO对象
-     * @param page:              分页入参
+     * @param socialProviderDto 社交供应商DTO对象
+     * @param page 分页入参
      * @return Page<SocialProviderVO>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -77,7 +77,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 分页条件检查
      *
-     * @param socialProviderDto: 社交供应商DTO对象
+     * @param socialProviderDto 社交供应商DTO对象
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -88,7 +88,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 分页查询模型转换
      *
-     * @param socialProviderDto: 社交供应商DTO对象
+     * @param socialProviderDto 社交供应商DTO对象
      * @return SocialProvider
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -100,8 +100,8 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 构建分页查询条件
      *
-     * @param socialProvider: 社交供应商
-     * @param queryWrapper:   查询Wrapper
+     * @param socialProvider 社交供应商
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -112,7 +112,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param socialProviderVoPage: 分页显示VO
+     * @param socialProviderVoPage 分页显示VO
      * @return Page<SocialProvider>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -126,7 +126,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<SocialProvider>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -138,7 +138,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 集合条件查询
      *
-     * @param socialProviderDto: 社交供应商DTO对象
+     * @param socialProviderDto 社交供应商DTO对象
      * @return List<SocialProviderVO>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -157,7 +157,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 集合条件检查
      *
-     * @param socialProviderDto: 社交供应商DTO对象
+     * @param socialProviderDto 社交供应商DTO对象
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -168,7 +168,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 列表查询模型转换
      *
-     * @param socialProviderDto: 社交供应商DTO对象
+     * @param socialProviderDto 社交供应商DTO对象
      * @return Page<SocialProvider>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -180,8 +180,8 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 构建列表查询条件
      *
-     * @param socialProvider: 社交供应商
-     * @param queryWrapper:   查询Wrapper
+     * @param socialProvider 社交供应商
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -192,7 +192,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 列表显示模型转换
      *
-     * @param socialProviderList: 社交供应商列表
+     * @param socialProviderList 社交供应商列表
      * @return List<SocialProviderVO>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -204,7 +204,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param socialProviderVoList: 社交供应商VO列表
+     * @param socialProviderVoList 社交供应商VO列表
      * @return List<SocialProvider>
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -218,7 +218,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return SocialProviderVO
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -233,7 +233,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 详情显示模型转换
      *
-     * @param socialProvider: 社交供应商
+     * @param socialProvider 社交供应商
      * @return SocialProviderVO
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -245,7 +245,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param socialProviderVo: 社交供应商VO
+     * @param socialProviderVo 社交供应商VO
      * @return SocialProvider
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -273,7 +273,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 保存检查
      *
-     * @param socialProviderSaveDto: 社交供应商保存Dto
+     * @param socialProviderSaveDto 社交供应商保存Dto
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -284,7 +284,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 新增模型转换
      *
-     * @param socialProviderSaveDto: 社交供应商保存Dto
+     * @param socialProviderSaveDto 社交供应商保存Dto
      * @return SocialProvider
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -314,7 +314,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 更新检查
      *
-     * @param socialProviderUpdateDto: 社交供应商更新对象
+     * @param socialProviderUpdateDto 社交供应商更新对象
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -325,8 +325,8 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 构建修改条件
      *
-     * @param socialProvider: 社交供应商
-     * @param updateWrapper:  更新Wrapper
+     * @param socialProvider 社交供应商
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
      */
@@ -338,7 +338,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 修改模型转换
      *
-     * @param socialProviderUpdateDto: 社交供应商更新对象
+     * @param socialProviderUpdateDto 社交供应商更新对象
      * @return SocialProvider
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16
@@ -351,7 +351,7 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-07-18 17:23:16

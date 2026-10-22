@@ -23,7 +23,7 @@ public interface TenantSsoPolicyService {
      * 租户SSO策略分页条件查询
      *
      * @param page                分页入参
-     * @param tenantSsoPolicyDto: 租户SSO策略DTO分页查询对象
+     * @param tenantSsoPolicyDto 租户SSO策略DTO分页查询对象
      * @return Page<TenantSsoPolicyVO>
      */
     Page<TenantSsoPolicyVO> page(Page<TenantSsoPolicy> page, TenantSsoPolicyDTO tenantSsoPolicyDto);
@@ -32,7 +32,7 @@ public interface TenantSsoPolicyService {
     /**
      * 租户SSO策略集合条件查询
      *
-     * @param tenantSsoPolicyDto: 租户SSO策略DTO查询对象
+     * @param tenantSsoPolicyDto 租户SSO策略DTO查询对象
      * @return List<TenantSsoPolicyVO>
      */
     List<TenantSsoPolicyVO> list(TenantSsoPolicyDTO tenantSsoPolicyDto);

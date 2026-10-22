@@ -3,7 +3,12 @@ package org.apollo.oauth.administration.platform.interfaces.support;
 import java.util.ArrayList;
 import java.util.stream.Collectors;
 
-/** 显式隔离 SDK 与应用模型，保留 null 和逐项失败，不记录明文。 */
+/**
+ * 显式隔离 SDK 与应用模型，保留 null 和逐项失败，不记录明文。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 public final class ProtectedFieldRevealContractMapper {
     private ProtectedFieldRevealContractMapper() { }
 

@@ -12,25 +12,45 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.ExplicitT
  * 使用显式可信租户的用户持久化入口。仅供固定主体恢复、凭据校验和认证查找使用。
  * 所有业务入口必须添加 tenant 条件；不依赖匿名请求的租户 ThreadLocal。
  * 逻辑删除由 BaseMapper 根据 @TableLogic 和全局 db-config 自动生成。
+ * @author zhouxinlei
+ * @since 2026-10-23
  */
 @Mapper
 @InterceptorIgnore(tenantLine = "true")
 public interface ExplicitTenantUserMapper extends BaseMapper<ExplicitTenantUser> {
 
-    /** 固定租户和内部主体；SELECT * 兼容历史用户表字段，不另维护投影列清单。 */
+    /**
+     * 查询可用于固定主体恢复的启用用户。
+     *
+     * @param tenantId  显式可信租户 ID
+     * @param subjectId 内部主体 ID
+     * @return 启用用户；主体不存在、已删除或停用时返回 {@code null}
+     */
     default User selectActiveRecoverySubject(String tenantId, Long subjectId) {
         return selectOne(new QueryWrapper<ExplicitTenantUser>().select("*").lambda()
                 .eq(User::getTenantId, tenantId).eq(User::getId, subjectId).eq(User::getStatus, true));
     }
 
-    /** 凭据世代仅由启用、未删除的同租户主体提供。 */
+    /**
+     * 查询当前凭据世代。
+     *
+     * @param tenantId  显式可信租户 ID
+     * @param subjectId 内部主体 ID
+     * @return 凭据世代；启用且未删除的主体不存在时返回 {@code null}
+     */
     default Long selectCurrentCredentialGeneration(String tenantId, Long subjectId) {
         User row = selectOne(new QueryWrapper<ExplicitTenantUser>().lambda().select(User::getCredentialGeneration)
                 .eq(User::getTenantId, tenantId).eq(User::getId, subjectId).eq(User::getStatus, true));
         return row == null ? null : row.getCredentialGeneration();
     }
 
-    /** 自定义 CAS 条件保留；删除过滤由框架生成，凭据世代与密码原子递增。 */
+    /**
+     * 按乐观锁和凭据世代条件更新恢复密码。
+     *
+     * @param expected        更新前读取的主体快照
+     * @param encodedPassword 新密码摘要
+     * @return 实际影响行数；返回 0 表示主体、版本、启用状态或凭据世代不匹配
+     */
     default int updateRecoveryPassword(User expected, String encodedPassword) {
         LambdaUpdateWrapper<ExplicitTenantUser> update = new LambdaUpdateWrapper<>();
         update.eq(User::getTenantId, expected.getTenantId()).eq(User::getId, expected.getId())
@@ -43,7 +63,13 @@ public interface ExplicitTenantUserMapper extends BaseMapper<ExplicitTenantUser>
         return update(null, update);
     }
 
-    /** 按显式可信租户查找启用用户，删除过滤由框架生成。 */
+    /**
+     * 按显式可信租户和用户名查找启用用户。
+     *
+     * @param tenantId 显式可信租户 ID
+     * @param username 用户名
+     * @return 启用用户；主体不存在、已删除或停用时返回 {@code null}
+     */
     default User selectByTenantIdAndUsername(String tenantId, String username) {
         return selectOne(new QueryWrapper<ExplicitTenantUser>().select("*").lambda()
                 .eq(User::getTenantId, tenantId).eq(User::getUsername, username).eq(User::getStatus, true));
@@ -53,13 +79,22 @@ public interface ExplicitTenantUserMapper extends BaseMapper<ExplicitTenantUser>
      * 按显式可信租户读取凭据校验主体，包含停用账号但不包含逻辑删除用户。
      *
      * <p>调用方必须先完成密码校验，再根据 {@code status} 决定是否暴露账号停用状态。</p>
+     *
+     * @param tenantId 显式可信租户 ID
+     * @param username 用户名
+     * @return 凭据校验主体；用户不存在或已删除时返回 {@code null}
      */
     default User selectCredentialVerificationSubject(String tenantId, String username) {
         return selectOne(new QueryWrapper<ExplicitTenantUser>().select("*").lambda()
                 .eq(User::getTenantId, tenantId).eq(User::getUsername, username));
     }
 
-    /** 按可信租户集合统计未删除用户，包含停用用户；空集合不执行查询。 */
+    /**
+     * 按可信租户集合统计未删除用户。
+     *
+     * @param tenantIds 可信租户 ID 集合
+     * @return 每个有用户的租户一条统计结果；空集合返回空列表，统计包含停用用户
+     */
     default java.util.List<org.apollo.oauth.administration.principal.infrastructure.entity.TenantUser>
             countByTenantIdList(java.util.List<String> tenantIds) {
         if (tenantIds == null || tenantIds.isEmpty()) {

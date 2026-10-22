@@ -25,7 +25,7 @@ public interface WorkOrderTemplateService {
      * 工单模板分页条件查询
      *
      * @param page                  分页入参
-     * @param workOrderTemplateDto: 工单模板DTO分页查询对象
+     * @param workOrderTemplateDto 工单模板DTO分页查询对象
      * @return Page<WorkOrderTemplateVO>
      */
     Page<WorkOrderTemplateVO> page(Page<WorkOrderTemplate> page, WorkOrderTemplateDTO workOrderTemplateDto);
@@ -34,7 +34,7 @@ public interface WorkOrderTemplateService {
     /**
      * 工单模板集合条件查询
      *
-     * @param workOrderTemplateDto: 工单模板DTO查询对象
+     * @param workOrderTemplateDto 工单模板DTO查询对象
      * @return List<WorkOrderTemplateVO>
      */
     List<WorkOrderTemplateVO> list(WorkOrderTemplateDTO workOrderTemplateDto);

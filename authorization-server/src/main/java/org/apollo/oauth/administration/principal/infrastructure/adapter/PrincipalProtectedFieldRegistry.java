@@ -18,7 +18,12 @@ import org.apollo.oauth.administration.platform.application.model.ProtectedEntit
 import org.apollo.protection.sdk.mapping.ProtectedEntityScanner;
 import org.springframework.stereotype.Component;
 
-/** principal 显式拥有 User/SocialUser/Enterprise 系列实体及批量字段访问的注册。 */
+/**
+ * principal 显式拥有 User/SocialUser/Enterprise 系列实体及批量字段访问的注册。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Component
 public class PrincipalProtectedFieldRegistry implements ProtectedFieldRegistryPort {
     private final Collection<ProtectedEntityDescriptor> descriptors;

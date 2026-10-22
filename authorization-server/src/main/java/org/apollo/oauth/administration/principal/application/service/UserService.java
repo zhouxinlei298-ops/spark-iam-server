@@ -50,7 +50,7 @@ public interface UserService {
     /**
      * 用户信息集合条件查询
      *
-     * @param userDto: 用户信息DTO查询对象
+     * @param userDto 用户信息DTO查询对象
      * @return List<UserVO>
      */
     List<UserVO> list(UserDTO userDto);

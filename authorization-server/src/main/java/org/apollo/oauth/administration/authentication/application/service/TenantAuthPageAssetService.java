@@ -23,7 +23,7 @@ public interface TenantAuthPageAssetService {
      * 租户认证页受控资产分页条件查询
      *
      * @param page                    分页入参
-     * @param tenantAuthPageAssetDto: 租户认证页受控资产DTO分页查询对象
+     * @param tenantAuthPageAssetDto 租户认证页受控资产DTO分页查询对象
      * @return Page<TenantAuthPageAssetVO>
      */
     Page<TenantAuthPageAssetVO> page(Page<TenantAuthPageAsset> page, TenantAuthPageAssetDTO tenantAuthPageAssetDto);
@@ -32,7 +32,7 @@ public interface TenantAuthPageAssetService {
     /**
      * 租户认证页受控资产集合条件查询
      *
-     * @param tenantAuthPageAssetDto: 租户认证页受控资产DTO查询对象
+     * @param tenantAuthPageAssetDto 租户认证页受控资产DTO查询对象
      * @return List<TenantAuthPageAssetVO>
      */
     List<TenantAuthPageAssetVO> list(TenantAuthPageAssetDTO tenantAuthPageAssetDto);

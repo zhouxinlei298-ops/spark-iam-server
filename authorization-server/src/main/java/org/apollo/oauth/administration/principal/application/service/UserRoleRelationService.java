@@ -25,7 +25,7 @@ public interface UserRoleRelationService {
      * 用户角色关联表分页条件查询
      *
      * @param page                 分页入参
-     * @param userRoleRelationDto: 用户角色关联表DTO分页查询对象
+     * @param userRoleRelationDto 用户角色关联表DTO分页查询对象
      * @return Page<UserRoleRelationVO>
      */
     Page<UserRoleRelationVO> page(Page<UserRoleRelation> page, UserRoleRelationDTO userRoleRelationDto);
@@ -34,7 +34,7 @@ public interface UserRoleRelationService {
     /**
      * 用户角色关联表集合条件查询
      *
-     * @param userRoleRelationDto: 用户角色关联表DTO查询对象
+     * @param userRoleRelationDto 用户角色关联表DTO查询对象
      * @return List<UserRoleRelationVO>
      */
     List<UserRoleRelationVO> list(UserRoleRelationDTO userRoleRelationDto);

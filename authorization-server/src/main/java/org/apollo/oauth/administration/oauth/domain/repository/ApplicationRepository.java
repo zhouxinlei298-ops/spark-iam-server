@@ -22,7 +22,12 @@ public interface ApplicationRepository extends IService<Application> {
      */
     Application getByAppId(String appId);
 
-    /** 全局命名空间检查，不走缓存，包含逻辑删除记录。 */
+    /**
+     * 全局命名空间检查应用 ID 是否已存在。
+     *
+     * @param appId 应用 ID
+     * @return 已存在时返回 {@code true}；查询包含逻辑删除记录且不走缓存
+     */
     boolean existsByAppIdGlobally(String appId);
 
     /**

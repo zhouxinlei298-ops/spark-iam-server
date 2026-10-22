@@ -23,7 +23,7 @@ public interface TemplateService {
      * 模板配置分页条件查询
      *
      * @param page         分页入参
-     * @param templateDto: 模板配置DTO分页查询对象
+     * @param templateDto 模板配置DTO分页查询对象
      * @return Page<TemplateVO>
      */
     Page<TemplateVO> page(Page<Template> page, TemplateDTO templateDto);
@@ -32,7 +32,7 @@ public interface TemplateService {
     /**
      * 模板配置集合条件查询
      *
-     * @param templateDto: 模板配置DTO查询对象
+     * @param templateDto 模板配置DTO查询对象
      * @return List<TemplateVO>
      */
     List<TemplateVO> list(TemplateDTO templateDto);

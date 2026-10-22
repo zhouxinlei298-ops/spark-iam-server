@@ -25,7 +25,7 @@ public interface ApplicationClientService {
      * 应用客户端配置分页条件查询
      *
      * @param page                  分页入参
-     * @param applicationClientDto: 应用客户端配置DTO分页查询对象
+     * @param applicationClientDto 应用客户端配置DTO分页查询对象
      * @return Page<ApplicationClientVO>
      */
     Page<ApplicationClientVO> page(Page<ApplicationClient> page, ApplicationClientDTO applicationClientDto);
@@ -34,7 +34,7 @@ public interface ApplicationClientService {
     /**
      * 应用客户端配置集合条件查询
      *
-     * @param applicationClientDto: 应用客户端配置DTO查询对象
+     * @param applicationClientDto 应用客户端配置DTO查询对象
      * @return List<ApplicationClientVO>
      */
     List<ApplicationClientVO> list(ApplicationClientDTO applicationClientDto);

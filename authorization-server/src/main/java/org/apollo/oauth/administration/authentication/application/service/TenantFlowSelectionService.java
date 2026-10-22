@@ -23,7 +23,7 @@ public interface TenantFlowSelectionService {
      * 租户Flow选择状态分页条件查询
      *
      * @param page                    分页入参
-     * @param tenantFlowSelectionDto: 租户Flow选择状态DTO分页查询对象
+     * @param tenantFlowSelectionDto 租户Flow选择状态DTO分页查询对象
      * @return Page<TenantFlowSelectionVO>
      */
     Page<TenantFlowSelectionVO> page(Page<TenantFlowSelection> page, TenantFlowSelectionDTO tenantFlowSelectionDto);
@@ -32,7 +32,7 @@ public interface TenantFlowSelectionService {
     /**
      * 租户Flow选择状态集合条件查询
      *
-     * @param tenantFlowSelectionDto: 租户Flow选择状态DTO查询对象
+     * @param tenantFlowSelectionDto 租户Flow选择状态DTO查询对象
      * @return List<TenantFlowSelectionVO>
      */
     List<TenantFlowSelectionVO> list(TenantFlowSelectionDTO tenantFlowSelectionDto);

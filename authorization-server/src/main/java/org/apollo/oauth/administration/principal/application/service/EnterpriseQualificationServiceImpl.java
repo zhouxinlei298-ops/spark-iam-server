@@ -47,8 +47,8 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 分页条件查询
      *
-     * @param enterpriseQualificationDto: 企业资质DTO对象
-     * @param page:                       分页入参
+     * @param enterpriseQualificationDto 企业资质DTO对象
+     * @param page 分页入参
      * @return Page<EnterpriseQualificationVO>
      * @author lxy
      * @since 2024-09-03
@@ -66,7 +66,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 分页条件检查
      *
-     * @param enterpriseQualificationDto: 企业资质DTO对象
+     * @param enterpriseQualificationDto 企业资质DTO对象
      * @author lxy
      * @since 2024-09-03
      */
@@ -77,7 +77,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 分页查询模型转换
      *
-     * @param enterpriseQualificationDto: 企业资质DTO对象
+     * @param enterpriseQualificationDto 企业资质DTO对象
      * @return EnterpriseQualification
      * @author lxy
      * @since 2024-09-03
@@ -89,8 +89,8 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 构建分页查询条件
      *
-     * @param enterpriseQualification: 企业资质
-     * @param queryWrapper:            查询Wrapper
+     * @param enterpriseQualification 企业资质
+     * @param queryWrapper 查询Wrapper
      * @author lxy
      * @since 2024-09-03
      */
@@ -101,7 +101,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 分页,增强返回参数追加
      *
-     * @param enterpriseQualificationVoPage: 分页显示VO
+     * @param enterpriseQualificationVoPage 分页显示VO
      * @return Page<EnterpriseQualification>
      * @author lxy
      * @since 2024-09-03
@@ -115,7 +115,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<EnterpriseQualification>
      * @author lxy
      * @since 2024-09-03
@@ -127,7 +127,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 集合条件查询
      *
-     * @param enterpriseQualificationDto: 企业资质DTO对象
+     * @param enterpriseQualificationDto 企业资质DTO对象
      * @return List<EnterpriseQualificationVO>
      * @author lxy
      * @since 2024-09-03
@@ -163,7 +163,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 集合条件检查
      *
-     * @param enterpriseQualificationDto: 企业资质DTO对象
+     * @param enterpriseQualificationDto 企业资质DTO对象
      * @author lxy
      * @since 2024-09-03
      */
@@ -174,7 +174,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 列表查询模型转换
      *
-     * @param enterpriseQualificationDto: 企业资质DTO对象
+     * @param enterpriseQualificationDto 企业资质DTO对象
      * @return Page<EnterpriseQualification>
      * @author lxy
      * @since 2024-09-03
@@ -186,8 +186,8 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 构建列表查询条件
      *
-     * @param enterpriseQualification: 企业资质
-     * @param queryWrapper:            查询Wrapper
+     * @param enterpriseQualification 企业资质
+     * @param queryWrapper 查询Wrapper
      * @author lxy
      * @since 2024-09-03
      */
@@ -198,7 +198,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 列表显示模型转换
      *
-     * @param enterpriseQualificationList: 企业资质列表
+     * @param enterpriseQualificationList 企业资质列表
      * @return List<EnterpriseQualificationVO>
      * @author lxy
      * @since 2024-09-03
@@ -210,7 +210,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 集合,增强返回参数追加
      *
-     * @param enterpriseQualificationVoList: 企业资质VO列表
+     * @param enterpriseQualificationVoList 企业资质VO列表
      * @return List<EnterpriseQualification>
      * @author lxy
      * @since 2024-09-03
@@ -224,7 +224,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return EnterpriseQualificationVO
      * @author lxy
      * @since 2024-09-03
@@ -239,7 +239,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 详情显示模型转换
      *
-     * @param enterpriseQualification: 企业资质
+     * @param enterpriseQualification 企业资质
      * @return EnterpriseQualificationVO
      * @author lxy
      * @since 2024-09-03
@@ -251,7 +251,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 单条，增强返回参数追加
      *
-     * @param enterpriseQualificationVO: 企业资质VO
+     * @param enterpriseQualificationVO 企业资质VO
      * @return EnterpriseQualification
      * @author lxy
      * @since 2024-09-03
@@ -283,7 +283,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 保存检查
      *
-     * @param enterpriseQualificationSaveDto: 企业资质保存Dto
+     * @param enterpriseQualificationSaveDto 企业资质保存Dto
      * @author lxy
      * @since 2024-09-03
      */
@@ -294,7 +294,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 新增模型转换
      *
-     * @param enterpriseQualificationSaveDto: 企业资质保存Dto
+     * @param enterpriseQualificationSaveDto 企业资质保存Dto
      * @return EnterpriseQualification
      * @author lxy
      * @since 2024-09-03
@@ -324,7 +324,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 更新检查
      *
-     * @param enterpriseQualificationUpdateDto: 企业资质更新对象
+     * @param enterpriseQualificationUpdateDto 企业资质更新对象
      * @author lxy
      * @since 2024-09-03
      */
@@ -335,8 +335,8 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 构建修改条件
      *
-     * @param enterpriseQualification: 企业资质
-     * @param updateWrapper:           更新Wrapper
+     * @param enterpriseQualification 企业资质
+     * @param updateWrapper 更新Wrapper
      * @author lxy
      * @since 2024-09-03
      */
@@ -348,7 +348,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 修改模型转换
      *
-     * @param enterpriseQualificationUpdateDto: 企业资质更新对象
+     * @param enterpriseQualificationUpdateDto 企业资质更新对象
      * @return EnterpriseQualification
      * @author lxy
      * @since 2024-09-03
@@ -361,7 +361,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author lxy
      * @since 2024-09-03
@@ -375,7 +375,7 @@ public class EnterpriseQualificationServiceImpl implements EnterpriseQualificati
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author lxy
      * @since 2024-09-03

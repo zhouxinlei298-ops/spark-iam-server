@@ -23,7 +23,7 @@ public interface EnterpriseAuthService {
      * 企业认证信息分页条件查询
      *
      * @param page               分页入参
-     * @param enterpriseAuthDto: 企业认证信息DTO分页查询对象
+     * @param enterpriseAuthDto 企业认证信息DTO分页查询对象
      * @return Page<EnterpriseAuthVO>
      */
     Page<EnterpriseAuthVO> page(Page<EnterpriseAuth> page, EnterpriseAuthDTO enterpriseAuthDto);
@@ -32,7 +32,7 @@ public interface EnterpriseAuthService {
     /**
      * 企业认证信息集合条件查询
      *
-     * @param enterpriseAuthDto: 企业认证信息DTO查询对象
+     * @param enterpriseAuthDto 企业认证信息DTO查询对象
      * @return List<EnterpriseAuthVO>
      */
     List<EnterpriseAuthVO> list(EnterpriseAuthDTO enterpriseAuthDto);

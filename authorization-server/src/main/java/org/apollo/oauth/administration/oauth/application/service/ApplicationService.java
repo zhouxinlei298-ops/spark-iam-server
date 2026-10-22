@@ -23,7 +23,7 @@ public interface ApplicationService {
      * 应用分页条件查询
      *
      * @param page            分页入参
-     * @param applicationDto: 应用DTO分页查询对象
+     * @param applicationDto 应用DTO分页查询对象
      * @return Page<ApplicationVO>
      */
     Page<ApplicationVO> page(Page<Application> page, ApplicationDTO applicationDto);
@@ -32,7 +32,7 @@ public interface ApplicationService {
     /**
      * 应用集合条件查询
      *
-     * @param applicationDto: 应用DTO查询对象
+     * @param applicationDto 应用DTO查询对象
      * @return List<ApplicationVO>
      */
     List<ApplicationVO> list(ApplicationDTO applicationDto);

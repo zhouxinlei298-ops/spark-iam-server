@@ -43,8 +43,8 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 分页条件查询
      *
-     * @param oauthScopeDto: 全局Scope目录DTO对象
-     * @param page:          分页入参
+     * @param oauthScopeDto 全局Scope目录DTO对象
+     * @param page 分页入参
      * @return Page<OauthScopeVO>
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
@@ -63,7 +63,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 分页条件检查
      *
-     * @param oauthScopeDto: 全局Scope目录DTO对象
+     * @param oauthScopeDto 全局Scope目录DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
      */
@@ -74,7 +74,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 分页查询模型转换
      *
-     * @param oauthScopeDto: 全局Scope目录DTO对象
+     * @param oauthScopeDto 全局Scope目录DTO对象
      * @return OauthScope
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
@@ -86,8 +86,8 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 构建分页查询条件
      *
-     * @param oauthScope:   全局Scope目录
-     * @param queryWrapper: 查询Wrapper
+     * @param oauthScope 全局Scope目录
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
      */
@@ -98,7 +98,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param oauthScopeVoPage: 分页显示VO
+     * @param oauthScopeVoPage 分页显示VO
      * @return Page<OauthScope>
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
@@ -112,7 +112,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<OauthScope>
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
@@ -124,7 +124,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 集合条件查询
      *
-     * @param oauthScopeDto: 全局Scope目录DTO对象
+     * @param oauthScopeDto 全局Scope目录DTO对象
      * @return List<OauthScopeVO>
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
@@ -144,7 +144,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 集合条件检查
      *
-     * @param oauthScopeDto: 全局Scope目录DTO对象
+     * @param oauthScopeDto 全局Scope目录DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
      */
@@ -155,7 +155,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 列表查询模型转换
      *
-     * @param oauthScopeDto: 全局Scope目录DTO对象
+     * @param oauthScopeDto 全局Scope目录DTO对象
      * @return Page<OauthScope>
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
@@ -167,8 +167,8 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 构建列表查询条件
      *
-     * @param oauthScope:   全局Scope目录
-     * @param queryWrapper: 查询Wrapper
+     * @param oauthScope 全局Scope目录
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
      */
@@ -179,7 +179,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 列表显示模型转换
      *
-     * @param oauthScopeList: 全局Scope目录列表
+     * @param oauthScopeList 全局Scope目录列表
      * @return List<OauthScopeVO>
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
@@ -191,7 +191,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param oauthScopeVoList: 全局Scope目录VO列表
+     * @param oauthScopeVoList 全局Scope目录VO列表
      * @return List<OauthScope>
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
@@ -205,7 +205,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return OauthScopeVO
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
@@ -221,7 +221,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 详情显示模型转换
      *
-     * @param oauthScope: 全局Scope目录
+     * @param oauthScope 全局Scope目录
      * @return OauthScopeVO
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
@@ -233,7 +233,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param oauthScopeVo: 全局Scope目录VO
+     * @param oauthScopeVo 全局Scope目录VO
      * @return OauthScope
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
@@ -262,7 +262,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 保存检查
      *
-     * @param oauthScopeSaveDto: 全局Scope目录保存Dto
+     * @param oauthScopeSaveDto 全局Scope目录保存Dto
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
      */
@@ -285,7 +285,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 新增模型转换
      *
-     * @param oauthScopeSaveDto: 全局Scope目录保存Dto
+     * @param oauthScopeSaveDto 全局Scope目录保存Dto
      * @return OauthScope
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
@@ -316,7 +316,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 更新检查
      *
-     * @param oauthScopeUpdateDto: 全局Scope目录更新对象
+     * @param oauthScopeUpdateDto 全局Scope目录更新对象
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
      */
@@ -340,8 +340,8 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 构建修改条件
      *
-     * @param oauthScope:    全局Scope目录
-     * @param updateWrapper: 更新Wrapper
+     * @param oauthScope 全局Scope目录
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
      */
@@ -353,7 +353,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 修改模型转换
      *
-     * @param oauthScopeUpdateDto: 全局Scope目录更新对象
+     * @param oauthScopeUpdateDto 全局Scope目录更新对象
      * @return OauthScope
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26
@@ -366,7 +366,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-07-26 09:58:26

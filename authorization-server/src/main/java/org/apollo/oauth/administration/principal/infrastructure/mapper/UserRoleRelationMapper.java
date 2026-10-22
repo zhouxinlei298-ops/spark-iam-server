@@ -70,13 +70,12 @@ public interface UserRoleRelationMapper extends BaseMapper<UserRoleRelation> {
 
 
     /**
-     * 根据组织 Id 和手机号查询用户
+     * 根据组织集合、主体集合和租户查询用户
      *
      * @param organizationIdList 组织 Id集合
-     * @param phoneNumber        手机号
      * @param tenantId           租户ID
-     * @param phoneEqIdx         手机号EqIdx参数
-     * @return User
+     * @param ownerIds           主体 ID 集合
+     * @return 匹配的用户；未匹配时返回 {@code null}
      */
     User getUserByOrganizationIdsAndOwnerIds(@Param("organizationIdList") List<Long> organizationIdList,
                                             @Param("tenantId") String tenantId,

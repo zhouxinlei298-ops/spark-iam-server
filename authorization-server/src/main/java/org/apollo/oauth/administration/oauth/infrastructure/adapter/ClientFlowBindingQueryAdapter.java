@@ -8,7 +8,12 @@ import org.apollo.oauth.administration.shared.contract.flow.ClientFlowBindingQue
 import org.apollo.oauth.administration.shared.contract.flow.FlowSelectionSnapshot;
 import org.springframework.stereotype.Component;
 
-/** 保持原查询条件及租户拦截规则，只有数据 owner 可访问持久化模型。 */
+/**
+ * 保持原查询条件及租户拦截规则，只有数据 owner 可访问持久化模型。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Component
 @RequiredArgsConstructor
 public class ClientFlowBindingQueryAdapter implements ClientFlowBindingQuery {

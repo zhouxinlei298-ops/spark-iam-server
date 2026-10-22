@@ -23,7 +23,7 @@ public interface ApplicationSecurityPolicyService {
      * 应用安全策略分页条件查询
      *
      * @param page                          分页入参
-     * @param applicationSecurityPolicyDto: 应用安全策略DTO分页查询对象
+     * @param applicationSecurityPolicyDto 应用安全策略DTO分页查询对象
      * @return Page<ApplicationSecurityPolicyVO>
      */
     Page<ApplicationSecurityPolicyVO> page(Page<ApplicationSecurityPolicy> page, ApplicationSecurityPolicyDTO applicationSecurityPolicyDto);
@@ -32,7 +32,7 @@ public interface ApplicationSecurityPolicyService {
     /**
      * 应用安全策略集合条件查询
      *
-     * @param applicationSecurityPolicyDto: 应用安全策略DTO查询对象
+     * @param applicationSecurityPolicyDto 应用安全策略DTO查询对象
      * @return List<ApplicationSecurityPolicyVO>
      */
     List<ApplicationSecurityPolicyVO> list(ApplicationSecurityPolicyDTO applicationSecurityPolicyDto);

@@ -4,7 +4,12 @@ import lombok.Value;
 import lombok.Builder;
 import lombok.ToString;
 
-/** principal 数据所有权；IAM social 消费的不可变注册契约，不包含密码或 Entity。 */
+/**
+ * principal 数据所有权；IAM social 消费的不可变注册契约，不包含密码或 Entity。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Value
 @Builder
 @ToString(onlyExplicitlyIncluded = true)

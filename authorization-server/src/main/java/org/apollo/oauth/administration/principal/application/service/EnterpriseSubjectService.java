@@ -25,7 +25,7 @@ public interface EnterpriseSubjectService {
      * 企业基本户信息分页条件查询
      *
      * @param page                  分页入参
-     * @param enterpriseSubjectDto: 企业基本户信息DTO分页查询对象
+     * @param enterpriseSubjectDto 企业基本户信息DTO分页查询对象
      * @return Page<EnterpriseSubjectVO>
      */
     Page<EnterpriseSubjectVO> page(Page<EnterpriseSubject> page, EnterpriseSubjectDTO enterpriseSubjectDto);
@@ -34,7 +34,7 @@ public interface EnterpriseSubjectService {
     /**
      * 企业基本户信息集合条件查询
      *
-     * @param enterpriseSubjectDto: 企业基本户信息DTO查询对象
+     * @param enterpriseSubjectDto 企业基本户信息DTO查询对象
      * @return List<EnterpriseSubjectVO>
      */
     List<EnterpriseSubjectVO> list(EnterpriseSubjectDTO enterpriseSubjectDto);

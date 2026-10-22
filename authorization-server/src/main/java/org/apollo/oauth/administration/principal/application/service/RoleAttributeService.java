@@ -23,7 +23,7 @@ public interface RoleAttributeService {
      * 角色属性分页条件查询
      *
      * @param page              分页入参
-     * @param roleAttributeDto: 角色属性DTO分页查询对象
+     * @param roleAttributeDto 角色属性DTO分页查询对象
      * @return Page<RoleAttributeVO>
      */
     Page<RoleAttributeVO> page(Page<RoleAttribute> page, RoleAttributeDTO roleAttributeDto);
@@ -32,7 +32,7 @@ public interface RoleAttributeService {
     /**
      * 角色属性集合条件查询
      *
-     * @param roleAttributeDto: 角色属性DTO查询对象
+     * @param roleAttributeDto 角色属性DTO查询对象
      * @return List<RoleAttributeVO>
      */
     List<RoleAttributeVO> list(RoleAttributeDTO roleAttributeDto);

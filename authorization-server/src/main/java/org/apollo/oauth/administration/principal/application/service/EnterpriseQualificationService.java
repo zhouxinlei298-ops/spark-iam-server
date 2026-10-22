@@ -25,7 +25,7 @@ public interface EnterpriseQualificationService {
      * 企业资质分页条件查询
      *
      * @param page                        分页入参
-     * @param enterpriseQualificationDto: 企业资质DTO分页查询对象
+     * @param enterpriseQualificationDto 企业资质DTO分页查询对象
      * @return Page<EnterpriseQualificationVO>
      */
     Page<EnterpriseQualificationVO> page(Page<EnterpriseQualification> page, EnterpriseQualificationDTO enterpriseQualificationDto);
@@ -34,12 +34,17 @@ public interface EnterpriseQualificationService {
     /**
      * 企业资质集合条件查询
      *
-     * @param enterpriseQualificationDto: 企业资质DTO查询对象
+     * @param enterpriseQualificationDto 企业资质DTO查询对象
      * @return List<EnterpriseQualificationVO>
      */
     List<EnterpriseQualificationVO> list(EnterpriseQualificationDTO enterpriseQualificationDto);
 
-    /** 普通管理展示列表，最多返回500条主记录。 */
+    /**
+     * 查询企业资质普通管理展示列表。
+     *
+     * @param enterpriseQualificationDto 企业资质查询对象
+     * @return 企业资质展示列表，最多返回 500 条主记录
+     */
     List<EnterpriseQualificationVO> listForManagement(EnterpriseQualificationDTO enterpriseQualificationDto);
 
 

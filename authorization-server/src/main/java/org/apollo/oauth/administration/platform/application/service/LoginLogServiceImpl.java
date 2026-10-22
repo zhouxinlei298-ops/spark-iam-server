@@ -78,8 +78,8 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 分页条件查询
      *
-     * @param loginLogDto: 登录日志DTO对象
-     * @param page:        分页入参
+     * @param loginLogDto 登录日志DTO对象
+     * @param page 分页入参
      * @return Page<LoginLogVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -104,7 +104,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 分页条件检查
      *
-     * @param loginLogDto: 登录日志DTO对象
+     * @param loginLogDto 登录日志DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -115,7 +115,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 分页查询模型转换
      *
-     * @param loginLogDto: 登录日志DTO对象
+     * @param loginLogDto 登录日志DTO对象
      * @return LoginLog
      * @author zhouxinlei
      * @since 2022-12-06
@@ -127,8 +127,8 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 构建分页查询条件
      *
-     * @param loginLog:     登录日志
-     * @param queryWrapper: 查询Wrapper
+     * @param loginLog 登录日志
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -139,7 +139,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param loginLogVoPage: 分页显示VO
+     * @param loginLogVoPage 分页显示VO
      * @return Page<LoginLog>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -153,7 +153,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<LoginLog>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -165,7 +165,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 集合条件查询
      *
-     * @param loginLogDto: 登录日志DTO对象
+     * @param loginLogDto 登录日志DTO对象
      * @return List<LoginLogVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -184,7 +184,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 集合条件检查
      *
-     * @param loginLogDto: 登录日志DTO对象
+     * @param loginLogDto 登录日志DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -195,7 +195,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 列表查询模型转换
      *
-     * @param loginLogDto: 登录日志DTO对象
+     * @param loginLogDto 登录日志DTO对象
      * @return Page<LoginLog>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -207,8 +207,8 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 构建列表查询条件
      *
-     * @param loginLog:     登录日志
-     * @param queryWrapper: 查询Wrapper
+     * @param loginLog 登录日志
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -219,7 +219,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 列表显示模型转换
      *
-     * @param loginLogList: 登录日志列表
+     * @param loginLogList 登录日志列表
      * @return List<LoginLogVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -231,7 +231,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param loginLogVOList: 登录日志VO列表
+     * @param loginLogVOList 登录日志VO列表
      * @return List<LoginLog>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -327,7 +327,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return LoginLogVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -342,7 +342,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 详情显示模型转换
      *
-     * @param loginLog: 登录日志
+     * @param loginLog 登录日志
      * @return LoginLogVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -354,7 +354,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param loginLogVO: 登录日志VO
+     * @param loginLogVO 登录日志VO
      * @return LoginLog
      * @author zhouxinlei
      * @since 2022-12-06
@@ -426,7 +426,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 保存检查
      *
-     * @param loginLogSaveDto: 登录日志保存Dto
+     * @param loginLogSaveDto 登录日志保存Dto
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -437,7 +437,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 新增模型转换
      *
-     * @param loginLogSaveDto: 登录日志保存Dto
+     * @param loginLogSaveDto 登录日志保存Dto
      * @return LoginLog
      * @author zhouxinlei
      * @since 2022-12-06
@@ -467,7 +467,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 更新检查
      *
-     * @param loginLogUpdateDto: 登录日志更新对象
+     * @param loginLogUpdateDto 登录日志更新对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -478,8 +478,8 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 构建修改条件
      *
-     * @param loginLog:      登录日志
-     * @param updateWrapper: 更新Wrapper
+     * @param loginLog 登录日志
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -491,7 +491,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 修改模型转换
      *
-     * @param loginLogUpdateDto: 登录日志更新对象
+     * @param loginLogUpdateDto 登录日志更新对象
      * @return LoginLog
      * @author zhouxinlei
      * @since 2022-12-06
@@ -504,7 +504,7 @@ public class LoginLogServiceImpl implements LoginLogService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2022-12-06

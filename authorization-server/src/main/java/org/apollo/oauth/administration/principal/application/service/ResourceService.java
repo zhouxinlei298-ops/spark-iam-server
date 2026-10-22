@@ -24,7 +24,7 @@ public interface ResourceService {
      * 资源信息分页条件查询
      *
      * @param page         分页入参
-     * @param resourceDto: 资源信息DTO分页查询对象
+     * @param resourceDto 资源信息DTO分页查询对象
      * @return Page<ResourceVO>
      */
     Page<ResourceVO> page(Page<Resource> page, ResourceDTO resourceDto);
@@ -33,7 +33,7 @@ public interface ResourceService {
     /**
      * 资源信息集合条件查询
      *
-     * @param resourceDto: 资源信息DTO查询对象
+     * @param resourceDto 资源信息DTO查询对象
      * @return List<ResourceVO>
      */
     List<ResourceVO> list(ResourceDTO resourceDto);

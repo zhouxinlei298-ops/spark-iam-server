@@ -65,8 +65,8 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 分页条件查询
      *
-     * @param applicationDto: 应用DTO对象
-     * @param page:           分页入参
+     * @param applicationDto 应用DTO对象
+     * @param page 分页入参
      * @return Page<ApplicationVO>
      * @author zhouxinlei
      * @since 2023-05-05
@@ -84,7 +84,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 分页条件检查
      *
-     * @param applicationDto: 应用DTO对象
+     * @param applicationDto 应用DTO对象
      * @author zhouxinlei
      * @since 2023-05-05
      */
@@ -95,7 +95,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 分页查询模型转换
      *
-     * @param applicationDto: 应用DTO对象
+     * @param applicationDto 应用DTO对象
      * @return Application
      * @author zhouxinlei
      * @since 2023-05-05
@@ -107,8 +107,8 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 构建分页查询条件
      *
-     * @param application:  应用
-     * @param queryWrapper: 查询Wrapper
+     * @param application 应用
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-05-05
      */
@@ -119,7 +119,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param applicationVoPage: 分页显示VO
+     * @param applicationVoPage 分页显示VO
      * @return Page<Application>
      * @author zhouxinlei
      * @since 2023-05-05
@@ -133,7 +133,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<Application>
      * @author zhouxinlei
      * @since 2023-05-05
@@ -145,7 +145,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 集合条件查询
      *
-     * @param applicationDto: 应用DTO对象
+     * @param applicationDto 应用DTO对象
      * @return List<ApplicationVO>
      * @author zhouxinlei
      * @since 2023-05-05
@@ -164,7 +164,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 集合条件检查
      *
-     * @param applicationDto: 应用DTO对象
+     * @param applicationDto 应用DTO对象
      * @author zhouxinlei
      * @since 2023-05-05
      */
@@ -175,7 +175,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 列表查询模型转换
      *
-     * @param applicationDto: 应用DTO对象
+     * @param applicationDto 应用DTO对象
      * @return Page<Application>
      * @author zhouxinlei
      * @since 2023-05-05
@@ -187,8 +187,8 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 构建列表查询条件
      *
-     * @param application:  应用
-     * @param queryWrapper: 查询Wrapper
+     * @param application 应用
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-05-05
      */
@@ -199,7 +199,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 列表显示模型转换
      *
-     * @param applicationList: 应用列表
+     * @param applicationList 应用列表
      * @return List<ApplicationVO>
      * @author zhouxinlei
      * @since 2023-05-05
@@ -211,7 +211,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param applicationVoList: 应用VO列表
+     * @param applicationVoList 应用VO列表
      * @return List<Application>
      * @author zhouxinlei
      * @since 2023-05-05
@@ -225,7 +225,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return ApplicationVO
      * @author zhouxinlei
      * @since 2023-05-05
@@ -250,7 +250,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 详情显示模型转换
      *
-     * @param application: 应用
+     * @param application 应用
      * @return ApplicationVO
      * @author zhouxinlei
      * @since 2023-05-05
@@ -262,7 +262,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param applicationVO: 应用VO
+     * @param applicationVO 应用VO
      * @return Application
      * @author zhouxinlei
      * @since 2023-05-05
@@ -328,7 +328,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 保存检查
      *
-     * @param applicationSaveDto: 应用保存Dto
+     * @param applicationSaveDto 应用保存Dto
      * @author zhouxinlei
      * @since 2023-05-05
      */
@@ -355,7 +355,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 新增模型转换
      *
-     * @param applicationSaveDto: 应用保存Dto
+     * @param applicationSaveDto 应用保存Dto
      * @return Application
      * @author zhouxinlei
      * @since 2023-05-05
@@ -384,7 +384,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 更新检查
      *
-     * @param applicationUpdateDto: 应用更新对象
+     * @param applicationUpdateDto 应用更新对象
      * @author zhouxinlei
      * @since 2023-05-05
      */
@@ -395,8 +395,8 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 构建修改条件
      *
-     * @param application:   应用
-     * @param updateWrapper: 更新Wrapper
+     * @param application 应用
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2023-05-05
      */
@@ -408,7 +408,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 修改模型转换
      *
-     * @param applicationUpdateDto: 应用更新对象
+     * @param applicationUpdateDto 应用更新对象
      * @return Application
      * @author zhouxinlei
      * @since 2023-05-05
@@ -421,7 +421,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2023-05-05

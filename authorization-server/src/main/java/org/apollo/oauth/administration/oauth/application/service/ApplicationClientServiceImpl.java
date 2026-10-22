@@ -65,8 +65,8 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 分页条件查询
      *
-     * @param applicationClientDto: 应用客户端配置DTO对象
-     * @param page:                 分页入参
+     * @param applicationClientDto 应用客户端配置DTO对象
+     * @param page 分页入参
      * @return Page<ApplicationClientVO>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -84,7 +84,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 分页条件检查
      *
-     * @param applicationClientDto: 应用客户端配置DTO对象
+     * @param applicationClientDto 应用客户端配置DTO对象
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -95,7 +95,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 分页查询模型转换
      *
-     * @param applicationClientDto: 应用客户端配置DTO对象
+     * @param applicationClientDto 应用客户端配置DTO对象
      * @return ApplicationClient
      * @author zhouxinlei
      * @since 2024-04-26
@@ -107,8 +107,8 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 构建分页查询条件
      *
-     * @param applicationClient: 应用客户端配置
-     * @param queryWrapper:      查询Wrapper
+     * @param applicationClient 应用客户端配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -119,7 +119,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param applicationClientVoPage: 分页显示VO
+     * @param applicationClientVoPage 分页显示VO
      * @return Page<ApplicationClient>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -133,7 +133,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<ApplicationClient>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -145,7 +145,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 集合条件查询
      *
-     * @param applicationClientDto: 应用客户端配置DTO对象
+     * @param applicationClientDto 应用客户端配置DTO对象
      * @return List<ApplicationClientVO>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -164,7 +164,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 集合条件检查
      *
-     * @param applicationClientDto: 应用客户端配置DTO对象
+     * @param applicationClientDto 应用客户端配置DTO对象
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -175,7 +175,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 列表查询模型转换
      *
-     * @param applicationClientDto: 应用客户端配置DTO对象
+     * @param applicationClientDto 应用客户端配置DTO对象
      * @return Page<ApplicationClient>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -187,8 +187,8 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 构建列表查询条件
      *
-     * @param applicationClient: 应用客户端配置
-     * @param queryWrapper:      查询Wrapper
+     * @param applicationClient 应用客户端配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -199,7 +199,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 列表显示模型转换
      *
-     * @param applicationClientList: 应用客户端配置列表
+     * @param applicationClientList 应用客户端配置列表
      * @return List<ApplicationClientVO>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -211,7 +211,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param applicationClientVoList: 应用客户端配置VO列表
+     * @param applicationClientVoList 应用客户端配置VO列表
      * @return List<ApplicationClient>
      * @author zhouxinlei
      * @since 2024-04-26
@@ -225,7 +225,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return ApplicationClientVO
      * @author zhouxinlei
      * @since 2024-04-26
@@ -250,7 +250,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 详情显示模型转换
      *
-     * @param applicationClient: 应用客户端配置
+     * @param applicationClient 应用客户端配置
      * @return ApplicationClientVO
      * @author zhouxinlei
      * @since 2024-04-26
@@ -262,7 +262,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param applicationClientVo: 应用客户端配置VO
+     * @param applicationClientVo 应用客户端配置VO
      * @return ApplicationClient
      * @author zhouxinlei
      * @since 2024-04-26
@@ -314,7 +314,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 保存检查
      *
-     * @param applicationClientSaveDto: 应用客户端配置保存Dto
+     * @param applicationClientSaveDto 应用客户端配置保存Dto
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -325,7 +325,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 新增模型转换
      *
-     * @param applicationClientSaveDto: 应用客户端配置保存Dto
+     * @param applicationClientSaveDto 应用客户端配置保存Dto
      * @return ApplicationClient
      * @author zhouxinlei
      * @since 2024-04-26
@@ -369,7 +369,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 更新检查
      *
-     * @param applicationClientUpdateDto: 应用客户端配置更新对象
+     * @param applicationClientUpdateDto 应用客户端配置更新对象
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -467,8 +467,8 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 构建修改条件
      *
-     * @param applicationClient: 应用客户端配置
-     * @param updateWrapper:     更新Wrapper
+     * @param applicationClient 应用客户端配置
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2024-04-26
      */
@@ -504,7 +504,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 修改模型转换
      *
-     * @param applicationClientUpdateDto: 应用客户端配置更新对象
+     * @param applicationClientUpdateDto 应用客户端配置更新对象
      * @return ApplicationClient
      * @author zhouxinlei
      * @since 2024-04-26
@@ -517,7 +517,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2024-04-26
@@ -531,7 +531,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2024-04-26

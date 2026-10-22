@@ -6,7 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** 扩展属性查询条件；协议中立值对象，不依赖服务端 shared-kernel。 */
+/**
+ * 扩展属性查询条件；协议中立值对象，不依赖服务端 shared-kernel。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Data
 @Builder
 @NoArgsConstructor

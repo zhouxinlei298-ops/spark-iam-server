@@ -56,8 +56,8 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 分页条件查询
      *
-     * @param applicationScopeUserDto: 应用授权用户DTO对象
-     * @param page:                    分页入参
+     * @param applicationScopeUserDto 应用授权用户DTO对象
+     * @param page 分页入参
      * @return Page<ApplicationScopeUserVO>
      * @author zhouxinlei
      * @since 2025-03-27
@@ -75,7 +75,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 分页条件检查
      *
-     * @param applicationScopeUserDto: 应用授权用户DTO对象
+     * @param applicationScopeUserDto 应用授权用户DTO对象
      * @author zhouxinlei
      * @since 2025-03-27
      */
@@ -86,7 +86,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 分页查询模型转换
      *
-     * @param applicationScopeUserDto: 应用授权用户DTO对象
+     * @param applicationScopeUserDto 应用授权用户DTO对象
      * @return ApplicationScopeUser
      * @author zhouxinlei
      * @since 2025-03-27
@@ -98,8 +98,8 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 构建分页查询条件
      *
-     * @param applicationScopeUser: 应用授权用户
-     * @param queryWrapper:         查询Wrapper
+     * @param applicationScopeUser 应用授权用户
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-03-27
      */
@@ -110,7 +110,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 分页,增强返回参数追加
      *
-     * @param applicationScopeUserVoPage: 分页显示VO
+     * @param applicationScopeUserVoPage 分页显示VO
      * @return Page<ApplicationScopeUser>
      * @author zhouxinlei
      * @since 2025-03-27
@@ -124,7 +124,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<ApplicationScopeUser>
      * @author zhouxinlei
      * @since 2025-03-27
@@ -136,7 +136,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 集合条件查询
      *
-     * @param applicationScopeUserDto: 应用授权用户DTO对象
+     * @param applicationScopeUserDto 应用授权用户DTO对象
      * @return List<ApplicationScopeUserVO>
      * @author zhouxinlei
      * @since 2025-03-27
@@ -155,7 +155,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 集合条件检查
      *
-     * @param applicationScopeUserDto: 应用授权用户DTO对象
+     * @param applicationScopeUserDto 应用授权用户DTO对象
      * @author zhouxinlei
      * @since 2025-03-27
      */
@@ -166,7 +166,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 列表查询模型转换
      *
-     * @param applicationScopeUserDto: 应用授权用户DTO对象
+     * @param applicationScopeUserDto 应用授权用户DTO对象
      * @return Page<ApplicationScopeUser>
      * @author zhouxinlei
      * @since 2025-03-27
@@ -178,8 +178,8 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 构建列表查询条件
      *
-     * @param applicationScopeUser: 应用授权用户
-     * @param queryWrapper:         查询Wrapper
+     * @param applicationScopeUser 应用授权用户
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-03-27
      */
@@ -190,7 +190,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 列表显示模型转换
      *
-     * @param applicationScopeUserList: 应用授权用户列表
+     * @param applicationScopeUserList 应用授权用户列表
      * @return List<ApplicationScopeUserVO>
      * @author zhouxinlei
      * @since 2025-03-27
@@ -202,7 +202,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 集合,增强返回参数追加
      *
-     * @param applicationScopeUserVoList: 应用授权用户VO列表
+     * @param applicationScopeUserVoList 应用授权用户VO列表
      * @return List<ApplicationScopeUser>
      * @author zhouxinlei
      * @since 2025-03-27
@@ -216,7 +216,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return ApplicationScopeUserVO
      * @author zhouxinlei
      * @since 2025-03-27
@@ -231,7 +231,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 详情显示模型转换
      *
-     * @param applicationScopeUser: 应用授权用户
+     * @param applicationScopeUser 应用授权用户
      * @return ApplicationScopeUserVO
      * @author zhouxinlei
      * @since 2025-03-27
@@ -243,7 +243,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 单条，增强返回参数追加
      *
-     * @param applicationScopeUserVO: 应用授权用户VO
+     * @param applicationScopeUserVO 应用授权用户VO
      * @return ApplicationScopeUser
      * @author zhouxinlei
      * @since 2025-03-27
@@ -292,7 +292,7 @@ public class ApplicationScopeUserServiceImpl implements ApplicationScopeUserServ
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2025-03-27

@@ -97,6 +97,13 @@ public class ProtectedModeOperations implements UserCenterProtectionOperations {
         delegate().removeProtected(tenantId, ownerType, ownerId);
     }
 
+    /**
+     * PROTECTED 模式保存命令，桥接 SDK 保存命令给业务回调。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     private static final class SaveCommand implements ProtectionSaveCommand {
 
         private final ProtectedSaveCommand delegate;
@@ -126,6 +133,13 @@ public class ProtectedModeOperations implements UserCenterProtectionOperations {
         }
     }
 
+    /**
+     * PROTECTED 模式更新命令，桥接 SDK 更新命令和写入计划给业务回调。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     private static final class UpdateCommand implements ProtectionUpdateCommand {
 
         private final ProtectedUpdateCommand delegate;
@@ -162,6 +176,13 @@ public class ProtectedModeOperations implements UserCenterProtectionOperations {
         }
     }
 
+    /**
+     * PROTECTED 模式删除命令，桥接 SDK 删除定位信息给业务回调。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     private static final class DeleteCommand implements ProtectionDeleteCommand {
 
         private final ProtectedDeleteCommand delegate;
@@ -186,6 +207,13 @@ public class ProtectedModeOperations implements UserCenterProtectionOperations {
         }
     }
 
+    /**
+     * PROTECTED 模式批量保存命令，桥接 SDK 批量命令和逐实体写入计划给业务回调。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     private static final class BatchSaveCommand implements ProtectionBatchSaveCommand {
 
         private final ProtectedBatchSaveCommand delegate;
@@ -218,6 +246,13 @@ public class ProtectedModeOperations implements UserCenterProtectionOperations {
         }
     }
 
+    /**
+     * PROTECTED 模式写入计划适配器，将 SDK 字段决策暴露给统一保护契约。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     private static final class SdkWritePlan implements ProtectionWritePlan {
 
         private final ProtectedEntityWritePlan delegate;

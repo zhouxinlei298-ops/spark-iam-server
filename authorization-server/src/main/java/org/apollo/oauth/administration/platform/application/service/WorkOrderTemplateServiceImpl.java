@@ -45,8 +45,8 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 分页条件查询
      *
-     * @param workOrderTemplateDto: 工单模板DTO对象
-     * @param page:                 分页入参
+     * @param workOrderTemplateDto 工单模板DTO对象
+     * @param page 分页入参
      * @return Page<WorkOrderTemplateVO>
      * @author zhouxinlei
      * @since 2025-05-29
@@ -64,7 +64,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 分页条件检查
      *
-     * @param workOrderTemplateDto: 工单模板DTO对象
+     * @param workOrderTemplateDto 工单模板DTO对象
      * @author zhouxinlei
      * @since 2025-05-29
      */
@@ -75,7 +75,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 分页查询模型转换
      *
-     * @param workOrderTemplateDto: 工单模板DTO对象
+     * @param workOrderTemplateDto 工单模板DTO对象
      * @return WorkOrderTemplate
      * @author zhouxinlei
      * @since 2025-05-29
@@ -87,8 +87,8 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 构建分页查询条件
      *
-     * @param workOrderTemplate: 工单模板
-     * @param queryWrapper:      查询Wrapper
+     * @param workOrderTemplate 工单模板
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-05-29
      */
@@ -99,7 +99,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param workOrderTemplateVoPage: 分页显示VO
+     * @param workOrderTemplateVoPage 分页显示VO
      * @return Page<WorkOrderTemplate>
      * @author zhouxinlei
      * @since 2025-05-29
@@ -117,7 +117,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<WorkOrderTemplate>
      * @author zhouxinlei
      * @since 2025-05-29
@@ -129,7 +129,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 集合条件查询
      *
-     * @param workOrderTemplateDto: 工单模板DTO对象
+     * @param workOrderTemplateDto 工单模板DTO对象
      * @return List<WorkOrderTemplateVO>
      * @author zhouxinlei
      * @since 2025-05-29
@@ -148,7 +148,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 集合条件检查
      *
-     * @param workOrderTemplateDto: 工单模板DTO对象
+     * @param workOrderTemplateDto 工单模板DTO对象
      * @author zhouxinlei
      * @since 2025-05-29
      */
@@ -159,7 +159,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 列表查询模型转换
      *
-     * @param workOrderTemplateDto: 工单模板DTO对象
+     * @param workOrderTemplateDto 工单模板DTO对象
      * @return Page<WorkOrderTemplate>
      * @author zhouxinlei
      * @since 2025-05-29
@@ -171,8 +171,8 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 构建列表查询条件
      *
-     * @param workOrderTemplate: 工单模板
-     * @param queryWrapper:      查询Wrapper
+     * @param workOrderTemplate 工单模板
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-05-29
      */
@@ -183,7 +183,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 列表显示模型转换
      *
-     * @param workOrderTemplateList: 工单模板列表
+     * @param workOrderTemplateList 工单模板列表
      * @return List<WorkOrderTemplateVO>
      * @author zhouxinlei
      * @since 2025-05-29
@@ -195,7 +195,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param workOrderTemplateVoList: 工单模板VO列表
+     * @param workOrderTemplateVoList 工单模板VO列表
      * @return List<WorkOrderTemplate>
      * @author zhouxinlei
      * @since 2025-05-29
@@ -211,7 +211,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return WorkOrderTemplateVO
      * @author zhouxinlei
      * @since 2025-05-29
@@ -226,7 +226,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 详情显示模型转换
      *
-     * @param workOrderTemplate: 工单模板
+     * @param workOrderTemplate 工单模板
      * @return WorkOrderTemplateVO
      * @author zhouxinlei
      * @since 2025-05-29
@@ -238,7 +238,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param workOrderTemplateVO: 工单模板VO
+     * @param workOrderTemplateVO 工单模板VO
      * @return WorkOrderTemplate
      * @author zhouxinlei
      * @since 2025-05-29
@@ -271,7 +271,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 保存检查
      *
-     * @param workOrderTemplateSaveDto: 工单模板保存Dto
+     * @param workOrderTemplateSaveDto 工单模板保存Dto
      * @author zhouxinlei
      * @since 2025-05-29
      */
@@ -284,7 +284,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 新增模型转换
      *
-     * @param workOrderTemplateSaveDto: 工单模板保存Dto
+     * @param workOrderTemplateSaveDto 工单模板保存Dto
      * @return WorkOrderTemplate
      * @author zhouxinlei
      * @since 2025-05-29
@@ -314,7 +314,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 更新检查
      *
-     * @param workOrderTemplateUpdateDto: 工单模板更新对象
+     * @param workOrderTemplateUpdateDto 工单模板更新对象
      * @author zhouxinlei
      * @since 2025-05-29
      */
@@ -339,8 +339,8 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 构建修改条件
      *
-     * @param workOrderTemplate: 工单模板
-     * @param updateWrapper:     更新Wrapper
+     * @param workOrderTemplate 工单模板
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2025-05-29
      */
@@ -352,7 +352,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 修改模型转换
      *
-     * @param workOrderTemplateUpdateDto: 工单模板更新对象
+     * @param workOrderTemplateUpdateDto 工单模板更新对象
      * @return WorkOrderTemplate
      * @author zhouxinlei
      * @since 2025-05-29
@@ -365,7 +365,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2025-05-29
@@ -379,7 +379,7 @@ public class WorkOrderTemplateServiceImpl implements WorkOrderTemplateService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2025-05-29

@@ -39,8 +39,8 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 分页条件查询
      *
-     * @param workOrderTemplateFieldDto: 工单模板DTO对象
-     * @param page:                      分页入参
+     * @param workOrderTemplateFieldDto 工单模板DTO对象
+     * @param page 分页入参
      * @return Page<WorkOrderTemplateFieldVO>
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
@@ -58,7 +58,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 分页条件检查
      *
-     * @param workOrderTemplateFieldDto: 工单模板DTO对象
+     * @param workOrderTemplateFieldDto 工单模板DTO对象
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
      */
@@ -69,7 +69,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 分页查询模型转换
      *
-     * @param workOrderTemplateFieldDto: 工单模板DTO对象
+     * @param workOrderTemplateFieldDto 工单模板DTO对象
      * @return WorkOrderTemplateField
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
@@ -81,8 +81,8 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 构建分页查询条件
      *
-     * @param workOrderTemplateField: 工单模板
-     * @param queryWrapper:           查询Wrapper
+     * @param workOrderTemplateField 工单模板
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
      */
@@ -93,7 +93,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 分页,增强返回参数追加
      *
-     * @param workOrderTemplateFieldVoPage: 分页显示VO
+     * @param workOrderTemplateFieldVoPage 分页显示VO
      * @return Page<WorkOrderTemplateField>
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
@@ -107,7 +107,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<WorkOrderTemplateField>
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
@@ -120,7 +120,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 分页条件检查
      *
-     * @param workOrderTemplateFieldDto: 工单模板DTO对象
+     * @param workOrderTemplateFieldDto 工单模板DTO对象
      * @return List<WorkOrderTemplateFieldVO>
      * @author zhouxinlei
      * @author zhouxinlei
@@ -141,7 +141,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 集合条件检查
      *
-     * @param workOrderTemplateFieldDto: 工单模板DTO对象
+     * @param workOrderTemplateFieldDto 工单模板DTO对象
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
      */
@@ -152,7 +152,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 列表查询模型转换
      *
-     * @param workOrderTemplateFieldDto: 工单模板DTO对象
+     * @param workOrderTemplateFieldDto 工单模板DTO对象
      * @return Page<WorkOrderTemplateField>
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
@@ -164,8 +164,8 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 构建列表查询条件
      *
-     * @param workOrderTemplateField: 工单模板
-     * @param queryWrapper:           查询Wrapper
+     * @param workOrderTemplateField 工单模板
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
      */
@@ -176,7 +176,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 列表显示模型转换
      *
-     * @param workOrderTemplateFieldList: 工单模板列表
+     * @param workOrderTemplateFieldList 工单模板列表
      * @return List<WorkOrderTemplateFieldVO>
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
@@ -188,7 +188,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 集合,增强返回参数追加
      *
-     * @param workOrderTemplateFieldVoList: 工单模板VO列表
+     * @param workOrderTemplateFieldVoList 工单模板VO列表
      * @return List<WorkOrderTemplateField>
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
@@ -202,7 +202,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return WorkOrderTemplateFieldVO
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
@@ -217,7 +217,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 详情显示模型转换
      *
-     * @param workOrderTemplateField: 工单模板
+     * @param workOrderTemplateField 工单模板
      * @return WorkOrderTemplateFieldVO
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
@@ -229,7 +229,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 单条，增强返回参数追加
      *
-     * @param workOrderTemplateFieldVO: 工单模板VO
+     * @param workOrderTemplateFieldVO 工单模板VO
      * @return WorkOrderTemplateField
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
@@ -257,7 +257,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 保存检查
      *
-     * @param workOrderTemplateFieldSaveDto: 工单模板保存Dto
+     * @param workOrderTemplateFieldSaveDto 工单模板保存Dto
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
      */
@@ -270,7 +270,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 新增模型转换
      *
-     * @param workOrderTemplateFieldSaveDto: 工单模板保存Dto
+     * @param workOrderTemplateFieldSaveDto 工单模板保存Dto
      * @return WorkOrderTemplateField
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
@@ -300,7 +300,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 更新检查
      *
-     * @param workOrderTemplateFieldUpdateDto: 工单模板更新对象
+     * @param workOrderTemplateFieldUpdateDto 工单模板更新对象
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
      */
@@ -314,8 +314,8 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 构建修改条件
      *
-     * @param workOrderTemplateField: 工单模板
-     * @param updateWrapper:          更新Wrapper
+     * @param workOrderTemplateField 工单模板
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
      */
@@ -327,7 +327,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 修改模型转换
      *
-     * @param workOrderTemplateFieldUpdateDto: 工单模板更新对象
+     * @param workOrderTemplateFieldUpdateDto 工单模板更新对象
      * @return WorkOrderTemplateField
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20
@@ -340,7 +340,7 @@ public class WorkOrderTemplateFieldServiceImpl implements WorkOrderTemplateField
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-01-10 14:48:20

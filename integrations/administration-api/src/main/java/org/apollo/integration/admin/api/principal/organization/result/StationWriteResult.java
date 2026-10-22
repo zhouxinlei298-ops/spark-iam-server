@@ -6,7 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** 保存或更新后的实体 ID，不是受影响行数。 */
+/**
+ * 保存或更新后的实体 ID，不是受影响行数。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Data
 @Builder
 @NoArgsConstructor

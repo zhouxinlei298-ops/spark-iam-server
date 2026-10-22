@@ -23,7 +23,7 @@ public interface TenantEmailConfigService {
      * 租户邮件配置分页条件查询
      *
      * @param page                  分页入参
-     * @param tenantEmailConfigDto: 租户邮件配置DTO分页查询对象
+     * @param tenantEmailConfigDto 租户邮件配置DTO分页查询对象
      * @return Page<TenantEmailConfigVO>
      */
     Page<TenantEmailConfigVO> page(Page<TenantEmailConfig> page, TenantEmailConfigDTO tenantEmailConfigDto);
@@ -32,7 +32,7 @@ public interface TenantEmailConfigService {
     /**
      * 租户邮件配置集合条件查询
      *
-     * @param tenantEmailConfigDto: 租户邮件配置DTO查询对象
+     * @param tenantEmailConfigDto 租户邮件配置DTO查询对象
      * @return List<TenantEmailConfigVO>
      */
     List<TenantEmailConfigVO> list(TenantEmailConfigDTO tenantEmailConfigDto);

@@ -25,7 +25,7 @@ public interface PasswordBlockService {
      * 密码拦截分页条件查询
      *
      * @param page              分页入参
-     * @param passwordBlockDto: 密码拦截DTO分页查询对象
+     * @param passwordBlockDto 密码拦截DTO分页查询对象
      * @return Page<PasswordBlockVO>
      */
     Page<PasswordBlockVO> page(Page<PasswordBlock> page, PasswordBlockDTO passwordBlockDto);
@@ -34,7 +34,7 @@ public interface PasswordBlockService {
     /**
      * 密码拦截集合条件查询
      *
-     * @param passwordBlockDto: 密码拦截DTO查询对象
+     * @param passwordBlockDto 密码拦截DTO查询对象
      * @return List<PasswordBlockVO>
      */
     List<PasswordBlockVO> list(PasswordBlockDTO passwordBlockDto);

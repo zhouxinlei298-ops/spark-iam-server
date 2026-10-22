@@ -45,6 +45,13 @@ public class ApolloDeploymentProperties {
      */
     private final Sso sso = new Sso();
 
+    /**
+     * 部署级 SSO 会话安全配置。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     @Getter
     @Setter
     public static class Sso {
@@ -59,6 +66,8 @@ public class ApolloDeploymentProperties {
      * SSO 会话策略的部署级硬上限。
      *
      * <p>这些值用于保存和运行时解析的双重约束；缺失、非法或相互矛盾时应拒绝启动或拒绝策略。</p>
+      * @author zhouxinlei
+      * @since 2026-10-23
      */
     @Getter
     @Setter

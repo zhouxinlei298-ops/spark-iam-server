@@ -40,8 +40,8 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 分页条件查询
      *
-     * @param tenantFlowExecutionDto: 租户Flow执行步骤DTO对象
-     * @param page:                   分页入参
+     * @param tenantFlowExecutionDto 租户Flow执行步骤DTO对象
+     * @param page 分页入参
      * @return Page<TenantFlowExecutionVO>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -59,7 +59,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 分页条件检查
      *
-     * @param tenantFlowExecutionDto: 租户Flow执行步骤DTO对象
+     * @param tenantFlowExecutionDto 租户Flow执行步骤DTO对象
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -70,7 +70,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 分页查询模型转换
      *
-     * @param tenantFlowExecutionDto: 租户Flow执行步骤DTO对象
+     * @param tenantFlowExecutionDto 租户Flow执行步骤DTO对象
      * @return TenantFlowExecution
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -82,8 +82,8 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 构建分页查询条件
      *
-     * @param tenantFlowExecution: 租户Flow执行步骤
-     * @param queryWrapper:        查询Wrapper
+     * @param tenantFlowExecution 租户Flow执行步骤
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -94,7 +94,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 分页,增强返回参数追加
      *
-     * @param tenantFlowExecutionVoPage: 分页显示VO
+     * @param tenantFlowExecutionVoPage 分页显示VO
      * @return Page<TenantFlowExecution>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -108,7 +108,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<TenantFlowExecution>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -120,7 +120,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 集合条件查询
      *
-     * @param tenantFlowExecutionDto: 租户Flow执行步骤DTO对象
+     * @param tenantFlowExecutionDto 租户Flow执行步骤DTO对象
      * @return List<TenantFlowExecutionVO>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -139,7 +139,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 集合条件检查
      *
-     * @param tenantFlowExecutionDto: 租户Flow执行步骤DTO对象
+     * @param tenantFlowExecutionDto 租户Flow执行步骤DTO对象
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -150,7 +150,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 列表查询模型转换
      *
-     * @param tenantFlowExecutionDto: 租户Flow执行步骤DTO对象
+     * @param tenantFlowExecutionDto 租户Flow执行步骤DTO对象
      * @return Page<TenantFlowExecution>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -162,8 +162,8 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 构建列表查询条件
      *
-     * @param tenantFlowExecution: 租户Flow执行步骤
-     * @param queryWrapper:        查询Wrapper
+     * @param tenantFlowExecution 租户Flow执行步骤
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -174,7 +174,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 列表显示模型转换
      *
-     * @param tenantFlowExecutionList: 租户Flow执行步骤列表
+     * @param tenantFlowExecutionList 租户Flow执行步骤列表
      * @return List<TenantFlowExecutionVO>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -186,7 +186,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 集合,增强返回参数追加
      *
-     * @param tenantFlowExecutionVoList: 租户Flow执行步骤VO列表
+     * @param tenantFlowExecutionVoList 租户Flow执行步骤VO列表
      * @return List<TenantFlowExecution>
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -200,7 +200,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return TenantFlowExecutionVO
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -215,7 +215,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 详情显示模型转换
      *
-     * @param tenantFlowExecution: 租户Flow执行步骤
+     * @param tenantFlowExecution 租户Flow执行步骤
      * @return TenantFlowExecutionVO
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -227,7 +227,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 单条，增强返回参数追加
      *
-     * @param tenantFlowExecutionVo: 租户Flow执行步骤VO
+     * @param tenantFlowExecutionVo 租户Flow执行步骤VO
      * @return TenantFlowExecution
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -255,7 +255,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 保存检查
      *
-     * @param tenantFlowExecutionSaveDto: 租户Flow执行步骤保存Dto
+     * @param tenantFlowExecutionSaveDto 租户Flow执行步骤保存Dto
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -266,7 +266,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 新增模型转换
      *
-     * @param tenantFlowExecutionSaveDto: 租户Flow执行步骤保存Dto
+     * @param tenantFlowExecutionSaveDto 租户Flow执行步骤保存Dto
      * @return TenantFlowExecution
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -296,7 +296,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 更新检查
      *
-     * @param tenantFlowExecutionUpdateDto: 租户Flow执行步骤更新对象
+     * @param tenantFlowExecutionUpdateDto 租户Flow执行步骤更新对象
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -307,8 +307,8 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 构建修改条件
      *
-     * @param tenantFlowExecution: 租户Flow执行步骤
-     * @param updateWrapper:       更新Wrapper
+     * @param tenantFlowExecution 租户Flow执行步骤
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
      */
@@ -320,7 +320,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 修改模型转换
      *
-     * @param tenantFlowExecutionUpdateDto: 租户Flow执行步骤更新对象
+     * @param tenantFlowExecutionUpdateDto 租户Flow执行步骤更新对象
      * @return TenantFlowExecution
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50
@@ -333,7 +333,7 @@ public class TenantFlowExecutionServiceImpl implements TenantFlowExecutionServic
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-08-02 16:29:50

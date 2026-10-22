@@ -50,8 +50,8 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 分页条件查询
      *
-     * @param applicationClientScopeDto: 客户端Scope关联表DTO对象
-     * @param page:                      分页入参
+     * @param applicationClientScopeDto 客户端Scope关联表DTO对象
+     * @param page 分页入参
      * @return Page<ApplicationClientScopeVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -69,7 +69,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 分页条件检查
      *
-     * @param applicationClientScopeDto: 客户端Scope关联表DTO对象
+     * @param applicationClientScopeDto 客户端Scope关联表DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -80,7 +80,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 分页查询模型转换
      *
-     * @param applicationClientScopeDto: 客户端Scope关联表DTO对象
+     * @param applicationClientScopeDto 客户端Scope关联表DTO对象
      * @return ApplicationClientScope
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -92,8 +92,8 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 构建分页查询条件
      *
-     * @param applicationClientScope: 客户端Scope关联表
-     * @param queryWrapper:           查询Wrapper
+     * @param applicationClientScope 客户端Scope关联表
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -104,7 +104,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 分页,增强返回参数追加
      *
-     * @param applicationClientScopeVoPage: 分页显示VO
+     * @param applicationClientScopeVoPage 分页显示VO
      * @return Page<ApplicationClientScope>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -118,7 +118,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<ApplicationClientScope>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -130,7 +130,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 集合条件查询
      *
-     * @param applicationClientScopeDto: 客户端Scope关联表DTO对象
+     * @param applicationClientScopeDto 客户端Scope关联表DTO对象
      * @return List<ApplicationClientScopeVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -149,7 +149,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 集合条件检查
      *
-     * @param applicationClientScopeDto: 客户端Scope关联表DTO对象
+     * @param applicationClientScopeDto 客户端Scope关联表DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -160,7 +160,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 列表查询模型转换
      *
-     * @param applicationClientScopeDto: 客户端Scope关联表DTO对象
+     * @param applicationClientScopeDto 客户端Scope关联表DTO对象
      * @return Page<ApplicationClientScope>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -172,8 +172,8 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 构建列表查询条件
      *
-     * @param applicationClientScope: 客户端Scope关联表
-     * @param queryWrapper:           查询Wrapper
+     * @param applicationClientScope 客户端Scope关联表
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -184,7 +184,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 列表显示模型转换
      *
-     * @param applicationClientScopeList: 客户端Scope关联表列表
+     * @param applicationClientScopeList 客户端Scope关联表列表
      * @return List<ApplicationClientScopeVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -196,7 +196,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 集合,增强返回参数追加
      *
-     * @param applicationClientScopeVoList: 客户端Scope关联表VO列表
+     * @param applicationClientScopeVoList 客户端Scope关联表VO列表
      * @return List<ApplicationClientScope>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -210,7 +210,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return ApplicationClientScopeVO
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -225,7 +225,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 详情显示模型转换
      *
-     * @param applicationClientScope: 客户端Scope关联表
+     * @param applicationClientScope 客户端Scope关联表
      * @return ApplicationClientScopeVO
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -237,7 +237,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 单条，增强返回参数追加
      *
-     * @param applicationClientScopeVo: 客户端Scope关联表VO
+     * @param applicationClientScopeVo 客户端Scope关联表VO
      * @return ApplicationClientScope
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -266,7 +266,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 保存检查
      *
-     * @param applicationClientScopeSaveDto: 客户端Scope关联表保存Dto
+     * @param applicationClientScopeSaveDto 客户端Scope关联表保存Dto
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -278,7 +278,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 新增模型转换
      *
-     * @param applicationClientScopeSaveDto: 客户端Scope关联表保存Dto
+     * @param applicationClientScopeSaveDto 客户端Scope关联表保存Dto
      * @return ApplicationClientScope
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -312,7 +312,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 更新检查
      *
-     * @param applicationClientScopeUpdateDto: 客户端Scope关联表更新对象
+     * @param applicationClientScopeUpdateDto 客户端Scope关联表更新对象
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -332,8 +332,8 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 构建修改条件
      *
-     * @param applicationClientScope: 客户端Scope关联表
-     * @param updateWrapper:          更新Wrapper
+     * @param applicationClientScope 客户端Scope关联表
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -345,7 +345,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 修改模型转换
      *
-     * @param applicationClientScopeUpdateDto: 客户端Scope关联表更新对象
+     * @param applicationClientScopeUpdateDto 客户端Scope关联表更新对象
      * @return ApplicationClientScope
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -358,7 +358,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38

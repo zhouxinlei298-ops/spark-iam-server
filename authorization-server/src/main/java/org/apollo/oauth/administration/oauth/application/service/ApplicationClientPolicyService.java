@@ -23,7 +23,7 @@ public interface ApplicationClientPolicyService {
      * 应用客户端策略配置分页条件查询
      *
      * @param page                        分页入参
-     * @param applicationClientPolicyDto: 应用客户端策略配置DTO分页查询对象
+     * @param applicationClientPolicyDto 应用客户端策略配置DTO分页查询对象
      * @return Page<ApplicationClientPolicyVO>
      */
     Page<ApplicationClientPolicyVO> page(Page<ApplicationClientPolicy> page, ApplicationClientPolicyDTO applicationClientPolicyDto);
@@ -32,7 +32,7 @@ public interface ApplicationClientPolicyService {
     /**
      * 应用客户端策略配置集合条件查询
      *
-     * @param applicationClientPolicyDto: 应用客户端策略配置DTO查询对象
+     * @param applicationClientPolicyDto 应用客户端策略配置DTO查询对象
      * @return List<ApplicationClientPolicyVO>
      */
     List<ApplicationClientPolicyVO> list(ApplicationClientPolicyDTO applicationClientPolicyDto);

@@ -48,8 +48,8 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 分页条件查询
      *
-     * @param roleGroupDto: 角色组DTO对象
-     * @param page:         分页入参
+     * @param roleGroupDto 角色组DTO对象
+     * @param page 分页入参
      * @return Page<RoleGroupVO>
      * @author zhouxinlei
      * @since 2024-12-16
@@ -67,7 +67,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 分页条件检查
      *
-     * @param roleGroupDto: 角色组DTO对象
+     * @param roleGroupDto 角色组DTO对象
      * @author zhouxinlei
      * @since 2024-12-16
      */
@@ -78,7 +78,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 分页查询模型转换
      *
-     * @param roleGroupDto: 角色组DTO对象
+     * @param roleGroupDto 角色组DTO对象
      * @return RoleGroup
      * @author zhouxinlei
      * @since 2024-12-16
@@ -90,8 +90,8 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 构建分页查询条件
      *
-     * @param roleGroup:    角色组
-     * @param queryWrapper: 查询Wrapper
+     * @param roleGroup 角色组
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-12-16
      */
@@ -102,7 +102,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param roleGroupVoPage: 分页显示VO
+     * @param roleGroupVoPage 分页显示VO
      * @return Page<RoleGroup>
      * @author zhouxinlei
      * @since 2024-12-16
@@ -123,7 +123,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<RoleGroup>
      * @author zhouxinlei
      * @since 2024-12-16
@@ -135,7 +135,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 集合条件查询
      *
-     * @param roleGroupDto: 角色组DTO对象
+     * @param roleGroupDto 角色组DTO对象
      * @return List<RoleGroupVO>
      * @author zhouxinlei
      * @since 2024-12-16
@@ -154,7 +154,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 集合条件检查
      *
-     * @param roleGroupDto: 角色组DTO对象
+     * @param roleGroupDto 角色组DTO对象
      * @author zhouxinlei
      * @since 2024-12-16
      */
@@ -165,7 +165,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 列表查询模型转换
      *
-     * @param roleGroupDto: 角色组DTO对象
+     * @param roleGroupDto 角色组DTO对象
      * @return Page<RoleGroup>
      * @author zhouxinlei
      * @since 2024-12-16
@@ -177,8 +177,8 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 构建列表查询条件
      *
-     * @param roleGroup:    角色组
-     * @param queryWrapper: 查询Wrapper
+     * @param roleGroup 角色组
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-12-16
      */
@@ -189,7 +189,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 列表显示模型转换
      *
-     * @param roleGroupList: 角色组列表
+     * @param roleGroupList 角色组列表
      * @return List<RoleGroupVO>
      * @author zhouxinlei
      * @since 2024-12-16
@@ -201,7 +201,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param roleGroupVoList: 角色组VO列表
+     * @param roleGroupVoList 角色组VO列表
      * @return List<RoleGroup>
      * @author zhouxinlei
      * @since 2024-12-16
@@ -215,7 +215,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return RoleGroupVO
      * @author zhouxinlei
      * @since 2024-12-16
@@ -230,7 +230,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 详情显示模型转换
      *
-     * @param roleGroup: 角色组
+     * @param roleGroup 角色组
      * @return RoleGroupVO
      * @author zhouxinlei
      * @since 2024-12-16
@@ -242,7 +242,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param roleGroupVo: 角色组VO
+     * @param roleGroupVo 角色组VO
      * @return RoleGroup
      * @author zhouxinlei
      * @since 2024-12-16
@@ -270,7 +270,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 保存检查
      *
-     * @param roleGroupSaveDto: 角色组保存Dto
+     * @param roleGroupSaveDto 角色组保存Dto
      * @author zhouxinlei
      * @since 2024-12-16
      */
@@ -283,7 +283,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 新增模型转换
      *
-     * @param roleGroupSaveDto: 角色组保存Dto
+     * @param roleGroupSaveDto 角色组保存Dto
      * @return RoleGroup
      * @author zhouxinlei
      * @since 2024-12-16
@@ -313,7 +313,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 更新检查
      *
-     * @param roleGroupUpdateDto: 角色组更新对象
+     * @param roleGroupUpdateDto 角色组更新对象
      * @author zhouxinlei
      * @since 2024-12-16
      */
@@ -328,8 +328,8 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 构建修改条件
      *
-     * @param roleGroup:     角色组
-     * @param updateWrapper: 更新Wrapper
+     * @param roleGroup 角色组
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2024-12-16
      */
@@ -341,7 +341,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 修改模型转换
      *
-     * @param roleGroupUpdateDto: 角色组更新对象
+     * @param roleGroupUpdateDto 角色组更新对象
      * @return RoleGroup
      * @author zhouxinlei
      * @since 2024-12-16
@@ -354,7 +354,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2024-12-16
@@ -368,7 +368,7 @@ public class RoleGroupServiceImpl implements RoleGroupService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2024-12-16

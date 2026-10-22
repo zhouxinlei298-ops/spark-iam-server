@@ -52,8 +52,8 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 分页条件查询
      *
-     * @param applicationClientPolicyDto: 应用客户端策略配置DTO对象
-     * @param page:                       分页入参
+     * @param applicationClientPolicyDto 应用客户端策略配置DTO对象
+     * @param page 分页入参
      * @return Page<ApplicationClientPolicyVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -71,7 +71,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 分页条件检查
      *
-     * @param applicationClientPolicyDto: 应用客户端策略配置DTO对象
+     * @param applicationClientPolicyDto 应用客户端策略配置DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -82,7 +82,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 分页查询模型转换
      *
-     * @param applicationClientPolicyDto: 应用客户端策略配置DTO对象
+     * @param applicationClientPolicyDto 应用客户端策略配置DTO对象
      * @return ApplicationClientPolicy
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -94,8 +94,8 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 构建分页查询条件
      *
-     * @param applicationClientPolicy: 应用客户端策略配置
-     * @param queryWrapper:            查询Wrapper
+     * @param applicationClientPolicy 应用客户端策略配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -106,7 +106,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 分页,增强返回参数追加
      *
-     * @param applicationClientPolicyVoPage: 分页显示VO
+     * @param applicationClientPolicyVoPage 分页显示VO
      * @return Page<ApplicationClientPolicy>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -120,7 +120,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<ApplicationClientPolicy>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -132,7 +132,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 集合条件查询
      *
-     * @param applicationClientPolicyDto: 应用客户端策略配置DTO对象
+     * @param applicationClientPolicyDto 应用客户端策略配置DTO对象
      * @return List<ApplicationClientPolicyVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -151,7 +151,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 集合条件检查
      *
-     * @param applicationClientPolicyDto: 应用客户端策略配置DTO对象
+     * @param applicationClientPolicyDto 应用客户端策略配置DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -162,7 +162,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 列表查询模型转换
      *
-     * @param applicationClientPolicyDto: 应用客户端策略配置DTO对象
+     * @param applicationClientPolicyDto 应用客户端策略配置DTO对象
      * @return Page<ApplicationClientPolicy>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -174,8 +174,8 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 构建列表查询条件
      *
-     * @param applicationClientPolicy: 应用客户端策略配置
-     * @param queryWrapper:            查询Wrapper
+     * @param applicationClientPolicy 应用客户端策略配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -186,7 +186,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 列表显示模型转换
      *
-     * @param applicationClientPolicyList: 应用客户端策略配置列表
+     * @param applicationClientPolicyList 应用客户端策略配置列表
      * @return List<ApplicationClientPolicyVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -198,7 +198,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 集合,增强返回参数追加
      *
-     * @param applicationClientPolicyVoList: 应用客户端策略配置VO列表
+     * @param applicationClientPolicyVoList 应用客户端策略配置VO列表
      * @return List<ApplicationClientPolicy>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -212,7 +212,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return ApplicationClientPolicyVO
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -227,7 +227,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 详情显示模型转换
      *
-     * @param applicationClientPolicy: 应用客户端策略配置
+     * @param applicationClientPolicy 应用客户端策略配置
      * @return ApplicationClientPolicyVO
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -239,7 +239,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 单条，增强返回参数追加
      *
-     * @param applicationClientPolicyVo: 应用客户端策略配置VO
+     * @param applicationClientPolicyVo 应用客户端策略配置VO
      * @return ApplicationClientPolicy
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -271,7 +271,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 保存检查
      *
-     * @param applicationClientPolicySaveDto: 应用客户端策略配置保存Dto
+     * @param applicationClientPolicySaveDto 应用客户端策略配置保存Dto
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -297,7 +297,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 新增模型转换
      *
-     * @param applicationClientPolicySaveDto: 应用客户端策略配置保存Dto
+     * @param applicationClientPolicySaveDto 应用客户端策略配置保存Dto
      * @return ApplicationClientPolicy
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -333,7 +333,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 更新检查
      *
-     * @param applicationClientPolicyUpdateDto: 应用客户端策略配置更新对象
+     * @param applicationClientPolicyUpdateDto 应用客户端策略配置更新对象
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -355,8 +355,8 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 构建修改条件
      *
-     * @param applicationClientPolicy: 应用客户端策略配置
-     * @param updateWrapper:           更新Wrapper
+     * @param applicationClientPolicy 应用客户端策略配置
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -405,7 +405,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 修改模型转换
      *
-     * @param applicationClientPolicyUpdateDto: 应用客户端策略配置更新对象
+     * @param applicationClientPolicyUpdateDto 应用客户端策略配置更新对象
      * @return ApplicationClientPolicy
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -418,7 +418,7 @@ public class ApplicationClientPolicyServiceImpl implements ApplicationClientPoli
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38

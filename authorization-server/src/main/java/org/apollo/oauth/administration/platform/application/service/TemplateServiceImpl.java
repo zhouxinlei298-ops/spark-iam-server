@@ -40,8 +40,8 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 分页条件查询
      *
-     * @param templateDto: 模板配置DTO对象
-     * @param page:        分页入参
+     * @param templateDto 模板配置DTO对象
+     * @param page 分页入参
      * @return Page<TemplateVO>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -59,7 +59,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 分页条件检查
      *
-     * @param templateDto: 模板配置DTO对象
+     * @param templateDto 模板配置DTO对象
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -70,7 +70,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 分页查询模型转换
      *
-     * @param templateDto: 模板配置DTO对象
+     * @param templateDto 模板配置DTO对象
      * @return Template
      * @author zhouxinlei
      * @since 2023-04-18
@@ -82,8 +82,8 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 构建分页查询条件
      *
-     * @param template:     模板配置
-     * @param queryWrapper: 查询Wrapper
+     * @param template 模板配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -94,7 +94,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param templateVoPage: 分页显示VO
+     * @param templateVoPage 分页显示VO
      * @return Page<Template>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -108,7 +108,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<Template>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -120,7 +120,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 集合条件查询
      *
-     * @param templateDto: 模板配置DTO对象
+     * @param templateDto 模板配置DTO对象
      * @return List<TemplateVO>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -139,7 +139,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 集合条件检查
      *
-     * @param templateDto: 模板配置DTO对象
+     * @param templateDto 模板配置DTO对象
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -150,7 +150,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 列表查询模型转换
      *
-     * @param templateDto: 模板配置DTO对象
+     * @param templateDto 模板配置DTO对象
      * @return Page<Template>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -162,8 +162,8 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 构建列表查询条件
      *
-     * @param template:     模板配置
-     * @param queryWrapper: 查询Wrapper
+     * @param template 模板配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -174,7 +174,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 列表显示模型转换
      *
-     * @param templateList: 模板配置列表
+     * @param templateList 模板配置列表
      * @return List<TemplateVO>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -186,7 +186,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param templateVoList: 模板配置VO列表
+     * @param templateVoList 模板配置VO列表
      * @return List<Template>
      * @author zhouxinlei
      * @since 2023-04-18
@@ -200,7 +200,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return TemplateVO
      * @author zhouxinlei
      * @since 2023-04-18
@@ -215,7 +215,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 详情显示模型转换
      *
-     * @param template: 模板配置
+     * @param template 模板配置
      * @return TemplateVO
      * @author zhouxinlei
      * @since 2023-04-18
@@ -227,7 +227,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param templateVO: 模板配置VO
+     * @param templateVO 模板配置VO
      * @return Template
      * @author zhouxinlei
      * @since 2023-04-18
@@ -256,7 +256,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 保存检查
      *
-     * @param templateSaveDto: 模板配置保存Dto
+     * @param templateSaveDto 模板配置保存Dto
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -267,7 +267,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 新增模型转换
      *
-     * @param templateSaveDto: 模板配置保存Dto
+     * @param templateSaveDto 模板配置保存Dto
      * @return Template
      * @author zhouxinlei
      * @since 2023-04-18
@@ -297,7 +297,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 更新检查
      *
-     * @param templateUpdateDto: 模板配置更新对象
+     * @param templateUpdateDto 模板配置更新对象
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -308,8 +308,8 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 构建修改条件
      *
-     * @param template:      模板配置
-     * @param updateWrapper: 更新Wrapper
+     * @param template 模板配置
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2023-04-18
      */
@@ -321,7 +321,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 修改模型转换
      *
-     * @param templateUpdateDto: 模板配置更新对象
+     * @param templateUpdateDto 模板配置更新对象
      * @return Template
      * @author zhouxinlei
      * @since 2023-04-18
@@ -334,7 +334,7 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2023-04-18

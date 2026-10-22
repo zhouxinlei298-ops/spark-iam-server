@@ -49,8 +49,8 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 分页条件查询
      *
-     * @param dictCategoryDto: 数据字典类别DTO对象
-     * @param page:            分页入参
+     * @param dictCategoryDto 数据字典类别DTO对象
+     * @param page 分页入参
      * @return Page<DictCategoryVO>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -68,7 +68,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 分页条件检查
      *
-     * @param dictCategoryDto: 数据字典类别DTO对象
+     * @param dictCategoryDto 数据字典类别DTO对象
      * @author zhouxinlei
      * @since 2024-01-26
      */
@@ -79,7 +79,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 分页查询模型转换
      *
-     * @param dictCategoryDto: 数据字典类别DTO对象
+     * @param dictCategoryDto 数据字典类别DTO对象
      * @return DictCategory
      * @author zhouxinlei
      * @since 2024-01-26
@@ -91,8 +91,8 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 构建分页查询条件
      *
-     * @param dictCategory: 数据字典类别
-     * @param queryWrapper: 查询Wrapper
+     * @param dictCategory 数据字典类别
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-01-26
      */
@@ -103,7 +103,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param dictCategoryVoPage: 分页显示VO
+     * @param dictCategoryVoPage 分页显示VO
      * @return Page<DictCategory>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -117,7 +117,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<DictCategory>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -129,7 +129,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 集合条件查询
      *
-     * @param dictCategoryDto: 数据字典类别DTO对象
+     * @param dictCategoryDto 数据字典类别DTO对象
      * @return List<DictCategoryVO>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -148,7 +148,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 集合条件检查
      *
-     * @param dictCategoryDto: 数据字典类别DTO对象
+     * @param dictCategoryDto 数据字典类别DTO对象
      * @author zhouxinlei
      * @since 2024-01-26
      */
@@ -159,7 +159,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 列表查询模型转换
      *
-     * @param dictCategoryDto: 数据字典类别DTO对象
+     * @param dictCategoryDto 数据字典类别DTO对象
      * @return Page<DictCategory>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -171,8 +171,8 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 构建列表查询条件
      *
-     * @param dictCategory: 数据字典类别
-     * @param queryWrapper: 查询Wrapper
+     * @param dictCategory 数据字典类别
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-01-26
      */
@@ -184,7 +184,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 列表显示模型转换
      *
-     * @param dictCategoryList: 数据字典类别列表
+     * @param dictCategoryList 数据字典类别列表
      * @return List<DictCategoryVO>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -196,7 +196,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param dictCategoryVoList: 数据字典类别VO列表
+     * @param dictCategoryVoList 数据字典类别VO列表
      * @return List<DictCategory>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -210,7 +210,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return DictCategoryVO
      * @author zhouxinlei
      * @since 2024-01-26
@@ -225,7 +225,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 详情显示模型转换
      *
-     * @param dictCategory: 数据字典类别
+     * @param dictCategory 数据字典类别
      * @return DictCategoryVO
      * @author zhouxinlei
      * @since 2024-01-26
@@ -237,7 +237,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param dictCategoryVO: 数据字典类别VO
+     * @param dictCategoryVO 数据字典类别VO
      * @return DictCategory
      * @author zhouxinlei
      * @since 2024-01-26
@@ -265,7 +265,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 保存检查
      *
-     * @param dictCategorySaveDto: 数据字典类别保存Dto
+     * @param dictCategorySaveDto 数据字典类别保存Dto
      * @author zhouxinlei
      * @since 2024-01-26
      */
@@ -281,7 +281,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 新增模型转换
      *
-     * @param dictCategorySaveDto: 数据字典类别保存Dto
+     * @param dictCategorySaveDto 数据字典类别保存Dto
      * @return DictCategory
      * @author zhouxinlei
      * @since 2024-01-26
@@ -333,7 +333,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 更新检查
      *
-     * @param dictCategoryUpdateDto: 数据字典类别更新对象
+     * @param dictCategoryUpdateDto 数据字典类别更新对象
      * @author zhouxinlei
      * @since 2024-01-26
      */
@@ -348,8 +348,8 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 构建修改条件
      *
-     * @param dictCategory:  数据字典类别
-     * @param updateWrapper: 更新Wrapper
+     * @param dictCategory 数据字典类别
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2024-01-26
      */
@@ -361,7 +361,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 修改模型转换
      *
-     * @param dictCategoryUpdateDto: 数据字典类别更新对象
+     * @param dictCategoryUpdateDto 数据字典类别更新对象
      * @return DictCategory
      * @author zhouxinlei
      * @since 2024-01-26
@@ -374,7 +374,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2024-01-26
@@ -395,7 +395,7 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2024-01-26

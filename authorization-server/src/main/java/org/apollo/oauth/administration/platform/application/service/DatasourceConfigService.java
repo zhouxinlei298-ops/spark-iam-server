@@ -25,7 +25,7 @@ public interface DatasourceConfigService {
      * 数据源配置分页条件查询
      *
      * @param page                 分页入参
-     * @param datasourceConfigDto: 数据源配置DTO分页查询对象
+     * @param datasourceConfigDto 数据源配置DTO分页查询对象
      * @return Page<DatasourceConfigVO>
      */
     Page<DatasourceConfigVO> page(Page<DatasourceConfig> page, DatasourceConfigDTO datasourceConfigDto);
@@ -34,7 +34,7 @@ public interface DatasourceConfigService {
     /**
      * 数据源配置集合条件查询
      *
-     * @param datasourceConfigDto: 数据源配置DTO查询对象
+     * @param datasourceConfigDto 数据源配置DTO查询对象
      * @return List<DatasourceConfigVO>
      */
     List<DatasourceConfigVO> list(DatasourceConfigDTO datasourceConfigDto);

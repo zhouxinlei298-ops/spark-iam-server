@@ -25,7 +25,7 @@ public interface OrganizationService {
      * 组织分页条件查询
      *
      * @param page             分页入参
-     * @param organizationDto: 组织DTO分页查询对象
+     * @param organizationDto 组织DTO分页查询对象
      * @return Page<OrganizationVO>
      */
     Page<OrganizationVO> page(Page<Organization> page, OrganizationDTO organizationDto);
@@ -33,12 +33,17 @@ public interface OrganizationService {
     /**
      * 组织集合条件查询
      *
-     * @param organizationDto: 组织DTO查询对象
+     * @param organizationDto 组织DTO查询对象
      * @return List<OrganizationVO>
      */
     List<OrganizationVO> list(OrganizationDTO organizationDto);
 
-    /** 普通管理展示列表，最多返回500条主记录。 */
+    /**
+     * 查询组织普通管理展示列表。
+     *
+     * @param organizationDto 组织查询对象
+     * @return 组织展示列表，最多返回 500 条主记录
+     */
     List<OrganizationVO> listForManagement(OrganizationDTO organizationDto);
 
     /**

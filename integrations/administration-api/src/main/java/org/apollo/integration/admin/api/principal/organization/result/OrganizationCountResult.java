@@ -6,7 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** 查询匹配数量，不是实体 ID。 */
+/**
+ * 查询匹配数量，不是实体 ID。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Data
 @Builder
 @NoArgsConstructor

@@ -40,8 +40,8 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 分页条件查询
      *
-     * @param applicationClientFlowBindingDto: 客户端Flow绑定DTO对象
-     * @param page:                            分页入参
+     * @param applicationClientFlowBindingDto 客户端Flow绑定DTO对象
+     * @param page 分页入参
      * @return Page<ApplicationClientFlowBindingVO>
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
@@ -59,7 +59,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 分页条件检查
      *
-     * @param applicationClientFlowBindingDto: 客户端Flow绑定DTO对象
+     * @param applicationClientFlowBindingDto 客户端Flow绑定DTO对象
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
      */
@@ -70,7 +70,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 分页查询模型转换
      *
-     * @param applicationClientFlowBindingDto: 客户端Flow绑定DTO对象
+     * @param applicationClientFlowBindingDto 客户端Flow绑定DTO对象
      * @return ApplicationClientFlowBinding
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
@@ -82,8 +82,8 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 构建分页查询条件
      *
-     * @param applicationClientFlowBinding: 客户端Flow绑定
-     * @param queryWrapper:                 查询Wrapper
+     * @param applicationClientFlowBinding 客户端Flow绑定
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
      */
@@ -94,7 +94,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 分页,增强返回参数追加
      *
-     * @param applicationClientFlowBindingVoPage: 分页显示VO
+     * @param applicationClientFlowBindingVoPage 分页显示VO
      * @return Page<ApplicationClientFlowBinding>
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
@@ -108,7 +108,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<ApplicationClientFlowBinding>
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
@@ -120,7 +120,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 集合条件查询
      *
-     * @param applicationClientFlowBindingDto: 客户端Flow绑定DTO对象
+     * @param applicationClientFlowBindingDto 客户端Flow绑定DTO对象
      * @return List<ApplicationClientFlowBindingVO>
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
@@ -139,7 +139,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 集合条件检查
      *
-     * @param applicationClientFlowBindingDto: 客户端Flow绑定DTO对象
+     * @param applicationClientFlowBindingDto 客户端Flow绑定DTO对象
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
      */
@@ -150,7 +150,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 列表查询模型转换
      *
-     * @param applicationClientFlowBindingDto: 客户端Flow绑定DTO对象
+     * @param applicationClientFlowBindingDto 客户端Flow绑定DTO对象
      * @return Page<ApplicationClientFlowBinding>
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
@@ -162,8 +162,8 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 构建列表查询条件
      *
-     * @param applicationClientFlowBinding: 客户端Flow绑定
-     * @param queryWrapper:                 查询Wrapper
+     * @param applicationClientFlowBinding 客户端Flow绑定
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
      */
@@ -174,7 +174,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 列表显示模型转换
      *
-     * @param applicationClientFlowBindingList: 客户端Flow绑定列表
+     * @param applicationClientFlowBindingList 客户端Flow绑定列表
      * @return List<ApplicationClientFlowBindingVO>
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
@@ -186,7 +186,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 集合,增强返回参数追加
      *
-     * @param applicationClientFlowBindingVoList: 客户端Flow绑定VO列表
+     * @param applicationClientFlowBindingVoList 客户端Flow绑定VO列表
      * @return List<ApplicationClientFlowBinding>
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
@@ -200,7 +200,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return ApplicationClientFlowBindingVO
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
@@ -215,7 +215,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 详情显示模型转换
      *
-     * @param applicationClientFlowBinding: 客户端Flow绑定
+     * @param applicationClientFlowBinding 客户端Flow绑定
      * @return ApplicationClientFlowBindingVO
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
@@ -227,7 +227,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 单条，增强返回参数追加
      *
-     * @param applicationClientFlowBindingVo: 客户端Flow绑定VO
+     * @param applicationClientFlowBindingVo 客户端Flow绑定VO
      * @return ApplicationClientFlowBinding
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
@@ -255,7 +255,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 保存检查
      *
-     * @param applicationClientFlowBindingSaveDto: 客户端Flow绑定保存Dto
+     * @param applicationClientFlowBindingSaveDto 客户端Flow绑定保存Dto
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
      */
@@ -266,7 +266,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 新增模型转换
      *
-     * @param applicationClientFlowBindingSaveDto: 客户端Flow绑定保存Dto
+     * @param applicationClientFlowBindingSaveDto 客户端Flow绑定保存Dto
      * @return ApplicationClientFlowBinding
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
@@ -296,7 +296,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 更新检查
      *
-     * @param applicationClientFlowBindingUpdateDto: 客户端Flow绑定更新对象
+     * @param applicationClientFlowBindingUpdateDto 客户端Flow绑定更新对象
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
      */
@@ -307,8 +307,8 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 构建修改条件
      *
-     * @param applicationClientFlowBinding: 客户端Flow绑定
-     * @param updateWrapper:                更新Wrapper
+     * @param applicationClientFlowBinding 客户端Flow绑定
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
      */
@@ -320,7 +320,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 修改模型转换
      *
-     * @param applicationClientFlowBindingUpdateDto: 客户端Flow绑定更新对象
+     * @param applicationClientFlowBindingUpdateDto 客户端Flow绑定更新对象
      * @return ApplicationClientFlowBinding
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48
@@ -333,7 +333,7 @@ public class ApplicationClientFlowBindingServiceImpl implements ApplicationClien
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-08-02 16:32:48

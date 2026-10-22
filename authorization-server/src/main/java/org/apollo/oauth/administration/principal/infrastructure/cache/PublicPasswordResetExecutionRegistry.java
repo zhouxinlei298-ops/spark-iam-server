@@ -28,7 +28,12 @@ public class PublicPasswordResetExecutionRegistry {
                     + "if ARGV[2] == 'RELEASE' then redis.call('del', KEYS[1]) "
                     + "else redis.call('psetex', KEYS[1], ARGV[3], ARGV[2]) end; return 1", Long.class);
 
-    /** 临时登记状态；终态仍以数据库确认结果为准。 */
+    /**
+     * 临时登记状态；终态仍以数据库确认结果为准。
+     *
+      * @author zhouxinlei
+      * @since 2026-10-23
+     */
     public enum Result {RETRY, COMPLETED, FAILED, RELEASE}
 
     private final RedisOps redisOps;

@@ -4,7 +4,12 @@ import java.util.List;
 import java.util.stream.Collectors;
 import org.apollo.integration.admin.api.shared.query.AttributeCondition;
 
-/** SDK 查询条件到服务端扩展属性条件的显式转换。 */
+/**
+ * SDK 查询条件到服务端扩展属性条件的显式转换。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 public final class AdministrationAttributeConditionMapper {
     private AdministrationAttributeConditionMapper() { }
 

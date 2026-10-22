@@ -23,7 +23,7 @@ public interface ApplicationScopeUserService {
      * 应用授权用户分页条件查询
      *
      * @param page                     分页入参
-     * @param applicationScopeUserDto: 应用授权用户DTO分页查询对象
+     * @param applicationScopeUserDto 应用授权用户DTO分页查询对象
      * @return Page<ApplicationScopeUserVO>
      */
     Page<ApplicationScopeUserVO> page(Page<ApplicationScopeUser> page, ApplicationScopeUserDTO applicationScopeUserDto);
@@ -32,7 +32,7 @@ public interface ApplicationScopeUserService {
     /**
      * 应用授权用户集合条件查询
      *
-     * @param applicationScopeUserDto: 应用授权用户DTO查询对象
+     * @param applicationScopeUserDto 应用授权用户DTO查询对象
      * @return List<ApplicationScopeUserVO>
      */
     List<ApplicationScopeUserVO> list(ApplicationScopeUserDTO applicationScopeUserDto);

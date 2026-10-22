@@ -7,7 +7,12 @@ import java.util.Collections;
 import org.apollo.oauth.administration.platform.application.port.ProtectedFieldRegistryPort;
 import org.apollo.oauth.administration.platform.application.model.ProtectedEntityDescriptor;
 
-/** 聚合业务提供方声明，歧义或空注册必须在启动时失败。 */
+/**
+ * 聚合业务提供方声明，歧义或空注册必须在启动时失败。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 final class ProtectedFieldRegistrations {
     private ProtectedFieldRegistrations() { }
 

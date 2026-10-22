@@ -23,7 +23,7 @@ public interface TemplateFieldService {
      * 模板配置字段分页条件查询
      *
      * @param page              分页入参
-     * @param templateFieldDto: 模板配置字段DTO分页查询对象
+     * @param templateFieldDto 模板配置字段DTO分页查询对象
      * @return Page<TemplateFieldVO>
      */
     Page<TemplateFieldVO> page(Page<TemplateField> page, TemplateFieldDTO templateFieldDto);
@@ -32,7 +32,7 @@ public interface TemplateFieldService {
     /**
      * 模板配置字段集合条件查询
      *
-     * @param templateFieldDto: 模板配置字段DTO查询对象
+     * @param templateFieldDto 模板配置字段DTO查询对象
      * @return List<TemplateFieldVO>
      */
     List<TemplateFieldVO> list(TemplateFieldDTO templateFieldDto);

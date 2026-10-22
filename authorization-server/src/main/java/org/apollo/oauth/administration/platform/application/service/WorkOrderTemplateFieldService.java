@@ -23,7 +23,7 @@ public interface WorkOrderTemplateFieldService {
      * 工单模板分页条件查询
      *
      * @param page                       分页入参
-     * @param workOrderTemplateFieldDto: 工单模板DTO分页查询对象
+     * @param workOrderTemplateFieldDto 工单模板DTO分页查询对象
      * @return Page<WorkOrderTemplateFieldVO>
      */
     Page<WorkOrderTemplateFieldVO> page(Page<WorkOrderTemplateField> page, WorkOrderTemplateFieldDTO workOrderTemplateFieldDto);
@@ -32,7 +32,7 @@ public interface WorkOrderTemplateFieldService {
     /**
      * 工单模板集合条件查询
      *
-     * @param workOrderTemplateFieldDto: 工单模板DTO查询对象
+     * @param workOrderTemplateFieldDto 工单模板DTO查询对象
      * @return List<WorkOrderTemplateFieldVO>
      */
     List<WorkOrderTemplateFieldVO> list(WorkOrderTemplateFieldDTO workOrderTemplateFieldDto);

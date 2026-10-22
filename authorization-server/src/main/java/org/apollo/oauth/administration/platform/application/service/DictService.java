@@ -27,7 +27,7 @@ public interface DictService {
      * 字典项分页条件查询
      *
      * @param page     分页入参
-     * @param dictDto: 字典项DTO分页查询对象
+     * @param dictDto 字典项DTO分页查询对象
      * @return Page<DictVO>
      */
     Page<DictVO> page(Page<Dict> page, DictDTO dictDto);
@@ -36,7 +36,7 @@ public interface DictService {
     /**
      * 字典项集合条件查询
      *
-     * @param dictDto: 字典项DTO查询对象
+     * @param dictDto 字典项DTO查询对象
      * @return List<DictVO>
      */
     List<DictVO> list(DictDTO dictDto);

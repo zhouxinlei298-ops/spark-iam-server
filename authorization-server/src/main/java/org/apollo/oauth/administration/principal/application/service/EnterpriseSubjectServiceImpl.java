@@ -60,8 +60,8 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 分页条件查询
      *
-     * @param enterpriseSubjectDto: 企业基本户信息DTO对象
-     * @param page:                 分页入参
+     * @param enterpriseSubjectDto 企业基本户信息DTO对象
+     * @param page 分页入参
      * @return Page<EnterpriseSubjectVO>
      * @author lxy
      * @since 2024-09-03
@@ -81,7 +81,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 分页条件检查
      *
-     * @param enterpriseSubjectDto: 企业基本户信息DTO对象
+     * @param enterpriseSubjectDto 企业基本户信息DTO对象
      * @author lxy
      * @since 2024-09-03
      */
@@ -92,7 +92,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 分页查询模型转换
      *
-     * @param enterpriseSubjectDto: 企业基本户信息DTO对象
+     * @param enterpriseSubjectDto 企业基本户信息DTO对象
      * @return EnterpriseSubject
      * @author lxy
      * @since 2024-09-03
@@ -104,8 +104,8 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 构建分页查询条件
      *
-     * @param enterpriseSubject: 企业基本户信息
-     * @param queryWrapper:      查询Wrapper
+     * @param enterpriseSubject 企业基本户信息
+     * @param queryWrapper 查询Wrapper
      * @author lxy
      * @since 2024-09-03
      */
@@ -116,7 +116,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param enterpriseSubjectVoPage: 分页显示VO
+     * @param enterpriseSubjectVoPage 分页显示VO
      * @return Page<EnterpriseSubject>
      * @author lxy
      * @since 2024-09-03
@@ -130,7 +130,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<EnterpriseSubject>
      * @author lxy
      * @since 2024-09-03
@@ -142,7 +142,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 集合条件查询
      *
-     * @param enterpriseSubjectDto: 企业基本户信息DTO对象
+     * @param enterpriseSubjectDto 企业基本户信息DTO对象
      * @return List<EnterpriseSubjectVO>
      * @author lxy
      * @since 2024-09-03
@@ -163,7 +163,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 集合条件检查
      *
-     * @param enterpriseSubjectDto: 企业基本户信息DTO对象
+     * @param enterpriseSubjectDto 企业基本户信息DTO对象
      * @author lxy
      * @since 2024-09-03
      */
@@ -174,7 +174,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 列表查询模型转换
      *
-     * @param enterpriseSubjectDto: 企业基本户信息DTO对象
+     * @param enterpriseSubjectDto 企业基本户信息DTO对象
      * @return Page<EnterpriseSubject>
      * @author lxy
      * @since 2024-09-03
@@ -198,8 +198,8 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 构建列表查询条件
      *
-     * @param enterpriseSubject: 企业基本户信息
-     * @param queryWrapper:      查询Wrapper
+     * @param enterpriseSubject 企业基本户信息
+     * @param queryWrapper 查询Wrapper
      * @author lxy
      * @since 2024-09-03
      */
@@ -210,7 +210,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 列表显示模型转换
      *
-     * @param enterpriseSubjectList: 企业基本户信息列表
+     * @param enterpriseSubjectList 企业基本户信息列表
      * @return List<EnterpriseSubjectVO>
      * @author lxy
      * @since 2024-09-03
@@ -222,7 +222,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param enterpriseSubjectVoList: 企业基本户信息VO列表
+     * @param enterpriseSubjectVoList 企业基本户信息VO列表
      * @return List<EnterpriseSubject>
      * @author lxy
      * @since 2024-09-03
@@ -236,7 +236,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return EnterpriseSubjectVO
      * @author lxy
      * @since 2024-09-03
@@ -252,7 +252,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 详情显示模型转换
      *
-     * @param enterpriseSubject: 企业基本户信息
+     * @param enterpriseSubject 企业基本户信息
      * @return EnterpriseSubjectVO
      * @author lxy
      * @since 2024-09-03
@@ -264,7 +264,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param enterpriseSubjectVO: 企业基本户信息VO
+     * @param enterpriseSubjectVO 企业基本户信息VO
      * @return EnterpriseSubject
      * @author lxy
      * @since 2024-09-03
@@ -308,7 +308,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 保存检查
      *
-     * @param enterpriseSubjectSaveDto: 企业基本户信息保存Dto
+     * @param enterpriseSubjectSaveDto 企业基本户信息保存Dto
      * @author lxy
      * @since 2024-09-03
      */
@@ -319,7 +319,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 新增模型转换
      *
-     * @param enterpriseSubjectSaveDto: 企业基本户信息保存Dto
+     * @param enterpriseSubjectSaveDto 企业基本户信息保存Dto
      * @return EnterpriseSubject
      * @author lxy
      * @since 2024-09-03
@@ -358,7 +358,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 更新检查
      *
-     * @param enterpriseSubjectUpdateDto: 企业基本户信息更新对象
+     * @param enterpriseSubjectUpdateDto 企业基本户信息更新对象
      * @author lxy
      * @since 2024-09-03
      */
@@ -369,8 +369,8 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 构建修改条件
      *
-     * @param enterpriseSubject: 企业基本户信息
-     * @param updateWrapper:     更新Wrapper
+     * @param enterpriseSubject 企业基本户信息
+     * @param updateWrapper 更新Wrapper
      * @author lxy
      * @since 2024-09-03
      */
@@ -400,7 +400,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 修改模型转换
      *
-     * @param enterpriseSubjectUpdateDto: 企业基本户信息更新对象
+     * @param enterpriseSubjectUpdateDto 企业基本户信息更新对象
      * @return EnterpriseSubject
      * @author lxy
      * @since 2024-09-03
@@ -413,7 +413,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author lxy
      * @since 2024-09-03
@@ -433,7 +433,7 @@ public class EnterpriseSubjectServiceImpl implements EnterpriseSubjectService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author lxy
      * @since 2024-09-03

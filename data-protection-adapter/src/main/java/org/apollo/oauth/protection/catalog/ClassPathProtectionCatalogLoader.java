@@ -128,6 +128,13 @@ public class ClassPathProtectionCatalogLoader {
         return value.trim();
     }
 
+    /**
+     * 解析保护目录时聚合同一实体的字段，并校验归属和字段编码唯一性。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     private static final class EntityAccumulator {
 
         private final String entityName;

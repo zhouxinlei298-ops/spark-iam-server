@@ -25,7 +25,7 @@ public interface PasswordSecurityService {
      * 密码安全配置分页条件查询
      *
      * @param page                 分页入参
-     * @param passwordSecurityDto: 密码安全配置DTO分页查询对象
+     * @param passwordSecurityDto 密码安全配置DTO分页查询对象
      * @return Page<PasswordSecurityVO>
      */
     Page<PasswordSecurityVO> page(Page<PasswordSecurity> page, PasswordSecurityDTO passwordSecurityDto);
@@ -34,7 +34,7 @@ public interface PasswordSecurityService {
     /**
      * 密码安全配置集合条件查询
      *
-     * @param passwordSecurityDto: 密码安全配置DTO查询对象
+     * @param passwordSecurityDto 密码安全配置DTO查询对象
      * @return List<PasswordSecurityVO>
      */
     List<PasswordSecurityVO> list(PasswordSecurityDTO passwordSecurityDto);

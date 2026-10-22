@@ -16,7 +16,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 模板领域独立负责初始化数据的持久化和字段关联。 */
+/**
+ * 模板领域独立负责初始化数据的持久化和字段关联。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Component
 @RequiredArgsConstructor
 public class PlatformTemplateProvisioningAdapter implements PlatformTemplateProvisioningPort {

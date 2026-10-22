@@ -44,8 +44,8 @@ public class DictServiceImpl implements DictService {
     /**
      * 分页条件查询
      *
-     * @param dictDto: 字典项DTO对象
-     * @param page:    分页入参
+     * @param dictDto 字典项DTO对象
+     * @param page 分页入参
      * @return Page<DictVO>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -62,7 +62,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 分页条件检查
      *
-     * @param dictDto: 字典项DTO对象
+     * @param dictDto 字典项DTO对象
      * @author zhouxinlei
      * @since 2024-01-26
      */
@@ -73,7 +73,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 分页查询模型转换
      *
-     * @param dictDto: 字典项DTO对象
+     * @param dictDto 字典项DTO对象
      * @return Dict
      * @author zhouxinlei
      * @since 2024-01-26
@@ -93,8 +93,8 @@ public class DictServiceImpl implements DictService {
      *
      * <p>同时补上稳定排序：分页查询没有 ORDER BY 时，MySQL 在不同页之间可能返回重复或漏掉的记录。</p>
      *
-     * @param dict:    字典项（仅承载 dataType / status 等需要等值匹配的字段）
-     * @param dictDto: 字典项查询条件
+     * @param dict 字典项（仅承载 dataType / status 等需要等值匹配的字段）
+     * @param dictDto 字典项查询条件
      * @return QueryWrapper<Dict>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -117,7 +117,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param dictVoPage: 分页显示VO
+     * @param dictVoPage 分页显示VO
      * @return Page<Dict>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -131,7 +131,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<Dict>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -143,7 +143,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 集合条件查询
      *
-     * @param dictDto: 字典项DTO对象
+     * @param dictDto 字典项DTO对象
      * @return List<DictVO>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -161,7 +161,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 集合条件检查
      *
-     * @param dictDto: 字典项DTO对象
+     * @param dictDto 字典项DTO对象
      * @author zhouxinlei
      * @since 2024-01-26
      */
@@ -172,7 +172,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 列表查询模型转换
      *
-     * @param dictDto: 字典项DTO对象
+     * @param dictDto 字典项DTO对象
      * @return Page<Dict>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -187,8 +187,8 @@ public class DictServiceImpl implements DictService {
      * <p>与分页查询保持一致：编码 / 名称走 LIKE 模糊匹配，其余字段沿用实体等值匹配，
      * 并保留既有的 sort 升序排序。</p>
      *
-     * @param dict:    字典项（仅承载 dataType / status 等需要等值匹配的字段）
-     * @param dictDto: 字典项查询条件
+     * @param dict 字典项（仅承载 dataType / status 等需要等值匹配的字段）
+     * @param dictDto 字典项查询条件
      * @return QueryWrapper<Dict>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -209,7 +209,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 列表显示模型转换
      *
-     * @param dictList: 字典项列表
+     * @param dictList 字典项列表
      * @return List<DictVO>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -221,7 +221,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param dictVoList: 字典项VO列表
+     * @param dictVoList 字典项VO列表
      * @return List<Dict>
      * @author zhouxinlei
      * @since 2024-01-26
@@ -261,7 +261,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return DictVO
      * @author zhouxinlei
      * @since 2024-01-26
@@ -276,7 +276,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 详情显示模型转换
      *
-     * @param dict: 字典项
+     * @param dict 字典项
      * @return DictVO
      * @author zhouxinlei
      * @since 2024-01-26
@@ -288,7 +288,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param dictVO: 字典项VO
+     * @param dictVO 字典项VO
      * @return Dict
      * @author zhouxinlei
      * @since 2024-01-26
@@ -336,7 +336,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 保存检查
      *
-     * @param dictSaveDto: 字典项保存Dto
+     * @param dictSaveDto 字典项保存Dto
      * @author zhouxinlei
      * @since 2024-01-26
      */
@@ -353,7 +353,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 新增模型转换
      *
-     * @param dictSaveDto: 字典项保存Dto
+     * @param dictSaveDto 字典项保存Dto
      * @return Dict
      * @author zhouxinlei
      * @since 2024-01-26
@@ -381,7 +381,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 更新检查
      *
-     * @param dictUpdateDto: 字典项更新对象
+     * @param dictUpdateDto 字典项更新对象
      * @author zhouxinlei
      * @since 2024-01-26
      */
@@ -392,7 +392,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 修改模型转换
      *
-     * @param dictUpdateDto: 字典项更新对象
+     * @param dictUpdateDto 字典项更新对象
      * @return Dict
      * @author zhouxinlei
      * @since 2024-01-26
@@ -405,7 +405,7 @@ public class DictServiceImpl implements DictService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2024-01-26
@@ -419,7 +419,7 @@ public class DictServiceImpl implements DictService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2024-01-26

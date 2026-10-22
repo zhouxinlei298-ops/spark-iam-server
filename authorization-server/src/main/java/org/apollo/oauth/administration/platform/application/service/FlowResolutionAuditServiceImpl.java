@@ -51,8 +51,8 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 分页条件查询
      *
-     * @param flowResolutionAuditDto: Flow解析审计DTO对象
-     * @param page:                   分页入参
+     * @param flowResolutionAuditDto Flow解析审计DTO对象
+     * @param page 分页入参
      * @return Page<FlowResolutionAuditVO>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -70,7 +70,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 分页条件检查
      *
-     * @param flowResolutionAuditDto: Flow解析审计DTO对象
+     * @param flowResolutionAuditDto Flow解析审计DTO对象
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -81,7 +81,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 分页查询模型转换
      *
-     * @param flowResolutionAuditDto: Flow解析审计DTO对象
+     * @param flowResolutionAuditDto Flow解析审计DTO对象
      * @return FlowResolutionAudit
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -93,8 +93,8 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 构建分页查询条件
      *
-     * @param flowResolutionAudit: Flow解析审计
-     * @param queryWrapper:        查询Wrapper
+     * @param flowResolutionAudit Flow解析审计
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -105,7 +105,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 分页,增强返回参数追加
      *
-     * @param flowResolutionAuditVoPage: 分页显示VO
+     * @param flowResolutionAuditVoPage 分页显示VO
      * @return Page<FlowResolutionAudit>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -118,7 +118,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<FlowResolutionAudit>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -130,7 +130,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 集合条件查询
      *
-     * @param flowResolutionAuditDto: Flow解析审计DTO对象
+     * @param flowResolutionAuditDto Flow解析审计DTO对象
      * @return List<FlowResolutionAuditVO>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -149,7 +149,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 集合条件检查
      *
-     * @param flowResolutionAuditDto: Flow解析审计DTO对象
+     * @param flowResolutionAuditDto Flow解析审计DTO对象
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -160,7 +160,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 列表查询模型转换
      *
-     * @param flowResolutionAuditDto: Flow解析审计DTO对象
+     * @param flowResolutionAuditDto Flow解析审计DTO对象
      * @return Page<FlowResolutionAudit>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -172,8 +172,8 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 构建列表查询条件
      *
-     * @param flowResolutionAudit: Flow解析审计
-     * @param queryWrapper:        查询Wrapper
+     * @param flowResolutionAudit Flow解析审计
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -184,7 +184,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 列表显示模型转换
      *
-     * @param flowResolutionAuditList: Flow解析审计列表
+     * @param flowResolutionAuditList Flow解析审计列表
      * @return List<FlowResolutionAuditVO>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -196,7 +196,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 集合,增强返回参数追加
      *
-     * @param flowResolutionAuditVoList: Flow解析审计VO列表
+     * @param flowResolutionAuditVoList Flow解析审计VO列表
      * @return List<FlowResolutionAudit>
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -209,7 +209,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return FlowResolutionAuditVO
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -224,7 +224,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 详情显示模型转换
      *
-     * @param flowResolutionAudit: Flow解析审计
+     * @param flowResolutionAudit Flow解析审计
      * @return FlowResolutionAuditVO
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -236,7 +236,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 单条，增强返回参数追加
      *
-     * @param flowResolutionAuditVo: Flow解析审计VO
+     * @param flowResolutionAuditVo Flow解析审计VO
      * @return FlowResolutionAudit
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -403,7 +403,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 保存检查
      *
-     * @param flowResolutionAuditSaveDto: Flow解析审计保存Dto
+     * @param flowResolutionAuditSaveDto Flow解析审计保存Dto
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -414,7 +414,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 新增模型转换
      *
-     * @param flowResolutionAuditSaveDto: Flow解析审计保存Dto
+     * @param flowResolutionAuditSaveDto Flow解析审计保存Dto
      * @return FlowResolutionAudit
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -444,7 +444,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 更新检查
      *
-     * @param flowResolutionAuditUpdateDto: Flow解析审计更新对象
+     * @param flowResolutionAuditUpdateDto Flow解析审计更新对象
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -455,8 +455,8 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 构建修改条件
      *
-     * @param flowResolutionAudit: Flow解析审计
-     * @param updateWrapper:       更新Wrapper
+     * @param flowResolutionAudit Flow解析审计
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
@@ -468,7 +468,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 修改模型转换
      *
-     * @param flowResolutionAuditUpdateDto: Flow解析审计更新对象
+     * @param flowResolutionAuditUpdateDto Flow解析审计更新对象
      * @return FlowResolutionAudit
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
@@ -481,7 +481,7 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38

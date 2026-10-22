@@ -42,8 +42,8 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 分页条件查询
      *
-     * @param socialProviderSecretAuditDto: 社交供应商密钥审计DTO对象
-     * @param page:                         分页入参
+     * @param socialProviderSecretAuditDto 社交供应商密钥审计DTO对象
+     * @param page 分页入参
      * @return Page<SocialProviderSecretAuditVO>
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -61,7 +61,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 分页条件检查
      *
-     * @param socialProviderSecretAuditDto: 社交供应商密钥审计DTO对象
+     * @param socialProviderSecretAuditDto 社交供应商密钥审计DTO对象
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
      */
@@ -72,7 +72,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 分页查询模型转换
      *
-     * @param socialProviderSecretAuditDto: 社交供应商密钥审计DTO对象
+     * @param socialProviderSecretAuditDto 社交供应商密钥审计DTO对象
      * @return SocialProviderSecretAudit
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -84,8 +84,8 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 构建分页查询条件
      *
-     * @param socialProviderSecretAudit: 社交供应商密钥审计
-     * @param queryWrapper:              查询Wrapper
+     * @param socialProviderSecretAudit 社交供应商密钥审计
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
      */
@@ -96,7 +96,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 分页,增强返回参数追加
      *
-     * @param socialProviderSecretAuditVoPage: 分页显示VO
+     * @param socialProviderSecretAuditVoPage 分页显示VO
      * @return Page<SocialProviderSecretAudit>
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -110,7 +110,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<SocialProviderSecretAudit>
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -122,7 +122,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 集合条件查询
      *
-     * @param socialProviderSecretAuditDto: 社交供应商密钥审计DTO对象
+     * @param socialProviderSecretAuditDto 社交供应商密钥审计DTO对象
      * @return List<SocialProviderSecretAuditVO>
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -141,7 +141,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 集合条件检查
      *
-     * @param socialProviderSecretAuditDto: 社交供应商密钥审计DTO对象
+     * @param socialProviderSecretAuditDto 社交供应商密钥审计DTO对象
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
      */
@@ -152,7 +152,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 列表查询模型转换
      *
-     * @param socialProviderSecretAuditDto: 社交供应商密钥审计DTO对象
+     * @param socialProviderSecretAuditDto 社交供应商密钥审计DTO对象
      * @return Page<SocialProviderSecretAudit>
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -164,8 +164,8 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 构建列表查询条件
      *
-     * @param socialProviderSecretAudit: 社交供应商密钥审计
-     * @param queryWrapper:              查询Wrapper
+     * @param socialProviderSecretAudit 社交供应商密钥审计
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
      */
@@ -176,7 +176,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 列表显示模型转换
      *
-     * @param socialProviderSecretAuditList: 社交供应商密钥审计列表
+     * @param socialProviderSecretAuditList 社交供应商密钥审计列表
      * @return List<SocialProviderSecretAuditVO>
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -188,7 +188,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 集合,增强返回参数追加
      *
-     * @param socialProviderSecretAuditVoList: 社交供应商密钥审计VO列表
+     * @param socialProviderSecretAuditVoList 社交供应商密钥审计VO列表
      * @return List<SocialProviderSecretAudit>
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -202,7 +202,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return SocialProviderSecretAuditVO
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -217,7 +217,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 详情显示模型转换
      *
-     * @param socialProviderSecretAudit: 社交供应商密钥审计
+     * @param socialProviderSecretAudit 社交供应商密钥审计
      * @return SocialProviderSecretAuditVO
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -229,7 +229,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 单条，增强返回参数追加
      *
-     * @param socialProviderSecretAuditVo: 社交供应商密钥审计VO
+     * @param socialProviderSecretAuditVo 社交供应商密钥审计VO
      * @return SocialProviderSecretAudit
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -257,7 +257,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 保存检查
      *
-     * @param socialProviderSecretAuditSaveDto: 社交供应商密钥审计保存Dto
+     * @param socialProviderSecretAuditSaveDto 社交供应商密钥审计保存Dto
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
      */
@@ -268,7 +268,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 新增模型转换
      *
-     * @param socialProviderSecretAuditSaveDto: 社交供应商密钥审计保存Dto
+     * @param socialProviderSecretAuditSaveDto 社交供应商密钥审计保存Dto
      * @return SocialProviderSecretAudit
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -298,7 +298,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 更新检查
      *
-     * @param socialProviderSecretAuditUpdateDto: 社交供应商密钥审计更新对象
+     * @param socialProviderSecretAuditUpdateDto 社交供应商密钥审计更新对象
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
      */
@@ -309,8 +309,8 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 构建修改条件
      *
-     * @param socialProviderSecretAudit: 社交供应商密钥审计
-     * @param updateWrapper:             更新Wrapper
+     * @param socialProviderSecretAudit 社交供应商密钥审计
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
      */
@@ -322,7 +322,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 修改模型转换
      *
-     * @param socialProviderSecretAuditUpdateDto: 社交供应商密钥审计更新对象
+     * @param socialProviderSecretAuditUpdateDto 社交供应商密钥审计更新对象
      * @return SocialProviderSecretAudit
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -335,7 +335,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37
@@ -349,7 +349,7 @@ public class SocialProviderSecretAuditServiceImpl implements SocialProviderSecre
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2026-07-18 18:52:37

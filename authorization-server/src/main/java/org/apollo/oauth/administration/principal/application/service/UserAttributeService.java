@@ -23,7 +23,7 @@ public interface UserAttributeService {
      * 用户属性分页条件查询
      *
      * @param page              分页入参
-     * @param userAttributeDto: 用户属性DTO分页查询对象
+     * @param userAttributeDto 用户属性DTO分页查询对象
      * @return Page<UserAttributeVO>
      */
     Page<UserAttributeVO> page(Page<UserAttribute> page, UserAttributeDTO userAttributeDto);
@@ -32,7 +32,7 @@ public interface UserAttributeService {
     /**
      * 用户属性集合条件查询
      *
-     * @param userAttributeDto: 用户属性DTO查询对象
+     * @param userAttributeDto 用户属性DTO查询对象
      * @return List<UserAttributeVO>
      */
     List<UserAttributeVO> list(UserAttributeDTO userAttributeDto);

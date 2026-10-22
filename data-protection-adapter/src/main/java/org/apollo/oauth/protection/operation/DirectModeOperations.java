@@ -142,6 +142,13 @@ public class DirectModeOperations implements UserCenterProtectionOperations {
         }
     }
 
+    /**
+     * DIRECT 模式下由字段输入推导出的写入/清除计划。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     private static final class DirectWritePlan implements ProtectionWritePlan {
 
         private final Set<String> writes;
@@ -173,6 +180,13 @@ public class DirectModeOperations implements UserCenterProtectionOperations {
         }
     }
 
+    /**
+     * DIRECT 模式保存业务实体时传给业务回调的命令。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     private static final class SaveCommand implements ProtectionSaveCommand {
 
         private final Object entity;
@@ -208,6 +222,13 @@ public class DirectModeOperations implements UserCenterProtectionOperations {
         }
     }
 
+    /**
+     * DIRECT 模式更新业务实体时传给业务回调的命令和写入计划。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     private static final class UpdateCommand implements ProtectionUpdateCommand {
 
         private final Object entity;
@@ -251,6 +272,13 @@ public class DirectModeOperations implements UserCenterProtectionOperations {
         }
     }
 
+    /**
+     * DIRECT 模式删除业务实体时传给业务回调的定位命令。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     private static final class DeleteCommand implements ProtectionDeleteCommand {
 
         private final String tenantId;
@@ -279,6 +307,13 @@ public class DirectModeOperations implements UserCenterProtectionOperations {
         }
     }
 
+    /**
+     * DIRECT 模式批量保存实体时传给业务回调的命令和逐实体写入计划。
+     *
+     * @author zhouxinlei
+     * @version 1.0
+     * @since 2026-10-23
+     */
     private static final class BatchSaveCommand implements ProtectionBatchSaveCommand {
 
         private final List<?> entities;

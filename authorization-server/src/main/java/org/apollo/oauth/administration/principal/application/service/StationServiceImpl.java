@@ -62,8 +62,8 @@ public class StationServiceImpl implements StationService {
     /**
      * 分页条件查询
      *
-     * @param stationDto: 岗位信息DTO对象
-     * @param page:       分页入参
+     * @param stationDto 岗位信息DTO对象
+     * @param page 分页入参
      * @return Page<StationVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -89,7 +89,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 分页条件检查
      *
-     * @param stationDto: 岗位信息DTO对象
+     * @param stationDto 岗位信息DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -100,7 +100,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 分页查询模型转换
      *
-     * @param stationDto: 岗位信息DTO对象
+     * @param stationDto 岗位信息DTO对象
      * @return Station
      * @author zhouxinlei
      * @since 2022-12-06
@@ -112,8 +112,8 @@ public class StationServiceImpl implements StationService {
     /**
      * 构建分页查询条件
      *
-     * @param station:      岗位信息
-     * @param queryWrapper: 查询Wrapper
+     * @param station 岗位信息
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -127,7 +127,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param stationVoPage: 分页显示VO
+     * @param stationVoPage 分页显示VO
      * @return Page<Station>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -139,7 +139,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<Station>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -151,7 +151,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 集合条件查询
      *
-     * @param stationDto: 岗位信息DTO对象
+     * @param stationDto 岗位信息DTO对象
      * @return List<StationVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -193,7 +193,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 集合条件检查
      *
-     * @param stationDto: 岗位信息DTO对象
+     * @param stationDto 岗位信息DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -204,7 +204,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 列表查询模型转换
      *
-     * @param stationDto: 岗位信息DTO对象
+     * @param stationDto 岗位信息DTO对象
      * @return Page<Station>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -216,8 +216,8 @@ public class StationServiceImpl implements StationService {
     /**
      * 构建列表查询条件
      *
-     * @param station:      岗位信息
-     * @param queryWrapper: 查询Wrapper
+     * @param station 岗位信息
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -230,7 +230,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 列表显示模型转换
      *
-     * @param stationList: 岗位信息列表
+     * @param stationList 岗位信息列表
      * @return List<StationVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -242,7 +242,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param stationVoList: 岗位信息VO列表
+     * @param stationVoList 岗位信息VO列表
      * @return List<Station>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -274,7 +274,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return StationVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -289,7 +289,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 详情显示模型转换
      *
-     * @param station: 岗位信息
+     * @param station 岗位信息
      * @return StationVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -301,7 +301,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param stationVo: 岗位信息VO
+     * @param stationVo 岗位信息VO
      * @return Station
      * @author zhouxinlei
      * @since 2022-12-06
@@ -333,7 +333,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 保存检查
      *
-     * @param stationSaveDto: 岗位信息保存Dto
+     * @param stationSaveDto 岗位信息保存Dto
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -355,7 +355,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 新增模型转换
      *
-     * @param stationSaveDto: 岗位信息保存Dto
+     * @param stationSaveDto 岗位信息保存Dto
      * @return Station
      * @author zhouxinlei
      * @since 2022-12-06
@@ -389,7 +389,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 更新检查
      *
-     * @param stationUpdateDto: 岗位信息更新对象
+     * @param stationUpdateDto 岗位信息更新对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -405,8 +405,8 @@ public class StationServiceImpl implements StationService {
     /**
      * 构建修改条件
      *
-     * @param station:       岗位信息
-     * @param updateWrapper: 更新Wrapper
+     * @param station 岗位信息
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -418,7 +418,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 修改模型转换
      *
-     * @param stationUpdateDto: 岗位信息更新对象
+     * @param stationUpdateDto 岗位信息更新对象
      * @return Station
      * @author zhouxinlei
      * @since 2022-12-06
@@ -431,7 +431,7 @@ public class StationServiceImpl implements StationService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2022-12-06

@@ -23,7 +23,7 @@ public interface TenantInfoService {
      * 租户信息分页条件查询
      *
      * @param page           分页入参
-     * @param tenantInfoDto: 租户信息DTO分页查询对象
+     * @param tenantInfoDto 租户信息DTO分页查询对象
      * @return Page<TenantInfoVO>
      */
     Page<TenantInfoVO> page(Page<TenantInfo> page, TenantInfoDTO tenantInfoDto);
@@ -32,7 +32,7 @@ public interface TenantInfoService {
     /**
      * 租户信息集合条件查询
      *
-     * @param tenantInfoDto: 租户信息DTO查询对象
+     * @param tenantInfoDto 租户信息DTO查询对象
      * @return List<TenantInfoVO>
      */
     List<TenantInfoVO> list(TenantInfoDTO tenantInfoDto);

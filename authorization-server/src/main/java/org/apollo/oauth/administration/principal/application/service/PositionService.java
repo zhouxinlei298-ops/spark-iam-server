@@ -25,7 +25,7 @@ public interface PositionService {
      * 职位信息分页条件查询
      *
      * @param page         分页入参
-     * @param positionDto: 职位信息DTO分页查询对象
+     * @param positionDto 职位信息DTO分页查询对象
      * @return Page<PositionVO>
      */
     Page<PositionVO> page(Page<Position> page, PositionDTO positionDto);
@@ -34,7 +34,7 @@ public interface PositionService {
     /**
      * 职位信息集合条件查询
      *
-     * @param positionDto: 职位信息DTO查询对象
+     * @param positionDto 职位信息DTO查询对象
      * @return List<PositionVO>
      */
     List<PositionVO> list(PositionDTO positionDto);

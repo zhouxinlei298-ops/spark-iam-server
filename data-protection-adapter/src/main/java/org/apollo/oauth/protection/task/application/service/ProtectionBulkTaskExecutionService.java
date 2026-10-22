@@ -410,6 +410,8 @@ public class ProtectionBulkTaskExecutionService {
 
     /**
      * 单字段推进结果。
+      * @author zhouxinlei
+      * @since 2026-10-23
      */
     private static final class FieldRunOutcome {
 

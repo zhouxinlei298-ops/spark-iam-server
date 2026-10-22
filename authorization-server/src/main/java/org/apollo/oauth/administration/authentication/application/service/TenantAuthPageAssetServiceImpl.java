@@ -40,8 +40,8 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 分页条件查询
      *
-     * @param tenantAuthPageAssetDto: 租户认证页受控资产DTO对象
-     * @param page:                   分页入参
+     * @param tenantAuthPageAssetDto 租户认证页受控资产DTO对象
+     * @param page 分页入参
      * @return Page<TenantAuthPageAssetVO>
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
@@ -59,7 +59,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 分页条件检查
      *
-     * @param tenantAuthPageAssetDto: 租户认证页受控资产DTO对象
+     * @param tenantAuthPageAssetDto 租户认证页受控资产DTO对象
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
      */
@@ -70,7 +70,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 分页查询模型转换
      *
-     * @param tenantAuthPageAssetDto: 租户认证页受控资产DTO对象
+     * @param tenantAuthPageAssetDto 租户认证页受控资产DTO对象
      * @return TenantAuthPageAsset
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
@@ -82,8 +82,8 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 构建分页查询条件
      *
-     * @param tenantAuthPageAsset: 租户认证页受控资产
-     * @param queryWrapper:        查询Wrapper
+     * @param tenantAuthPageAsset 租户认证页受控资产
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
      */
@@ -94,7 +94,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 分页,增强返回参数追加
      *
-     * @param tenantAuthPageAssetVoPage: 分页显示VO
+     * @param tenantAuthPageAssetVoPage 分页显示VO
      * @return Page<TenantAuthPageAsset>
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
@@ -108,7 +108,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<TenantAuthPageAsset>
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
@@ -120,7 +120,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 集合条件查询
      *
-     * @param tenantAuthPageAssetDto: 租户认证页受控资产DTO对象
+     * @param tenantAuthPageAssetDto 租户认证页受控资产DTO对象
      * @return List<TenantAuthPageAssetVO>
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
@@ -139,7 +139,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 集合条件检查
      *
-     * @param tenantAuthPageAssetDto: 租户认证页受控资产DTO对象
+     * @param tenantAuthPageAssetDto 租户认证页受控资产DTO对象
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
      */
@@ -150,7 +150,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 列表查询模型转换
      *
-     * @param tenantAuthPageAssetDto: 租户认证页受控资产DTO对象
+     * @param tenantAuthPageAssetDto 租户认证页受控资产DTO对象
      * @return Page<TenantAuthPageAsset>
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
@@ -162,8 +162,8 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 构建列表查询条件
      *
-     * @param tenantAuthPageAsset: 租户认证页受控资产
-     * @param queryWrapper:        查询Wrapper
+     * @param tenantAuthPageAsset 租户认证页受控资产
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
      */
@@ -174,7 +174,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 列表显示模型转换
      *
-     * @param tenantAuthPageAssetList: 租户认证页受控资产列表
+     * @param tenantAuthPageAssetList 租户认证页受控资产列表
      * @return List<TenantAuthPageAssetVO>
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
@@ -186,7 +186,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 集合,增强返回参数追加
      *
-     * @param tenantAuthPageAssetVoList: 租户认证页受控资产VO列表
+     * @param tenantAuthPageAssetVoList 租户认证页受控资产VO列表
      * @return List<TenantAuthPageAsset>
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
@@ -200,7 +200,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return TenantAuthPageAssetVO
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
@@ -215,7 +215,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 详情显示模型转换
      *
-     * @param tenantAuthPageAsset: 租户认证页受控资产
+     * @param tenantAuthPageAsset 租户认证页受控资产
      * @return TenantAuthPageAssetVO
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
@@ -227,7 +227,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 单条，增强返回参数追加
      *
-     * @param tenantAuthPageAssetVo: 租户认证页受控资产VO
+     * @param tenantAuthPageAssetVo 租户认证页受控资产VO
      * @return TenantAuthPageAsset
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
@@ -255,7 +255,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 保存检查
      *
-     * @param tenantAuthPageAssetSaveDto: 租户认证页受控资产保存Dto
+     * @param tenantAuthPageAssetSaveDto 租户认证页受控资产保存Dto
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
      */
@@ -266,7 +266,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 新增模型转换
      *
-     * @param tenantAuthPageAssetSaveDto: 租户认证页受控资产保存Dto
+     * @param tenantAuthPageAssetSaveDto 租户认证页受控资产保存Dto
      * @return TenantAuthPageAsset
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
@@ -296,7 +296,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 更新检查
      *
-     * @param tenantAuthPageAssetUpdateDto: 租户认证页受控资产更新对象
+     * @param tenantAuthPageAssetUpdateDto 租户认证页受控资产更新对象
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
      */
@@ -307,8 +307,8 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 构建修改条件
      *
-     * @param tenantAuthPageAsset: 租户认证页受控资产
-     * @param updateWrapper:       更新Wrapper
+     * @param tenantAuthPageAsset 租户认证页受控资产
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
      */
@@ -320,7 +320,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 修改模型转换
      *
-     * @param tenantAuthPageAssetUpdateDto: 租户认证页受控资产更新对象
+     * @param tenantAuthPageAssetUpdateDto 租户认证页受控资产更新对象
      * @return TenantAuthPageAsset
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47
@@ -333,7 +333,7 @@ public class TenantAuthPageAssetServiceImpl implements TenantAuthPageAssetServic
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-08-30 19:47:47

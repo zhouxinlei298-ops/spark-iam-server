@@ -39,8 +39,8 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 分页条件查询
      *
-     * @param roleAttributeDto: 角色属性DTO对象
-     * @param page:             分页入参
+     * @param roleAttributeDto 角色属性DTO对象
+     * @param page 分页入参
      * @return Page<RoleAttributeVO>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -58,7 +58,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 分页条件检查
      *
-     * @param roleAttributeDto: 角色属性DTO对象
+     * @param roleAttributeDto 角色属性DTO对象
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -69,7 +69,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 分页查询模型转换
      *
-     * @param roleAttributeDto: 角色属性DTO对象
+     * @param roleAttributeDto 角色属性DTO对象
      * @return RoleAttribute
      * @author zhouxinlei
      * @since 2023-08-29
@@ -81,8 +81,8 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 构建分页查询条件
      *
-     * @param roleAttribute: 角色属性
-     * @param queryWrapper:  查询Wrapper
+     * @param roleAttribute 角色属性
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -93,7 +93,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param roleAttributeVoPage: 分页显示VO
+     * @param roleAttributeVoPage 分页显示VO
      * @return Page<RoleAttribute>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -107,7 +107,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<RoleAttribute>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -119,7 +119,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 集合条件查询
      *
-     * @param roleAttributeDto: 角色属性DTO对象
+     * @param roleAttributeDto 角色属性DTO对象
      * @return List<RoleAttributeVO>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -138,7 +138,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 集合条件检查
      *
-     * @param roleAttributeDto: 角色属性DTO对象
+     * @param roleAttributeDto 角色属性DTO对象
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -149,7 +149,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 列表查询模型转换
      *
-     * @param roleAttributeDto: 角色属性DTO对象
+     * @param roleAttributeDto 角色属性DTO对象
      * @return Page<RoleAttribute>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -161,8 +161,8 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 构建列表查询条件
      *
-     * @param roleAttribute: 角色属性
-     * @param queryWrapper:  查询Wrapper
+     * @param roleAttribute 角色属性
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -173,7 +173,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 列表显示模型转换
      *
-     * @param roleAttributeList: 角色属性列表
+     * @param roleAttributeList 角色属性列表
      * @return List<RoleAttributeVO>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -185,7 +185,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param roleAttributeVoList: 角色属性VO列表
+     * @param roleAttributeVoList 角色属性VO列表
      * @return List<RoleAttribute>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -199,7 +199,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return RoleAttributeVO
      * @author zhouxinlei
      * @since 2023-08-29
@@ -214,7 +214,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 详情显示模型转换
      *
-     * @param roleAttribute: 角色属性
+     * @param roleAttribute 角色属性
      * @return RoleAttributeVO
      * @author zhouxinlei
      * @since 2023-08-29
@@ -226,7 +226,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param roleAttributeVO: 角色属性VO
+     * @param roleAttributeVO 角色属性VO
      * @return RoleAttribute
      * @author zhouxinlei
      * @since 2023-08-29
@@ -254,7 +254,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 保存检查
      *
-     * @param roleAttributeSaveDto: 角色属性保存Dto
+     * @param roleAttributeSaveDto 角色属性保存Dto
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -265,7 +265,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 新增模型转换
      *
-     * @param roleAttributeSaveDto: 角色属性保存Dto
+     * @param roleAttributeSaveDto 角色属性保存Dto
      * @return RoleAttribute
      * @author zhouxinlei
      * @since 2023-08-29
@@ -295,7 +295,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 更新检查
      *
-     * @param roleAttributeUpdateDto: 角色属性更新对象
+     * @param roleAttributeUpdateDto 角色属性更新对象
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -306,8 +306,8 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 构建修改条件
      *
-     * @param roleAttribute: 角色属性
-     * @param updateWrapper: 更新Wrapper
+     * @param roleAttribute 角色属性
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -319,7 +319,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 修改模型转换
      *
-     * @param roleAttributeUpdateDto: 角色属性更新对象
+     * @param roleAttributeUpdateDto 角色属性更新对象
      * @return RoleAttribute
      * @author zhouxinlei
      * @since 2023-08-29
@@ -332,7 +332,7 @@ public class RoleAttributeServiceImpl implements RoleAttributeService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2023-08-29

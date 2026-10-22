@@ -23,7 +23,7 @@ public interface PlatformFlowExecutionService {
      * 平台Flow执行步骤分页条件查询
      *
      * @param page                      分页入参
-     * @param platformFlowExecutionDto: 平台Flow执行步骤DTO分页查询对象
+     * @param platformFlowExecutionDto 平台Flow执行步骤DTO分页查询对象
      * @return Page<PlatformFlowExecutionVO>
      */
     Page<PlatformFlowExecutionVO> page(Page<PlatformFlowExecution> page, PlatformFlowExecutionDTO platformFlowExecutionDto);
@@ -32,7 +32,7 @@ public interface PlatformFlowExecutionService {
     /**
      * 平台Flow执行步骤集合条件查询
      *
-     * @param platformFlowExecutionDto: 平台Flow执行步骤DTO查询对象
+     * @param platformFlowExecutionDto 平台Flow执行步骤DTO查询对象
      * @return List<PlatformFlowExecutionVO>
      */
     List<PlatformFlowExecutionVO> list(PlatformFlowExecutionDTO platformFlowExecutionDto);

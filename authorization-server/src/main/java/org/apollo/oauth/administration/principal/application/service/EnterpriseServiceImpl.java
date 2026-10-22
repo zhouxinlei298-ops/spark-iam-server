@@ -87,8 +87,8 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 分页条件查询
      *
-     * @param enterpriseDto: 企业信息表DTO对象
-     * @param page:          分页入参
+     * @param enterpriseDto 企业信息表DTO对象
+     * @param page 分页入参
      * @return Page<EnterpriseVO>
      * @author zhouxinlei
      * @since 2023-06-02
@@ -115,7 +115,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 分页条件检查
      *
-     * @param enterpriseDto: 企业信息表DTO对象
+     * @param enterpriseDto 企业信息表DTO对象
      * @author zhouxinlei
      * @since 2023-06-02
      */
@@ -126,7 +126,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 分页查询模型转换
      *
-     * @param enterpriseDto: 企业信息表DTO对象
+     * @param enterpriseDto 企业信息表DTO对象
      * @return Enterprise
      * @author zhouxinlei
      * @since 2023-06-02
@@ -138,8 +138,8 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 构建分页查询条件
      *
-     * @param enterprise:   企业信息表
-     * @param queryWrapper: 查询Wrapper
+     * @param enterprise 企业信息表
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-06-02
      */
@@ -161,7 +161,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param enterpriseVoPage: 分页显示VO
+     * @param enterpriseVoPage 分页显示VO
      * @return Page<Enterprise>
      * @author zhouxinlei
      * @since 2023-06-02
@@ -186,7 +186,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<Enterprise>
      * @author zhouxinlei
      * @since 2023-06-02
@@ -198,7 +198,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 集合条件查询
      *
-     * @param enterpriseDto: 企业信息表DTO对象
+     * @param enterpriseDto 企业信息表DTO对象
      * @return List<EnterpriseVO>
      * @author zhouxinlei
      * @since 2023-06-02
@@ -251,7 +251,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 集合条件检查
      *
-     * @param enterpriseDto: 企业信息表DTO对象
+     * @param enterpriseDto 企业信息表DTO对象
      * @author zhouxinlei
      * @since 2023-06-02
      */
@@ -262,7 +262,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 列表查询模型转换
      *
-     * @param enterpriseDto: 企业信息表DTO对象
+     * @param enterpriseDto 企业信息表DTO对象
      * @return Page<Enterprise>
      * @author zhouxinlei
      * @since 2023-06-02
@@ -287,8 +287,8 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 构建列表查询条件
      *
-     * @param enterprise:   企业信息表
-     * @param queryWrapper: 查询Wrapper
+     * @param enterprise 企业信息表
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-06-02
      */
@@ -305,7 +305,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 列表显示模型转换
      *
-     * @param enterpriseList: 企业信息表列表
+     * @param enterpriseList 企业信息表列表
      * @return List<EnterpriseVO>
      * @author zhouxinlei
      * @since 2023-06-02
@@ -317,7 +317,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param enterpriseVoList: 企业信息表VO列表
+     * @param enterpriseVoList 企业信息表VO列表
      * @return List<Enterprise>
      * @author zhouxinlei
      * @since 2023-06-02
@@ -331,7 +331,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return EnterpriseVO
      * @author zhouxinlei
      * @since 2023-06-02
@@ -347,7 +347,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 详情显示模型转换
      *
-     * @param enterprise: 企业信息表
+     * @param enterprise 企业信息表
      * @return EnterpriseVO
      * @author zhouxinlei
      * @since 2023-06-02
@@ -359,7 +359,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param enterpriseVo: 企业信息表VO
+     * @param enterpriseVo 企业信息表VO
      * @return Enterprise
      * @author zhouxinlei
      * @since 2023-06-02
@@ -397,7 +397,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 保存检查
      *
-     * @param enterpriseSaveDto: 企业信息表保存Dto
+     * @param enterpriseSaveDto 企业信息表保存Dto
      * @author zhouxinlei
      * @since 2023-06-02
      */
@@ -411,7 +411,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 新增模型转换
      *
-     * @param enterpriseSaveDto: 企业信息表保存Dto
+     * @param enterpriseSaveDto 企业信息表保存Dto
      * @return Enterprise
      * @author zhouxinlei
      * @since 2023-06-02
@@ -557,7 +557,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 更新检查
      *
-     * @param enterpriseUpdateDto: 企业信息表更新对象
+     * @param enterpriseUpdateDto 企业信息表更新对象
      * @author zhouxinlei
      * @since 2023-06-02
      */
@@ -568,8 +568,8 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 构建修改条件
      *
-     * @param enterprise:    企业信息表
-     * @param updateWrapper: 更新Wrapper
+     * @param enterprise 企业信息表
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2023-06-02
      */
@@ -583,7 +583,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 修改模型转换
      *
-     * @param enterpriseUpdateDto: 企业信息表更新对象
+     * @param enterpriseUpdateDto 企业信息表更新对象
      * @return Enterprise
      * @author zhouxinlei
      * @since 2023-06-02
@@ -624,7 +624,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2023-06-02
@@ -644,7 +644,7 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2023-06-02

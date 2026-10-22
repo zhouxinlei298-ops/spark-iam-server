@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * description: 全局异常处理
+ * 管理面全局异常处理器，把可识别业务异常转换为稳定错误码与安全提示。
  *
  * <p>职责边界：仅处理管理面业务异常（如 SmsCodeException），不得接管
  * {@code /oauth/**} 协议端点或 {@code /oauth/interactions/**} 交互端点的错误。
@@ -39,8 +39,8 @@ public class GlobalExceptionHandler implements Ordered {
     /**
      * 处理短信编码异常。
      *
-     * @param e e参数
-     * @return 处理结果
+     * @param e 短信编码异常
+     * @return 携带原始错误码和安全提示的统一失败响应
      */
     @ExceptionHandler(SmsCodeException.class)
     public R<?> handleSmsCodeException(SmsCodeException e) {
@@ -51,8 +51,8 @@ public class GlobalExceptionHandler implements Ordered {
     /**
      * 上传内容、声明或扩展名不满足冻结策略时，返回稳定错误码，不透出文件内容。
      *
-     * @param e e参数
-     * @return 处理结果
+     * @param e OSS 上传内容校验拒绝异常
+     * @return 携带校验错误码和安全说明的统一失败响应
      */
     @ExceptionHandler(OssUploadContentVerifier.RejectedException.class)
     public R<?> handleOssUploadRejected(OssUploadContentVerifier.RejectedException e) {
@@ -63,8 +63,8 @@ public class GlobalExceptionHandler implements Ordered {
     /**
      * 已验证对象写入 OSS 失败属于服务端故障；保留重试语义但不暴露供应商异常细节。
      *
-     * @param e e参数
-     * @return 处理结果
+     * @param e OSS 对象晋级失败异常
+     * @return 服务端上传失败错误码对应的统一失败响应
      */
     @ExceptionHandler(OssUploadContentVerifier.PromotionFailedException.class)
     public R<?> handleOssPromotionFailed(OssUploadContentVerifier.PromotionFailedException e) {
@@ -77,8 +77,8 @@ public class GlobalExceptionHandler implements Ordered {
     /**
      * 已验证对象写入 OSS 失败属于服务端故障；保留重试语义但不暴露供应商异常细节。
      *
-     * @param e e参数
-     * @return 处理结果
+     * @param e OSS 凭证异常
+     * @return OSS 稳定错误码对应的统一失败响应
      */
     @ExceptionHandler(OssCredentialException.class)
     public R<?> handleOssCredentialException(OssCredentialException e) {
@@ -97,10 +97,10 @@ public class GlobalExceptionHandler implements Ordered {
     }
 
     /**
-     * 处理数据Protection客户端异常。
+     * 处理数据保护客户端异常。
      *
-     * @param e e参数
-     * @return 处理结果
+     * @param e 数据保护客户端异常
+     * @return 数据保护服务不可用的统一失败响应
      */
     @ExceptionHandler(DataProtectionClientException.class)
     public R<?> handleDataProtectionClientException(DataProtectionClientException e) {
@@ -115,8 +115,8 @@ public class GlobalExceptionHandler implements Ordered {
      * <p>远程调用异常可能被写入或预处理异常包装；此时仍按服务不可用处理。
      * 其他本地保护失败不能放行明文写入，统一向调用方返回安全的拒绝结果。</p>
      *
-     * @param e e参数
-     * @return 处理结果
+     * @param e 写入或预处理阶段抛出的保护异常
+     * @return 按失败来源区分错误码的数据保护统一失败响应
      */
     @ExceptionHandler({ProtectedWriteException.class, ProtectionPreparationException.class})
     public R<?> handleDataProtectionException(RuntimeException e) {

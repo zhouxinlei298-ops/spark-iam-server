@@ -51,8 +51,8 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 分页条件查询
      *
-     * @param positionDto: 职位信息DTO对象
-     * @param page:        分页入参
+     * @param positionDto 职位信息DTO对象
+     * @param page 分页入参
      * @return Page<PositionVO>
      * @author zhouxinlei
      * @since 2025-04-24
@@ -70,7 +70,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 分页条件检查
      *
-     * @param positionDto: 职位信息DTO对象
+     * @param positionDto 职位信息DTO对象
      * @author zhouxinlei
      * @since 2025-04-24
      */
@@ -81,7 +81,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 分页查询模型转换
      *
-     * @param positionDto: 职位信息DTO对象
+     * @param positionDto 职位信息DTO对象
      * @return Position
      * @author zhouxinlei
      * @since 2025-04-24
@@ -93,8 +93,8 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 构建分页查询条件
      *
-     * @param position:     职位信息
-     * @param queryWrapper: 查询Wrapper
+     * @param position 职位信息
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-04-24
      */
@@ -105,7 +105,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param positionVoPage: 分页显示VO
+     * @param positionVoPage 分页显示VO
      * @return Page<Position>
      * @author zhouxinlei
      * @since 2025-04-24
@@ -129,7 +129,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<Position>
      * @author zhouxinlei
      * @since 2025-04-24
@@ -141,7 +141,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 集合条件查询
      *
-     * @param positionDto: 职位信息DTO对象
+     * @param positionDto 职位信息DTO对象
      * @return List<PositionVO>
      * @author zhouxinlei
      * @since 2025-04-24
@@ -160,7 +160,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 集合条件检查
      *
-     * @param positionDto: 职位信息DTO对象
+     * @param positionDto 职位信息DTO对象
      * @author zhouxinlei
      * @since 2025-04-24
      */
@@ -171,7 +171,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 列表查询模型转换
      *
-     * @param positionDto: 职位信息DTO对象
+     * @param positionDto 职位信息DTO对象
      * @return Page<Position>
      * @author zhouxinlei
      * @since 2025-04-24
@@ -183,8 +183,8 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 构建列表查询条件
      *
-     * @param position:     职位信息
-     * @param queryWrapper: 查询Wrapper
+     * @param position 职位信息
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-04-24
      */
@@ -195,7 +195,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 列表显示模型转换
      *
-     * @param positionList: 职位信息列表
+     * @param positionList 职位信息列表
      * @return List<PositionVO>
      * @author zhouxinlei
      * @since 2025-04-24
@@ -207,7 +207,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param positionVoList: 职位信息VO列表
+     * @param positionVoList 职位信息VO列表
      * @return List<Position>
      * @author zhouxinlei
      * @since 2025-04-24
@@ -221,7 +221,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return PositionVO
      * @author zhouxinlei
      * @since 2025-04-24
@@ -236,7 +236,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 详情显示模型转换
      *
-     * @param position: 职位信息
+     * @param position 职位信息
      * @return PositionVO
      * @author zhouxinlei
      * @since 2025-04-24
@@ -248,7 +248,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param positionVo: 职位信息VO
+     * @param positionVo 职位信息VO
      * @return Position
      * @author zhouxinlei
      * @since 2025-04-24
@@ -276,7 +276,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 保存检查
      *
-     * @param positionSaveDto: 职位信息保存Dto
+     * @param positionSaveDto 职位信息保存Dto
      * @author zhouxinlei
      * @since 2025-04-24
      */
@@ -297,7 +297,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 新增模型转换
      *
-     * @param positionSaveDto: 职位信息保存Dto
+     * @param positionSaveDto 职位信息保存Dto
      * @return Position
      * @author zhouxinlei
      * @since 2025-04-24
@@ -327,7 +327,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 更新检查
      *
-     * @param positionUpdateDto: 职位信息更新对象
+     * @param positionUpdateDto 职位信息更新对象
      * @author zhouxinlei
      * @since 2025-04-24
      */
@@ -341,8 +341,8 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 构建修改条件
      *
-     * @param position:      职位信息
-     * @param updateWrapper: 更新Wrapper
+     * @param position 职位信息
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2025-04-24
      */
@@ -354,7 +354,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 修改模型转换
      *
-     * @param positionUpdateDto: 职位信息更新对象
+     * @param positionUpdateDto 职位信息更新对象
      * @return Position
      * @author zhouxinlei
      * @since 2025-04-24
@@ -367,7 +367,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2025-04-24
@@ -381,7 +381,7 @@ public class PositionServiceImpl implements PositionService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2025-04-24

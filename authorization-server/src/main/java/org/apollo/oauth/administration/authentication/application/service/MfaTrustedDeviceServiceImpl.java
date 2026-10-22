@@ -41,8 +41,8 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 分页条件查询
      *
-     * @param mfaTrustedDeviceDto: MFA可信设备凭证DTO对象
-     * @param page:                分页入参
+     * @param mfaTrustedDeviceDto MFA可信设备凭证DTO对象
+     * @param page 分页入参
      * @return Page<MfaTrustedDeviceVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -60,7 +60,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 分页条件检查
      *
-     * @param mfaTrustedDeviceDto: MFA可信设备凭证DTO对象
+     * @param mfaTrustedDeviceDto MFA可信设备凭证DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -71,7 +71,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 分页查询模型转换
      *
-     * @param mfaTrustedDeviceDto: MFA可信设备凭证DTO对象
+     * @param mfaTrustedDeviceDto MFA可信设备凭证DTO对象
      * @return MfaTrustedDevice
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -83,8 +83,8 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 构建分页查询条件
      *
-     * @param mfaTrustedDevice: MFA可信设备凭证
-     * @param queryWrapper:     查询Wrapper
+     * @param mfaTrustedDevice MFA可信设备凭证
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -95,7 +95,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param mfaTrustedDeviceVoPage: 分页显示VO
+     * @param mfaTrustedDeviceVoPage 分页显示VO
      * @return Page<MfaTrustedDevice>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -109,7 +109,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<MfaTrustedDevice>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -121,7 +121,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 集合条件查询
      *
-     * @param mfaTrustedDeviceDto: MFA可信设备凭证DTO对象
+     * @param mfaTrustedDeviceDto MFA可信设备凭证DTO对象
      * @return List<MfaTrustedDeviceVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -140,7 +140,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 集合条件检查
      *
-     * @param mfaTrustedDeviceDto: MFA可信设备凭证DTO对象
+     * @param mfaTrustedDeviceDto MFA可信设备凭证DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -151,7 +151,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 列表查询模型转换
      *
-     * @param mfaTrustedDeviceDto: MFA可信设备凭证DTO对象
+     * @param mfaTrustedDeviceDto MFA可信设备凭证DTO对象
      * @return Page<MfaTrustedDevice>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -163,8 +163,8 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 构建列表查询条件
      *
-     * @param mfaTrustedDevice: MFA可信设备凭证
-     * @param queryWrapper:     查询Wrapper
+     * @param mfaTrustedDevice MFA可信设备凭证
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -175,7 +175,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 列表显示模型转换
      *
-     * @param mfaTrustedDeviceList: MFA可信设备凭证列表
+     * @param mfaTrustedDeviceList MFA可信设备凭证列表
      * @return List<MfaTrustedDeviceVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -187,7 +187,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param mfaTrustedDeviceVoList: MFA可信设备凭证VO列表
+     * @param mfaTrustedDeviceVoList MFA可信设备凭证VO列表
      * @return List<MfaTrustedDevice>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -201,7 +201,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return MfaTrustedDeviceVO
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -216,7 +216,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 详情显示模型转换
      *
-     * @param mfaTrustedDevice: MFA可信设备凭证
+     * @param mfaTrustedDevice MFA可信设备凭证
      * @return MfaTrustedDeviceVO
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -228,7 +228,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param mfaTrustedDeviceVo: MFA可信设备凭证VO
+     * @param mfaTrustedDeviceVo MFA可信设备凭证VO
      * @return MfaTrustedDevice
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -256,7 +256,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 保存检查
      *
-     * @param mfaTrustedDeviceSaveDto: MFA可信设备凭证保存Dto
+     * @param mfaTrustedDeviceSaveDto MFA可信设备凭证保存Dto
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -267,7 +267,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 新增模型转换
      *
-     * @param mfaTrustedDeviceSaveDto: MFA可信设备凭证保存Dto
+     * @param mfaTrustedDeviceSaveDto MFA可信设备凭证保存Dto
      * @return MfaTrustedDevice
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -297,7 +297,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 更新检查
      *
-     * @param mfaTrustedDeviceUpdateDto: MFA可信设备凭证更新对象
+     * @param mfaTrustedDeviceUpdateDto MFA可信设备凭证更新对象
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -308,8 +308,8 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 构建修改条件
      *
-     * @param mfaTrustedDevice: MFA可信设备凭证
-     * @param updateWrapper:    更新Wrapper
+     * @param mfaTrustedDevice MFA可信设备凭证
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -321,7 +321,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 修改模型转换
      *
-     * @param mfaTrustedDeviceUpdateDto: MFA可信设备凭证更新对象
+     * @param mfaTrustedDeviceUpdateDto MFA可信设备凭证更新对象
      * @return MfaTrustedDevice
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -334,7 +334,7 @@ public class MfaTrustedDeviceServiceImpl implements MfaTrustedDeviceService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38

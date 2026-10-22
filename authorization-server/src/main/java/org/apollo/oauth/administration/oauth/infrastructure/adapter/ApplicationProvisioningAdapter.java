@@ -6,7 +6,12 @@ import org.apollo.oauth.administration.oauth.application.port.ApplicationProvisi
 import org.apollo.oauth.administration.oauth.application.service.ApplicationService;
 import org.springframework.stereotype.Component;
 
-/** 复用应用领域既有初始化规则。 */
+/**
+ * 复用应用领域既有初始化规则。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Component
 @RequiredArgsConstructor
 public class ApplicationProvisioningAdapter implements ApplicationProvisioningPort {

@@ -36,6 +36,8 @@ public class PublicCredentialGenerationConfiguration {
 
     /**
      * 条件阶段使用相同配置模型绑定开关，避免并行默认值或临时属性读取。
+      * @author zhouxinlei
+      * @since 2026-10-23
      */
     public static final class OnlineGenerationEnabled implements Condition {
         /** {@inheritDoc} */

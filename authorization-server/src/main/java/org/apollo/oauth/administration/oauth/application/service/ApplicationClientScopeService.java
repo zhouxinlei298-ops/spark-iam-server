@@ -23,7 +23,7 @@ public interface ApplicationClientScopeService {
      * 客户端Scope关联表分页条件查询
      *
      * @param page                       分页入参
-     * @param applicationClientScopeDto: 客户端Scope关联表DTO分页查询对象
+     * @param applicationClientScopeDto 客户端Scope关联表DTO分页查询对象
      * @return Page<ApplicationClientScopeVO>
      */
     Page<ApplicationClientScopeVO> page(Page<ApplicationClientScope> page, ApplicationClientScopeDTO applicationClientScopeDto);
@@ -32,7 +32,7 @@ public interface ApplicationClientScopeService {
     /**
      * 客户端Scope关联表集合条件查询
      *
-     * @param applicationClientScopeDto: 客户端Scope关联表DTO查询对象
+     * @param applicationClientScopeDto 客户端Scope关联表DTO查询对象
      * @return List<ApplicationClientScopeVO>
      */
     List<ApplicationClientScopeVO> list(ApplicationClientScopeDTO applicationClientScopeDto);

@@ -43,8 +43,8 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 分页条件查询
      *
-     * @param applicationTokenPolicyDto: 应用令牌TTL覆盖策略DTO对象
-     * @param page:                      分页入参
+     * @param applicationTokenPolicyDto 应用令牌TTL覆盖策略DTO对象
+     * @param page 分页入参
      * @return Page<ApplicationTokenPolicyVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -62,7 +62,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 分页条件检查
      *
-     * @param applicationTokenPolicyDto: 应用令牌TTL覆盖策略DTO对象
+     * @param applicationTokenPolicyDto 应用令牌TTL覆盖策略DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -73,7 +73,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 分页查询模型转换
      *
-     * @param applicationTokenPolicyDto: 应用令牌TTL覆盖策略DTO对象
+     * @param applicationTokenPolicyDto 应用令牌TTL覆盖策略DTO对象
      * @return ApplicationTokenPolicy
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -85,8 +85,8 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 构建分页查询条件
      *
-     * @param applicationTokenPolicy: 应用令牌TTL覆盖策略
-     * @param queryWrapper:           查询Wrapper
+     * @param applicationTokenPolicy 应用令牌TTL覆盖策略
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -97,7 +97,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 分页,增强返回参数追加
      *
-     * @param applicationTokenPolicyVoPage: 分页显示VO
+     * @param applicationTokenPolicyVoPage 分页显示VO
      * @return Page<ApplicationTokenPolicy>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -111,7 +111,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<ApplicationTokenPolicy>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -123,7 +123,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 集合条件查询
      *
-     * @param applicationTokenPolicyDto: 应用令牌TTL覆盖策略DTO对象
+     * @param applicationTokenPolicyDto 应用令牌TTL覆盖策略DTO对象
      * @return List<ApplicationTokenPolicyVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -142,7 +142,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 集合条件检查
      *
-     * @param applicationTokenPolicyDto: 应用令牌TTL覆盖策略DTO对象
+     * @param applicationTokenPolicyDto 应用令牌TTL覆盖策略DTO对象
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -153,7 +153,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 列表查询模型转换
      *
-     * @param applicationTokenPolicyDto: 应用令牌TTL覆盖策略DTO对象
+     * @param applicationTokenPolicyDto 应用令牌TTL覆盖策略DTO对象
      * @return Page<ApplicationTokenPolicy>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -165,8 +165,8 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 构建列表查询条件
      *
-     * @param applicationTokenPolicy: 应用令牌TTL覆盖策略
-     * @param queryWrapper:           查询Wrapper
+     * @param applicationTokenPolicy 应用令牌TTL覆盖策略
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -177,7 +177,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 列表显示模型转换
      *
-     * @param applicationTokenPolicyList: 应用令牌TTL覆盖策略列表
+     * @param applicationTokenPolicyList 应用令牌TTL覆盖策略列表
      * @return List<ApplicationTokenPolicyVO>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -189,7 +189,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 集合,增强返回参数追加
      *
-     * @param applicationTokenPolicyVoList: 应用令牌TTL覆盖策略VO列表
+     * @param applicationTokenPolicyVoList 应用令牌TTL覆盖策略VO列表
      * @return List<ApplicationTokenPolicy>
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -203,7 +203,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return ApplicationTokenPolicyVO
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -218,7 +218,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 详情显示模型转换
      *
-     * @param applicationTokenPolicy: 应用令牌TTL覆盖策略
+     * @param applicationTokenPolicy 应用令牌TTL覆盖策略
      * @return ApplicationTokenPolicyVO
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -230,7 +230,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 单条，增强返回参数追加
      *
-     * @param applicationTokenPolicyVo: 应用令牌TTL覆盖策略VO
+     * @param applicationTokenPolicyVo 应用令牌TTL覆盖策略VO
      * @return ApplicationTokenPolicy
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -262,7 +262,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 保存检查
      *
-     * @param applicationTokenPolicySaveDto: 应用令牌TTL覆盖策略保存Dto
+     * @param applicationTokenPolicySaveDto 应用令牌TTL覆盖策略保存Dto
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -273,7 +273,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 新增模型转换
      *
-     * @param applicationTokenPolicySaveDto: 应用令牌TTL覆盖策略保存Dto
+     * @param applicationTokenPolicySaveDto 应用令牌TTL覆盖策略保存Dto
      * @return ApplicationTokenPolicy
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -307,7 +307,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 更新检查
      *
-     * @param applicationTokenPolicyUpdateDto: 应用令牌TTL覆盖策略更新对象
+     * @param applicationTokenPolicyUpdateDto 应用令牌TTL覆盖策略更新对象
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -318,8 +318,8 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 构建修改条件
      *
-     * @param applicationTokenPolicy: 应用令牌TTL覆盖策略
-     * @param updateWrapper:          更新Wrapper
+     * @param applicationTokenPolicy 应用令牌TTL覆盖策略
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
@@ -331,7 +331,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 修改模型转换
      *
-     * @param applicationTokenPolicyUpdateDto: 应用令牌TTL覆盖策略更新对象
+     * @param applicationTokenPolicyUpdateDto 应用令牌TTL覆盖策略更新对象
      * @return ApplicationTokenPolicy
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
@@ -344,7 +344,7 @@ public class ApplicationTokenPolicyServiceImpl implements ApplicationTokenPolicy
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38

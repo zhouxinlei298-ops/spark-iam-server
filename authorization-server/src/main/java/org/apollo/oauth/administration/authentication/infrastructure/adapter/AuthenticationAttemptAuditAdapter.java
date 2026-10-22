@@ -6,7 +6,12 @@ import org.apollo.oauth.administration.authentication.domain.repository.ClientAu
 import org.apollo.oauth.administration.authentication.infrastructure.entity.ClientAuthAttempt;
 import org.springframework.stereotype.Component;
 
-/** Persists attempt history inside its owning domain. */
+/**
+ * Persists attempt history inside its owning domain.
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Component
 public class AuthenticationAttemptAuditAdapter implements AuthenticationAttemptAuditPort {
     private final ClientAuthAttemptRepository repository;

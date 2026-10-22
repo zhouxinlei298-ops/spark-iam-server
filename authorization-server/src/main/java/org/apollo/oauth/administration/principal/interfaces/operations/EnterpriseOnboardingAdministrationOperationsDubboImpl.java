@@ -13,7 +13,12 @@ import org.apollo.integration.admin.api.principal.onboarding.command.EnterpriseI
 import org.apollo.integration.admin.api.principal.onboarding.EnterpriseOnboardingAdministrationOperations;
 import org.apollo.integration.admin.api.principal.enterprise.ref.EnterpriseRef;
 
-/** 独立企业初始化适配器；复用原应用服务事务，不重复查询。 */
+/**
+ * 独立企业初始化适配器；复用原应用服务事务，不重复查询。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Service
 @DubboService
 @RequiredArgsConstructor

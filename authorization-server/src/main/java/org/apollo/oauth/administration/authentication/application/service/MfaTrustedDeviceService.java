@@ -23,7 +23,7 @@ public interface MfaTrustedDeviceService {
      * MFA可信设备凭证分页条件查询
      *
      * @param page                 分页入参
-     * @param mfaTrustedDeviceDto: MFA可信设备凭证DTO分页查询对象
+     * @param mfaTrustedDeviceDto MFA可信设备凭证DTO分页查询对象
      * @return Page<MfaTrustedDeviceVO>
      */
     Page<MfaTrustedDeviceVO> page(Page<MfaTrustedDevice> page, MfaTrustedDeviceDTO mfaTrustedDeviceDto);
@@ -32,7 +32,7 @@ public interface MfaTrustedDeviceService {
     /**
      * MFA可信设备凭证集合条件查询
      *
-     * @param mfaTrustedDeviceDto: MFA可信设备凭证DTO查询对象
+     * @param mfaTrustedDeviceDto MFA可信设备凭证DTO查询对象
      * @return List<MfaTrustedDeviceVO>
      */
     List<MfaTrustedDeviceVO> list(MfaTrustedDeviceDTO mfaTrustedDeviceDto);

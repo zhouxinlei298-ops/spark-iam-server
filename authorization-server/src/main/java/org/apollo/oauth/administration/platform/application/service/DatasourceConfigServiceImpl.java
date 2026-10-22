@@ -43,8 +43,8 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 分页条件查询
      *
-     * @param datasourceConfigDto: 数据源配置DTO对象
-     * @param page:                分页入参
+     * @param datasourceConfigDto 数据源配置DTO对象
+     * @param page 分页入参
      * @return Page<DatasourceConfigVO>
      * @author zhouxinlei
      * @since 2025-04-10
@@ -62,7 +62,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 分页条件检查
      *
-     * @param datasourceConfigDto: 数据源配置DTO对象
+     * @param datasourceConfigDto 数据源配置DTO对象
      * @author zhouxinlei
      * @since 2025-04-10
      */
@@ -73,7 +73,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 分页查询模型转换
      *
-     * @param datasourceConfigDto: 数据源配置DTO对象
+     * @param datasourceConfigDto 数据源配置DTO对象
      * @return DatasourceConfig
      * @author zhouxinlei
      * @since 2025-04-10
@@ -85,8 +85,8 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 构建分页查询条件
      *
-     * @param datasourceConfig: 数据源配置
-     * @param queryWrapper:     查询Wrapper
+     * @param datasourceConfig 数据源配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-04-10
      */
@@ -97,7 +97,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param datasourceConfigVoPage: 分页显示VO
+     * @param datasourceConfigVoPage 分页显示VO
      * @return Page<DatasourceConfig>
      * @author zhouxinlei
      * @since 2025-04-10
@@ -111,7 +111,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<DatasourceConfig>
      * @author zhouxinlei
      * @since 2025-04-10
@@ -123,7 +123,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 集合条件查询
      *
-     * @param datasourceConfigDto: 数据源配置DTO对象
+     * @param datasourceConfigDto 数据源配置DTO对象
      * @return List<DatasourceConfigVO>
      * @author zhouxinlei
      * @since 2025-04-10
@@ -142,7 +142,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 集合条件检查
      *
-     * @param datasourceConfigDto: 数据源配置DTO对象
+     * @param datasourceConfigDto 数据源配置DTO对象
      * @author zhouxinlei
      * @since 2025-04-10
      */
@@ -153,7 +153,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 列表查询模型转换
      *
-     * @param datasourceConfigDto: 数据源配置DTO对象
+     * @param datasourceConfigDto 数据源配置DTO对象
      * @return Page<DatasourceConfig>
      * @author zhouxinlei
      * @since 2025-04-10
@@ -165,8 +165,8 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 构建列表查询条件
      *
-     * @param datasourceConfig: 数据源配置
-     * @param queryWrapper:     查询Wrapper
+     * @param datasourceConfig 数据源配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-04-10
      */
@@ -177,7 +177,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 列表显示模型转换
      *
-     * @param datasourceConfigList: 数据源配置列表
+     * @param datasourceConfigList 数据源配置列表
      * @return List<DatasourceConfigVO>
      * @author zhouxinlei
      * @since 2025-04-10
@@ -189,7 +189,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param datasourceConfigVoList: 数据源配置VO列表
+     * @param datasourceConfigVoList 数据源配置VO列表
      * @return List<DatasourceConfig>
      * @author zhouxinlei
      * @since 2025-04-10
@@ -203,7 +203,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return DatasourceConfigVO
      * @author zhouxinlei
      * @since 2025-04-10
@@ -218,7 +218,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 详情显示模型转换
      *
-     * @param datasourceConfig: 数据源配置
+     * @param datasourceConfig 数据源配置
      * @return DatasourceConfigVO
      * @author zhouxinlei
      * @since 2025-04-10
@@ -230,7 +230,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param datasourceConfigVO: 数据源配置VO
+     * @param datasourceConfigVO 数据源配置VO
      * @return DatasourceConfig
      * @author zhouxinlei
      * @since 2025-04-10
@@ -258,7 +258,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 保存检查
      *
-     * @param datasourceConfigSaveDto: 数据源配置保存Dto
+     * @param datasourceConfigSaveDto 数据源配置保存Dto
      * @author zhouxinlei
      * @since 2025-04-10
      */
@@ -269,7 +269,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 新增模型转换
      *
-     * @param datasourceConfigSaveDto: 数据源配置保存Dto
+     * @param datasourceConfigSaveDto 数据源配置保存Dto
      * @return DatasourceConfig
      * @author zhouxinlei
      * @since 2025-04-10
@@ -304,7 +304,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 更新检查
      *
-     * @param datasourceConfigUpdateDto: 数据源配置更新对象
+     * @param datasourceConfigUpdateDto 数据源配置更新对象
      * @author zhouxinlei
      * @since 2025-04-10
      */
@@ -315,8 +315,8 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 构建修改条件
      *
-     * @param datasourceConfig: 数据源配置
-     * @param updateWrapper:    更新Wrapper
+     * @param datasourceConfig 数据源配置
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2025-04-10
      */
@@ -328,7 +328,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 修改模型转换
      *
-     * @param datasourceConfigUpdateDto: 数据源配置更新对象
+     * @param datasourceConfigUpdateDto 数据源配置更新对象
      * @return DatasourceConfig
      * @author zhouxinlei
      * @since 2025-04-10
@@ -341,7 +341,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2025-04-10
@@ -360,7 +360,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2025-04-10

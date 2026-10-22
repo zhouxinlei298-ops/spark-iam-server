@@ -6,7 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** 原操作成功状态；保留 false 和 null，不将失败转换为成功。 */
+/**
+ * 原操作成功状态；保留 false 和 null，不将失败转换为成功。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Data
 @Builder
 @NoArgsConstructor

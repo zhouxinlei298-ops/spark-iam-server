@@ -6,7 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** Station 的稳定身份与展示引用；不携带审计、扩展属性或敏感联系字段。 */
+/**
+ * Station 的稳定身份与展示引用；不携带审计、扩展属性或敏感联系字段。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Data
 @Builder
 @NoArgsConstructor

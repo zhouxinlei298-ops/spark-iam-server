@@ -24,7 +24,7 @@ public interface ParameterService {
      * 系统参数分页条件查询
      *
      * @param page          分页入参
-     * @param parameterDto: 系统参数DTO分页查询对象
+     * @param parameterDto 系统参数DTO分页查询对象
      * @return Page<ParameterVO>
      */
     Page<ParameterVO> page(Page<Parameter> page, ParameterDTO parameterDto);
@@ -33,7 +33,7 @@ public interface ParameterService {
     /**
      * 系统参数集合条件查询
      *
-     * @param parameterDto: 系统参数DTO查询对象
+     * @param parameterDto 系统参数DTO查询对象
      * @return List<ParameterVO>
      */
     List<ParameterVO> list(ParameterDTO parameterDto);

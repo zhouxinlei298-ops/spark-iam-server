@@ -25,7 +25,7 @@ public interface AreaService {
      * 地区表分页条件查询
      *
      * @param page     分页入参
-     * @param areaDto: 地区表DTO分页查询对象
+     * @param areaDto 地区表DTO分页查询对象
      * @return Page<AreaVO>
      */
     Page<AreaVO> page(Page<Area> page, AreaDTO areaDto);
@@ -34,12 +34,17 @@ public interface AreaService {
     /**
      * 地区表集合条件查询
      *
-     * @param areaDto: 地区表DTO查询对象
+     * @param areaDto 地区表DTO查询对象
      * @return List<AreaVO>
      */
     List<AreaVO> list(AreaDTO areaDto);
 
-    /** 普通管理展示列表，最多返回500条主记录。 */
+    /**
+     * 查询地区普通管理展示列表。
+     *
+     * @param areaDto 地区查询对象
+     * @return 地区展示列表，最多返回 500 条主记录
+     */
     List<AreaVO> listForManagement(AreaDTO areaDto);
 
 

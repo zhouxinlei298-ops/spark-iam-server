@@ -48,8 +48,8 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 分页条件查询
      *
-     * @param stationGroupDto: 岗位组DTO对象
-     * @param page:            分页入参
+     * @param stationGroupDto 岗位组DTO对象
+     * @param page 分页入参
      * @return Page<StationGroupVO>
      * @author zhouxinlei
      * @since 2024-12-17
@@ -67,7 +67,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 分页条件检查
      *
-     * @param stationGroupDto: 岗位组DTO对象
+     * @param stationGroupDto 岗位组DTO对象
      * @author zhouxinlei
      * @since 2024-12-17
      */
@@ -78,7 +78,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 分页查询模型转换
      *
-     * @param stationGroupDto: 岗位组DTO对象
+     * @param stationGroupDto 岗位组DTO对象
      * @return StationGroup
      * @author zhouxinlei
      * @since 2024-12-17
@@ -90,8 +90,8 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 构建分页查询条件
      *
-     * @param stationGroup: 岗位组
-     * @param queryWrapper: 查询Wrapper
+     * @param stationGroup 岗位组
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-12-17
      */
@@ -102,7 +102,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param stationGroupVoPage: 分页显示VO
+     * @param stationGroupVoPage 分页显示VO
      * @return Page<StationGroup>
      * @author zhouxinlei
      * @since 2024-12-17
@@ -123,7 +123,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<StationGroup>
      * @author zhouxinlei
      * @since 2024-12-17
@@ -135,7 +135,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 集合条件查询
      *
-     * @param stationGroupDto: 岗位组DTO对象
+     * @param stationGroupDto 岗位组DTO对象
      * @return List<StationGroupVO>
      * @author zhouxinlei
      * @since 2024-12-17
@@ -154,7 +154,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 集合条件检查
      *
-     * @param stationGroupDto: 岗位组DTO对象
+     * @param stationGroupDto 岗位组DTO对象
      * @author zhouxinlei
      * @since 2024-12-17
      */
@@ -165,7 +165,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 列表查询模型转换
      *
-     * @param stationGroupDto: 岗位组DTO对象
+     * @param stationGroupDto 岗位组DTO对象
      * @return Page<StationGroup>
      * @author zhouxinlei
      * @since 2024-12-17
@@ -177,8 +177,8 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 构建列表查询条件
      *
-     * @param stationGroup: 岗位组
-     * @param queryWrapper: 查询Wrapper
+     * @param stationGroup 岗位组
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-12-17
      */
@@ -189,7 +189,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 列表显示模型转换
      *
-     * @param stationGroupList: 岗位组列表
+     * @param stationGroupList 岗位组列表
      * @return List<StationGroupVO>
      * @author zhouxinlei
      * @since 2024-12-17
@@ -201,7 +201,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param stationGroupVoList: 岗位组VO列表
+     * @param stationGroupVoList 岗位组VO列表
      * @return List<StationGroup>
      * @author zhouxinlei
      * @since 2024-12-17
@@ -215,7 +215,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return StationGroupVO
      * @author zhouxinlei
      * @since 2024-12-17
@@ -230,7 +230,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 详情显示模型转换
      *
-     * @param stationGroup: 岗位组
+     * @param stationGroup 岗位组
      * @return StationGroupVO
      * @author zhouxinlei
      * @since 2024-12-17
@@ -242,7 +242,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param stationGroupVO: 岗位组VO
+     * @param stationGroupVO 岗位组VO
      * @return StationGroup
      * @author zhouxinlei
      * @since 2024-12-17
@@ -270,7 +270,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 保存检查
      *
-     * @param stationGroupSaveDto: 岗位组保存Dto
+     * @param stationGroupSaveDto 岗位组保存Dto
      * @author zhouxinlei
      * @since 2024-12-17
      */
@@ -283,7 +283,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 新增模型转换
      *
-     * @param stationGroupSaveDto: 岗位组保存Dto
+     * @param stationGroupSaveDto 岗位组保存Dto
      * @return StationGroup
      * @author zhouxinlei
      * @since 2024-12-17
@@ -313,7 +313,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 更新检查
      *
-     * @param stationGroupUpdateDto: 岗位组更新对象
+     * @param stationGroupUpdateDto 岗位组更新对象
      * @author zhouxinlei
      * @since 2024-12-17
      */
@@ -328,8 +328,8 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 构建修改条件
      *
-     * @param stationGroup:  岗位组
-     * @param updateWrapper: 更新Wrapper
+     * @param stationGroup 岗位组
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2024-12-17
      */
@@ -341,7 +341,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 修改模型转换
      *
-     * @param stationGroupUpdateDto: 岗位组更新对象
+     * @param stationGroupUpdateDto 岗位组更新对象
      * @return StationGroup
      * @author zhouxinlei
      * @since 2024-12-17
@@ -354,7 +354,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2024-12-17
@@ -368,7 +368,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2024-12-17

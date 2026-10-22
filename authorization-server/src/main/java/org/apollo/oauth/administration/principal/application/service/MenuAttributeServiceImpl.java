@@ -39,8 +39,8 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 分页条件查询
      *
-     * @param menuAttributeDto: 菜单属性DTO对象
-     * @param page:             分页入参
+     * @param menuAttributeDto 菜单属性DTO对象
+     * @param page 分页入参
      * @return Page<MenuAttributeVO>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -58,7 +58,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 分页条件检查
      *
-     * @param menuAttributeDto: 菜单属性DTO对象
+     * @param menuAttributeDto 菜单属性DTO对象
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -69,7 +69,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 分页查询模型转换
      *
-     * @param menuAttributeDto: 菜单属性DTO对象
+     * @param menuAttributeDto 菜单属性DTO对象
      * @return MenuAttribute
      * @author zhouxinlei
      * @since 2023-08-29
@@ -81,8 +81,8 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 构建分页查询条件
      *
-     * @param menuAttribute: 菜单属性
-     * @param queryWrapper:  查询Wrapper
+     * @param menuAttribute 菜单属性
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -93,7 +93,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param menuAttributeVoPage: 分页显示VO
+     * @param menuAttributeVoPage 分页显示VO
      * @return Page<MenuAttribute>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -107,7 +107,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<MenuAttribute>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -119,7 +119,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 集合条件查询
      *
-     * @param menuAttributeDto: 菜单属性DTO对象
+     * @param menuAttributeDto 菜单属性DTO对象
      * @return List<MenuAttributeVO>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -138,7 +138,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 集合条件检查
      *
-     * @param menuAttributeDto: 菜单属性DTO对象
+     * @param menuAttributeDto 菜单属性DTO对象
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -149,7 +149,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 列表查询模型转换
      *
-     * @param menuAttributeDto: 菜单属性DTO对象
+     * @param menuAttributeDto 菜单属性DTO对象
      * @return Page<MenuAttribute>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -161,8 +161,8 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 构建列表查询条件
      *
-     * @param menuAttribute: 菜单属性
-     * @param queryWrapper:  查询Wrapper
+     * @param menuAttribute 菜单属性
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -173,7 +173,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 列表显示模型转换
      *
-     * @param menuAttributeList: 菜单属性列表
+     * @param menuAttributeList 菜单属性列表
      * @return List<MenuAttributeVO>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -185,7 +185,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param menuAttributeVoList: 菜单属性VO列表
+     * @param menuAttributeVoList 菜单属性VO列表
      * @return List<MenuAttribute>
      * @author zhouxinlei
      * @since 2023-08-29
@@ -199,7 +199,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return MenuAttributeVO
      * @author zhouxinlei
      * @since 2023-08-29
@@ -214,7 +214,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 详情显示模型转换
      *
-     * @param menuAttribute: 菜单属性
+     * @param menuAttribute 菜单属性
      * @return MenuAttributeVO
      * @author zhouxinlei
      * @since 2023-08-29
@@ -226,7 +226,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param menuAttributeVO: 菜单属性VO
+     * @param menuAttributeVO 菜单属性VO
      * @return MenuAttribute
      * @author zhouxinlei
      * @since 2023-08-29
@@ -254,7 +254,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 保存检查
      *
-     * @param menuAttributeSaveDto: 菜单属性保存Dto
+     * @param menuAttributeSaveDto 菜单属性保存Dto
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -265,7 +265,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 新增模型转换
      *
-     * @param menuAttributeSaveDto: 菜单属性保存Dto
+     * @param menuAttributeSaveDto 菜单属性保存Dto
      * @return MenuAttribute
      * @author zhouxinlei
      * @since 2023-08-29
@@ -295,7 +295,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 更新检查
      *
-     * @param menuAttributeUpdateDto: 菜单属性更新对象
+     * @param menuAttributeUpdateDto 菜单属性更新对象
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -306,8 +306,8 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 构建修改条件
      *
-     * @param menuAttribute: 菜单属性
-     * @param updateWrapper: 更新Wrapper
+     * @param menuAttribute 菜单属性
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2023-08-29
      */
@@ -319,7 +319,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 修改模型转换
      *
-     * @param menuAttributeUpdateDto: 菜单属性更新对象
+     * @param menuAttributeUpdateDto 菜单属性更新对象
      * @return MenuAttribute
      * @author zhouxinlei
      * @since 2023-08-29
@@ -332,7 +332,7 @@ public class MenuAttributeServiceImpl implements MenuAttributeService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2023-08-29

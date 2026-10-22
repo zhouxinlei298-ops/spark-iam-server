@@ -67,8 +67,8 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 分页条件查询
      *
-     * @param tenantInfoDto: 租户信息DTO对象
-     * @param page:          分页入参
+     * @param tenantInfoDto 租户信息DTO对象
+     * @param page 分页入参
      * @return Page<TenantInfoVO>
      * @author zhouxinlei
      * @since 2023-04-25
@@ -86,7 +86,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 分页条件检查
      *
-     * @param tenantInfoDto: 租户信息DTO对象
+     * @param tenantInfoDto 租户信息DTO对象
      * @author zhouxinlei
      * @since 2023-04-25
      */
@@ -97,7 +97,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 分页查询模型转换
      *
-     * @param tenantInfoDto: 租户信息DTO对象
+     * @param tenantInfoDto 租户信息DTO对象
      * @return TenantInfo
      * @author zhouxinlei
      * @since 2023-04-25
@@ -109,8 +109,8 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 构建分页查询条件
      *
-     * @param tenantInfo:   租户信息
-     * @param queryWrapper: 查询Wrapper
+     * @param tenantInfo 租户信息
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-04-25
      */
@@ -121,7 +121,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param tenantInfoVoPage: 分页显示VO
+     * @param tenantInfoVoPage 分页显示VO
      * @return Page<TenantInfo>
      * @author zhouxinlei
      * @since 2023-04-25
@@ -145,7 +145,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<TenantInfo>
      * @author zhouxinlei
      * @since 2023-04-25
@@ -157,7 +157,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 集合条件查询
      *
-     * @param tenantInfoDto: 租户信息DTO对象
+     * @param tenantInfoDto 租户信息DTO对象
      * @return List<TenantInfoVO>
      * @author zhouxinlei
      * @since 2023-04-25
@@ -176,7 +176,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 集合条件检查
      *
-     * @param tenantInfoDto: 租户信息DTO对象
+     * @param tenantInfoDto 租户信息DTO对象
      * @author zhouxinlei
      * @since 2023-04-25
      */
@@ -187,7 +187,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 列表查询模型转换
      *
-     * @param tenantInfoDto: 租户信息DTO对象
+     * @param tenantInfoDto 租户信息DTO对象
      * @return Page<TenantInfo>
      * @author zhouxinlei
      * @since 2023-04-25
@@ -199,8 +199,8 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 构建列表查询条件
      *
-     * @param tenantInfo:   租户信息
-     * @param queryWrapper: 查询Wrapper
+     * @param tenantInfo 租户信息
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2023-04-25
      */
@@ -211,7 +211,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 列表显示模型转换
      *
-     * @param tenantInfoList: 租户信息列表
+     * @param tenantInfoList 租户信息列表
      * @return List<TenantInfoVO>
      * @author zhouxinlei
      * @since 2023-04-25
@@ -223,7 +223,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param tenantInfoVoList: 租户信息VO列表
+     * @param tenantInfoVoList 租户信息VO列表
      * @return List<TenantInfo>
      * @author zhouxinlei
      * @since 2023-04-25
@@ -242,7 +242,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return TenantInfoVO
      * @author zhouxinlei
      * @since 2023-04-25
@@ -257,7 +257,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 详情显示模型转换
      *
-     * @param tenantInfo: 租户信息
+     * @param tenantInfo 租户信息
      * @return TenantInfoVO
      * @author zhouxinlei
      * @since 2023-04-25
@@ -269,7 +269,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param tenantInfoVo: 租户信息VO
+     * @param tenantInfoVo 租户信息VO
      * @return TenantInfo
      * @author zhouxinlei
      * @since 2023-04-25
@@ -310,7 +310,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 初始化检查
      *
-     * @param tenantInfoSaveDto: 租户信息保存Dto
+     * @param tenantInfoSaveDto 租户信息保存Dto
      * @author zhouxinlei
      * @since 2023-04-25
      */
@@ -329,7 +329,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 新增模型转换
      *
-     * @param tenantInfoSaveDto: 租户信息保存Dto
+     * @param tenantInfoSaveDto 租户信息保存Dto
      * @return TenantInfo
      * @author zhouxinlei
      * @since 2023-04-25
@@ -363,7 +363,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 更新检查
      *
-     * @param tenantInfoUpdateDto: 租户信息更新对象
+     * @param tenantInfoUpdateDto 租户信息更新对象
      * @author zhouxinlei
      * @since 2023-04-25
      */
@@ -379,8 +379,8 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 构建修改条件
      *
-     * @param tenantInfo:    租户信息
-     * @param updateWrapper: 更新Wrapper
+     * @param tenantInfo 租户信息
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2023-04-25
      */
@@ -392,7 +392,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 修改模型转换
      *
-     * @param tenantInfoUpdateDto: 租户信息更新对象
+     * @param tenantInfoUpdateDto 租户信息更新对象
      * @return TenantInfo
      * @author zhouxinlei
      * @since 2023-04-25
@@ -405,7 +405,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2023-04-25

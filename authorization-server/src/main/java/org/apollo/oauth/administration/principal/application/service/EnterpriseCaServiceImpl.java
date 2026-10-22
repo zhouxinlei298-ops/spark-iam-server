@@ -42,8 +42,8 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 分页条件查询
      *
-     * @param enterpriseCaDto: 企业CA信息表DTO对象
-     * @param page:            分页入参
+     * @param enterpriseCaDto 企业CA信息表DTO对象
+     * @param page 分页入参
      * @return Page<EnterpriseCaVO>
      * @author zhouxinlei
      * @since 2025-08-26
@@ -61,7 +61,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 分页条件检查
      *
-     * @param enterpriseCaDto: 企业CA信息表DTO对象
+     * @param enterpriseCaDto 企业CA信息表DTO对象
      * @author zhouxinlei
      * @since 2025-08-26
      */
@@ -72,7 +72,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 分页查询模型转换
      *
-     * @param enterpriseCaDto: 企业CA信息表DTO对象
+     * @param enterpriseCaDto 企业CA信息表DTO对象
      * @return EnterpriseCa
      * @author zhouxinlei
      * @since 2025-08-26
@@ -84,8 +84,8 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 构建分页查询条件
      *
-     * @param enterpriseCa: 企业CA信息表
-     * @param queryWrapper: 查询Wrapper
+     * @param enterpriseCa 企业CA信息表
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-08-26
      */
@@ -96,7 +96,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param enterpriseCaVoPage: 分页显示VO
+     * @param enterpriseCaVoPage 分页显示VO
      * @return Page<EnterpriseCa>
      * @author zhouxinlei
      * @since 2025-08-26
@@ -110,7 +110,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<EnterpriseCa>
      * @author zhouxinlei
      * @since 2025-08-26
@@ -122,7 +122,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 集合条件查询
      *
-     * @param enterpriseCaDto: 企业CA信息表DTO对象
+     * @param enterpriseCaDto 企业CA信息表DTO对象
      * @return List<EnterpriseCaVO>
      * @author zhouxinlei
      * @since 2025-08-26
@@ -141,7 +141,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 集合条件检查
      *
-     * @param enterpriseCaDto: 企业CA信息表DTO对象
+     * @param enterpriseCaDto 企业CA信息表DTO对象
      * @author zhouxinlei
      * @since 2025-08-26
      */
@@ -152,7 +152,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 列表查询模型转换
      *
-     * @param enterpriseCaDto: 企业CA信息表DTO对象
+     * @param enterpriseCaDto 企业CA信息表DTO对象
      * @return Page<EnterpriseCa>
      * @author zhouxinlei
      * @since 2025-08-26
@@ -164,8 +164,8 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 构建列表查询条件
      *
-     * @param enterpriseCa: 企业CA信息表
-     * @param queryWrapper: 查询Wrapper
+     * @param enterpriseCa 企业CA信息表
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-08-26
      */
@@ -176,7 +176,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 列表显示模型转换
      *
-     * @param enterpriseCaList: 企业CA信息表列表
+     * @param enterpriseCaList 企业CA信息表列表
      * @return List<EnterpriseCaVO>
      * @author zhouxinlei
      * @since 2025-08-26
@@ -188,7 +188,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param enterpriseCaVoList: 企业CA信息表VO列表
+     * @param enterpriseCaVoList 企业CA信息表VO列表
      * @return List<EnterpriseCa>
      * @author zhouxinlei
      * @since 2025-08-26
@@ -202,7 +202,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return EnterpriseCaVO
      * @author zhouxinlei
      * @since 2025-08-26
@@ -217,7 +217,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 详情显示模型转换
      *
-     * @param enterpriseCa: 企业CA信息表
+     * @param enterpriseCa 企业CA信息表
      * @return EnterpriseCaVO
      * @author zhouxinlei
      * @since 2025-08-26
@@ -229,7 +229,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param enterpriseCaVO: 企业CA信息表VO
+     * @param enterpriseCaVO 企业CA信息表VO
      * @return EnterpriseCa
      * @author zhouxinlei
      * @since 2025-08-26
@@ -257,7 +257,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 保存检查
      *
-     * @param enterpriseCaSaveDto: 企业CA信息表保存Dto
+     * @param enterpriseCaSaveDto 企业CA信息表保存Dto
      * @author zhouxinlei
      * @since 2025-08-26
      */
@@ -268,7 +268,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 新增模型转换
      *
-     * @param enterpriseCaSaveDto: 企业CA信息表保存Dto
+     * @param enterpriseCaSaveDto 企业CA信息表保存Dto
      * @return EnterpriseCa
      * @author zhouxinlei
      * @since 2025-08-26
@@ -298,7 +298,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 更新检查
      *
-     * @param enterpriseCaUpdateDto: 企业CA信息表更新对象
+     * @param enterpriseCaUpdateDto 企业CA信息表更新对象
      * @author zhouxinlei
      * @since 2025-08-26
      */
@@ -309,8 +309,8 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 构建修改条件
      *
-     * @param enterpriseCa:  企业CA信息表
-     * @param updateWrapper: 更新Wrapper
+     * @param enterpriseCa 企业CA信息表
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2025-08-26
      */
@@ -322,7 +322,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 修改模型转换
      *
-     * @param enterpriseCaUpdateDto: 企业CA信息表更新对象
+     * @param enterpriseCaUpdateDto 企业CA信息表更新对象
      * @return EnterpriseCa
      * @author zhouxinlei
      * @since 2025-08-26
@@ -335,7 +335,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2025-08-26
@@ -349,7 +349,7 @@ public class EnterpriseCaServiceImpl implements EnterpriseCaService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2025-08-26

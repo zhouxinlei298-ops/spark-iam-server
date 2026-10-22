@@ -31,7 +31,7 @@ public interface EnterpriseService {
      * 企业信息表分页条件查询
      *
      * @param page           分页入参
-     * @param enterpriseDto: 企业信息表DTO分页查询对象
+     * @param enterpriseDto 企业信息表DTO分页查询对象
      * @return Page<EnterpriseVO>
      */
     Page<EnterpriseVO> page(Page<Enterprise> page, EnterpriseDTO enterpriseDto);
@@ -40,12 +40,17 @@ public interface EnterpriseService {
     /**
      * 企业信息表集合条件查询
      *
-     * @param enterpriseDto: 企业信息表DTO查询对象
+     * @param enterpriseDto 企业信息表DTO查询对象
      * @return List<EnterpriseVO>
      */
     List<EnterpriseVO> list(EnterpriseDTO enterpriseDto);
 
-    /** 普通管理展示列表，最多返回500条主记录。 */
+    /**
+     * 查询企业信息普通管理展示列表。
+     *
+     * @param enterpriseDto 企业信息查询对象
+     * @return 企业信息展示列表，最多返回 500 条主记录
+     */
     List<EnterpriseVO> listForManagement(EnterpriseDTO enterpriseDto);
 
 

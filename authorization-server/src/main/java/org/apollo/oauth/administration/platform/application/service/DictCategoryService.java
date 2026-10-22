@@ -25,7 +25,7 @@ public interface DictCategoryService {
      * 数据字典类别分页条件查询
      *
      * @param page             分页入参
-     * @param dictCategoryDto: 数据字典类别DTO分页查询对象
+     * @param dictCategoryDto 数据字典类别DTO分页查询对象
      * @return Page<DictCategoryVO>
      */
     Page<DictCategoryVO> page(Page<DictCategory> page, DictCategoryDTO dictCategoryDto);
@@ -34,7 +34,7 @@ public interface DictCategoryService {
     /**
      * 数据字典类别集合条件查询
      *
-     * @param dictCategoryDto: 数据字典类别DTO查询对象
+     * @param dictCategoryDto 数据字典类别DTO查询对象
      * @return List<DictCategoryVO>
      */
     List<DictCategoryVO> list(DictCategoryDTO dictCategoryDto);

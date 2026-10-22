@@ -7,7 +7,12 @@ import org.apollo.oauth.administration.shared.contract.sso.SsoPolicySnapshot;
 import org.apollo.oauth.administration.shared.contract.sso.SsoPolicyQuery;
 import org.springframework.stereotype.Component;
 
-/** 在数据所有者边界转换快照，不解释缺失策略或吞掉数据源错误。 */
+/**
+ * 在数据所有者边界转换快照，不解释缺失策略或吞掉数据源错误。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Component
 @RequiredArgsConstructor
 public class SsoPolicyQueryAdapter implements SsoPolicyQuery {

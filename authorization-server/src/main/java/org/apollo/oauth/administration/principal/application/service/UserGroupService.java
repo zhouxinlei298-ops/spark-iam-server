@@ -23,7 +23,7 @@ public interface UserGroupService {
      * 用户组分页条件查询
      *
      * @param page          分页入参
-     * @param userGroupDto: 用户组DTO分页查询对象
+     * @param userGroupDto 用户组DTO分页查询对象
      * @return Page<UserGroupVO>
      */
     Page<UserGroupVO> page(Page<UserGroup> page, UserGroupDTO userGroupDto);
@@ -32,7 +32,7 @@ public interface UserGroupService {
     /**
      * 用户组集合条件查询
      *
-     * @param userGroupDto: 用户组DTO查询对象
+     * @param userGroupDto 用户组DTO查询对象
      * @return List<UserGroupVO>
      */
     List<UserGroupVO> list(UserGroupDTO userGroupDto);

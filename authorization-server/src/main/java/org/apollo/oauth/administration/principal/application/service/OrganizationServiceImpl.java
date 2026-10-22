@@ -67,8 +67,8 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 分页条件查询
      *
-     * @param organizationDto: 组织DTO对象
-     * @param page:            分页入参
+     * @param organizationDto 组织DTO对象
+     * @param page 分页入参
      * @return Page<OrganizationVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -107,7 +107,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 分页条件检查
      *
-     * @param organizationDto: 组织DTO对象
+     * @param organizationDto 组织DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -118,7 +118,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 分页查询模型转换
      *
-     * @param organizationDto: 组织DTO对象
+     * @param organizationDto 组织DTO对象
      * @return Organization
      * @author zhouxinlei
      * @since 2022-12-06
@@ -130,8 +130,8 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 构建分页查询条件
      *
-     * @param organization: 组织
-     * @param queryWrapper: 查询Wrapper
+     * @param organization 组织
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -148,7 +148,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param organizationVoPage: 分页显示VO
+     * @param organizationVoPage 分页显示VO
      * @return Page<Organization>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -160,7 +160,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<Organization>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -172,7 +172,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 集合条件查询
      *
-     * @param organizationDto: 组织DTO对象
+     * @param organizationDto 组织DTO对象
      * @return List<OrganizationVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -243,7 +243,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 集合条件检查
      *
-     * @param organizationDto: 组织DTO对象
+     * @param organizationDto 组织DTO对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -254,7 +254,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 列表查询模型转换
      *
-     * @param organizationDto: 组织DTO对象
+     * @param organizationDto 组织DTO对象
      * @return Page<Organization>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -266,8 +266,8 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 构建列表查询条件
      *
-     * @param organization: 组织
-     * @param queryWrapper: 查询Wrapper
+     * @param organization 组织
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -281,7 +281,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 列表显示模型转换
      *
-     * @param organizationList: 组织列表
+     * @param organizationList 组织列表
      * @return List<OrganizationVO>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -293,7 +293,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param organizationVoList: 组织VO列表
+     * @param organizationVoList 组织VO列表
      * @return List<Organization>
      * @author zhouxinlei
      * @since 2022-12-06
@@ -312,7 +312,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return OrganizationVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -327,7 +327,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 详情显示模型转换
      *
-     * @param organization: 组织
+     * @param organization 组织
      * @return OrganizationVO
      * @author zhouxinlei
      * @since 2022-12-06
@@ -339,7 +339,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param organizationVo: 组织VO
+     * @param organizationVo 组织VO
      * @return Organization
      * @author zhouxinlei
      * @since 2022-12-06
@@ -378,7 +378,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 保存检查
      *
-     * @param organizationSaveDto: 组织保存Dto
+     * @param organizationSaveDto 组织保存Dto
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -401,7 +401,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 新增模型转换
      *
-     * @param organizationSaveDto: 组织保存Dto
+     * @param organizationSaveDto 组织保存Dto
      * @return Organization
      * @author zhouxinlei
      * @since 2022-12-06
@@ -435,7 +435,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 更新检查
      *
-     * @param organizationUpdateDto: 组织更新对象
+     * @param organizationUpdateDto 组织更新对象
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -454,8 +454,8 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 构建修改条件
      *
-     * @param organization:  组织
-     * @param updateWrapper: 更新Wrapper
+     * @param organization 组织
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2022-12-06
      */
@@ -467,7 +467,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 修改模型转换
      *
-     * @param organizationUpdateDto: 组织更新对象
+     * @param organizationUpdateDto 组织更新对象
      * @return Organization
      * @author zhouxinlei
      * @since 2022-12-06
@@ -480,7 +480,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2022-12-06

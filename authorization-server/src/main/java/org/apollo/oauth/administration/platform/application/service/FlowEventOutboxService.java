@@ -23,7 +23,7 @@ public interface FlowEventOutboxService {
      * Flow事件outbox分页条件查询
      *
      * @param page                分页入参
-     * @param flowEventOutboxDto: Flow事件outboxDTO分页查询对象
+     * @param flowEventOutboxDto Flow事件outboxDTO分页查询对象
      * @return Page<FlowEventOutboxVO>
      */
     Page<FlowEventOutboxVO> page(Page<FlowEventOutbox> page, FlowEventOutboxDTO flowEventOutboxDto);
@@ -32,7 +32,7 @@ public interface FlowEventOutboxService {
     /**
      * Flow事件outbox集合条件查询
      *
-     * @param flowEventOutboxDto: Flow事件outboxDTO查询对象
+     * @param flowEventOutboxDto Flow事件outboxDTO查询对象
      * @return List<FlowEventOutboxVO>
      */
     List<FlowEventOutboxVO> list(FlowEventOutboxDTO flowEventOutboxDto);

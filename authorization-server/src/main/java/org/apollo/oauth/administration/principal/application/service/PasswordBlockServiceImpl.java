@@ -41,8 +41,8 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 分页条件查询
      *
-     * @param passwordBlockDto: 密码拦截DTO对象
-     * @param page:             分页入参
+     * @param passwordBlockDto 密码拦截DTO对象
+     * @param page 分页入参
      * @return Page<PasswordBlockVO>
      * @author zhouxinlei
      * @since 2024-08-29
@@ -60,7 +60,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 分页条件检查
      *
-     * @param passwordBlockDto: 密码拦截DTO对象
+     * @param passwordBlockDto 密码拦截DTO对象
      * @author zhouxinlei
      * @since 2024-08-29
      */
@@ -71,7 +71,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 分页查询模型转换
      *
-     * @param passwordBlockDto: 密码拦截DTO对象
+     * @param passwordBlockDto 密码拦截DTO对象
      * @return PasswordBlock
      * @author zhouxinlei
      * @since 2024-08-29
@@ -83,8 +83,8 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 构建分页查询条件
      *
-     * @param passwordBlock: 密码拦截
-     * @param queryWrapper:  查询Wrapper
+     * @param passwordBlock 密码拦截
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-08-29
      */
@@ -95,7 +95,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param passwordBlockVoPage: 分页显示VO
+     * @param passwordBlockVoPage 分页显示VO
      * @return Page<PasswordBlock>
      * @author zhouxinlei
      * @since 2024-08-29
@@ -109,7 +109,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<PasswordBlock>
      * @author zhouxinlei
      * @since 2024-08-29
@@ -121,7 +121,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 集合条件查询
      *
-     * @param passwordBlockDto: 密码拦截DTO对象
+     * @param passwordBlockDto 密码拦截DTO对象
      * @return List<PasswordBlockVO>
      * @author zhouxinlei
      * @since 2024-08-29
@@ -140,7 +140,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 集合条件检查
      *
-     * @param passwordBlockDto: 密码拦截DTO对象
+     * @param passwordBlockDto 密码拦截DTO对象
      * @author zhouxinlei
      * @since 2024-08-29
      */
@@ -151,7 +151,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 列表查询模型转换
      *
-     * @param passwordBlockDto: 密码拦截DTO对象
+     * @param passwordBlockDto 密码拦截DTO对象
      * @return Page<PasswordBlock>
      * @author zhouxinlei
      * @since 2024-08-29
@@ -163,8 +163,8 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 构建列表查询条件
      *
-     * @param passwordBlock: 密码拦截
-     * @param queryWrapper:  查询Wrapper
+     * @param passwordBlock 密码拦截
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-08-29
      */
@@ -175,7 +175,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 列表显示模型转换
      *
-     * @param passwordBlockList: 密码拦截列表
+     * @param passwordBlockList 密码拦截列表
      * @return List<PasswordBlockVO>
      * @author zhouxinlei
      * @since 2024-08-29
@@ -187,7 +187,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param passwordBlockVoList: 密码拦截VO列表
+     * @param passwordBlockVoList 密码拦截VO列表
      * @return List<PasswordBlock>
      * @author zhouxinlei
      * @since 2024-08-29
@@ -201,7 +201,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return PasswordBlockVO
      * @author zhouxinlei
      * @since 2024-08-29
@@ -216,7 +216,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 详情显示模型转换
      *
-     * @param passwordBlock: 密码拦截
+     * @param passwordBlock 密码拦截
      * @return PasswordBlockVO
      * @author zhouxinlei
      * @since 2024-08-29
@@ -228,7 +228,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param passwordBlockVO: 密码拦截VO
+     * @param passwordBlockVO 密码拦截VO
      * @return PasswordBlock
      * @author zhouxinlei
      * @since 2024-08-29
@@ -256,7 +256,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 保存检查
      *
-     * @param passwordBlockSaveDto: 密码拦截保存Dto
+     * @param passwordBlockSaveDto 密码拦截保存Dto
      * @author zhouxinlei
      * @since 2024-08-29
      */
@@ -267,7 +267,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 新增模型转换
      *
-     * @param passwordBlockSaveDto: 密码拦截保存Dto
+     * @param passwordBlockSaveDto 密码拦截保存Dto
      * @return PasswordBlock
      * @author zhouxinlei
      * @since 2024-08-29
@@ -297,7 +297,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 更新检查
      *
-     * @param passwordBlockUpdateDto: 密码拦截更新对象
+     * @param passwordBlockUpdateDto 密码拦截更新对象
      * @author zhouxinlei
      * @since 2024-08-29
      */
@@ -308,8 +308,8 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 构建修改条件
      *
-     * @param passwordBlock: 密码拦截
-     * @param updateWrapper: 更新Wrapper
+     * @param passwordBlock 密码拦截
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2024-08-29
      */
@@ -321,7 +321,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 修改模型转换
      *
-     * @param passwordBlockUpdateDto: 密码拦截更新对象
+     * @param passwordBlockUpdateDto 密码拦截更新对象
      * @return PasswordBlock
      * @author zhouxinlei
      * @since 2024-08-29
@@ -334,7 +334,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2024-08-29
@@ -348,7 +348,7 @@ public class PasswordBlockServiceImpl implements PasswordBlockService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2024-08-29

@@ -14,7 +14,12 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.Menu;
 import org.apollo.oauth.administration.principal.infrastructure.entity.Resource;
 import org.springframework.stereotype.Component;
 
-/** 读取逻辑留在 principal，跨域只输出不可变快照。 */
+/**
+ * 读取逻辑留在 principal，跨域只输出不可变快照。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-23
+ */
 @Component
 @RequiredArgsConstructor
 public class MenuResourceSnapshotAdapter implements MenuResourceSnapshotPort {

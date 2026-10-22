@@ -48,8 +48,8 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 分页条件查询
      *
-     * @param organizationGroupDto: 组织类别DTO对象
-     * @param page:                 分页入参
+     * @param organizationGroupDto 组织类别DTO对象
+     * @param page 分页入参
      * @return Page<OrganizationGroupVO>
      * @author zhouxinlei
      * @since 2024-12-10
@@ -67,7 +67,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 分页条件检查
      *
-     * @param organizationGroupDto: 组织类别DTO对象
+     * @param organizationGroupDto 组织类别DTO对象
      * @author zhouxinlei
      * @since 2024-12-10
      */
@@ -78,7 +78,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 分页查询模型转换
      *
-     * @param organizationGroupDto: 组织类别DTO对象
+     * @param organizationGroupDto 组织类别DTO对象
      * @return OrganizationGroup
      * @author zhouxinlei
      * @since 2024-12-10
@@ -90,8 +90,8 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 构建分页查询条件
      *
-     * @param organizationGroup: 组织类别
-     * @param queryWrapper:      查询Wrapper
+     * @param organizationGroup 组织类别
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-12-10
      */
@@ -102,7 +102,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param organizationGroupVoPage: 分页显示VO
+     * @param organizationGroupVoPage 分页显示VO
      * @return Page<OrganizationGroup>
      * @author zhouxinlei
      * @since 2024-12-10
@@ -123,7 +123,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
+     * @param page 分页显示VO
      * @return Page<OrganizationGroup>
      * @author zhouxinlei
      * @since 2024-12-10
@@ -135,7 +135,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 集合条件查询
      *
-     * @param organizationGroupDto: 组织类别DTO对象
+     * @param organizationGroupDto 组织类别DTO对象
      * @return List<OrganizationGroupVO>
      * @author zhouxinlei
      * @since 2024-12-10
@@ -169,7 +169,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 集合条件检查
      *
-     * @param organizationGroupDto: 组织类别DTO对象
+     * @param organizationGroupDto 组织类别DTO对象
      * @author zhouxinlei
      * @since 2024-12-10
      */
@@ -180,7 +180,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 列表查询模型转换
      *
-     * @param organizationGroupDto: 组织类别DTO对象
+     * @param organizationGroupDto 组织类别DTO对象
      * @return Page<OrganizationGroup>
      * @author zhouxinlei
      * @since 2024-12-10
@@ -192,8 +192,8 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 构建列表查询条件
      *
-     * @param organizationGroup: 组织类别
-     * @param queryWrapper:      查询Wrapper
+     * @param organizationGroup 组织类别
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2024-12-10
      */
@@ -204,7 +204,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 列表显示模型转换
      *
-     * @param organizationGroupList: 组织类别列表
+     * @param organizationGroupList 组织类别列表
      * @return List<OrganizationGroupVO>
      * @author zhouxinlei
      * @since 2024-12-10
@@ -216,7 +216,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param organizationGroupVoList: 组织类别VO列表
+     * @param organizationGroupVoList 组织类别VO列表
      * @return List<OrganizationGroup>
      * @author zhouxinlei
      * @since 2024-12-10
@@ -228,7 +228,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 单条条件查询
      *
-     * @param id: id
+     * @param id id
      * @return OrganizationGroupVO
      * @author zhouxinlei
      * @since 2024-12-10
@@ -243,7 +243,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 详情显示模型转换
      *
-     * @param organizationGroup: 组织类别
+     * @param organizationGroup 组织类别
      * @return OrganizationGroupVO
      * @author zhouxinlei
      * @since 2024-12-10
@@ -255,7 +255,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param organizationGroupVO: 组织类别VO
+     * @param organizationGroupVO 组织类别VO
      * @return OrganizationGroup
      * @author zhouxinlei
      * @since 2024-12-10
@@ -283,7 +283,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 保存检查
      *
-     * @param organizationGroupSaveDto: 组织类别保存Dto
+     * @param organizationGroupSaveDto 组织类别保存Dto
      * @author zhouxinlei
      * @since 2024-12-10
      */
@@ -296,7 +296,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 新增模型转换
      *
-     * @param organizationGroupSaveDto: 组织类别保存Dto
+     * @param organizationGroupSaveDto 组织类别保存Dto
      * @return OrganizationGroup
      * @author zhouxinlei
      * @since 2024-12-10
@@ -326,7 +326,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 更新检查
      *
-     * @param organizationGroupUpdateDto: 组织类别更新对象
+     * @param organizationGroupUpdateDto 组织类别更新对象
      * @author zhouxinlei
      * @since 2024-12-10
      */
@@ -341,8 +341,8 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 构建修改条件
      *
-     * @param organizationGroup: 组织类别
-     * @param updateWrapper:     更新Wrapper
+     * @param organizationGroup 组织类别
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2024-12-10
      */
@@ -354,7 +354,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 修改模型转换
      *
-     * @param organizationGroupUpdateDto: 组织类别更新对象
+     * @param organizationGroupUpdateDto 组织类别更新对象
      * @return OrganizationGroup
      * @author zhouxinlei
      * @since 2024-12-10
@@ -367,7 +367,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * 删除
      *
-     * @param id: id
+     * @param id id
      * @return boolean
      * @author zhouxinlei
      * @since 2024-12-10
@@ -384,7 +384,7 @@ public class OrganizationGroupServiceImpl implements OrganizationGroupService {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      * @author zhouxinlei
      * @since 2024-12-10

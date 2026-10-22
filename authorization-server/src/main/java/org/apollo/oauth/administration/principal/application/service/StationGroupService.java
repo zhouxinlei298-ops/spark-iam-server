@@ -25,7 +25,7 @@ public interface StationGroupService {
      * 岗位组分页条件查询
      *
      * @param page             分页入参
-     * @param stationGroupDto: 岗位组DTO分页查询对象
+     * @param stationGroupDto 岗位组DTO分页查询对象
      * @return Page<StationGroupVO>
      */
     Page<StationGroupVO> page(Page<StationGroup> page, StationGroupDTO stationGroupDto);
@@ -34,7 +34,7 @@ public interface StationGroupService {
     /**
      * 岗位组集合条件查询
      *
-     * @param stationGroupDto: 岗位组DTO查询对象
+     * @param stationGroupDto 岗位组DTO查询对象
      * @return List<StationGroupVO>
      */
     List<StationGroupVO> list(StationGroupDTO stationGroupDto);

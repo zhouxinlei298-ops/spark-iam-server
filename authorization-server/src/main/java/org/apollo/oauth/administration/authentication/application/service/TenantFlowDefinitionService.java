@@ -23,7 +23,7 @@ public interface TenantFlowDefinitionService {
      * 租户Flow定义分页条件查询
      *
      * @param page                     分页入参
-     * @param tenantFlowDefinitionDto: 租户Flow定义DTO分页查询对象
+     * @param tenantFlowDefinitionDto 租户Flow定义DTO分页查询对象
      * @return Page<TenantFlowDefinitionVO>
      */
     Page<TenantFlowDefinitionVO> page(Page<TenantFlowDefinition> page, TenantFlowDefinitionDTO tenantFlowDefinitionDto);
@@ -32,7 +32,7 @@ public interface TenantFlowDefinitionService {
     /**
      * 租户Flow定义集合条件查询
      *
-     * @param tenantFlowDefinitionDto: 租户Flow定义DTO查询对象
+     * @param tenantFlowDefinitionDto 租户Flow定义DTO查询对象
      * @return List<TenantFlowDefinitionVO>
      */
     List<TenantFlowDefinitionVO> list(TenantFlowDefinitionDTO tenantFlowDefinitionDto);

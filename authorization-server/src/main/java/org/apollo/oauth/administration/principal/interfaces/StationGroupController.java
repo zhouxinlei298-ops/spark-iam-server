@@ -126,7 +126,7 @@ public class StationGroupController {
     /**
      * Excel导入
      *
-     * @param multipartFile: 文件
+     * @param multipartFile 文件
      * @return Integer
      */
     @ApiOperation(value = "Excel导入", httpMethod = "POST", response = Integer.class)
