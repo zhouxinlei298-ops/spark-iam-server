@@ -77,9 +77,6 @@ public class AdministrationCredentialVerificationAuthenticator implements Creden
         String username = request.username().trim();
         CredentialAttemptProtectionPort.AttemptProtection protection = attemptProtector.resolve(
                 tenantId, request.client().clientId(), username);
-        if (protection.isLocked()) {
-            return CredentialVerificationResult.failed(CredentialVerificationResult.Reason.ACCOUNT_LOCKED);
-        }
         User user = userRepository.getCredentialVerificationSubject(tenantId, username);
         boolean knownUser = user != null && user.getId() != null;
         if (!passwordMatches(request.password(), knownUser ? user : null)) {
@@ -90,6 +87,11 @@ public class AdministrationCredentialVerificationAuthenticator implements Creden
             return CredentialVerificationResult.failed(knownUser
                     ? CredentialVerificationResult.Reason.INVALID_PASSWORD
                     : CredentialVerificationResult.Reason.USER_NOT_FOUND);
+        }
+        if (protection.isLocked()) {
+            return CredentialVerificationResult.failed(
+                    CredentialVerificationResult.Reason.ACCOUNT_LOCKED,
+                    protection.lockRemainingSeconds());
         }
         if (!tenantId.equals(user.getTenantId())) {
             protection.recordFailure();

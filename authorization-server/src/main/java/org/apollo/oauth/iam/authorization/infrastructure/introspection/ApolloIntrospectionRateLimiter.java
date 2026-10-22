@@ -23,4 +23,16 @@ public interface ApolloIntrospectionRateLimiter {
      * @return 未超限返回 {@code true}；超限或限流依赖不可用时返回 {@code false}
      */
     boolean allow(String callerClientId);
+
+    /**
+     * 判定调用方当前跨客户端内省额度，并区分超限与依赖不可用。
+     *
+     * @param callerClientId 已验证的调用方客户端 ID
+     * @return 限流判定
+     */
+    default ApolloIntrospectionRateLimitDecision check(String callerClientId) {
+        return allow(callerClientId)
+                ? ApolloIntrospectionRateLimitDecision.allow()
+                : ApolloIntrospectionRateLimitDecision.rateLimited();
+    }
 }

@@ -178,9 +178,12 @@ public class ApolloTenantIntrospectionScopePolicy implements TokenIntrospectionS
         if (StringUtils.isBlank(callerClientId) || callerClientId.equals(tokenClientId)) {
             return true;
         }
-        if (!rateLimiter.allow(callerClientId)) {
-            auditRecorder.record(callerClientId, null, tokenClientId, null,
-                    ApolloIntrospectionScopeOutcome.RATE_LIMITED);
+        ApolloIntrospectionRateLimitDecision rateLimit = rateLimiter.check(callerClientId);
+        if (!rateLimit.allowed()) {
+            ApolloIntrospectionScopeOutcome outcome = rateLimit.unavailable()
+                    ? ApolloIntrospectionScopeOutcome.RATE_LIMITER_UNAVAILABLE
+                    : ApolloIntrospectionScopeOutcome.RATE_LIMITED;
+            auditRecorder.record(callerClientId, null, tokenClientId, null, outcome);
             return false;
         }
         String callerTenantId = tenantIdOf(callerClientId);

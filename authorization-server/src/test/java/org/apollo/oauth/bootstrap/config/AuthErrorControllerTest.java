@@ -4,6 +4,7 @@ import com.github.sparkzxl.iam.core.exception.IamFailureClassifier;
 import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
 import com.github.sparkzxl.iam.core.util.JsonUtils;
 import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureBoundary;
+import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureBoundaryContract;
 import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRenderer;
 import com.github.sparkzxl.iam.spring.web.failure.ProtocolEndpointFailureContextResolver;
 import com.github.sparkzxl.iam.spring.web.server.configuration.AuthorizationServerEndpointSettings;
@@ -26,7 +27,7 @@ class AuthErrorControllerTest {
     @Test
     @SuppressWarnings("unchecked")
     void rendersOriginalProtocolFailureBeforeFallbackExceptionDispatch() throws Throwable {
-        ObjectProvider<IamProtocolFailureBoundary> provider = mock(ObjectProvider.class);
+        ObjectProvider<IamProtocolFailureBoundaryContract> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(boundary());
         AuthErrorController controller = new AuthErrorController(provider);
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/error");
@@ -47,7 +48,7 @@ class AuthErrorControllerTest {
     @Test
     @SuppressWarnings("unchecked")
     void keepsNonProtocolErrorOnTheExistingFallbackPath() {
-        ObjectProvider<IamProtocolFailureBoundary> provider = mock(ObjectProvider.class);
+        ObjectProvider<IamProtocolFailureBoundaryContract> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(boundary());
         AuthErrorController controller = new AuthErrorController(provider);
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/error");
@@ -59,7 +60,21 @@ class AuthErrorControllerTest {
                 () -> controller.handleError(request, new MockHttpServletResponse()));
     }
 
-    private static IamProtocolFailureBoundary boundary() {
+    @Test
+    void propagatesAllJavaErrorsWithoutProtocolRendering() throws Exception {
+        ObjectProvider<IamProtocolFailureBoundaryContract> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(boundary());
+        AuthErrorController controller = new AuthErrorController(provider);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/error");
+        request.setAttribute(WebUtils.ERROR_REQUEST_URI_ATTRIBUTE, "/oauth/token");
+        request.setAttribute(WebUtils.ERROR_EXCEPTION_ATTRIBUTE, new LinkageError("class missing"));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        assertThrows(LinkageError.class, () -> controller.handleError(request, response));
+        assertEquals("", response.getContentAsString());
+    }
+
+    private static IamProtocolFailureBoundaryContract boundary() {
         return new IamProtocolFailureBoundary(
                 new IamProtocolFailureRenderer(
                         IamFailureClassifier.standard(), IamResponsePolicies.standard(), null),

@@ -28,6 +28,7 @@ Servlet 边界写出一次
 
 三者最终都只调用 `IamResponseWriter` 写出一次。响应已提交或
 `REPORTED_REQUEST_ATTRIBUTE=true` 时禁止再次渲染。
+路径解析先得到端点专属错误契约，再交给 renderer；不能把 `OAUTH2_PROTOCOL` 一律当作 token 错误。
 
 ## 2. 新增 SPI
 
@@ -78,6 +79,7 @@ Guard 只能放在一个集中分发点，不在业务实现、Facade 和 Contro
 | 明确不存在 | `Optional.empty()` 或对应 Result |
 | 策略决策 | `ProtocolPolicyDecision.allow/deny` |
 | 存储/网络/序列化失败 | 保留 cause，由 Guard 转 `server_error` |
+| 内省范围/限流策略依赖失败 | RFC 7662 fail-closed `active=false`，审计记录依赖不可用 |
 | 审计/指标失败 | 吞异常并记录，不影响协议 |
 
 禁止在 OAuth-facing SPI 中使用原始 `IllegalArgumentException` 表达可预期的协议失败。领域对象构造器中的参数校验不属于该规则。
@@ -124,9 +126,14 @@ Spring Boot 自动配置新增的本地 Bean 为：
 - `ProtocolEndpointFailureContextResolver`
 - `IamProtocolFailureBoundary`
 - `IamProtocolFailureBoundaryFilter`
+- `IamProtocolFailureRenderer`
+- `IamMvcFailureAdvice`
 - `iamProtocolFailureBoundaryFilterRegistration`
+- `IamProtocolFailureBoundaryContractVerifier`
+- `IamOAuthAsyncMvcContractVerifier`
 
-它们都使用本仓库默认值或现有 `spark-iam.web.*` 配置，不产生新的外部配置 Key。宿主只需要在“新增了框架未知的
+协议失败相关 Bean 必须完整且唯一；宿主替换实现必须实现对应 marker 契约。OAuth 协议端点禁止异步 MVC
+返回类型，启动期扫描会拒绝违规 handler。它们都使用本仓库默认值或现有 `spark-iam.web.*` 配置，不产生新的外部配置 Key。宿主只需要在“新增了框架未知的
 OAuth path”时提供一个 `IamWebResponseContractRouteProvider`，例如
 `/oauth/interactions -> INTERACTION`。
 

@@ -64,7 +64,6 @@ class AdministrationCredentialVerificationAuthenticatorTest {
 
     @Test
     void authenticatesAnActiveUserAndClearsTheApplicationFailureWindow() {
-        when(protection.isLocked()).thenReturn(false);
         when(userRepository.getCredentialVerificationSubject("tenant-a", "alice"))
                 .thenReturn(user("tenant-a", "correct-password"));
         when(userProtectionService.maskedValues("tenant-a", 42L,
@@ -82,7 +81,6 @@ class AdministrationCredentialVerificationAuthenticatorTest {
 
     @Test
     void recordsARejectedCredentialInTheApplicationScopedFailureWindow() {
-        when(protection.isLocked()).thenReturn(false);
         when(userRepository.getCredentialVerificationSubject("tenant-a", "alice"))
                 .thenReturn(user("tenant-a", "other-password"));
 
@@ -97,7 +95,6 @@ class AdministrationCredentialVerificationAuthenticatorTest {
 
     @Test
     void unknownUserIsAnExpectedFailureAndStillCountsTheCredentialFailure() {
-        when(protection.isLocked()).thenReturn(false);
         when(userRepository.getCredentialVerificationSubject("tenant-a", "alice")).thenReturn(null);
 
         CredentialVerificationResult result = authenticator.authenticate(request());
@@ -111,7 +108,6 @@ class AdministrationCredentialVerificationAuthenticatorTest {
 
     @Test
     void userRepositoryFailurePropagatesWithoutBeingConvertedToBadCredentials() {
-        when(protection.isLocked()).thenReturn(false);
         IllegalStateException failure = new IllegalStateException("user store unavailable");
         when(userRepository.getCredentialVerificationSubject("tenant-a", "alice")).thenThrow(failure);
 
@@ -141,7 +137,6 @@ class AdministrationCredentialVerificationAuthenticatorTest {
 
     @Test
     void disabledUserWithWrongPasswordCannotRevealAccountState() {
-        when(protection.isLocked()).thenReturn(false);
         when(userRepository.getCredentialVerificationSubject("tenant-a", "alice")).thenReturn(
                 user("tenant-a", "correct-password").setStatus(false));
 
@@ -155,14 +150,33 @@ class AdministrationCredentialVerificationAuthenticatorTest {
     }
 
     @Test
-    void lockedAccountDoesNotReadTheUserStore() {
+    void lockedAccountWithCorrectPasswordReturnsLockedAfterCredentialProof() {
         when(protection.isLocked()).thenReturn(true);
+        when(protection.lockRemainingSeconds()).thenReturn(65L);
+        when(userRepository.getCredentialVerificationSubject("tenant-a", "alice"))
+                .thenReturn(user("tenant-a", "correct-password"));
 
         CredentialVerificationResult result = authenticator.authenticate(request());
 
         assertFalse(result.isAuthenticated());
         assertEquals(CredentialVerificationResult.Reason.ACCOUNT_LOCKED, result.reason());
-        verify(userRepository, never()).getCredentialVerificationSubject(anyString(), anyString());
+        assertEquals(65L, result.retryAfterSeconds());
+        verify(protection, never()).recordFailure();
+        verify(protection, never()).recordSuccess();
+    }
+
+    @Test
+    void lockedAccountWithWrongPasswordStaysGenericAndPasswordStillCounts() {
+        when(userRepository.getCredentialVerificationSubject("tenant-a", "alice"))
+                .thenReturn(user("tenant-a", "correct-password"));
+
+        CredentialVerificationResult result = authenticator.authenticate(
+                request("alice", "wrong-password"));
+
+        assertFalse(result.isAuthenticated());
+        assertEquals(CredentialVerificationResult.Reason.INVALID_PASSWORD, result.reason());
+        verify(protection).recordFailure();
+        verify(loginAuditApplicationService).recordPasswordFailure(42L, "tenant-a");
     }
 
     /** 原密码验证后发生重置时，身份仍保留原读取的世代，不能靠再次取用户升级。 */

@@ -58,11 +58,33 @@ public class RedisApolloIntrospectionRateLimiter implements ApolloIntrospectionR
         try {
             Long count = redisOps.getStringRedisTemplate().execute(INCREMENT, Collections.singletonList(key),
                     String.valueOf(properties.getCrossClientRateWindow().toMillis()));
-            return count != null && count <= limit;
+            return count <= limit;
         } catch (RuntimeException exception) {
             log.warn("Cross-client introspection rate limiter unavailable (fail-closed): caller={}",
                     callerClientId, exception);
             return false;
+        }
+    }
+
+    @Override
+    public ApolloIntrospectionRateLimitDecision check(String callerClientId) {
+        int limit = properties.getCrossClientRateLimit();
+        if (StringUtils.isBlank(callerClientId) || limit <= 0 || properties.getCrossClientRateWindow() == null
+                || properties.getCrossClientRateWindow().isZero()
+                || properties.getCrossClientRateWindow().isNegative()) {
+            return ApolloIntrospectionRateLimitDecision.unavailableDecision();
+        }
+        String key = CacheKeyDefinition.AUTHORIZATION_CACHE_PREFIX + RATE_KEY_PREFIX + callerClientId;
+        try {
+            Long count = redisOps.getStringRedisTemplate().execute(INCREMENT,
+                    Collections.singletonList(key),
+                    String.valueOf(properties.getCrossClientRateWindow().toMillis()));
+            return count <= limit ? ApolloIntrospectionRateLimitDecision.allow()
+                    : ApolloIntrospectionRateLimitDecision.rateLimited();
+        } catch (RuntimeException exception) {
+            log.warn("Cross-client introspection rate limiter unavailable (fail-closed): caller={}",
+                    callerClientId, exception);
+            return ApolloIntrospectionRateLimitDecision.unavailableDecision();
         }
     }
 }

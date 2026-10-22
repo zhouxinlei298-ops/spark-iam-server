@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.oauth.domain.repository.ApplicationSecurityPolicyRepository;
@@ -120,6 +121,22 @@ public class ApplicationCredentialAttemptProtector implements org.apollo.oauth.a
         }
 
         /**
+         * 获取锁定剩余时间。
+         *
+         * @return 剩余秒数；未锁定或状态未知时为 0
+         */
+        @Override
+        public long lockRemainingSeconds() {
+            try {
+                Long timeout = redisOps.getStringRedisTemplate()
+                        .getExpire(lockKey(target), TimeUnit.SECONDS);
+                return timeout == null || timeout < 0 ? 0L : timeout;
+            } catch (RuntimeException exception) {
+                throw new IllegalStateException("Credential attempt protection is unavailable", exception);
+            }
+        }
+
+        /**
          * 原子记录一次凭据失败并在达到应用阈值时锁定。
          *
          * @throws IllegalStateException Redis 状态转换失败时抛出
@@ -133,6 +150,12 @@ public class ApplicationCredentialAttemptProtector implements org.apollo.oauth.a
                         String.valueOf(window), UUID.randomUUID().toString(),
                         String.valueOf(positive(policy.getCredentialAuthMaxAttempts())), String.valueOf(lock));
                 requireRecorded(result);
+                if (result >= positive(policy.getCredentialAuthMaxAttempts())) {
+                    log.warn("Resource owner credential locked | tenantId={}, appId={}, targetHash={}, "
+                                    + "lockDurationSeconds={}, lockedUntilEpochMilli={}",
+                            tenantId, appId, target, lock,
+                            Instant.now().plusSeconds(lock).toEpochMilli());
+                }
                 audit(false);
             } catch (RuntimeException exception) {
                 throw new IllegalStateException("Credential attempt protection is unavailable", exception);

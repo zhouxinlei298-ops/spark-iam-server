@@ -1,7 +1,7 @@
 package org.apollo.oauth.bootstrap.config;
 
 import com.github.sparkzxl.iam.core.response.IamResponse;
-import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureBoundary;
+import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureBoundaryContract;
 import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRenderer;
 import com.github.sparkzxl.iam.spring.web.failure.IamWebLocales;
 import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
@@ -25,7 +25,7 @@ import org.springframework.web.util.WebUtils;
 @Controller
 public class AuthErrorController implements ErrorController {
 
-    private final ObjectProvider<IamProtocolFailureBoundary> failureBoundaryProvider;
+    private final ObjectProvider<IamProtocolFailureBoundaryContract> failureBoundaryProvider;
     private final IamResponseWriter responseWriter;
 
     /**
@@ -33,7 +33,7 @@ public class AuthErrorController implements ErrorController {
      *
      * @param failureBoundaryProvider 协议失败边界；SparkIAM 未启用时可为空
      */
-    public AuthErrorController(ObjectProvider<IamProtocolFailureBoundary> failureBoundaryProvider) {
+    public AuthErrorController(ObjectProvider<IamProtocolFailureBoundaryContract> failureBoundaryProvider) {
         this.failureBoundaryProvider = failureBoundaryProvider;
         this.responseWriter = new IamResponseWriter();
     }
@@ -52,14 +52,20 @@ public class AuthErrorController implements ErrorController {
         if (!(error instanceof Throwable)) {
             return;
         }
-        IamProtocolFailureBoundary failureBoundary = failureBoundaryProvider.getIfAvailable();
+        if (error instanceof Error) {
+            throw (Error) error;
+        }
+        if (!(error instanceof Exception)) {
+            throw (Throwable) error;
+        }
+        IamProtocolFailureBoundaryContract failureBoundary = failureBoundaryProvider.getIfAvailable();
         if (failureBoundary != null && !response.isCommitted()
                 && !Boolean.TRUE.equals(request.getAttribute(
                 IamProtocolFailureRenderer.REPORTED_REQUEST_ATTRIBUTE))) {
             Object requestUri = request.getAttribute(WebUtils.ERROR_REQUEST_URI_ATTRIBUTE);
             String path = requestUri instanceof String ? (String) requestUri : request.getRequestURI();
             IamResponse protocolResponse = failureBoundary.handle(
-                    (Throwable) error, withoutContextPath(path, request.getContextPath()),
+                    (Exception) error, withoutContextPath(path, request.getContextPath()),
                     request.getMethod(), correlationId(request), locale(request));
             if (protocolResponse != null) {
                 request.setAttribute(IamProtocolFailureRenderer.REPORTED_REQUEST_ATTRIBUTE, Boolean.TRUE);

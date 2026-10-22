@@ -1,7 +1,7 @@
 package org.apollo.oauth.bootstrap.support.advice;
 
 import com.github.sparkzxl.iam.core.response.IamResponse;
-import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRenderer;
+import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRendererContract;
 import com.github.sparkzxl.iam.spring.web.failure.IamWebFailureContext;
 import com.github.sparkzxl.iam.spring.web.failure.IamWebResponseContract;
 import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
@@ -24,7 +24,7 @@ import org.springframework.web.servlet.HandlerMapping;
  * </p>
  *
  * <p>使用 {@code assignableTypes = AuthorizationInteractionController.class} 精确限定，
- * 以最高优先级拦截该 Controller 的所有异常，委托 {@link IamProtocolFailureRenderer} 按
+ * 以最高优先级拦截该 Controller 的所有异常，委托 {@link IamProtocolFailureRendererContract} 按
  * {@link IamWebResponseContract#INTERACTION} 契约统一处理。这确保 {@code GlobalExceptionHandler}
  * 不会抢先以 Apollo {@code R} 包装交互错误。</p>
  *
@@ -39,7 +39,7 @@ import org.springframework.web.servlet.HandlerMapping;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class AuthorizationInteractionExceptionAdvice {
 
-    private final IamProtocolFailureRenderer failureRenderer;
+    private final IamProtocolFailureRendererContract failureRenderer;
     private final IamResponseWriter responseWriter;
 
     /**
@@ -48,7 +48,7 @@ public class AuthorizationInteractionExceptionAdvice {
      * @param failureRenderer 失败Renderer参数
      * @param responseWriter  响应Writer参数
      */
-    public AuthorizationInteractionExceptionAdvice(IamProtocolFailureRenderer failureRenderer,
+    public AuthorizationInteractionExceptionAdvice(IamProtocolFailureRendererContract failureRenderer,
                                                    IamResponseWriter responseWriter) {
         if (failureRenderer == null || responseWriter == null) {
             throw new IllegalArgumentException("failure renderer and response writer must not be null");

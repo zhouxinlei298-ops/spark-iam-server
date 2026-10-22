@@ -52,7 +52,12 @@ public enum ApolloIntrospectionScopeOutcome {
     /**
      * 跨客户端自省触发限流。
      */
-    RATE_LIMITED(false);
+    RATE_LIMITED(false),
+
+    /**
+     * 跨客户端内省限流依赖不可用；协议仍按 RFC 7662 fail-closed 为 active=false。
+     */
+    RATE_LIMITER_UNAVAILABLE(false);
 
     private final boolean allowed;
 

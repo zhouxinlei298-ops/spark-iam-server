@@ -23,7 +23,9 @@ SparkIAM 不把 OAuth 错误包装成 `code/message/result`，宿主也不得为
 - path 归一化、最长前缀匹配；
 - 重复 path 启动期失败。
 
-解析结果为唯一 `IamWebResponseContract`：
+解析结果包含两层：唯一的 `IamWebResponseContract` 安全分类，以及该具体端点的
+`ProtocolResponseContract` 失败契约。粗分类用于判定路由责任；最终渲染使用端点契约，避免
+PAR、introspection、revocation、JWKS、Discovery 与 token 共用同一取值域：
 
 - `OAUTH2_PROTOCOL`
 - `AUTHORIZATION`
@@ -33,6 +35,7 @@ SparkIAM 不把 OAuth 错误包装成 `code/message/result`，宿主也不得为
 - `APPLICATION_API`
 
 路由 Provider 只允许声明“新增协议 path 属于哪种契约”，不能提供响应 body、HTTP status 或异常翻译。
+框架内建端点会进一步映射到自己的错误契约；宿主追加 path 使用所属安全分类的默认协议错误契约。
 
 ## 3. 三层失败边界
 
@@ -77,6 +80,8 @@ Policy decision
 - Grant Route 的普通与 Flow 执行。
 
 Guard 不处理 `Error`，不猜 4xx，不写 HTTP。已知异常只在产生业务语义的一层翻译一次。
+只有 `CompletionException`、`ExecutionException` 和实现 `IamFailureCarrier` 的包装会恢复内部
+`IamException`；普通宿主异常链保持外层基础设施语义，最终按 `server_error` 处理。
 
 ## 5. 响应渲染和写出
 
@@ -100,7 +105,9 @@ Guard 不处理 `Error`，不猜 4xx，不写 HTTP。已知异常只在产生业
 | --- | --- |
 | Redis、数据库、网络、序列化 | `server_error` |
 | 显式查无记录 | 由 Data Port 返回空/不存在语义 |
-| Policy 依赖不可用 | deny + `server_error` |
+| 核心授权/令牌存储依赖不可用 | 500 `server_error` |
+| 授权/签发策略依赖不可用 | fail-closed deny，审计 `policy_unavailable` 类原因；调用方只看到拒绝结果 |
+| introspection 范围策略或限流依赖不可用 | RFC 7662 `active=false`，审计区分 `RATE_LIMITER_UNAVAILABLE` 与真实 `RATE_LIMITED` |
 | Observer 发布失败 | 记录日志，不改变原协议结果 |
 
 不得把基础设施故障解释为 `invalid_client`、`invalid_grant`、`invalid_request` 或“客户端不存在”。
@@ -113,6 +120,9 @@ Guard 不处理 `Error`，不猜 4xx，不写 HTTP。已知异常只在产生业
 2. 增加 path 契约测试；
 3. 验证 Filter、MVC、`/error` 三处行为；
 4. 不新增第二套响应包装。
+5. OAuth 协议端点保持同步 MVC；启动期发现 `Callable`、`DeferredResult`、`WebAsyncTask`、
+   `ResponseBodyEmitter`、`CompletionStage` 或 Reactive 返回类型时拒绝启动。
+6. 所有 Java `Error` 均传播给容器，Filter 只接管 `Exception`。
 
 新增 SPI：
 
@@ -123,6 +133,26 @@ Guard 不处理 `Error`，不猜 4xx，不写 HTTP。已知异常只在产生业
 5. 同步 `IamSpiId`、类别测试、[SPI 目录](iam-spi-catalog.md)和故障测试。
 
 ## 8. 相关文档
+
+### 8.1 凭据锁定诊断与展示边界
+
+`sys_application_security_policy` 决定 `credential_auth_max_attempts`、`attempt_window_seconds`
+和 `lock_duration_seconds`（基线默认 5 次 / 900 秒 / 900 秒，实际以租户应用策略为准）。达到阈值时，Redis 写入
+`credential-attempt:<target>:lock` 并设置 TTL；`<target>` 是
+`SHA-256 + Base64URL(tenant_id + NUL + app_id + NUL + username.trim().toLowerCase(ROOT))`。
+同时 `credential-attempt:<target>:window` 保留失败窗口，`sys_client_auth_attempt` 保存脱敏失败历史。
+
+快速定位顺序：
+
+1. 读取租户/应用策略，确认阈值、窗口和锁定时长；
+2. 用租户、应用和用户名重算 target，检查 lock key 的 `TTL` 与 window key 的成员数；
+3. 用同一个 target 查询 `sys_client_auth_attempt` 的失败序列；
+4. 用 correlationId 对齐交互请求、认证失败事件和 Redis/数据库状态转换。
+
+锁定期内错误密码仍返回 `invalid_credentials`；只有密码验证成功后，第一方交互 API 才返回
+`account_locked`，描述中携带按 30 秒向上取整的相对重试时间。第三方授权 redirect 不携带该业务状态，
+会收敛为标准 `access_denied`。对内诊断可以看策略、Redis TTL 和审计；对外不暴露绝对时间、精确 TTL、
+失败次数、剩余次数或用户名是否存在。
 
 - [实施计划 048](../implementation-plans/048-oauth-host-failure-contract-plan-20261022.md)
 - [使用与配置指南](../guides/oauth-failure-contract-implementation-guide.md)

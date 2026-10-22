@@ -37,6 +37,7 @@ class ApolloTenantIntrospectionScopePolicyTest {
 
     private ApolloIntrospectionScopeProperties properties;
     private boolean rateLimitAllows = true;
+    private boolean rateLimitUnavailable;
 
     @BeforeEach
     void setUp() {
@@ -143,6 +144,16 @@ class ApolloTenantIntrospectionScopePolicyTest {
     }
 
     @Test
+    void distinguishesUnavailableRateLimiterFromActualRateLimitWhileFailingClosed() {
+        rateLimitUnavailable = true;
+
+        assertFalse(policy().allows(CALLER, SAME_TENANT_CLIENT));
+
+        assertEquals(ApolloIntrospectionScopeOutcome.RATE_LIMITER_UNAVAILABLE.name(),
+                auditEvents.get(0).attributes().get(IamAuditAttribute.REASON_CODE));
+    }
+
+    @Test
     void auditFailureDoesNotChangeScopeDecision() {
         ApolloTenantIntrospectionScopePolicy policy = new ApolloTenantIntrospectionScopePolicy(
                 clientRepository(), properties, callerClientId -> true, new ApolloIntrospectionAuditRecorder(event -> {
@@ -163,10 +174,25 @@ class ApolloTenantIntrospectionScopePolicyTest {
     }
 
     private ApolloTenantIntrospectionScopePolicy policy() {
-        return new ApolloTenantIntrospectionScopePolicy(clientRepository(), properties, callerClientId -> {
-            rateLimitChecks.incrementAndGet();
-            return rateLimitAllows;
-        }, new ApolloIntrospectionAuditRecorder(auditEvents::add));
+        return new ApolloTenantIntrospectionScopePolicy(clientRepository(), properties,
+                new ApolloIntrospectionRateLimiter() {
+                    @Override
+                    public boolean allow(String callerClientId) {
+                        rateLimitChecks.incrementAndGet();
+                        return rateLimitAllows;
+                    }
+
+                    @Override
+                    public ApolloIntrospectionRateLimitDecision check(String callerClientId) {
+                        rateLimitChecks.incrementAndGet();
+                        if (rateLimitUnavailable) {
+                            return ApolloIntrospectionRateLimitDecision.unavailableDecision();
+                        }
+                        return rateLimitAllows
+                                ? ApolloIntrospectionRateLimitDecision.allow()
+                                : ApolloIntrospectionRateLimitDecision.rateLimited();
+                    }
+                }, new ApolloIntrospectionAuditRecorder(auditEvents::add));
     }
 
     @Test

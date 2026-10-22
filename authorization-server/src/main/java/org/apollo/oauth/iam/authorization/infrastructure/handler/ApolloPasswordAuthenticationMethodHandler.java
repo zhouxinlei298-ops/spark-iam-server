@@ -8,6 +8,7 @@ import com.github.sparkzxl.iam.server.authentication.CredentialVerificationReque
 import com.github.sparkzxl.iam.server.authentication.CredentialVerificationResult;
 import com.github.sparkzxl.iam.server.client.RegisteredClient;
 import com.github.sparkzxl.iam.server.client.RegisteredClientRepository;
+import com.github.sparkzxl.iam.server.error.AuthorizationServerException;
 import java.util.Objects;
 import org.apollo.oauth.iam.authorization.infrastructure.AuthenticationEvidenceFactory;
 import org.jspecify.annotations.NonNull;
@@ -64,7 +65,7 @@ public class ApolloPasswordAuthenticationMethodHandler implements PasswordAuthen
                     client, proof.username(), new String(password)));
             if (!result.isAuthenticated() || result.identity() == null
                     || result.identity().principal() == null) {
-                throw credentialFailure(result.reason());
+                throw credentialFailure(result);
             }
             return new AuthenticationResult(result.identity(), AuthenticationEvidenceFactory.password(
                     result.identity(), request.tenantId(), request.clientId(), request.now()));
@@ -86,17 +87,35 @@ public class ApolloPasswordAuthenticationMethodHandler implements PasswordAuthen
         return (PasswordAuthenticationProof) command.proof();
     }
 
-    private IamException credentialFailure(CredentialVerificationResult.Reason reason) {
+    private IamException credentialFailure(CredentialVerificationResult result) {
+        CredentialVerificationResult.Reason reason = result.reason();
         if (reason == CredentialVerificationResult.Reason.ACCOUNT_DISABLED) {
             return new IamException(OAuth2ErrorCodes.ACCOUNT_DISABLED, "account disabled");
         }
         if (reason == CredentialVerificationResult.Reason.ACCOUNT_LOCKED) {
-            return new IamException(OAuth2ErrorCodes.ACCOUNT_LOCKED, "account temporarily locked");
+            return AuthorizationServerException.publicError(OAuth2ErrorCodes.ACCOUNT_LOCKED,
+                    retryAfterText(result.retryAfterSeconds()));
         }
         if (reason == null) {
             return new IamException(OAuth2ErrorCodes.SERVER_ERROR, "credential verification returned no reason");
         }
         // 用户不存在、密码错误和租户不匹配保持同一对外结果，避免账号探测。
         return new IamException(OAuth2ErrorCodes.INVALID_CREDENTIALS, "invalid credentials");
+    }
+
+    private static long roundedRetryAfterSeconds(long retryAfterSeconds) {
+        if (retryAfterSeconds <= 0L) {
+            return 60L;
+        }
+        return ((retryAfterSeconds + 29L) / 30L) * 30L;
+    }
+
+    private static String retryAfterText(long retryAfterSeconds) {
+        long seconds = roundedRetryAfterSeconds(retryAfterSeconds);
+        if (seconds < 60L) {
+            return "密码正确，但尝试次数过多，账号暂时锁定，请约 " + seconds + " 秒后重试。";
+        }
+        long minutes = (seconds + 59L) / 60L;
+        return "密码正确，但尝试次数过多，账号暂时锁定，请约 " + minutes + " 分钟后重试。";
     }
 }

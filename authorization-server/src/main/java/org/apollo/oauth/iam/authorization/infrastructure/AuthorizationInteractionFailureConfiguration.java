@@ -1,6 +1,6 @@
 package org.apollo.oauth.iam.authorization.infrastructure;
 
-import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRenderer;
+import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRendererContract;
 import com.github.sparkzxl.iam.spring.web.failure.IamWebResponseContract;
 import com.github.sparkzxl.iam.spring.web.failure.IamWebResponseContractRouteProvider;
 import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
@@ -27,7 +27,7 @@ import java.util.Map;
  *   <li>{@link SsoSessionEffect} —— 随交互 Controller 条件装配</li>
  * </ul>
  *
- * <p>2026-09-20：本类不再提供 {@link IamProtocolFailureRenderer}。此前这里与
+ * <p>2026-09-20：本类不再提供 {@link IamProtocolFailureRendererContract}。此前这里与
  * {@code ApolloProtocolFailureRenderingConfiguration} 各自声明了一个同为
  * {@code @ConditionalOnMissingBean} 的渲染器，先注册者静默胜出（实测胜出的是标准目录版本），
  * 交互目录因此只在对该目录直接构造的测试里生效，生产语义与测试语义长期分叉。
@@ -63,7 +63,7 @@ public class AuthorizationInteractionFailureConfiguration {
      */
     @Bean
     public AuthorizationInteractionExceptionAdvice authorizationInteractionExceptionAdvice(
-            IamProtocolFailureRenderer failureRenderer) {
+            IamProtocolFailureRendererContract failureRenderer) {
         return new AuthorizationInteractionExceptionAdvice(failureRenderer, new IamResponseWriter());
     }
 

@@ -6,6 +6,11 @@ public interface CredentialAttemptProtectionPort {
 
     interface AttemptProtection {
         boolean isLocked();
+
+        default long lockRemainingSeconds() {
+            return 0L;
+        }
+
         void recordFailure();
         void recordSuccess();
     }

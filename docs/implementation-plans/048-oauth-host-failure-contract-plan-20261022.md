@@ -6,7 +6,8 @@
 
 适用仓库：`spark-iam`、`spark-iam-server`
 
-不适用范围：`sparkzxl-framework`、`apollo-gateway-server`、前端协议契约、管理面 `R` 响应、Nacos 配置变更
+不适用范围：`sparkzxl-framework`、`apollo-gateway-server`、前端协议契约、管理面 `R` 响应。代码专项不直接
+修改 Nacos；Redis/数据库预算属于独立运行时配置项，见第 15 节。
 
 配套流程图：
 
@@ -88,7 +89,7 @@ Filter / MVC Advice / ErrorController
 | Controller、参数绑定、消息转换、Method Validation | 是 | 高优先级 `IamMvcFailureAdvice` |
 | 容器 `/error` 二次分派 | 已经离开原 Controller | `AuthErrorController` 使用原始 `ERROR_REQUEST_URI` |
 | 端点已返回 `ResponseEntity` | 响应已决定 | 不再渲染、不再重写 |
-| 异步或响应已提交后失败 | 不能安全重写 | 记录后保留原异常/部分响应 |
+| 异步 MVC 或响应已提交后失败 | 当前框架禁止 OAuth 端点异步 MVC；启动期拒绝违规返回类型 | 已提交响应保留原异常/部分响应，不二次写出 |
 
 因此最终机制不是“DispatcherServlet 按 path 选择一种全局响应包装”，而是：
 
@@ -434,7 +435,9 @@ Optional.empty = 明确查无客户端/上下文
 策略是决策组件，不是错误渲染组件：
 
 - allow/deny 必须通过 `ProtocolPolicyDecision`；
-- 策略异常由 `DefaultProtocolPolicyChain` 转为 deny；
+- 授权/签发策略异常由 `DefaultProtocolPolicyChain` 转为 deny；
+- introspection 范围策略或限流依赖异常按 RFC 7662 fail-closed 为 `active=false`，审计必须区分
+  `RATE_LIMITER_UNAVAILABLE` 与真实 `RATE_LIMITED`；
 - 日志只记录 policy id 和低敏结果，不记录凭据。
 
 ### 7.5 审计和可观测性
@@ -642,7 +645,7 @@ Optional.empty = 明确查无客户端/上下文
 - 成功响应和管理面 `R` 不变；
 - Boot2/Boot3 同步交付；
 - 先发布 SparkIAM，再更新 `spark-iam-server` 消费版本；
-- 数据库和 Nacos 不需要变更；
+- 代码与数据库不需要变更；Nacos 连接预算是独立运行时配置项，不属于代码回滚范围；
 - 回滚时分阶段回退 Host Adapter 翻译和 Guard 接线，保留已完成的统一响应边界；
 - 本地测试不等于目标环境 Redis/DB、浏览器或部署验收。
 
@@ -691,6 +694,26 @@ Optional.empty = 明确查无客户端/上下文
 - MVC Advice 与 Filter 均拒绝重写已提交响应；
 - `/admin/**` 不进入 OAuth 契约。
 
+2026-10-22 剩余评审收敛补充：
+
+- 授权回调把业务状态收敛为 RFC 授权端点标准错误；无可信回调时保留 `iam_error_code`。
+- Filter、MVC、`/error` 从粗粒度安全分类进一步解析 token / PAR / introspection / revocation /
+  JWKS / Discovery 等端点错误契约。
+- 所有 Java `Error` 传播给容器；OAuth 协议端点启动期拒绝异步 MVC 返回类型。
+- 密码先完成真实/dummy 校验，错误密码保持 `invalid_credentials`；正确密码命中锁定时返回
+  `account_locked` 与 30 秒向上取整的相对重试时间。
+- introspection 限流把真实超限与依赖不可用分开审计，协议均按 RFC 7662 fail-closed。
+- 协议失败 Boundary、Renderer、Filter、MVC Advice 均有 marker 契约，启动期强制完整且唯一。
+
+补充验证：
+
+```text
+SparkIAM Boot2 JDK 8 定向 59 tests：0 failures / 0 errors
+SparkIAM Boot3 JDK 21 定向 14 tests：0 failures / 0 errors
+SparkIAM endpoint renderer 定向 10 tests：0 failures / 0 errors
+spark-iam-server JDK 8 定向 48 tests：0 failures / 0 errors
+```
+
 本地验证：
 
 ```text
@@ -711,4 +734,41 @@ spark-iam-server: JDK 8 定向 19 tests
 - 发布 SparkIAM SNAPSHOT/正式版本并更新 `spark-iam-server` 依赖版本；
 - 目标环境部署、浏览器 OAuth 回归和监控验收。
 
-本地测试、安装和故障注入不构成目标环境验收；本专项未修改 Nacos，也未执行提交、推送或部署。
+本地测试、安装和故障注入不构成目标环境验收。2026-10-22 后续运行时配置任务已经发布并回读开发
+Nacos 的 `redis.yaml` 与 `spark-iam-server.yaml`；本代码专项未再次修改 Nacos，也未执行提交、推送或部署。
+
+## 15. 运行时配置、预算与目标环境门禁
+
+本节把代码实施与 Nacos 运行时实施分离。开发环境已有两个配置所有者：
+
+| DataId | 所有权 | 关键预算 |
+| --- | --- | --- |
+| `redis.yaml` | SparkIAM/Apollo 运行时 Redis 连接 | connect `1s`，command `3s`，命令重试不放大端点预算 |
+| `spark-iam-server.yaml` | 授权服务器数据库与数据源 | Druid `max-wait=3000ms`、连接错误重试 `0`、MySQL `connectTimeout=2000ms` |
+
+发布流程必须是：读取原值并保存带 SHA-256/Last-Modified 的备份，离线解析与 diff，使用 CAS 或单一
+操作员串行发布，GET 回读逐键比较，通过 `/actuator/env` 或等价运行时端点确认生效；连接池、Redis
+客户端或 HTTP 客户端不能动态收敛时必须受控重启。回滚优先恢复备份快照，再重启并执行健康检查与故障
+注入复测。
+
+预算不等式必须满足：
+
+```text
+单次 Redis/数据库调用上限
+  < 单请求应用响应截止时间
+  < 反向代理/网关超时
+  < 前端 15000ms 请求预算
+```
+
+当前开发配置中 MySQL `socketTimeout=10000ms` 与 Druid `max-wait=3000ms` 串行叠加后已达前端预算，
+没有为 DNS、TLS、代理和线程调度保留余量。目标环境实施前应将最坏数据库路径收敛到不超过 `8000ms`
+（建议 `socketTimeout<=6000ms` 并单独测量连接池耗尽），网关/反向代理截止时间设置在应用预算之后、
+前端预算之前。Redis 命令 `3s` 也必须与重试策略、连接池和网关预算合并计算，不得只看单客户端超时。
+
+目标环境门禁至少包含：
+
+1. Nacos 回读、Actuator 生效值与应用日志三者一致；
+2. Redis 不可用、数据库不可用、连接池耗尽各返回一次受控 `server_error` 或既定 fail-closed 响应；
+3. DNS 解析失败、TLS 握手失败、网关断路、请求中途断连均有超时上界和恢复证据；
+4. 浏览器 OAuth 登录、PAR、token、introspection、revocation、Discovery、JWKS 回归通过；
+5. 回滚配置并重启后恢复原预算与业务请求。
