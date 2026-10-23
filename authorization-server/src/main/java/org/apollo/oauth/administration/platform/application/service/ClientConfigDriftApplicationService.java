@@ -221,6 +221,9 @@ public class ClientConfigDriftApplicationService {
                     FIELD_PASSKEY_ROW, null, ClientConfigDriftVerdict.BLOCKED, null, false,
                     "缺少 tenant_passkey_config；请人工导入该租户的 rp_id 与 origins"));
         }
+        if (!Boolean.TRUE.equals(config.getEnabled())) {
+            return Collections.emptyList();
+        }
         Set<String> origins = splitOrigins(config.getOrigins());
         String invalid = TenantPasskeyWebAuthnPolicy.invalidReason(config.getRpId(), origins).orElse(null);
         if (invalid == null) {

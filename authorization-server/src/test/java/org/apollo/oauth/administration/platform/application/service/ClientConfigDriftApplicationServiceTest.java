@@ -2,6 +2,7 @@ package org.apollo.oauth.administration.platform.application.service;
 
 import com.github.sparkzxl.cache.service.CacheService;
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import org.apollo.oauth.administration.oauth.application.service.ApplicationClientAdmissionValidator;
 import org.apollo.oauth.administration.oauth.domain.repository.ApplicationClientRepository;
@@ -174,6 +175,18 @@ class ClientConfigDriftApplicationServiceTest {
         assertThat(item.getSuggestedAction()).contains("Nacos");
     }
 
+    @Test
+    void disabledPasskeyPlaceholderIsNotReportedAsDrift() {
+        when(applicationRepository.list()).thenReturn(Collections.emptyList());
+        when(passkeyConfigRepository.findByTenantId(TENANT)).thenReturn(Optional.of(passkeyPlaceholder()));
+
+        List<ClientConfigDriftItem> passkeyItems = service.scan().getItems().stream()
+                .filter(item -> item.getCategory() == ClientConfigDriftCategory.PASSKEY_RP)
+                .collect(java.util.stream.Collectors.toList());
+
+        assertThat(passkeyItems).isEmpty();
+    }
+
     private void stubClient(String redirectUri, String logoutRedirectUri) {
         ApplicationClient client = new ApplicationClient()
                 .setId(1L)
@@ -207,6 +220,11 @@ class ClientConfigDriftApplicationServiceTest {
     private static TenantPasskeyConfig passkeyConfig() {
         return new TenantPasskeyConfig().setTenantId(TENANT).setEnabled(true)
                 .setRpId("localhost").setOrigins("https://localhost:3000").setVersion(0);
+    }
+
+    private static TenantPasskeyConfig passkeyPlaceholder() {
+        return new TenantPasskeyConfig().setTenantId(TENANT).setEnabled(false)
+                .setRpId("").setOrigins("").setVersion(0);
     }
 
     private static DeploymentIssuerAddresses addresses(String sparkIamIssuer) {
