@@ -194,7 +194,7 @@ public class ApolloSocialInteractionService {
             if (StringUtils.isNotBlank(error) || StringUtils.isBlank(code)) {
                 return retry(consumed, "canceled");
             }
-            // 上下文已在交互接口层（InteractionContextRunner）绑定一次；此处只消费，不再二次绑定。
+            // 上下文已在交互接口层（ApolloInteractionContextRunner）绑定一次；此处只消费，不再二次绑定。
             FlowResult flowResult = socialLoginFlow.execute(new SocialLoginAuthenticationRequest(
                     providerId,
                     OAuth2CallbackRequest.builder()

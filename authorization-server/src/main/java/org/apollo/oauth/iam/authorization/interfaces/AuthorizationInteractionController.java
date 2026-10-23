@@ -12,7 +12,7 @@ import org.apollo.oauth.iam.authorization.domain.model.SocialInteractionCallback
 import org.apollo.oauth.iam.authorization.domain.repository.SocialInteractionStateIndex;
 import org.apollo.oauth.iam.authorization.application.exception.AuthorizationInteractionException;
 import org.apollo.oauth.iam.authorization.application.service.AuthorizationInteractionService;
-import org.apollo.oauth.iam.authorization.application.service.InteractionContextRunner;
+import org.apollo.oauth.iam.authorization.application.service.ApolloInteractionContextRunner;
 import org.apollo.oauth.iam.authorization.domain.model.AuthorizationInteractionResumeResult;
 import org.apollo.oauth.iam.authorization.application.model.AuthorizationInteractionResultVO;
 import org.apollo.oauth.iam.authorization.infrastructure.SsoSessionEffect;
@@ -51,7 +51,7 @@ public class AuthorizationInteractionController {
     private final SocialInteractionStateIndex stateIndex;
     private final SsoSessionEffect ssoSessionEffect;
     private final AuthorizationInteractionProductResponseAdapter productResponseAdapter;
-    private final InteractionContextRunner interactionContextRunner;
+    private final ApolloInteractionContextRunner interactionContextRunner;
 
     /**
      * AuthorizationInteractionController构造器。
@@ -68,7 +68,7 @@ public class AuthorizationInteractionController {
                                               ObjectProvider<SocialInteractionStateIndex> stateIndexProvider,
                                               SsoSessionEffect ssoSessionEffect,
                                               AuthorizationInteractionProductResponseAdapter productResponseAdapter,
-                                              InteractionContextRunner interactionContextRunner) {
+                                              ApolloInteractionContextRunner interactionContextRunner) {
         this.interactionService = interactionService;
         this.socialInteractionService = socialInteractionServiceProvider.getIfAvailable();
         this.stateIndex = stateIndexProvider.getIfAvailable();

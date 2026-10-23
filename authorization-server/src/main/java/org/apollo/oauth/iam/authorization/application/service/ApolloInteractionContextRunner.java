@@ -4,14 +4,15 @@ import com.github.sparkzxl.iam.core.context.OauthContext;
 import com.github.sparkzxl.iam.core.context.OauthContextManager;
 import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionContext;
 import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionStore;
-import java.io.IOException;
-import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.iam.authorization.application.exception.AuthorizationInteractionException;
 import org.apollo.oauth.iam.authorization.application.exception.InteractionActionIoException;
 import org.apollo.oauth.iam.shared.context.InteractionOauthContextResolver;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.util.Objects;
 
 /**
  * <p>
@@ -32,7 +33,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @ConditionalOnProperty(prefix = "spark-iam", name = "enabled", havingValue = "true")
-public class InteractionContextRunner {
+public class ApolloInteractionContextRunner {
 
     private final AuthorizationInteractionStore interactionStore;
     private final InteractionOauthContextResolver interactionResolver;
@@ -45,14 +46,12 @@ public class InteractionContextRunner {
      * @param interactionResolver 交互快照上下文解析器
      * @param oauthContextManager 上下文绑定管理器
      */
-    public InteractionContextRunner(AuthorizationInteractionStore interactionStore,
-                                    InteractionOauthContextResolver interactionResolver,
-                                    OauthContextManager oauthContextManager) {
+    public ApolloInteractionContextRunner(AuthorizationInteractionStore interactionStore,
+                                          InteractionOauthContextResolver interactionResolver,
+                                          OauthContextManager oauthContextManager) {
         this.interactionStore = Objects.requireNonNull(interactionStore, "interactionStore must not be null");
-        this.interactionResolver = Objects.requireNonNull(interactionResolver,
-                "interactionResolver must not be null");
-        this.oauthContextManager = Objects.requireNonNull(oauthContextManager,
-                "oauthContextManager must not be null");
+        this.interactionResolver = Objects.requireNonNull(interactionResolver, "interactionResolver must not be null");
+        this.oauthContextManager = Objects.requireNonNull(oauthContextManager, "oauthContextManager must not be null");
     }
 
     /**

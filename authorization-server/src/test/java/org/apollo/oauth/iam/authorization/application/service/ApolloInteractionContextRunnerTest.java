@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @author zhouxinlei
  * @since 2026-09-12
  */
-class InteractionContextRunnerTest {
+class ApolloInteractionContextRunnerTest {
 
     private final InMemoryAuthorizationInteractionStore interactionStore = new InMemoryAuthorizationInteractionStore();
     private final AtomicInteger bindCount = new AtomicInteger();
@@ -54,7 +54,7 @@ class InteractionContextRunnerTest {
             };
         }
     };
-    private final InteractionContextRunner runner = new InteractionContextRunner(interactionStore,
+    private final ApolloInteractionContextRunner runner = new ApolloInteractionContextRunner(interactionStore,
             new InteractionOauthContextResolver(), new OauthContextManager(countingBinder));
 
     @BeforeEach
@@ -171,7 +171,7 @@ class InteractionContextRunnerTest {
         AuthorizationInteractionStore failingStore = org.mockito.Mockito.mock(AuthorizationInteractionStore.class);
         org.mockito.Mockito.when(failingStore.findById("interaction-6"))
                 .thenThrow(new IllegalStateException("interaction store unavailable"));
-        InteractionContextRunner failingRunner = new InteractionContextRunner(failingStore,
+        ApolloInteractionContextRunner failingRunner = new ApolloInteractionContextRunner(failingStore,
                 new InteractionOauthContextResolver(), new OauthContextManager(countingBinder));
 
         IllegalStateException failure = assertThrows(IllegalStateException.class,

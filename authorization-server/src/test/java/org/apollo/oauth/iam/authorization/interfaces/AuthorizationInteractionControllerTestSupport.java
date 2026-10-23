@@ -8,7 +8,7 @@ import java.util.stream.Stream;
 import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
 import org.apollo.oauth.iam.authorization.application.service.ApolloSocialInteractionService;
 import org.apollo.oauth.iam.authorization.application.service.AuthorizationInteractionService;
-import org.apollo.oauth.iam.authorization.application.service.InteractionContextRunner;
+import org.apollo.oauth.iam.authorization.application.service.ApolloInteractionContextRunner;
 import org.apollo.oauth.iam.authorization.infrastructure.SsoSessionEffect;
 import org.springframework.beans.factory.ObjectProvider;
 
@@ -26,7 +26,7 @@ final class AuthorizationInteractionControllerTestSupport {
     static AuthorizationInteractionController forTesting(AuthorizationInteractionService interactionService,
                                                          ApolloSocialInteractionService socialInteractionService,
                                                          SsoSessionEffect ssoSessionEffect,
-                                                         InteractionContextRunner interactionContextRunner) {
+                                                         ApolloInteractionContextRunner interactionContextRunner) {
         return forTesting(interactionService, socialInteractionService,
                 new org.apollo.oauth.iam.authorization.infrastructure.security
                         .InMemorySocialInteractionStateIndex(),
@@ -48,7 +48,7 @@ final class AuthorizationInteractionControllerTestSupport {
                                                          org.apollo.oauth.iam.authorization.domain.repository
                                                                  .SocialInteractionStateIndex stateIndex,
                                                          SsoSessionEffect ssoSessionEffect,
-                                                         InteractionContextRunner interactionContextRunner) {
+                                                         ApolloInteractionContextRunner interactionContextRunner) {
         return new AuthorizationInteractionController(interactionService,
                 constantProvider(socialInteractionService),
                 constantProvider(stateIndex),

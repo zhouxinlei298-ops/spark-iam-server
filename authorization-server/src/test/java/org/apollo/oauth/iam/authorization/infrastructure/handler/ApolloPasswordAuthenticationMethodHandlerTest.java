@@ -84,7 +84,7 @@ class ApolloPasswordAuthenticationMethodHandlerTest {
                 () -> handler.authenticate(request()));
 
         assertEquals(OAuth2ErrorCodes.ACCOUNT_LOCKED, failure.code());
-        assertEquals("密码正确，但尝试次数过多，账号暂时锁定，请约 2 分钟后重试。", failure.getMessage());
+        assertEquals("登录尝试次数过多，账号暂时锁定，请约 2 分钟后重试。", failure.getMessage());
         assertTrue(failure.isDescriptionPublic());
     }
 

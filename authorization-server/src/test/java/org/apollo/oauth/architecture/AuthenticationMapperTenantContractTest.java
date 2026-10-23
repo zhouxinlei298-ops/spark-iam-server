@@ -77,11 +77,11 @@ class AuthenticationMapperTenantContractTest {
         CONTEXT_BINDING_MATRIX.put("/admin/personal/verification-credentials/**",
                 "IamAdminBearerInterceptor → ApolloOauthContextBinder（/admin/** 请求边界绑定）");
         CONTEXT_BINDING_MATRIX.put("/oauth/interactions/{id}（GET）",
-                "InteractionContextRunner（控制器内绑定一次）");
+                "ApolloInteractionContextRunner（控制器内绑定一次）");
         CONTEXT_BINDING_MATRIX.put("/oauth/interactions/resume|deny|social/authorize（POST）",
-                "InteractionContextRunner（控制器内绑定一次）");
+                "ApolloInteractionContextRunner（控制器内绑定一次）");
         CONTEXT_BINDING_MATRIX.put("/oauth/interactions/social/callback",
-                "InteractionContextRunner（state → interactionId → 控制器内绑定一次）");
+                "ApolloInteractionContextRunner（state → interactionId → 控制器内绑定一次）");
         CONTEXT_BINDING_MATRIX.put("/oauth/token（extension_password + 2FA、social_login_ticket、refresh 等）",
                 "OAuth2ContextAttributeFilter + ProtocolEndpointOauthContextResolver +"
                         + " ApolloClientContextSource（请求边界一次绑定）");

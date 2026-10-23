@@ -20,7 +20,7 @@ import org.apollo.oauth.iam.authorization.application.service.ApolloSocialIntera
 import org.apollo.oauth.iam.authorization.application.service.SocialCallbackUriFactory;
 import org.apollo.oauth.iam.authorization.domain.repository.AuthorizationSocialProviderFacade;
 import org.apollo.oauth.iam.authorization.application.service.AuthorizationInteractionService;
-import org.apollo.oauth.iam.authorization.application.service.InteractionContextRunner;
+import org.apollo.oauth.iam.authorization.application.service.ApolloInteractionContextRunner;
 import org.apollo.oauth.iam.authorization.infrastructure.SsoSessionEffect;
 import org.apollo.oauth.iam.authorization.interfaces.AuthorizationInteractionController;
 import org.apollo.oauth.iam.authorization.interfaces.AuthorizationInteractionProductResponseAdapter;
@@ -132,8 +132,8 @@ class SparkIamSocialLoginAssemblyTest {
         }
 
         @Bean
-        InteractionContextRunner interactionContextRunner() {
-            return mock(InteractionContextRunner.class);
+        ApolloInteractionContextRunner interactionContextRunner() {
+            return mock(ApolloInteractionContextRunner.class);
         }
 
         @Bean

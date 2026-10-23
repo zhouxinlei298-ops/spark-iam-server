@@ -27,7 +27,7 @@ import org.apollo.oauth.iam.authorization.domain.model.SocialInteractionCallback
 import org.apollo.oauth.iam.authorization.domain.model.SocialInteractionState;
 import org.apollo.oauth.iam.authorization.application.exception.AuthorizationInteractionException;
 import org.apollo.oauth.iam.authorization.application.service.AuthorizationInteractionService;
-import org.apollo.oauth.iam.authorization.application.service.InteractionContextRunner;
+import org.apollo.oauth.iam.authorization.application.service.ApolloInteractionContextRunner;
 import org.apollo.oauth.iam.authorization.domain.model.AuthorizationInteractionResumeResult;
 import org.apollo.oauth.iam.authorization.infrastructure.SsoSessionEffect;
 import org.apollo.oauth.iam.authorization.application.model.AuthorizationInteractionDenyDTO;
@@ -57,7 +57,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * P2 交付：架构守卫测试——交互接口层的每个入口都经 {@link InteractionContextRunner} 绑定一次上下文，
+ * P2 交付：架构守卫测试——交互接口层的每个入口都经 {@link ApolloInteractionContextRunner} 绑定一次上下文，
  * 缺上下文时 fail-closed（不再由 {@code AuthorizationInteractionContextFilter} 提供绑定）。
  *
  * @author zhouxinlei
@@ -124,7 +124,7 @@ class AuthorizationInteractionControllerContextBindingTest {
                 return delegate.bind(context);
             }
         };
-        InteractionContextRunner runner = new InteractionContextRunner(interactionStore,
+        ApolloInteractionContextRunner runner = new ApolloInteractionContextRunner(interactionStore,
                 new InteractionOauthContextResolver(), new OauthContextManager(countingBinder));
         controller = AuthorizationInteractionControllerTestSupport.forTesting(interactionService,
                 socialInteractionService, stateIndex, ssoSessionEffect, runner);

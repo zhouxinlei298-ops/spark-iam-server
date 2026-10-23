@@ -194,7 +194,7 @@ public class AuthorizationInteractionServiceImpl implements AuthorizationInterac
      * <p>该方法是交互页面的读取路径：幂等、不消费交互状态，且只下发服务端已公开或已脱敏的数据，
      * 不返回 secret、验证码、proof 或原始 assertion。</p>
      *
-     * @param interactionContext 入口层（{@code InteractionContextRunner}）已解析的交互快照
+     * @param interactionContext 入口层（{@code ApolloInteractionContextRunner}）已解析的交互快照
      * @return 登录交互展示模型，前端据其中的 {@code expectedAction} 选择渲染页面
      */
     @Override
@@ -1056,7 +1056,7 @@ public class AuthorizationInteractionServiceImpl implements AuthorizationInterac
     /**
      * 校验入口层已解析的交互快照仍在有效期内。
      *
-     * <p>入口层（{@code InteractionContextRunner}）已经读取一次交互快照，应用服务不再重复
+     * <p>入口层（{@code ApolloInteractionContextRunner}）已经读取一次交互快照，应用服务不再重复
      * {@code interactionStore.findById}；过期判定与移除语义与 {@link #findActive(String)} 保持一致。</p>
      *
      * @param context 入口层已解析的交互快照；{@code null} 表示交互不存在

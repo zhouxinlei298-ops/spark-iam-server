@@ -113,9 +113,9 @@ public class ApolloPasswordAuthenticationMethodHandler implements PasswordAuthen
     private static String retryAfterText(long retryAfterSeconds) {
         long seconds = roundedRetryAfterSeconds(retryAfterSeconds);
         if (seconds < 60L) {
-            return "密码正确，但尝试次数过多，账号暂时锁定，请约 " + seconds + " 秒后重试。";
+            return "登录尝试次数过多，账号暂时锁定，请约 " + seconds + " 秒后重试。";
         }
         long minutes = (seconds + 59L) / 60L;
-        return "密码正确，但尝试次数过多，账号暂时锁定，请约 " + minutes + " 分钟后重试。";
+        return "登录尝试次数过多，账号暂时锁定，请约 " + minutes + " 分钟后重试。";
     }
 }
