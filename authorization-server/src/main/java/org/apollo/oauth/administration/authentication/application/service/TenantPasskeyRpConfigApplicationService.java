@@ -20,7 +20,10 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.TenantInf
 import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantPasskeyConfig;
 import org.apollo.oauth.administration.shared.application.port.RequestContextScope;
 import org.apollo.oauth.administration.authentication.domain.model.TenantPasskeyWebAuthnPolicy;
+import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.iam.authorization.domain.repository.PasskeyCredentialRepository;
+import org.apollo.oauth.administration.platform.application.service.TenantInteractionFrontendApplicationService;
+import org.apollo.oauth.administration.platform.application.model.InteractionFrontendVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
  * @version 1.0
  * @since 2026-09-18 00:00:00
  */
+@Slf4j
 @Service
 public class TenantPasskeyRpConfigApplicationService {
 
@@ -47,6 +51,7 @@ public class TenantPasskeyRpConfigApplicationService {
     private final TenantInfoRepository tenantInfoRepository;
     private final PasskeyCredentialRepository passkeyCredentialRepository;
     private final RequestContextScope requestContextScope;
+    private final TenantInteractionFrontendApplicationService interactionFrontendApplicationService;
 
     /**
      * 创建租户PasskeyRP配置应用服务
@@ -59,11 +64,13 @@ public class TenantPasskeyRpConfigApplicationService {
     public TenantPasskeyRpConfigApplicationService(TenantPasskeyConfigRepository repository,
                                                    TenantInfoRepository tenantInfoRepository,
                                                    PasskeyCredentialRepository passkeyCredentialRepository,
-                                                   RequestContextScope requestContextScope) {
+                                                   RequestContextScope requestContextScope,
+                                                   TenantInteractionFrontendApplicationService interactionFrontendApplicationService) {
         this.repository = repository;
         this.tenantInfoRepository = tenantInfoRepository;
         this.passkeyCredentialRepository = passkeyCredentialRepository;
         this.requestContextScope = requestContextScope;
+        this.interactionFrontendApplicationService = interactionFrontendApplicationService;
     }
 
     /**
@@ -199,9 +206,45 @@ public class TenantPasskeyRpConfigApplicationService {
                 .setOrigins(config == null ? Collections.emptyList() : splitOrigins(config.getOrigins()))
                 .setVersion(config == null ? null : config.getVersion())
                 .setRpIdLocked(rpIdLocked)
-                .setAllowedRpIds(config == null ? Collections.emptyList()
-                        : Collections.singletonList(config.getRpId()))
+                .setAllowedRpIds(allowedRpIds(config))
                 .setAllowedOrigins(config == null ? Collections.emptyList() : splitOrigins(config.getOrigins()));
+    }
+
+    /**
+     * rp_id 候选派生：已保存值优先，其余从部署下发的交互页前端登记表 origin 域名推导。
+     *
+     * <p>登记表 origin 即部署可信域（默认前端 origin 必须等于部署 browser origin），
+     * 候选 host 需通过 {@link TenantPasskeyWebAuthnPolicy} 的 rp_id/origin 组合校验；
+     * 登记表读取失败或为空时回落仅返回已保存值，不阻断配置页。</p>
+     *
+     * @param config 当前配置行；可为空
+     * @return 去重后的 rp_id 候选列表
+     */
+    private List<String> allowedRpIds(TenantPasskeyConfig config) {
+        List<String> candidates = new ArrayList<>();
+        if (config != null && StringUtils.isNotBlank(config.getRpId())) {
+            candidates.add(TenantPasskeyWebAuthnPolicy.normalizeRpId(config.getRpId()));
+        }
+        try {
+            for (InteractionFrontendVO frontend : interactionFrontendApplicationService.registry()) {
+                String host = frontend.getOrigin() == null ? null : frontend.getOrigin().getHost();
+                if (host == null) {
+                    continue;
+                }
+                String rpId = TenantPasskeyWebAuthnPolicy.normalizeRpId(host);
+                if (candidates.contains(rpId)) {
+                    continue;
+                }
+                boolean valid = !TenantPasskeyWebAuthnPolicy
+                        .invalidReason(rpId, Collections.singletonList("https://" + rpId)).isPresent();
+                if (valid) {
+                    candidates.add(rpId);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("rp_id 候选从交互页前端登记表派生失败，回落仅返回已保存值", e);
+        }
+        return Collections.unmodifiableList(candidates);
     }
 
     private static List<String> splitOrigins(String csv) {

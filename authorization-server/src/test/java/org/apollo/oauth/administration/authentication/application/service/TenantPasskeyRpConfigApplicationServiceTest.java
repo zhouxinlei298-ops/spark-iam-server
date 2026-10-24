@@ -48,13 +48,15 @@ class TenantPasskeyRpConfigApplicationServiceTest {
     private TenantInfoRepository tenantInfoRepository;
     @Mock
     private PasskeyCredentialRepository passkeyCredentialRepository;
+    @Mock
+    private org.apollo.oauth.administration.platform.application.service.TenantInteractionFrontendApplicationService interactionFrontendApplicationService;
 
     private TenantPasskeyRpConfigApplicationService service;
 
     @BeforeEach
     void setUp() {
         service = new TenantPasskeyRpConfigApplicationService(repository, tenantInfoRepository,
-                passkeyCredentialRepository, new RequestLocalContextScope());
+                passkeyCredentialRepository, new RequestLocalContextScope(), interactionFrontendApplicationService);
     }
 
     @Test
