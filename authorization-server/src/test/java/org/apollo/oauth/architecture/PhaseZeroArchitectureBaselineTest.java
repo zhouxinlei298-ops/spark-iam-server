@@ -290,6 +290,9 @@ class PhaseZeroArchitectureBaselineTest {
                 "sys_protected_field_mode_state",
                 "sys_protected_field_reveal_audit",
                 "sys_protected_field_value",
+                // 公开账号安全（047）：同库操作记录与密码重置撤销待办，v2/0001–0004 双方言迁移。
+                "sys_public_account_operation",
+                "sys_public_password_reset_revocation",
                 "sys_resource",
                 "sys_role_attribute",
                 "sys_role_authority",
