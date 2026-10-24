@@ -63,6 +63,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final DictRepository dictRepository;
     private final ExtendedAttributeService extendedAttributeService;
     private final RBACExecutorFactory rbacExecutorFactory;
+    private final PrincipalDefaultsService principalDefaultsService;
 
     /**
      * 分页条件查询
@@ -185,6 +186,8 @@ public class OrganizationServiceImpl implements OrganizationService {
     /** 普通管理展示列表，数据库最多返回500条；完整集合仍使用原list契约。 */
     @Override
     public List<OrganizationVO> listForManagement(OrganizationDTO organizationDto) {
+        // 管理端数据源始终确保默认主体数据存在，避免空租户下拉无选项
+        principalDefaultsService.ensureDefaults();
         return findList(organizationDto, true);
     }
 

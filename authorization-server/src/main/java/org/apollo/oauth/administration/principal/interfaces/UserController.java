@@ -219,7 +219,7 @@ public class UserController {
     @HttpRequestLog(value = "重置用户密码", request = false)
     @OptLogRecord(bizNo = "#p0.id", category = "用户信息", template = "重置用户密码")
     @PostMapping("/resetPassword")
-    public boolean resetPassword(@Validated @RequestBody ResetUserPasswordDTO resetUserPasswordDto) {
+    public boolean resetPassword(@Validated @RequestBody UserResetPasswordDTO resetUserPasswordDto) {
         return userService.resetPassword(resetUserPasswordDto);
     }
 

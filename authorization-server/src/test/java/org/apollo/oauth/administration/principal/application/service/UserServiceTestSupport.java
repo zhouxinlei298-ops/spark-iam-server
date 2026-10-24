@@ -2,6 +2,7 @@ package org.apollo.oauth.administration.principal.application.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import java.util.Collections;
+import static org.mockito.Mockito.mock;
 import org.apollo.oauth.administration.principal.application.service.query.OrganizationCountEnhancer;
 import org.apollo.oauth.administration.principal.application.service.query.RBACDataPageAssemblerFactory;
 import org.apollo.oauth.administration.principal.application.service.query.RBACDataQueryValidator;
@@ -39,7 +40,7 @@ final class UserServiceTestSupport {
                                           CurrentTenantProvider currentTenantProvider,
                                           ProtectedProjectionLifecycle protectedProjectionLifecycle) {
         return new UserServiceImpl(userRepository, extendedAttributeService, userRoleRelationRepository,
-                passwordBlockRepository, rbacExecutorFactory,
+                passwordBlockRepository, mock(PasswordPolicyValidator.class), rbacExecutorFactory,
                 userCenterProtectionOperations, userProtectionService, protectedQueryCriteriaApplier,
                 currentTenantProvider, protectedProjectionLifecycle, new RBACDataQueryValidator(),
                 new UserPageRelationSnapshotLoader(userRoleRelationRepository),
@@ -59,7 +60,7 @@ final class UserServiceTestSupport {
                                           ProtectedProjectionLifecycle protectedProjectionLifecycle,
                                           RBACDataPageAssemblerFactory rbacDataPageAssemblerFactory) {
         return new UserServiceImpl(userRepository, extendedAttributeService, userRoleRelationRepository,
-                passwordBlockRepository, rbacExecutorFactory,
+                passwordBlockRepository, mock(PasswordPolicyValidator.class), rbacExecutorFactory,
                 userCenterProtectionOperations, userProtectionService, protectedQueryCriteriaApplier,
                 currentTenantProvider, protectedProjectionLifecycle, new RBACDataQueryValidator(),
                 new UserPageRelationSnapshotLoader(userRoleRelationRepository),

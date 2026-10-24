@@ -38,6 +38,7 @@ public class TenantBootstrapPlanApplier {
     private final PlatformTemplateProvisioningPort platformTemplateProvisioningPort;
     private final UserService userService;
     private final ApplicationProvisioningPort applicationProvisioningPort;
+    private final PrincipalDefaultsService principalDefaultsService;
 
     /**
      * 在当前租户保存事务中初始化默认数据。
@@ -66,5 +67,8 @@ public class TenantBootstrapPlanApplier {
         plan.getApplications().forEach(applicationProvisioningPort::provision);
 
         platformTemplateProvisioningPort.provision(plan.getTemplates(), plan.getTemplateFields());
+
+        // 初始化默认主体数据：即使模板未覆盖组织/岗位/角色，新租户也始终有可用的默认 RBAC 选项
+        principalDefaultsService.ensureDefaults();
     }
 }

@@ -22,8 +22,8 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "ResetUserPasswordDTO", description = "重置用户密码对象")
-public class ResetUserPasswordDTO implements Serializable {
+@ApiModel(value = "UserResetPasswordDTO", description = "重置用户密码对象")
+public class UserResetPasswordDTO implements Serializable {
 
     private static final long serialVersionUID = -2199045237407288126L;
     @ApiModelProperty("用户id")

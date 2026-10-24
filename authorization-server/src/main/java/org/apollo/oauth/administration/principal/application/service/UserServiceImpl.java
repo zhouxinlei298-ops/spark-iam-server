@@ -79,6 +79,7 @@ public class UserServiceImpl implements UserService {
     private final ExtendedAttributeService extendedAttributeService;
     private final UserRoleRelationRepository userRoleRelationRepository;
     private final PasswordBlockRepository passwordBlockRepository;
+    private final PasswordPolicyValidator passwordPolicyValidator;
     private final RBACExecutorFactory rbacExecutorFactory;
     private final UserCenterProtectionOperations userCenterProtectionOperations;
     private final UserProtectionService userProtectionService;
@@ -495,11 +496,9 @@ public class UserServiceImpl implements UserService {
         String tenantId = currentTenantProvider.currentTenantId();
         ArgumentAssert.notEmpty(tenantId, "租户不能为空");
         long count = userRepository.countByTenantIdAndUsername(tenantId, username);
-        long counted = passwordBlockRepository.count(new LambdaQueryWrapper<PasswordBlock>()
-                .eq(PasswordBlock::getBlockList, userSaveDto.getPassword())
-                .eq(PasswordBlock::getStatus, Boolean.TRUE));
         ArgumentAssert.isFalse(count > 0, "用户已存在");
-        ArgumentAssert.isFalse(counted > 0, "该密码存在泄露风险，请重新换个复杂密码");
+        // 密码策略（泄露黑名单 + 强度，租户策略优先）统一由 PasswordPolicyValidator 校验
+        passwordPolicyValidator.checkForUserSave(userSaveDto.getPassword());
     }
 
     /**
@@ -1026,7 +1025,9 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     @Override
-    public boolean resetPassword(ResetUserPasswordDTO resetUserPasswordDto) {
+    public boolean resetPassword(UserResetPasswordDTO resetUserPasswordDto) {
+        // 重置密码走统一密码策略：泄露黑名单 + 强度（租户策略优先，基线兜底），与前端口径一致
+        passwordPolicyValidator.checkResetPassword(resetUserPasswordDto.getPassword());
         User user = userRepository.getByIdCache(resetUserPasswordDto.getId());
         String encodePassword = PasswordUtils.encodePassword(resetUserPasswordDto.getPassword());
         User updateUser = new User();

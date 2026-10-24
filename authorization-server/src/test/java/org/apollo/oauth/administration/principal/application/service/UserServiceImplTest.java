@@ -198,7 +198,7 @@ class UserServiceImplTest {
     void resetPasswordCarriesTrustedVersionAndReturnsOptimisticConflict() {
         when(userRepository.getByIdCache(42L)).thenReturn(new User().setId(42L).setVersion(7));
         when(userRepository.updateById(any(User.class))).thenReturn(false);
-        assertThat(userService.resetPassword(new org.apollo.oauth.administration.principal.application.model.ResetUserPasswordDTO()
+        assertThat(userService.resetPassword(new org.apollo.oauth.administration.principal.application.model.UserResetPasswordDTO()
                 .setId(42L).setPassword("new-test-password"))).isFalse();
         org.mockito.ArgumentCaptor<User> update=org.mockito.ArgumentCaptor.forClass(User.class);
         verify(userRepository).updateById(update.capture());

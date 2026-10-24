@@ -209,7 +209,7 @@ public interface UserService {
      * @param resetUserPasswordDto 重置用户密码对象
      * @return boolean
      */
-    boolean resetPassword(ResetUserPasswordDTO resetUserPasswordDto);
+    boolean resetPassword(UserResetPasswordDTO resetUserPasswordDto);
 
     /**
      * 根据用户账号信息

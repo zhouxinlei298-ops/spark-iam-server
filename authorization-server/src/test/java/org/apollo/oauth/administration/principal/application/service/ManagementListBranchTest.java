@@ -35,7 +35,8 @@ class ManagementListBranchTest {
         OrganizationRepository repository = mock(OrganizationRepository.class);
         OrganizationServiceImpl service = new OrganizationServiceImpl(repository, mock(UserRepository.class),
                 mock(DictRepository.class),
-                mock(ExtendedAttributeService.class), mock(RBACExecutorFactory.class));
+                mock(ExtendedAttributeService.class), mock(RBACExecutorFactory.class),
+                mock(PrincipalDefaultsService.class));
         OrganizationDTO query = new OrganizationDTO();
         query.setIdList(Arrays.asList(1L, 2L));
         when(repository.list(any(QueryWrapper.class))).thenAnswer(invocation -> {
