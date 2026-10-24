@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.PreDestroy;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.apollo.oauth.administration.platform.domain.model.DatabaseType;
 import org.apollo.oauth.administration.platform.infrastructure.entity.DatasourceConfig;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -112,11 +113,12 @@ public class DataSourceManagerFactory {
      * @return HikariDataSource
      */
     private HikariDataSource createDataSource(DatasourceConfig config) {
+        DatabaseType dbType = DatabaseType.fromName(config.getDbType());
         HikariConfig hikariConfig = new HikariConfig();
-        hikariConfig.setJdbcUrl(config.getUrl());
+        hikariConfig.setJdbcUrl(dbType.buildUrl(config.getHost(), config.getPort(), config.getDatabaseName()));
         hikariConfig.setUsername(config.getUsername());
         hikariConfig.setPassword(config.getPassword());
-        hikariConfig.setDriverClassName(config.getDriverClassName());
+        hikariConfig.setDriverClassName(dbType.driverClassName());
         hikariConfig.setMaximumPoolSize(10);
         hikariConfig.setConnectionTimeout(30000);
         hikariConfig.setIdleTimeout(600000);

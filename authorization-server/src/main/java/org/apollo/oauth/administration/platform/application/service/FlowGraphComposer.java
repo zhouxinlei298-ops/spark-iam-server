@@ -362,6 +362,8 @@ public class FlowGraphComposer {
         List<FlowGraphEdgeVO> simplifiedEdges = new ArrayList<FlowGraphEdgeVO>();
         boolean hasComplete = false;
         boolean hasProtocolFailure = false;
+        Set<String> completedSources = new HashSet<String>();
+        Set<String> protocolFailureSources = new HashSet<String>();
         for (FlowGraphEdgeVO edge : runtimeEdges) {
             String targetId = edge.getTargetId();
             if (!isTerminalProjection(edge)) {
@@ -376,6 +378,11 @@ public class FlowGraphComposer {
 
             boolean protocolFailure = FlowRouteDirective.PROTOCOL_FAILURE.equals(directiveOf(edge))
                     || FlowOutcome.ERROR.value().equals(edge.getOutcome());
+            // 同一源节点的多条终止边折叠到同一出口（如 SUCCESS 与 SKIPPED 都结束），去重避免产生重复边 id。
+            if (protocolFailure ? !protocolFailureSources.add(edge.getSourceId())
+                    : !completedSources.add(edge.getSourceId())) {
+                continue;
+            }
             FlowGraphEdgeVO terminalEdge = new FlowGraphEdgeVO();
             terminalEdge.setId("edge:simplified:" + (protocolFailure ? "protocol-failure" : "complete")
                     + ":" + edge.getSourceId());

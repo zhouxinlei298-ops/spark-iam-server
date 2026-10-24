@@ -14,6 +14,7 @@ import org.apollo.oauth.administration.platform.application.model.DatasourceConf
 import org.apollo.oauth.administration.platform.application.model.DatasourceConfigUpdateDTO;
 import org.apollo.oauth.administration.platform.application.model.DatasourceConfigVO;
 import org.apollo.oauth.administration.platform.application.service.DatasourceConfigService;
+import org.apollo.oauth.administration.platform.domain.model.DatabaseType;
 import org.apollo.oauth.administration.platform.domain.repository.DatasourceConfigRepository;
 import org.apollo.oauth.administration.platform.infrastructure.datasource.DataSourceManagerFactory;
 import org.apollo.oauth.administration.platform.infrastructure.entity.DatasourceConfig;
@@ -103,8 +104,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
      * @since 2025-04-10
      */
     private Page<DatasourceConfigVO> enhancePageResult(Page<DatasourceConfigVO> datasourceConfigVoPage) {
-        datasourceConfigVoPage.getRecords().forEach(datasourceConfigVO -> {
-        });
+        datasourceConfigVoPage.getRecords().forEach(this::applyDbTypeName);
         return datasourceConfigVoPage;
     }
 
@@ -195,8 +195,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
      * @since 2025-04-10
      */
     private List<DatasourceConfigVO> enhanceListResult(List<DatasourceConfigVO> datasourceConfigVoList) {
-        datasourceConfigVoList.forEach(datasourceConfigVO -> {
-        });
+        datasourceConfigVoList.forEach(this::applyDbTypeName);
         return datasourceConfigVoList;
     }
 
@@ -236,7 +235,19 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
      * @since 2025-04-10
      */
     private DatasourceConfigVO enhanceResult(DatasourceConfigVO datasourceConfigVO) {
+        applyDbTypeName(datasourceConfigVO);
         return datasourceConfigVO;
+    }
+
+    /**
+     * 为 VO 补充数据库类型友好名。
+     *
+     * @param vo 数据源配置 VO
+     */
+    private void applyDbTypeName(DatasourceConfigVO vo) {
+        if (vo != null && vo.getDbType() != null && DatabaseType.isSupported(vo.getDbType())) {
+            vo.setDbTypeName(DatabaseType.fromName(vo.getDbType()).displayName());
+        }
     }
 
     /**
@@ -263,7 +274,10 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
      * @since 2025-04-10
      */
     private void saveCheck(DatasourceConfigSaveDTO datasourceConfigSaveDto) {
-
+        assertDatabaseType(datasourceConfigSaveDto.getDbType(), datasourceConfigSaveDto.getHost(),
+                datasourceConfigSaveDto.getPort());
+        ArgumentAssert.isTrue(datasourceConfigRepository.getByCode(datasourceConfigSaveDto.getCode()) == null,
+                "数据源编码已存在");
     }
 
     /**
@@ -292,6 +306,11 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
         DatasourceConfig existingConfig = datasourceConfigRepository.getById(datasourceConfigUpdateDto.getId());
         updateCheck(datasourceConfigUpdateDto);
         DatasourceConfig datasourceConfig = convertUpdateDatasourceConfigModel(datasourceConfigUpdateDto);
+        String password = datasourceConfigUpdateDto.getPassword();
+        if (password == null || password.trim().isEmpty()) {
+            // 密码留空表示不修改：置空让 update(entity, wrapper) 忽略该字段，保留库中原值。
+            datasourceConfig.setPassword(null);
+        }
         LambdaUpdateWrapper<DatasourceConfig> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(datasourceConfig, lambdaUpdateWrapper);
         boolean result = datasourceConfigRepository.update(datasourceConfig, lambdaUpdateWrapper);
@@ -309,7 +328,26 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
      * @since 2025-04-10
      */
     private void updateCheck(DatasourceConfigUpdateDTO datasourceConfigUpdateDto) {
+        assertDatabaseType(datasourceConfigUpdateDto.getDbType(), datasourceConfigUpdateDto.getHost(),
+                datasourceConfigUpdateDto.getPort());
+        DatasourceConfig existingByCode = datasourceConfigRepository.getByCode(datasourceConfigUpdateDto.getCode());
+        ArgumentAssert.isTrue(existingByCode == null || existingByCode.getId().equals(datasourceConfigUpdateDto.getId()),
+                "数据源编码已存在");
+    }
 
+    /**
+     * 校验数据库类型在受支持集合内，并按类型校验 host/port。
+     *
+     * @param dbType 数据库类型枚举名
+     * @param host   主机
+     * @param port   端口
+     */
+    private void assertDatabaseType(String dbType, String host, Integer port) {
+        ArgumentAssert.isTrue(DatabaseType.isSupported(dbType), "数据库类型不受支持");
+        if (DatabaseType.fromName(dbType).requiresHostPort()) {
+            ArgumentAssert.isTrue(host != null && !host.trim().isEmpty(), "主机不能为空");
+            ArgumentAssert.notNull(port, "端口不能为空");
+        }
     }
 
     /**

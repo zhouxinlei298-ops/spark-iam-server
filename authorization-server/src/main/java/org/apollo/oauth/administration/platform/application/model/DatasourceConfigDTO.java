@@ -40,17 +40,8 @@ public class DatasourceConfigDTO implements Serializable {
     @ApiModelProperty(value = "数据源名称")
     private String name;
 
-    @ApiModelProperty(value = "数据源链接")
-    private String url;
-
-    @ApiModelProperty(value = "数据源用户名")
-    private String username;
-
-    @ApiModelProperty(value = "数据源密码")
-    private String password;
-
-    @ApiModelProperty(value = "数据源驱动")
-    private String driverClassName;
+    @ApiModelProperty(value = "数据库类型")
+    private String dbType;
 
     @ApiModelProperty(value = "是否启用（1是0否）")
     private Boolean status;

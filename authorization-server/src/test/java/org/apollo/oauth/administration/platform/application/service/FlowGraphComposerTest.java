@@ -172,6 +172,37 @@ class FlowGraphComposerTest {
     }
 
     @Test
+    void simplifiedViewCollapsesMultipleTerminalEdgesToSingleCompleteEdge() {
+        FlowTypeBlueprintRegistry registry = new FlowTypeBlueprintRegistry(
+                Collections.singletonList(new BrowserFlowBlueprintContributor(false)));
+        FlowGraphComposer composer = new FlowGraphComposer(registry,
+                new FlowTaskRegistry(Collections.emptyList(), Collections.emptyList()));
+
+        org.apollo.oauth.administration.platform.application.model.FlowGraphVO graph = composer.compose(
+                "browser-default", "browser", 1, "PUBLISHED", "PLATFORM_VERSION",
+                Collections.singletonList(new FlowGraphComposer.ExecutionView("consent", "consent",
+                        "CONDITIONAL", "consent-condition")),
+                Arrays.asList(new FlowGraphComposer.EdgeView("c-success", "consent", null,
+                                "SUCCESS", null, false, "NEXT"),
+                        new FlowGraphComposer.EdgeView("c-skipped", "consent", null,
+                                "SKIPPED", null, false, "NEXT"),
+                        new FlowGraphComposer.EdgeView("c-error", "consent", null,
+                                "ERROR", null, false, "PROTOCOL_FAILURE")),
+                Collections.emptyList(),
+                FlowGraphViewMode.SIMPLIFIED);
+
+        // 同一源节点的 SUCCESS 与 SKIPPED 都终止，折叠后只能各保留一条 complete / protocol-failure 边，不允许重复 id。
+        long completeCount = graph.getEdges().stream()
+                .filter(edge -> "edge:simplified:complete:execution:consent".equals(edge.getId())).count();
+        long failureCount = graph.getEdges().stream()
+                .filter(edge -> "edge:simplified:protocol-failure:execution:consent".equals(edge.getId())).count();
+        assertEquals(1L, completeCount, "终止 SUCCESS 与 SKIPPED 应折叠为单条 complete 边");
+        assertEquals(1L, failureCount, "终止 ERROR 应折叠为单条 protocol-failure 边");
+        assertTrue(graph.getValid());
+        assertTrue(graph.getDiagnostics().isEmpty());
+    }
+
+    @Test
     void explicitRuntimeViewKeepsStoredTerminalNodes() {
         FlowTypeBlueprintRegistry registry = new FlowTypeBlueprintRegistry(
                 Collections.singletonList(new BrowserFlowBlueprintContributor(false)));

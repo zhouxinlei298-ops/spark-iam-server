@@ -27,4 +27,7 @@ public class ApplicationCacheDTO implements Serializable {
     @ApiModelProperty("key")
     private String key;
 
+    @ApiModelProperty("缓存类型")
+    private String type;
+
 }

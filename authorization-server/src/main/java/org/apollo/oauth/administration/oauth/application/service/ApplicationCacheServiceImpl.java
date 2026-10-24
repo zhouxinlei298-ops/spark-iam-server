@@ -2,14 +2,13 @@ package org.apollo.oauth.administration.oauth.application.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.cache.redis.RedisOps;
-import com.github.sparkzxl.core.entity.cache.CacheExpireKey;
-import com.github.sparkzxl.core.thread.ThreadPoolExecutorFactory;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.*;
+import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apollo.oauth.administration.oauth.application.model.ApplicationCacheVO;
 import org.apollo.oauth.administration.shared.application.service.ApplicationCacheService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.connection.DataType;
@@ -29,12 +28,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class ApplicationCacheServiceImpl implements ApplicationCacheService {
 
-    // 优化线程池配置
-    private final ExecutorService executorService = ThreadPoolExecutorFactory.getThreadPoolExecutor(
-            4,
-            8,
-            60,
-            100, "redis-cache-thread-pool", new ThreadPoolExecutor.CallerRunsPolicy());
     @Autowired
     private RedisOps redisOps;
     @Autowired
@@ -44,8 +37,8 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
      * {@inheritDoc}
      */
     @Override
-    public Page<CacheExpireKey> findKeyPage(Integer current, Integer size, String key) {
-        Page<CacheExpireKey> page = new Page<>(current, size);
+    public Page<ApplicationCacheVO> findKeyPage(Integer current, Integer size, String key, String type) {
+        Page<ApplicationCacheVO> page = new Page<>(current, size);
 
         // 参数校验
         if (ObjectUtils.isEmpty(current) || current < 1) {
@@ -58,34 +51,51 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
         String pattern = StringUtils.isBlank(key) ? "*" : key;
 
         try {
-            // 使用同一个线程池执行所有异步任务
-            CompletableFuture<List<String>> keyListFuture = CompletableFuture.supplyAsync(() ->
-                    scanKeys(pattern), executorService);
+            // 单次 SCAN 取键列表，避免重复扫描
+            List<String> keyList = scanKeys(pattern);
 
-            CompletableFuture<Long> totalFuture = CompletableFuture.supplyAsync(() ->
-                    getTotalKeyCount(pattern), executorService);
+            // SCAN 只按 key 匹配，类型过滤在内存完成
+            if (StringUtils.isNotBlank(type)) {
+                keyList = filterByType(keyList, type);
+            }
 
-            // 获取异步任务结果
-            List<String> keyList = keyListFuture.get(30, TimeUnit.SECONDS);
-            Long total = totalFuture.get(30, TimeUnit.SECONDS);
+            page.setTotal((long) keyList.size());
 
-            page.setTotal(total);
-
-            // 计算分页数据
             int startIndex = Math.max(0, (current - 1) * size);
             int endIndex = Math.min(startIndex + size, keyList.size());
 
             if (startIndex < endIndex) {
                 List<String> subKeyList = keyList.subList(startIndex, endIndex);
-                List<CacheExpireKey> cacheExpireKeys = fetchCacheExpireKeys(subKeyList);
-                page.setRecords(cacheExpireKeys);
+                page.setRecords(fetchCacheExpireKeys(subKeyList));
             }
-        } catch (InterruptedException | ExecutionException | TimeoutException e) {
+        } catch (Exception e) {
             log.error("获取Redis缓存分页数据失败", e);
             Thread.currentThread().interrupt();
         }
 
         return page;
+    }
+
+    /**
+     * 按类型过滤键列表。
+     *
+     * @param keys 键列表
+     * @param type 目标类型
+     * @return 过滤后的键列表
+     */
+    private List<String> filterByType(List<String> keys, String type) {
+        List<String> result = new ArrayList<>();
+        for (String key : keys) {
+            try {
+                DataType dataType = redisTemplate.type(key);
+                if (type.equals(dataType.code())) {
+                    result.add(key);
+                }
+            } catch (Exception e) {
+                log.warn("获取Redis键类型失败, key: {}", key, e);
+            }
+        }
+        return result;
     }
 
     /**
@@ -150,8 +160,8 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
      * @param keys 缓存键集合
      * @return List<CacheExpireKey>
      */
-    private List<CacheExpireKey> fetchCacheExpireKeys(List<String> keys) {
-        List<CacheExpireKey> result = new ArrayList<>();
+    private List<ApplicationCacheVO> fetchCacheExpireKeys(List<String> keys) {
+        List<ApplicationCacheVO> result = new ArrayList<>();
 
         // 批量处理，减少网络开销
         for (String key : keys) {
@@ -161,7 +171,7 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
                 if (ObjectUtils.isEmpty(type)) {
                     type = DataType.NONE;
                 }
-                result.add(new CacheExpireKey(key, type.code(), expire));
+                result.add(new ApplicationCacheVO(key, type.code(), expire, sizeOf(key, type)));
             } catch (Exception e) {
                 log.warn("获取Redis键信息失败, key: {}", key, e);
                 // 单个键获取失败不影响整体结果
@@ -169,6 +179,30 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
         }
 
         return result;
+    }
+
+    /**
+     * 按类型获取键的大小。
+     *
+     * @param key  键
+     * @param type 类型
+     * @return 大小（STRLEN/HLEN/LLEN/SCARD/ZCARD），无法获取时为 null
+     */
+    private Long sizeOf(String key, DataType type) {
+        switch (type) {
+            case STRING:
+                return redisTemplate.opsForValue().size(key);
+            case HASH:
+                return redisTemplate.opsForHash().size(key);
+            case LIST:
+                return redisTemplate.opsForList().size(key);
+            case SET:
+                return redisTemplate.opsForSet().size(key);
+            case ZSET:
+                return redisTemplate.opsForZSet().size(key);
+            default:
+                return null;
+        }
     }
 
     /**

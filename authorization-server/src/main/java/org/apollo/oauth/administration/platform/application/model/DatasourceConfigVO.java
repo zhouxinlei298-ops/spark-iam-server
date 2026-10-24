@@ -1,6 +1,7 @@
 package org.apollo.oauth.administration.platform.application.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
@@ -43,17 +44,27 @@ public class DatasourceConfigVO implements Serializable {
     @ApiModelProperty(value = "数据源名称")
     private String name;
 
-    @ApiModelProperty(value = "数据源链接")
-    private String url;
+    @ApiModelProperty(value = "数据库类型")
+    private String dbType;
+
+    @ApiModelProperty(value = "数据库类型名称")
+    private String dbTypeName;
+
+    @ApiModelProperty(value = "主机")
+    private String host;
+
+    @ApiModelProperty(value = "端口")
+    private Integer port;
+
+    @ApiModelProperty(value = "库名")
+    private String databaseName;
 
     @ApiModelProperty(value = "数据源用户名")
     private String username;
 
     @ApiModelProperty(value = "数据源密码")
+    @JsonIgnore
     private String password;
-
-    @ApiModelProperty(value = "数据源驱动")
-    private String driverClassName;
 
     @ApiModelProperty(value = "是否启用（1是0否）")
     private Boolean status;

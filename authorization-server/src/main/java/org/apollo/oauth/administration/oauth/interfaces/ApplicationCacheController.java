@@ -1,7 +1,6 @@
 package org.apollo.oauth.administration.oauth.interfaces;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.sparkzxl.core.entity.cache.CacheExpireKey;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.annotations.Api;
@@ -10,6 +9,7 @@ import javax.annotation.Resource;
 import javax.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationCacheDTO;
+import org.apollo.oauth.administration.oauth.application.model.ApplicationCacheVO;
 import org.apollo.oauth.administration.shared.application.service.ApplicationCacheService;
 import org.springframework.web.bind.annotation.*;
 
@@ -41,10 +41,10 @@ public class ApplicationCacheController {
     @ApiOperation(value = "查询缓存key分页列表")
     @HttpRequestLog(value = "查询缓存key分页列表")
     @PostMapping("/page")
-    public Page<CacheExpireKey> findKeyPage(@RequestParam(value = "current") Integer current,
-                                            @RequestParam(value = "size") Integer size,
-                                            @RequestBody ApplicationCacheDTO applicationCacheDto) {
-        return applicationCacheService.findKeyPage(current, size, applicationCacheDto.getKey());
+    public Page<ApplicationCacheVO> findKeyPage(@RequestParam(value = "current") Integer current,
+                                                @RequestParam(value = "size") Integer size,
+                                                @RequestBody ApplicationCacheDTO applicationCacheDto) {
+        return applicationCacheService.findKeyPage(current, size, applicationCacheDto.getKey(), applicationCacheDto.getType());
     }
 
     /**

@@ -1,7 +1,7 @@
 package org.apollo.oauth.administration.shared.application.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.sparkzxl.core.entity.cache.CacheExpireKey;
+import org.apollo.oauth.administration.oauth.application.model.ApplicationCacheVO;
 
 /**
  * 应用缓存 服务类
@@ -17,9 +17,10 @@ public interface ApplicationCacheService {
      * @param current 当前页
      * @param size    每页数量
      * @param key     键参数
+     * @param type    缓存类型（可为空）
      * @return 分页结果
      */
-    Page<CacheExpireKey> findKeyPage(Integer current, Integer size, String key);
+    Page<ApplicationCacheVO> findKeyPage(Integer current, Integer size, String key, String type);
 
     /**
      * del键。

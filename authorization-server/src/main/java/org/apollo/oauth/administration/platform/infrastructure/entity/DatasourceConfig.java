@@ -41,9 +41,21 @@ public class DatasourceConfig implements Serializable {
     @TableField("name")
     private String name;
 
-    @ApiModelProperty("数据源链接")
-    @TableField("url")
-    private String url;
+    @ApiModelProperty("数据库类型（DatabaseType 枚举名）")
+    @TableField("db_type")
+    private String dbType;
+
+    @ApiModelProperty("主机")
+    @TableField("host")
+    private String host;
+
+    @ApiModelProperty("端口")
+    @TableField("port")
+    private Integer port;
+
+    @ApiModelProperty("库名")
+    @TableField("database_name")
+    private String databaseName;
 
     @ApiModelProperty("数据源用户名")
     @TableField("username")
@@ -52,10 +64,6 @@ public class DatasourceConfig implements Serializable {
     @ApiModelProperty("数据源密码")
     @TableField("password")
     private String password;
-
-    @ApiModelProperty("数据源驱动")
-    @TableField("driver_class_name")
-    private String driverClassName;
 
     @ApiModelProperty("是否启用（1是0否）")
     @TableField("status")
