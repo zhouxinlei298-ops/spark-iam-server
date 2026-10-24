@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.apollo.oauth.administration.authentication.application.model.TenantAuthPolicyProjection;
 import org.apollo.oauth.administration.authentication.application.service.TenantAuthPolicyProjectionProvider;
 import org.apollo.oauth.administration.platform.infrastructure.email.TenantEmailSender;
+import org.apollo.oauth.administration.principal.application.model.PublicAccountChallengeVO;
 import org.apollo.oauth.administration.principal.application.port.PublicAccountChallengeVerifier;
 import org.apollo.oauth.administration.principal.application.port.PublicAccountRecoveryContact;
 import org.apollo.oauth.administration.principal.application.port.PublicPasswordResetCredentialRevoker;
@@ -99,7 +100,7 @@ class PublicPasswordResetLocalE2ETest {
     private static final String OLD_PASSWORD = "OldLocal!E2E-2026A";
     private static final String NEW_PASSWORD = "NewLocal!E2E-2026B";
     private static final String CHALLENGE = "local-test-challenge";
-    private static final String LOCAL_ORIGIN = "http://localhost";
+    private static final String LOCAL_ORIGIN = "http://localhost:3000";
     private static final AtomicReference<String> DELIVERED_CODE = new AtomicReference<>();
     private static final AtomicInteger DELIVERY_COUNT = new AtomicInteger();
 
@@ -193,7 +194,7 @@ class PublicPasswordResetLocalE2ETest {
         assertEquals(200, start.getStatusCodeValue());
         String resetId = required(start.getBody(), "resetId");
         resetFlowIds.add(resetId);
-        String cookie = cookie(start.getHeaders());
+        String cookie = cookiePair(start.getHeaders());
         String csrf = required(start.getBody(), "csrfToken");
         String sendTicket = required(start.getBody(), "actionTicket");
 
@@ -265,7 +266,7 @@ class PublicPasswordResetLocalE2ETest {
         assertEquals(200, first.getStatusCodeValue());
         String firstId = required(first.getBody(), "resetId");
         resetFlowIds.add(firstId);
-        String firstCookie = cookie(first.getHeaders());
+        String firstCookie = cookiePair(first.getHeaders());
         String firstCsrf = required(first.getBody(), "csrfToken");
         String firstTicket = required(first.getBody(), "actionTicket");
         Map<String, Object> sendBody = body("identifier", identifier, "resetId", firstId,
@@ -283,7 +284,7 @@ class PublicPasswordResetLocalE2ETest {
         assertEquals(200, second.getStatusCodeValue());
         String secondId = required(second.getBody(), "resetId");
         resetFlowIds.add(secondId);
-        String secondCookie = cookie(second.getHeaders());
+        String secondCookie = cookiePair(second.getHeaders());
         String secondCsrf = required(second.getBody(), "csrfToken");
         Map<String, Object> secondBody = body("identifier", identifier, "resetId", secondId,
                 "challengeResponse", CHALLENGE);
@@ -334,7 +335,7 @@ class PublicPasswordResetLocalE2ETest {
         assertEquals(200, first.getStatusCodeValue());
         String firstId = required(first.getBody(), "resetId");
         resetFlowIds.add(firstId);
-        String firstCookie = cookie(first.getHeaders());
+        String firstCookie = cookiePair(first.getHeaders());
         String firstCsrf = required(first.getBody(), "csrfToken");
         Map<String, Object> firstBody = body("identifier", identifier, "resetId", firstId,
                 "challengeResponse", CHALLENGE);
@@ -351,7 +352,7 @@ class PublicPasswordResetLocalE2ETest {
         assertEquals(200, second.getStatusCodeValue());
         String secondId = required(second.getBody(), "resetId");
         resetFlowIds.add(secondId);
-        String secondCookie = cookie(second.getHeaders());
+        String secondCookie = cookiePair(second.getHeaders());
         String secondCsrf = required(second.getBody(), "csrfToken");
         Map<String, Object> secondBody = body("identifier", identifier, "resetId", secondId,
                 "challengeResponse", CHALLENGE);
@@ -518,14 +519,15 @@ class PublicPasswordResetLocalE2ETest {
         return browserHeaders(cookie, csrf, ticket);
     }
 
-    private HttpHeaders browserHeaders(String cookie, String csrf, String ticket) {
+    private HttpHeaders browserHeaders(String cookiePair, String csrf, String ticket) {
         HttpHeaders headers = new HttpHeaders();
         headers.add(HttpHeaders.ORIGIN, LOCAL_ORIGIN);
         headers.add("Sec-Fetch-Site", "same-origin");
-        if (cookie == null) {
-            return headers;
+        if (cookiePair != null) {
+            // 服务端按部署形态决定 Cookie 名（HTTPS 下 __Host- 前缀，本地 HTTP 回退裸名），
+            // 回发必须沿用签发时的名字。
+            headers.add(HttpHeaders.COOKIE, cookiePair);
         }
-        headers.add(HttpHeaders.COOKIE, DefaultPublicAccountBrowserAccess.COOKIE_NAME + "=" + cookie);
         headers.add(DefaultPublicAccountBrowserAccess.CSRF_HEADER, csrf);
         if (ticket != null) {
             headers.add(DefaultPublicAccountBrowserAccess.TICKET_HEADER, ticket);
@@ -533,16 +535,18 @@ class PublicPasswordResetLocalE2ETest {
         return headers;
     }
 
-    private String cookie(HttpHeaders responseHeaders) {
+    private String cookiePair(HttpHeaders responseHeaders) {
         List<String> values = responseHeaders.get(HttpHeaders.SET_COOKIE);
         if (values == null) {
             return null;
         }
-        for (String value : values) {
-            if (value.startsWith(DefaultPublicAccountBrowserAccess.COOKIE_NAME + "=")) {
-                int end = value.indexOf(';');
-                return end < 0 ? value.substring(DefaultPublicAccountBrowserAccess.COOKIE_NAME.length() + 1)
-                        : value.substring(DefaultPublicAccountBrowserAccess.COOKIE_NAME.length() + 1, end);
+        for (String name : new String[]{DefaultPublicAccountBrowserAccess.COOKIE_NAME,
+                DefaultPublicAccountBrowserAccess.HTTP_COOKIE_NAME}) {
+            for (String value : values) {
+                if (value.startsWith(name + "=")) {
+                    int end = value.indexOf(';');
+                    return end < 0 ? value : value.substring(0, end);
+                }
             }
         }
         return null;
@@ -568,7 +572,23 @@ class PublicPasswordResetLocalE2ETest {
         @Bean
         @Primary
         public PublicAccountChallengeVerifier localE2EChallengeVerifier() {
-            return (tenant, purpose, flowId, action, response, address) -> CHALLENGE.equals(response);
+            return new PublicAccountChallengeVerifier() {
+                @Override
+                public PublicAccountChallengeVO issue(String tenant, String purpose, String flowId, String action) {
+                    return new PublicAccountChallengeVO("{}", 120L);
+                }
+
+                @Override
+                public boolean available() {
+                    return true;
+                }
+
+                @Override
+                public boolean verify(String tenant, String purpose, String flowId, String action,
+                                      String response, String clientAddress) {
+                    return CHALLENGE.equals(response);
+                }
+            };
         }
 
         /** 明文恢复渠道仅对本测试构造的合成主体可用。 */

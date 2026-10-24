@@ -2,8 +2,11 @@ package org.apollo.oauth.administration.principal.application.service;
 
 import java.time.Duration;
 import java.util.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.regex.Pattern;
 import org.apache.commons.lang3.StringUtils;
+import org.apollo.oauth.administration.principal.application.model.PublicAccountChallengeVO;
 import org.apollo.oauth.administration.principal.application.port.PublicAccountChallengeVerifier;
 import org.apollo.oauth.administration.principal.application.port.PublicAccountOperationJournal;
 import org.apollo.oauth.administration.principal.application.model.PublicAccountOperationCommand;
@@ -37,6 +40,8 @@ import org.apollo.oauth.administration.principal.application.port.PublicPassword
  */
 @Service
 public class PublicRegistrationApplicationService {
+
+    private static final Logger log = LoggerFactory.getLogger(PublicRegistrationApplicationService.class);
 
     private static final String GENERIC_DELIVERY_MESSAGE = "如果该账号符合条件，验证码将发送到目标地址";
     private static final String INVALID_MESSAGE = "注册信息无效或已过期";
@@ -132,6 +137,16 @@ public class PublicRegistrationApplicationService {
      * @return 注册流程启动结果
      */
     public PublicAccountProcessResult start(String tenant, String method, String remoteAddress) {
+        try {
+            return doStart(tenant, method, remoteAddress);
+        } catch (RuntimeException exception) {
+            // 策略/限流/状态任一依赖不可用时 fail-closed：统一限流形态，不区分内部原因，也不泄漏异常细节。
+            log.warn("public registration start unavailable, fail closed");
+            return PublicAccountProcessResult.throttled(genericDelivery());
+        }
+    }
+
+    private PublicAccountProcessResult doStart(String tenant, String method, String remoteAddress) {
         TenantLoginPolicy policy = activePolicy(tenant);
         String normalizedMethod = normalized(method);
         Optional<TenantLoginMethod> selectedMethod = TenantLoginMethod.fromWireValue(normalizedMethod);
@@ -147,6 +162,7 @@ public class PublicRegistrationApplicationService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("registrationId", id);
         result.put("expiresIn", 600);
+        attachChallenge(tenant, PublicAccountProcessPurpose.REGISTRATION.code(), id, result);
         return PublicAccountProcessResult.success(result);
     }
 
@@ -297,6 +313,16 @@ public class PublicRegistrationApplicationService {
      * @return 密码重置启动结果
      */
     public PublicAccountProcessResult resetStart(String tenant, String identifier, String remoteAddress) {
+        try {
+            return doResetStart(tenant, identifier, remoteAddress);
+        } catch (RuntimeException exception) {
+            // 策略/限流/状态任一依赖不可用时 fail-closed：统一限流形态，不区分内部原因，也不泄漏异常细节。
+            log.warn("public password reset start unavailable, fail closed");
+            return PublicAccountProcessResult.throttled(genericDelivery());
+        }
+    }
+
+    private PublicAccountProcessResult doResetStart(String tenant, String identifier, String remoteAddress) {
         TenantLoginPolicy policy = activePolicy(tenant);
         String normalizedIdentifier = identifier(identifier);
         if (policy == null || !Boolean.TRUE.equals(policy.getPasswordResetEnabled())
@@ -316,6 +342,7 @@ public class PublicRegistrationApplicationService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("resetId", id);
         result.put("expiresIn", 600);
+        attachChallenge(tenant, PublicAccountProcessPurpose.PASSWORD_RESET.code(), id, result);
         return PublicAccountProcessResult.success(result);
     }
 
@@ -458,6 +485,31 @@ public class PublicRegistrationApplicationService {
             return challengeVerifier.verify(tenant, purpose, flowId, action, response, address);
         } catch (RuntimeException exception) {
             return false;
+        }
+    }
+
+    /**
+     * 在流程启动结果内联下发挑战；未启用或签发失败时仅标注必需位，
+     * 后续发码动作在挑战门槛处保持关闭。
+     *
+     * @param tenant 租户 ID
+     * @param purpose 流程用途
+     * @param flowId 权威流程 ID
+     * @param result 待回填的启动结果
+     */
+    private void attachChallenge(String tenant, String purpose, String flowId, Map<String, Object> result) {
+        boolean required = challengeVerifier.available();
+        result.put("challengeRequired", required);
+        if (!required) {
+            return;
+        }
+        try {
+            PublicAccountChallengeVO challenge = challengeVerifier.issue(tenant, purpose, flowId, "SEND_CODE");
+            if (challenge != null) {
+                result.put("challenge", challenge);
+            }
+        } catch (RuntimeException exception) {
+            // 签发异常按未下发处理：前端无法取得挑战，发码门槛保持关闭。
         }
     }
 

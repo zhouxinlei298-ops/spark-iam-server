@@ -1,5 +1,6 @@
 package org.apollo.oauth.administration.principal.infrastructure.adapter;
 
+import org.apollo.oauth.administration.principal.application.model.PublicAccountChallengeVO;
 import org.apollo.oauth.administration.principal.application.port.PublicAccountChallengeVerifier;
 import org.springframework.stereotype.Component;
 
@@ -13,6 +14,14 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class UnavailablePublicAccountChallengeVerifier implements PublicAccountChallengeVerifier {
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public PublicAccountChallengeVO issue(String tenant, String purpose, String flowId, String action) {
+        return null;
+    }
+
     /**
      * {@inheritDoc}
      */
