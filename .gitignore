@@ -48,3 +48,5 @@ docs/implementation-plans/artifacts/
 # Local/dev/test security environment: never packaged or committed.
 /security/
 /.local-security/
+
+*.tsv

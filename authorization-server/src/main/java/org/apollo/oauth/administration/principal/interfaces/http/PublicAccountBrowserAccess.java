@@ -1,9 +1,10 @@
 package org.apollo.oauth.administration.principal.interfaces.http;
 
+import org.springframework.http.ResponseEntity;
+
+import javax.servlet.http.HttpServletRequest;
 import java.util.Map;
 import java.util.Optional;
-import javax.servlet.http.HttpServletRequest;
-import org.springframework.http.ResponseEntity;
 
 /**
  * 公开账号 HTTP 浏览器证明适配契约；控制器不依赖基础设施实现。
@@ -24,7 +25,10 @@ public interface PublicAccountBrowserAccess {
      * @return 附带浏览器绑定的响应；初始化失败返回固定拒绝响应
      */
     ResponseEntity<Map<String, Object>> initialize(HttpServletRequest request,
-            ResponseEntity<Map<String, Object>> response, String tenant, String purpose, String idField);
+                                                   ResponseEntity<Map<String, Object>> response,
+                                                   String tenant,
+                                                   String purpose,
+                                                   String idField);
     /**
      * 原子消费当前动作证明，拒绝时返回空。
      *
@@ -35,8 +39,11 @@ public interface PublicAccountBrowserAccess {
      * @param action  受流程状态限制的动作
      * @return 授权成功时返回后继证明；校验或竞争失败返回空
      */
-    Optional<Map<String, Object>> authorize(HttpServletRequest request, String id, String tenant,
-            String purpose, String action);
+    Optional<Map<String, Object>> authorize(HttpServletRequest request,
+                                            String id,
+                                            String tenant,
+                                            String purpose,
+                                            String action);
     /**
      * 恢复动作证明或已提交的最小结果，不执行账号写入或验证码投递。
      *
@@ -47,8 +54,11 @@ public interface PublicAccountBrowserAccess {
      * @param action  受流程状态限制的动作
      * @return 恢复的动作证明或已提交结果分类；拒绝时返回固定错误响应
      */
-    ResponseEntity<Map<String, Object>> recover(HttpServletRequest request, String id, String tenant,
-            String purpose, String action);
+    ResponseEntity<Map<String, Object>> recover(HttpServletRequest request,
+                                                String id,
+                                                String tenant,
+                                                String purpose,
+                                                String action);
     /**
      * 向非终态响应附加后继证明。
      *
@@ -57,7 +67,7 @@ public interface PublicAccountBrowserAccess {
      * @return 附带允许交付证明的响应；已提交或等待撤销时不附加写入许可
      */
     ResponseEntity<Map<String, Object>> finish(ResponseEntity<Map<String, Object>> response,
-            Map<String, Object> grant);
+                                               Map<String, Object> grant);
     /**
      * 生成不携带凭证的固定拒绝响应。
      *
