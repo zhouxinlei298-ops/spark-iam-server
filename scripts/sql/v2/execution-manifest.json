@@ -31,6 +31,11 @@
           "step": 5,
           "file": "mysql/0005-upload-initialization-version.sql",
           "gate": "确认 tenant_info 基线、迁移历史及上传/注销入口关闭；新增上传初始化版本列，核对 BIGINT、NOT NULL、默认0及中文注释；全部写入实例升级后启用，不由应用自动执行"
+        },
+        {
+          "step": 6,
+          "file": "mysql/0006-template-subject-hardening.sql",
+          "gate": "确认 sys_template 与 tenant_info 基线且 uk_tenant_template_code 尚不存在；执行前如重复行上挂有 sys_template_field 先人工核对；执行后核对每个租户恰好5类主体编码、无软删行、唯一索引存在"
         }
       ]
     },
@@ -61,6 +66,11 @@
           "step": 5,
           "file": "postgresql/0005-upload-initialization-version.sql",
           "gate": "确认 tenant_info 基线、迁移历史及上传/注销入口关闭；新增上传初始化版本列，核对 BIGINT、NOT NULL、默认0及中文注释；全部写入实例升级后启用，不由应用自动执行"
+        },
+        {
+          "step": 6,
+          "file": "postgresql/0006-template-subject-hardening.sql",
+          "gate": "确认 sys_template 与 tenant_info 基线、is_delete 已数值化且 uk_tenant_template_code 尚不存在；执行前如重复行上挂有 sys_template_field 先人工核对；执行后核对每个租户恰好5类主体编码、无软删行、唯一索引存在"
         }
       ]
     }

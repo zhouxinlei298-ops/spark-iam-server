@@ -43,7 +43,7 @@ import org.apollo.oauth.administration.platform.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.platform.domain.model.ProtectionOwnerType;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
-import org.apollo.oauth.administration.shared.domain.constant.enums.TemplateTypeEnum;
+import org.apollo.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
 import org.apollo.oauth.administration.shared.infrastructure.cache.UserCodeCacheKeyBuilder;
 import org.apollo.oauth.administration.shared.infrastructure.utils.PasswordUtils;
 import org.apollo.oauth.protection.operation.ProtectionWritePlan;
@@ -142,7 +142,7 @@ public class UserServiceImpl implements UserService {
             queryWrapper.lambda().in(User::getId, userDto.getUserIdList().stream().distinct().collect(Collectors.toList()));
         }
         if (CollectionUtils.isNotEmpty(userDto.getConditionList())) {
-            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(TemplateTypeEnum.USER.getCode(), userDto.getConditionList());
+            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(AttributeSubjectType.USER.getCode(), userDto.getConditionList());
             if (CollectionUtils.isNotEmpty(ownerIdList)) {
                 queryWrapper.lambda().in(User::getId, ownerIdList);
             } else {
@@ -247,7 +247,7 @@ public class UserServiceImpl implements UserService {
         buildListQueryWrapper(user, queryWrapper);
         List<Long> userIdList = Lists.newArrayList();
         if (CollectionUtils.isNotEmpty(userDto.getConditionList())) {
-            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(TemplateTypeEnum.USER.getCode(), userDto.getConditionList());
+            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(AttributeSubjectType.USER.getCode(), userDto.getConditionList());
             if (CollectionUtils.isNotEmpty(ownerIdList)) {
                 queryWrapper.lambda().in(User::getId, ownerIdList);
             } else {
@@ -478,7 +478,7 @@ public class UserServiceImpl implements UserService {
         boolean saved = saveUserWithProtection(user);
         IRBACExecutor executor = rbacExecutorFactory.getExecutor(rbacModelEnum);
         if (saved) {
-            extendedAttributeService.saveExtendedAttribute(TemplateTypeEnum.USER.getCode(), user.getId(), userSaveDto);
+            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.USER.getCode(), user.getId(), userSaveDto);
             executor.saveRbacData(user, rbacData);
         }
         return user.getId();
@@ -549,7 +549,7 @@ public class UserServiceImpl implements UserService {
         boolean updated = updateUserWithProtection(user, userUpdateDto.getProtectedClearFieldCodes());
         IRBACExecutor executor = rbacExecutorFactory.getExecutor(rbacModelEnum);
         if (updated) {
-            extendedAttributeService.saveExtendedAttribute(TemplateTypeEnum.USER.getCode(), user.getId(), userUpdateDto);
+            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.USER.getCode(), user.getId(), userUpdateDto);
             if (ObjectUtils.isNotEmpty(userUpdateDto.getRbacData())) {
                 executor.saveRbacData(user, userUpdateDto.getRbacData());
             }
@@ -951,7 +951,7 @@ public class UserServiceImpl implements UserService {
         boolean removed = userRepository.deletePhysicalById(id);
         if (removed) {
             userCenterProtectionOperations.removeProtected(user.getTenantId(), ProtectionOwnerType.Code.USER, user.getId());
-            extendedAttributeService.deletePhysicalByOwnerId(TemplateTypeEnum.USER.getCode(), id);
+            extendedAttributeService.deletePhysicalByOwnerId(AttributeSubjectType.USER.getCode(), id);
             deleteUserRelation(id);
         }
         return removed;
@@ -984,7 +984,7 @@ public class UserServiceImpl implements UserService {
             for (User user : users) {
                 userCenterProtectionOperations.removeProtected(user.getTenantId(), ProtectionOwnerType.Code.USER, user.getId());
             }
-            extendedAttributeService.deleteByOwnerIds(TemplateTypeEnum.USER.getCode(), ids);
+            extendedAttributeService.deleteByOwnerIds(AttributeSubjectType.USER.getCode(), ids);
             userRoleRelationRepository.remove(new LambdaQueryWrapper<UserRoleRelation>()
                     .in(UserRoleRelation::getUserId, ids));
         }

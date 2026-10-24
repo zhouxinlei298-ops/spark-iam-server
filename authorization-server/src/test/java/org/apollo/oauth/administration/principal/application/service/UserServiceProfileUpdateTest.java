@@ -16,7 +16,7 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 import org.apollo.oauth.administration.platform.application.service.UserProtectionService;
 import org.apollo.oauth.administration.platform.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
-import org.apollo.oauth.administration.shared.domain.constant.enums.TemplateTypeEnum;
+import org.apollo.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
 import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
 import org.apollo.oauth.protection.operation.ProtectionBusinessMutation;
 import org.apollo.oauth.protection.operation.ProtectionSaveCommand;
@@ -83,7 +83,7 @@ class UserServiceProfileUpdateTest {
         assertThat(service.updateById(dto)).isEqualTo(42L);
 
         verify(repository).getById(42L);
-        verify(attributes).saveExtendedAttribute(TemplateTypeEnum.USER.getCode(), 42L, dto);
+        verify(attributes).saveExtendedAttribute(AttributeSubjectType.USER.getCode(), 42L, dto);
     }
 
     @Test

@@ -25,7 +25,7 @@ class TenantBootstrapPlanLoaderTest {
         assertThat(plan.getStationGroups()).hasSize(7);
         assertThat(plan.getRoles()).hasSize(3);
         assertThat(plan.getApplications()).hasSize(2);
-        assertThat(plan.getTemplates()).hasSize(2);
+        assertThat(plan.getTemplates()).hasSize(5);
         assertThat(plan.getTemplateFields()).hasSize(33);
         assertThat(plan.getApplications()).extracting("appType")
                 .containsExactlyInAnyOrder("pc", "wap");
@@ -33,6 +33,8 @@ class TenantBootstrapPlanLoaderTest {
                 .containsOnly("");
         assertThat(plan.getAdmin().getPassword()).isBlank();
         assertThat(plan.getAdmin().getRbacModel()).isEqualTo("RBAC0");
+        assertThat(plan.getTemplates()).extracting("templateCode")
+                .containsExactlyInAnyOrder("organization", "user", "role", "menu", "station");
         assertThat(plan.getTemplateFields()).allSatisfy(field ->
                 assertThat(plan.getTemplates()).anyMatch(template ->
                         template.getTemplateCode().equals(field.getTemplateCode())));

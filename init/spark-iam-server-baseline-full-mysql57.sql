@@ -3062,7 +3062,8 @@ CREATE TABLE `sys_template` (
   `created_by` bigint DEFAULT '0' COMMENT '创建人id',
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   `updated_by` bigint DEFAULT '0' COMMENT '更新人id',
-  PRIMARY KEY (`tenant_id`,`id`)
+  PRIMARY KEY (`tenant_id`,`id`),
+  UNIQUE KEY `uk_tenant_template_code` (`tenant_id`,`template_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='模板配置';
 /*!40101 SET character_set_client = @saved_cs_client */;
 

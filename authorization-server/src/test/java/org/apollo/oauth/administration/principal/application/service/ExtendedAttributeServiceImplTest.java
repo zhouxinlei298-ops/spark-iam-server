@@ -1,0 +1,112 @@
+package org.apollo.oauth.administration.principal.application.service;
+
+import com.alibaba.fastjson.JSONObject;
+import com.google.common.collect.Lists;
+import java.util.List;
+import org.apollo.oauth.administration.platform.domain.repository.TemplateFieldRepository;
+import org.apollo.oauth.administration.platform.domain.repository.TemplateRepository;
+import org.apollo.oauth.administration.platform.infrastructure.entity.Template;
+import org.apollo.oauth.administration.platform.infrastructure.entity.TemplateField;
+import org.apollo.oauth.administration.principal.application.service.attribute.ExtendedAttributeHandler;
+import org.apollo.oauth.administration.principal.application.service.attribute.ExtendedAttributeHandlerFactory;
+import org.apollo.oauth.administration.shared.domain.model.attribute.ExtendedAttribute;
+import org.apollo.oauth.administration.shared.domain.model.dto.CustomDTO;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * 扩展属性取值校验测试。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-24
+ */
+class ExtendedAttributeServiceImplTest {
+
+    private final TemplateRepository templateRepository = mock(TemplateRepository.class);
+    private final TemplateFieldRepository templateFieldRepository = mock(TemplateFieldRepository.class);
+    private final ExtendedAttributeHandlerFactory handlerFactory = mock(ExtendedAttributeHandlerFactory.class);
+    private final ExtendedAttributeHandler handler = mock(ExtendedAttributeHandler.class);
+    private final ExtendedAttributeServiceImpl service =
+            new ExtendedAttributeServiceImpl(templateRepository, templateFieldRepository, handlerFactory);
+
+    private TemplateField field(String code, String name, String fieldType,
+                                Boolean allowNull, String patternRegexp, String defaultValue) {
+        return new TemplateField()
+                .setFieldCode(code)
+                .setFieldName(name)
+                .setDisplayName(name)
+                .setFieldType(fieldType)
+                .setAllowNull(allowNull)
+                .setPatternRegexp(patternRegexp)
+                .setDefaultValue(defaultValue);
+    }
+
+    private CustomDTO<Object> customData(JSONObject json) {
+        CustomDTO<Object> dto = new CustomDTO<>();
+        dto.setCustomData(json);
+        return dto;
+    }
+
+    private void stubTemplate(String code, List<TemplateField> fields) {
+        when(templateRepository.getByTemplateCode(code)).thenReturn(new Template().setTemplateId("tid-1"));
+        when(templateFieldRepository.listByTemplateId("tid-1")).thenReturn(fields);
+        when(handlerFactory.getHandler(code)).thenReturn(handler);
+    }
+
+    @Test
+    void saveRejectsBlankValueWhenFieldDoesNotAllowNull() {
+        stubTemplate("user", Lists.newArrayList(field("dept", "部门", "TXT", false, null, null)));
+        assertThatThrownBy(() -> service.saveExtendedAttribute("user", 1L, customData(new JSONObject())))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("扩展属性「部门」不允许为空");
+        verify(handler, never()).saveAttribute(any());
+    }
+
+    @Test
+    void saveAppliesDefaultValueForBlankValue() {
+        stubTemplate("user", Lists.newArrayList(field("floor", "楼层", "NUM", true, null, "101")));
+        service.saveExtendedAttribute("user", 1L, customData(new JSONObject()));
+        ArgumentCaptor<ExtendedAttribute> captor = ArgumentCaptor.forClass(ExtendedAttribute.class);
+        verify(handler).saveAttribute(captor.capture());
+        assertThat(captor.getValue().getFieldList()).singleElement().satisfies(item -> {
+            assertThat(item.getFieldCode()).isEqualTo("floor");
+            assertThat(item.getFieldValue()).isEqualTo("101");
+        });
+    }
+
+    @Test
+    void saveRejectsNonNumericValueOnNumericField() {
+        stubTemplate("user", Lists.newArrayList(field("floor", "楼层", "NUM", true, null, null)));
+        JSONObject json = new JSONObject();
+        json.put("floor", "abc");
+        assertThatThrownBy(() -> service.saveExtendedAttribute("user", 1L, customData(json)))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("必须为数字");
+    }
+
+    @Test
+    void saveRejectsValueMismatchingPatternRegexp() {
+        stubTemplate("user", Lists.newArrayList(field("code", "编码", "TXT", true, "^[a-z]{3}$", null)));
+        JSONObject json = new JSONObject();
+        json.put("code", "ABC1");
+        assertThatThrownBy(() -> service.saveExtendedAttribute("user", 1L, customData(json)))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("不符合填写规则");
+    }
+
+    @Test
+    void saveAcceptsValueMatchingPatternRegexp() {
+        stubTemplate("user", Lists.newArrayList(field("code", "编码", "TXT", true, "^[a-z]{3}$", null)));
+        JSONObject json = new JSONObject();
+        json.put("code", "abc");
+        service.saveExtendedAttribute("user", 1L, customData(json));
+        verify(handler).saveAttribute(any());
+    }
+}

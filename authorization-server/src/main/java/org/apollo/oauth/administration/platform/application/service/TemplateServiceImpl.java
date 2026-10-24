@@ -1,6 +1,7 @@
 package org.apollo.oauth.administration.platform.application.service;
 
 import cn.hutool.core.util.IdUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -8,6 +9,7 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.platform.application.convert.TemplateConvert;
 import org.apollo.oauth.administration.platform.application.model.TemplateDTO;
 import org.apollo.oauth.administration.platform.application.model.TemplateSaveDTO;
@@ -16,6 +18,7 @@ import org.apollo.oauth.administration.platform.application.model.TemplateVO;
 import org.apollo.oauth.administration.platform.application.service.TemplateService;
 import org.apollo.oauth.administration.platform.domain.repository.TemplateRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.Template;
+import org.apollo.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -36,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TemplateServiceImpl implements TemplateService {
 
     private final TemplateRepository templateRepository;
+    private final TemplateSubjectDefaultsService templateSubjectDefaultsService;
 
     /**
      * 分页条件查询
@@ -48,6 +52,7 @@ public class TemplateServiceImpl implements TemplateService {
      */
     @Override
     public Page<TemplateVO> page(Page<Template> page, TemplateDTO templateDto) {
+        templateSubjectDefaultsService.ensureSubjectTemplates();
         queryPageCheck(templateDto);
         Template template = convertPageQueryTemplate(templateDto);
         QueryWrapper<Template> queryWrapper = new QueryWrapper<>(template);
@@ -127,6 +132,7 @@ public class TemplateServiceImpl implements TemplateService {
      */
     @Override
     public List<TemplateVO> list(TemplateDTO templateDto) {
+        templateSubjectDefaultsService.ensureSubjectTemplates();
         queryListCheck(templateDto);
         Template template = convertTemplateListQuery(templateDto);
         QueryWrapper<Template> queryWrapper = new QueryWrapper<>(template);
@@ -250,18 +256,34 @@ public class TemplateServiceImpl implements TemplateService {
         saveCheck(templateSaveDto);
         Template template = convertTemplateSaveModel(templateSaveDto);
         template.setTemplateId(IdUtil.fastSimpleUUID());
+        if (template.getSort() == null) {
+            template.setSort(0);
+        }
+        if (template.getStatus() == null) {
+            template.setStatus(Boolean.TRUE);
+        }
         return templateRepository.save(template);
     }
 
     /**
      * 保存检查
      *
+     * <p>模板编码是服务端封闭的主体类型枚举，不是可自由命名的资源标识；
+     * 编码必须取值于 {@link AttributeSubjectType}，且租户内不允许重复。</p>
+     *
      * @param templateSaveDto 模板配置保存Dto
      * @author zhouxinlei
-     * @since 2023-04-18
+     * @since 2026-10-24
      */
     private void saveCheck(TemplateSaveDTO templateSaveDto) {
-
+        String templateCode = templateSaveDto.getTemplateCode();
+        ArgumentAssert.notBlank(templateCode, "模板编码不能为空");
+        AttributeSubjectType subjectType = AttributeSubjectType.fromCode(templateCode);
+        ArgumentAssert.isTrue(subjectType != null,
+                "不支持的模板编码「" + templateCode + "」，允许的主体类型：" + AttributeSubjectType.joinedCodes());
+        long exists = templateRepository.count(new LambdaQueryWrapper<Template>()
+                .eq(Template::getTemplateCode, subjectType.getCode()));
+        ArgumentAssert.isTrue(exists == 0, "主体类型「" + subjectType.getName() + "」的模板已存在，不允许重复创建");
     }
 
     /**
@@ -289,6 +311,8 @@ public class TemplateServiceImpl implements TemplateService {
     public boolean updateById(TemplateUpdateDTO templateUpdateDto) {
         updateCheck(templateUpdateDto);
         Template template = convertUpdateTemplateModel(templateUpdateDto);
+        // 编码是主体类型标识，落库后不再参与更新，避免属性存量数据失去归属
+        template.setTemplateCode(null);
         LambdaUpdateWrapper<Template> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(template, lambdaUpdateWrapper);
         return templateRepository.update(template, lambdaUpdateWrapper);
@@ -297,12 +321,22 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 更新检查
      *
+     * <p>模板编码创建后不可修改；传入值与既有值不一致时直接拒绝，
+     * 防止把模板行指到另一个主体类型上。</p>
+     *
      * @param templateUpdateDto 模板配置更新对象
      * @author zhouxinlei
-     * @since 2023-04-18
+     * @since 2026-10-24
      */
     private void updateCheck(TemplateUpdateDTO templateUpdateDto) {
-
+        ArgumentAssert.notNull(templateUpdateDto.getId(), "ID不能为空");
+        Template existing = templateRepository.getById(templateUpdateDto.getId());
+        ArgumentAssert.notNull(existing, "模板不存在或已被删除");
+        String incomingCode = templateUpdateDto.getTemplateCode();
+        if (StringUtils.isNotBlank(incomingCode)) {
+            ArgumentAssert.isTrue(existing.getTemplateCode().equalsIgnoreCase(incomingCode),
+                    "模板编码不允许修改");
+        }
     }
 
     /**
@@ -334,14 +368,21 @@ public class TemplateServiceImpl implements TemplateService {
     /**
      * 删除
      *
+     * <p>主体类型模板是租户的固定配置行（每类主体一份字段 schema），不允许删除；
+     * 需要下线时改用启用/禁用。历史遗留的非主体类型模板仍允许清理。</p>
+     *
      * @param id id
      * @return boolean
      * @author zhouxinlei
-     * @since 2023-04-18
+     * @since 2026-10-24
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
+        Template existing = templateRepository.getById(id);
+        ArgumentAssert.notNull(existing, "模板不存在或已被删除");
+        AttributeSubjectType subjectType = AttributeSubjectType.fromCode(existing.getTemplateCode());
+        ArgumentAssert.isTrue(subjectType == null, "主体类型模板不允许删除，请改用禁用");
         return templateRepository.removeById(id);
     }
 }

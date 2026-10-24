@@ -33,7 +33,7 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.RoleAutho
 import org.apollo.oauth.administration.principal.domain.repository.UserRoleRelationRepository;
 import org.apollo.oauth.administration.principal.infrastructure.entity.UserRoleRelation;
 import org.apollo.oauth.administration.shared.domain.constant.enums.RelationTypeEnum;
-import org.apollo.oauth.administration.shared.domain.constant.enums.TemplateTypeEnum;
+import org.apollo.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -76,7 +76,7 @@ public class RoleServiceImpl implements RoleService {
         QueryWrapper<Role> queryWrapper = new QueryWrapper<>();
         buildPageQueryWrapper(role, queryWrapper);
         if (CollectionUtils.isNotEmpty(roleDto.getConditionList())) {
-            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(TemplateTypeEnum.ROLE.getCode(), roleDto.getConditionList());
+            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(AttributeSubjectType.ROLE.getCode(), roleDto.getConditionList());
             if (CollectionUtils.isNotEmpty(ownerIdList)) {
                 queryWrapper.lambda().in(Role::getId, ownerIdList);
             } else {
@@ -198,7 +198,7 @@ public class RoleServiceImpl implements RoleService {
         QueryWrapper<Role> queryWrapper = new QueryWrapper<>(role);
         buildListQueryWrapper(role, queryWrapper);
         if (CollectionUtils.isNotEmpty(roleDto.getConditionList())) {
-            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(TemplateTypeEnum.ROLE.getCode(), roleDto.getConditionList());
+            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(AttributeSubjectType.ROLE.getCode(), roleDto.getConditionList());
             if (CollectionUtils.isNotEmpty(ownerIdList)) {
                 queryWrapper.lambda().in(Role::getId, ownerIdList);
             } else {
@@ -349,7 +349,7 @@ public class RoleServiceImpl implements RoleService {
         Role role = convertRoleSaveModel(roleSaveDto);
         boolean saved = roleRepository.save(role);
         if (saved) {
-            extendedAttributeService.saveExtendedAttribute(TemplateTypeEnum.ROLE.getCode(), role.getId(), roleSaveDto);
+            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.ROLE.getCode(), role.getId(), roleSaveDto);
         }
         return role.getId();
     }
@@ -397,7 +397,7 @@ public class RoleServiceImpl implements RoleService {
         Role role = convertUpdateRoleModel(roleUpdateDto);
         boolean updated = roleRepository.updateById(role);
         if (updated) {
-            extendedAttributeService.saveExtendedAttribute(TemplateTypeEnum.ROLE.getCode(), role.getId(), roleUpdateDto);
+            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.ROLE.getCode(), role.getId(), roleUpdateDto);
         }
         return role.getId();
     }
@@ -455,7 +455,7 @@ public class RoleServiceImpl implements RoleService {
     public boolean deleteById(Long id) {
         boolean removed = roleRepository.removeById(id);
         if (removed) {
-            extendedAttributeService.deleteByOwnerId(TemplateTypeEnum.ROLE.getCode(), id);
+            extendedAttributeService.deleteByOwnerId(AttributeSubjectType.ROLE.getCode(), id);
             userRoleRelationRepository.remove(new LambdaQueryWrapper<UserRoleRelation>()
                     .eq(UserRoleRelation::getRelationType, RelationTypeEnum.ROLE.getCode())
                     .eq(UserRoleRelation::getRelationId, id));
@@ -478,7 +478,7 @@ public class RoleServiceImpl implements RoleService {
         ArgumentAssert.notNull(ids, "id集合不能为空");
         boolean removed = roleRepository.removeBatchByIds(ids);
         if (removed) {
-            extendedAttributeService.deleteByOwnerIds(TemplateTypeEnum.ROLE.getCode(), ids);
+            extendedAttributeService.deleteByOwnerIds(AttributeSubjectType.ROLE.getCode(), ids);
             userRoleRelationRepository.remove(new LambdaQueryWrapper<UserRoleRelation>()
                     .eq(UserRoleRelation::getRelationType, RelationTypeEnum.ROLE.getCode())
                     .in(UserRoleRelation::getRelationId, ids));

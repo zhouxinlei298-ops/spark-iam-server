@@ -46,7 +46,7 @@ import org.apollo.oauth.administration.principal.domain.repository.ResourceRepos
 import org.apollo.oauth.administration.principal.infrastructure.entity.Menu;
 import org.apollo.oauth.administration.principal.infrastructure.entity.Resource;
 import org.apollo.oauth.administration.platform.domain.repository.AutoSegmentSequenceRepository;
-import org.apollo.oauth.administration.shared.domain.constant.enums.TemplateTypeEnum;
+import org.apollo.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -96,7 +96,7 @@ public class MenuServiceImpl implements MenuService {
                     .le(Menu::getCreatedAt, menuDto.getCreatedAtEnd().atTime(23, 59, 59));
         }
         if (CollectionUtils.isNotEmpty(menuDto.getConditionList())) {
-            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(TemplateTypeEnum.MENU.getCode(), menuDto.getConditionList());
+            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(AttributeSubjectType.MENU.getCode(), menuDto.getConditionList());
             if (CollectionUtils.isNotEmpty(ownerIdList)) {
                 queryWrapper.lambda().in(Menu::getId, ownerIdList);
             } else {
@@ -183,7 +183,7 @@ public class MenuServiceImpl implements MenuService {
         QueryWrapper<Menu> queryWrapper = new QueryWrapper<>(menu);
         buildListQueryWrapper(menu, queryWrapper);
         if (CollectionUtils.isNotEmpty(menuDto.getConditionList())) {
-            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(TemplateTypeEnum.MENU.getCode(), menuDto.getConditionList());
+            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(AttributeSubjectType.MENU.getCode(), menuDto.getConditionList());
             if (CollectionUtils.isNotEmpty(ownerIdList)) {
                 queryWrapper.lambda().in(Menu::getId, ownerIdList);
             } else {
@@ -348,7 +348,7 @@ public class MenuServiceImpl implements MenuService {
         Menu menu = convertMenuSaveModel(menuSaveDto);
         boolean saved = menuRepository.save(menu);
         if (saved) {
-            extendedAttributeService.saveExtendedAttribute(TemplateTypeEnum.MENU.getCode(), menu.getId(), menuSaveDto);
+            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.MENU.getCode(), menu.getId(), menuSaveDto);
         }
         return saved;
     }
@@ -395,7 +395,7 @@ public class MenuServiceImpl implements MenuService {
         buildUpdateWrapper(menu, lambdaUpdateWrapper);
         boolean updated = menuRepository.updateById(menu);
         if (updated) {
-            extendedAttributeService.saveExtendedAttribute(TemplateTypeEnum.MENU.getCode(), menu.getId(), menuUpdateDto);
+            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.MENU.getCode(), menu.getId(), menuUpdateDto);
         }
         return updated;
     }
@@ -454,7 +454,7 @@ public class MenuServiceImpl implements MenuService {
     public boolean deleteById(Long id) {
         boolean removed = menuRepository.deleteById(id);
         if (removed) {
-            extendedAttributeService.deleteByOwnerId(TemplateTypeEnum.MENU.getCode(), id);
+            extendedAttributeService.deleteByOwnerId(AttributeSubjectType.MENU.getCode(), id);
         }
         return removed;
     }
@@ -471,7 +471,7 @@ public class MenuServiceImpl implements MenuService {
         ArgumentAssert.notNull(deleteDto.getIds(), "id集合不能为空");
         boolean removed = menuRepository.deleteBatchByIds(deleteDto.getIds());
         if (removed) {
-            extendedAttributeService.deleteByOwnerIds(TemplateTypeEnum.MENU.getCode(), deleteDto.getIds());
+            extendedAttributeService.deleteByOwnerIds(AttributeSubjectType.MENU.getCode(), deleteDto.getIds());
         }
         return removed;
     }

@@ -36,7 +36,7 @@ import org.apollo.oauth.administration.platform.domain.repository.DictRepository
 import org.apollo.oauth.administration.platform.infrastructure.entity.Dict;
 import org.apollo.oauth.administration.platform.domain.model.ProtectionOwnerType;
 import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
-import org.apollo.oauth.administration.shared.domain.constant.enums.TemplateTypeEnum;
+import org.apollo.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
 import org.apollo.oauth.administration.shared.infrastructure.utils.StreamUtils;
 import org.apollo.protection.sdk.spring.ProtectedOperation;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
@@ -94,7 +94,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         buildPageQueryWrapper(organization, queryWrapper);
         if (CollectionUtils.isNotEmpty(organizationDto.getConditionList())) {
-            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(TemplateTypeEnum.ORGANIZATION.getCode(), organizationDto.getConditionList());
+            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(AttributeSubjectType.ORGANIZATION.getCode(), organizationDto.getConditionList());
             if (CollectionUtils.isNotEmpty(ownerIdList)) {
                 queryWrapper.lambda().in(Organization::getId, ownerIdList);
             } else {
@@ -228,7 +228,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         buildListQueryWrapper(organization, queryWrapper);
         if (CollectionUtils.isNotEmpty(organizationDto.getConditionList())) {
-            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(TemplateTypeEnum.ORGANIZATION.getCode(), organizationDto.getConditionList());
+            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(AttributeSubjectType.ORGANIZATION.getCode(), organizationDto.getConditionList());
             if (CollectionUtils.isNotEmpty(ownerIdList)) {
                 queryWrapper.lambda().in(Organization::getId, ownerIdList);
             } else {
@@ -373,7 +373,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         Organization organization = convertOrganizationSaveModel(organizationSaveDto);
         boolean saved = organizationRepository.save(organization);
         if (saved) {
-            extendedAttributeService.saveExtendedAttribute(TemplateTypeEnum.ORGANIZATION.getCode(), organization.getId(), organizationSaveDto);
+            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.ORGANIZATION.getCode(), organization.getId(), organizationSaveDto);
         }
         return organization.getId();
     }
@@ -430,7 +430,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         buildUpdateWrapper(organization, lambdaUpdateWrapper);
         boolean updated = organizationRepository.updateEntityById(organization);
         if (updated) {
-            extendedAttributeService.saveExtendedAttribute(TemplateTypeEnum.ORGANIZATION.getCode(), organization.getId(), organizationUpdateDto);
+            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.ORGANIZATION.getCode(), organization.getId(), organizationUpdateDto);
         }
         return organization.getId();
     }
@@ -574,7 +574,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         buildListQueryWrapper(organization, queryWrapper);
         if (CollectionUtils.isNotEmpty(organizationDto.getConditionList())) {
-            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(TemplateTypeEnum.ORGANIZATION.getCode(), organizationDto.getConditionList());
+            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(AttributeSubjectType.ORGANIZATION.getCode(), organizationDto.getConditionList());
             if (CollectionUtils.isNotEmpty(ownerIdList)) {
                 queryWrapper.lambda().in(Organization::getId, ownerIdList);
             } else {
@@ -593,7 +593,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         QueryWrapper<Organization> queryWrapper = new QueryWrapper<>(organization);
         buildListQueryWrapper(organization, queryWrapper);
         if (CollectionUtils.isNotEmpty(organizationDto.getConditionList())) {
-            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(TemplateTypeEnum.ORGANIZATION.getCode(), organizationDto.getConditionList());
+            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(AttributeSubjectType.ORGANIZATION.getCode(), organizationDto.getConditionList());
             if (CollectionUtils.isNotEmpty(ownerIdList)) {
                 queryWrapper.lambda().in(Organization::getId, ownerIdList);
             } else {

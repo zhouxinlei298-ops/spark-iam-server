@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apollo.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
 import org.springframework.stereotype.Component;
 
 /**
@@ -22,13 +23,19 @@ public class ExtendedAttributeHandlerFactory {
     /**
      * ExtendedAttributeHandlerFactory构造器。
      *
+     * <p>处理器编码必须落在 {@link AttributeSubjectType} 枚举内，启动期发现漂移直接失败，
+     * 避免出现模板可配置但属性无处存储的类型。</p>
+     *
      * @param handlers 处理器参数
      */
     public ExtendedAttributeHandlerFactory(List<ExtendedAttributeHandler> handlers) {
         if (CollectionUtils.isNotEmpty(handlers)) {
-            handlers.forEach(handler ->
-                    handlerMap.put(handler.templateCode().toLowerCase(Locale.ROOT), handler)
-            );
+            handlers.forEach(handler -> {
+                String templateCode = handler.templateCode().toLowerCase(Locale.ROOT);
+                ArgumentAssert.isTrue(AttributeSubjectType.fromCode(templateCode) != null,
+                        "扩展属性处理器「" + handler.templateCode() + "」不属于主体类型枚举，请核对 AttributeSubjectType");
+                handlerMap.put(templateCode, handler);
+            });
         }
     }
 

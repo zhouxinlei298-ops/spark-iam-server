@@ -34,7 +34,7 @@ class TenantBootstrapPlanServiceTest {
                 .extracting("appType").containsExactlyInAnyOrder("pc", "wap");
         assertThat(result.getApplications()).extracting("appUrl").containsOnly("");
         assertThat(result.getTemplates()).extracting("templateCode")
-                .containsExactlyInAnyOrder("organization", "user");
+                .containsExactlyInAnyOrder("organization", "user", "role", "menu", "station");
         assertThat(result.getRoleGroupCount()).isEqualTo(8);
         assertThat(result.getOrganizationGroupCount()).isEqualTo(7);
         assertThat(result.getStationGroupCount()).isEqualTo(7);

@@ -34,7 +34,7 @@ import org.apollo.oauth.administration.principal.application.service.StationServ
 import org.apollo.oauth.administration.principal.domain.repository.StationRepository;
 import org.apollo.oauth.administration.principal.infrastructure.entity.Station;
 import org.apollo.oauth.administration.shared.domain.constant.enums.RelationTypeEnum;
-import org.apollo.oauth.administration.shared.domain.constant.enums.TemplateTypeEnum;
+import org.apollo.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -76,7 +76,7 @@ public class StationServiceImpl implements StationService {
         QueryWrapper<Station> queryWrapper = new QueryWrapper<>();
         buildPageQueryWrapper(station, queryWrapper);
         if (CollectionUtils.isNotEmpty(stationDto.getConditionList())) {
-            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(TemplateTypeEnum.STATION.getCode(), stationDto.getConditionList());
+            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(AttributeSubjectType.STATION.getCode(), stationDto.getConditionList());
             if (CollectionUtils.isNotEmpty(ownerIdList)) {
                 queryWrapper.lambda().in(Station::getId, ownerIdList);
             } else {
@@ -178,7 +178,7 @@ public class StationServiceImpl implements StationService {
         queryWrapper.lambda().in(CollectionUtils.isNotEmpty(stationDto.getIdList()),
                 Station::getId, stationDto.getIdList());
         if (CollectionUtils.isNotEmpty(stationDto.getConditionList())) {
-            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(TemplateTypeEnum.STATION.getCode(), stationDto.getConditionList());
+            List<Long> ownerIdList = extendedAttributeService.findOwnerIds(AttributeSubjectType.STATION.getCode(), stationDto.getConditionList());
             if (CollectionUtils.isNotEmpty(ownerIdList)) {
                 queryWrapper.lambda().in(Station::getId, ownerIdList);
             } else {
@@ -328,7 +328,7 @@ public class StationServiceImpl implements StationService {
         Station station = convertStationSaveModel(stationSaveDto);
         boolean saved = stationRepository.save(station);
         if (saved) {
-            extendedAttributeService.saveExtendedAttribute(TemplateTypeEnum.STATION.getCode(), station.getId(), stationSaveDto);
+            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.STATION.getCode(), station.getId(), stationSaveDto);
         }
         return station.getId();
     }
@@ -384,7 +384,7 @@ public class StationServiceImpl implements StationService {
         buildUpdateWrapper(station, lambdaUpdateWrapper);
         boolean updated = stationRepository.updateById(station);
         if (updated) {
-            extendedAttributeService.saveExtendedAttribute(TemplateTypeEnum.STATION.getCode(), station.getId(), stationUpdateDto);
+            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.STATION.getCode(), station.getId(), stationUpdateDto);
         }
         return station.getId();
     }
@@ -444,7 +444,7 @@ public class StationServiceImpl implements StationService {
     public boolean deleteById(Long id) {
         boolean removed = stationRepository.removeById(id);
         if (removed) {
-            extendedAttributeService.deleteByOwnerId(TemplateTypeEnum.STATION.getCode(), id);
+            extendedAttributeService.deleteByOwnerId(AttributeSubjectType.STATION.getCode(), id);
             userRoleRelationRepository.remove(new LambdaQueryWrapper<UserRoleRelation>()
                     .eq(UserRoleRelation::getRelationType, RelationTypeEnum.STATION.getCode())
                     .eq(UserRoleRelation::getRelationId, id));
@@ -465,7 +465,7 @@ public class StationServiceImpl implements StationService {
         ArgumentAssert.notNull(ids, "id集合不能为空");
         boolean removed = stationRepository.removeByIds(ids);
         if (removed) {
-            extendedAttributeService.deleteByOwnerIds(TemplateTypeEnum.STATION.getCode(), ids);
+            extendedAttributeService.deleteByOwnerIds(AttributeSubjectType.STATION.getCode(), ids);
             userRoleRelationRepository.remove(new LambdaQueryWrapper<UserRoleRelation>()
                     .eq(UserRoleRelation::getRelationType, RelationTypeEnum.STATION.getCode())
                     .in(UserRoleRelation::getRelationId, ids));

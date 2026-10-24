@@ -25,3 +25,5 @@
 
 
 `0005-upload-initialization-version.sql` 为既有 `tenant_info` 增加 `BIGINT NOT NULL DEFAULT 0 upload_init_version`，用于上传初始化与租户注销共同使用的租户目录 CAS。按各数据库 manifest 执行并核对字段注释；执行前关闭上传初始化与租户注销入口并确认租户目录基线。该步骤独立于公开账号功能开关，升级代码前须完成，所有实例使用相同协议后再启用上传或注销。冲突要求重试整个初始化或注销事务，版本取得与会话/删除写入共同回滚。回滚代码时保留字段，不允许新旧协调协议混跑。此目录不提供完整 OSS 或租户表基线。
+
+`0006-template-subject-hardening.sql` 将 `sys_template` 收敛为主体类型封闭枚举（user/role/organization/menu/station，与后端 `AttributeSubjectType` 一致）：物理清除软删的主体类型行与全部非主体类型死模板、保留 id 最大行去重、修正历史种子命名错误（user 行曾被写作「角色模板」），并以 `tenant_info` 全集为驱动源、5 类编码逐一查缺补插，使所有租户立即收敛到每类主体一份模板行（存量租户可能缺少任意子集，不能只补新增的 3 类）；最后新增租户级编码唯一索引 `uk_tenant_template_code`。应用侧 `TemplateSubjectDefaultsService` 懒补齐与字段保存的 `ensureTemplateByCode` 保留为安全网，新租户由引导种子直接写入 5 行。执行前确认唯一索引尚不存在；如重复行上挂有 `sys_template_field` 字段配置，先人工核对再执行（去重保留 id 最大行，被删行的字段成孤儿）。PostgreSQL 目标须已完成 `is_delete` 数值化（与 0004 同一前提）。
