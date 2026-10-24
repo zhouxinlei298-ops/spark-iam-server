@@ -17,8 +17,9 @@
 1. [阶段总计划 047](../../implementation-plans/047-public-registration-security-plan-20261019.md)：R0–R6 任务与边界。
 2. ADR：[0014 匿名凭证与领域边界](../../knowledge-base/oauth-server-ddd/adr/0014-public-account-flow-credentials.md)、[0015 状态与一致性](../../knowledge-base/oauth-server-ddd/adr/0015-public-account-state-consistency.md)、[0016 防滥用与切换](../../knowledge-base/oauth-server-ddd/adr/0016-public-account-abuse-rollout.md)。0014–0016 均为提议，不冒充已接受决策。新增 [0017 独立凭据世代与在线失效](../../knowledge-base/oauth-server-ddd/adr/0017-public-reset-credential-generation.md) 已获用户确认方向，具体联动实施中。
 3. [详细设计 D1–D8](detailed-design.md)：接口/字段、状态、opaque 凭证、Redis 原子契约、数据库与恢复、配置、防御顺序、文件级步骤及 T01–T11 验收映射。
-4. 以下图册：先边界，再注册/重置，再状态和故障防御；详细异常条件以 D2–D7 表格为准。
-5. 已撤回的历史 MAC 提议：[公开测试向量](vectors/public-account-action-v1.json)与[离线校验脚本](vectors/verify_vectors.py)。不得作为当前验收依据。
+4. [ALTCHA 人机挑战适配器设计](altcha-challenge-adapter-design.md)（2026-10-23 定稿，待实施）：挑战供应商选型、v2 协议自实现范围、端口扩展与 fail-closed 装配；时序图见 [docs/diagrams](../../diagrams/altcha-challenge-sequence-20261023.drawio)。
+5. 以下图册：先边界，再注册/重置，再状态和故障防御；详细异常条件以 D2–D7 表格为准。
+6. 已撤回的历史 MAC 提议：[公开测试向量](vectors/public-account-action-v1.json)与[离线校验脚本](vectors/verify_vectors.py)。不得作为当前验收依据。
 
 [恢复渠道与双数据库契约](recovery-database-contract.md)记录固定主体/版本、默认拒绝的渠道读取和 MySQL/PostgreSQL 的验证范围。
 
@@ -36,7 +37,7 @@
 
 ## 尚未冻结的实施输入
 
-生产来源/代理拓扑、挑战供应商与合规/无障碍路径、密码算法与账号规范化、现有数据库字段/唯一约束、角色白名单、纯用户名公网策略、存在性泄露接受范围、撤销时效与离线令牌暴露窗口、实际预算与运营 owner。SQL 是字段级逻辑设计，需实施前核对迁移序号与真实类型；未生成或执行环境迁移。不能因为设计包已交付就认为 R0 已全部关闭。
+生产来源/代理拓扑、挑战供应商合规/无障碍路径（2026-10-23 已选定 ALTCHA 自托管为接入方案，无障碍与最终合规路径仍待核对）、密码算法与账号规范化、现有数据库字段/唯一约束、角色白名单、纯用户名公网策略、存在性泄露接受范围、撤销时效与离线令牌暴露窗口、实际预算与运营 owner。SQL 是字段级逻辑设计，需实施前核对迁移序号与真实类型；未生成或执行环境迁移。不能因为设计包已交付就认为 R0 已全部关闭。
 
 
 2026-10-20 最新检查点：撤销待办已补齐[系统跨租户有界扫描与调度](recovery-database-contract.md#有界扫描与调度2026-10-20)，专用单 worker、零积压、完整键轮转。真实版本感知撤销与离线 Token 窗口仍待关键决策，R3/R5/R6 未整体验收；最新本地证据见[验证记录](verification.md)。

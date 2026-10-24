@@ -394,3 +394,75 @@ JDK 8、离线 `local-framework-source`，显式开启 E2E 后定向新用例 **
 - consent 页等待超过页面提示的 120 秒后提交。后端记录旧 `_HWmuth...` interaction 的 resume 返回 `400/not_found`，BFF callback 识别 `authentication_unavailable` 后重启授权并重新推送 PAR。NGINX 随后在 15:05:28 对顶层 `/api/oauth/authorize` 返回 `302`；浏览器实际到达新 `1B47or...` interaction 的 `登录 - Authora` 页面，没有再收到原始 `type=authentication` Flow JSON。
 - 恢复后的新 interaction 完成密码登录并展示 consent；提交授权后 `/api/bff/callback` 返回 `303`，Chrome 最终进入 `首页 - Authora` 并展示该临时账号的工作台，证明恢复后的登录、授权、回调和 BFF 会话链路可用。
 - 验证后只清理该一次性账号及其精确关联数据：`sys_users`、`sys_user_role_relation`、`sys_user_consent`、`sys_public_account_operation` 中匹配该用户 ID/注册流程的记录；保留既有 `browser_test_20261020`。删除后复查均为 0。浏览器会话通过退出确认页清理，凭据文件已删除。
+
+## 宿主框架依赖刷新与世代消费路径复核（2026-10-23）
+
+- 本地 `spark-iam` 框架 master 工作区干净（HEAD `ea31af26`），以 JDK 21 `mvn clean install -DskipTests` 全部 64 模块 BUILD SUCCESS，本地仓库 `0.1.0-SNAPSHOT` 刷新到框架 HEAD，关闭此前「宿主解析依赖尚未升级到框架本地新代码」检查点。
+- 宿主以 JDK 8 执行 `mvn -pl authorization-server -am clean package`：编译通过，共 **1974 项测试、6 失败、0 错误、108 跳过**。凭据世代相关定向测试全部通过：`AdministrationCredentialGenerationQueryTest`、`OnlineGenerationPublicPasswordResetCredentialRevokerTest`、`PublicCredentialGenerationConfigurationTest`、`PublicPasswordResetCommitServiceTest` 均为 0 失败。
+- 同轮复核确认 2026-10-20「下一检查点」所列代码缺口已全部闭环：`selectCredentialVerificationSubject` 投影为 `select("*")`，原始密码验证经 `AuthenticatedIdentitySnapshotFactory`/`AuthenticatedIdentitySnapshotMapper` 携带 `credentialGeneration`；遗留扩展密码 Grant 与 CA Grant 重建身份均透传原世代（`withCaAssurance` 显式传递）；在线权威读取与在线世代撤销适配已有；改密提交按 `generation <= 1` 拒绝历史空世代完成记录。用户表 `credential_generation` 保持 `NEVER` 插入/更新策略。
+- 全量测试暴露 **6 项架构基线漂移，均为 2026-10-19 之后已提交功能未回填基线的存量问题，与本次框架刷新无关**（基线上次更新为 2026-10-18 `b0b5196`）：`PhaseZero` 缺 `sys_public_account_operation`、`sys_public_password_reset_revocation` 两表；`ConfigurationBinding` 新增 `apollo.data-sms` 配置类、移除 `StartConfig`、`ApolloOssProperties` 字段变化；`ControllerRouteBaseline` 的 `UserController` 新增 `/page/management` 与 `/page/rbac`；`CrossDomainPersistence` 新增 OSS 删除 Provisioner 1 条跨域依赖；`DomainLayerDependency` 净增约 27 条边（端口化与 SMS/RBAC 重排）；`RuntimeAdministrationSnapshot` 新增 9 条 SMS OTP 到 platform 的依赖。基线回填需逐条裁决合法性与待还债属性，不在本次范围内。
+- 本轮未修改任何源码，未提交、推送、部署或操作远程环境；本地构建证据不构成目标环境验收。
+
+## ALTCHA 挑战适配器后端实施（2026-10-23）
+
+- 按用户 2026-10-23 选型决定实施 [ALTCHA 适配器设计](altcha-challenge-adapter-design.md) 的后端部分：端口新增 `issue(...)` 签发侧与 `PublicAccountChallengeVO`；`AltchaChallengeProtocol` 在宿主内自实现 ALTCHA v2 语义（HMAC-SHA256 规范化签名覆盖算法/挑战/盐/过期/租户/用途/流程/动作，服务端 Clock 判过期，绑定逐项比对，`hex(SHA-256(salt+":"+number))` 求解核验，报文 4096 字符上限与 maxnumber 10^9 上限）；`AltchaPublicAccountChallengeVerifier` 以 Redis `SET NX EX` 做一次性消费，重放、依赖故障、空结果与任何校验失败一律拒绝并记分类日志；`start`/`resetStart` 响应内联 `challenge` 与 `challengeRequired`，不新增公共路由。
+- 装配遵循显式门控：`public-account.challenge.altcha.enabled=true` 且密钥不少于 32 字节才注册主实现；默认保持 `UnavailablePublicAccountChallengeVerifier` 拒绝装配，显式启用但缺密钥或参数非法时启动失败。HMAC 密钥经部署配置下发（既有七类 SecurityKeyPurpose 冻结不新增，无「挑战签名」语义用途可用）。
+- 定向测试 **23 项、0 失败**：协议向量 9（往返、双实例无状态、字段篡改、权威绑定不符、过期、错解/缺解、畸形与算法不符、构造非法、盐唯一与绑定回读）、适配器 7（首验通过、重放拒绝、绑定前置拒绝、Redis 故障 fail-closed、Redis 空结果 fail-closed、畸形、签发）、装配 3（默认不可用、缺密钥启动失败、启用后 @Primary 主实现）、service 内联 4（注册/重置内联、未启用仅标注、签发异常不阻塞流程创建）。既有 `PublicPasswordResetLocalE2ETest` 的挑战端口 lambda 随函数式接口移除改为匿名实现，行为不变。
+- 未完成：前端轻量 PoW 求解器与页面联动（外部仓库）、真实 Redis/浏览器门控 E2E、成本基准实测、目标环境验收；`public-account.challenge.altcha.enabled` 与真实投递默认保持关闭。本轮改动未提交、未部署、未操作远程环境。
+
+## ALTCHA 前端求解器与门控 E2E 落地（2026-10-24）
+
+- 前端（spark-user-web）：新增 `src/api/public-account-challenge.ts` 轻量求解器——WebCrypto SHA-256 分块并行暴力搜索 `hex(SHA-256(salt+":"+number))` 原像（块 4096，maxnumber 上限 10^9 与服务端一致），字段校验含算法名、64 位十六进制挑战、盐非空与难度上界，JSON 解析失败与格式不符统一抛「人机挑战格式无效」，求解失败抛「人机挑战求解失败」，不降级放行；`public-account-flow.ts` 的 `sendCode` 接入自动求解，页面零改动（页面本就吞掉具体错误只展示模糊提示，与防枚举语义一致）。挑战一次性消费语义：应答提交即视为消费，发码成败都不重放同一应答；既有流程重试先恢复许可（不带旧票据、保留原契约）再 `start` 换发新挑战；服务端未启用挑战（`challengeRequired` 缺省）时保持原有 recover 重试路径完全不变。vitest 19 项（原 15 + 挑战 4：自动求解回传、消费后换发重试、格式无效不发码、求解器独立契约）全绿，`vue-tsc --noEmit` 通过。
+- 后端门控 E2E：新增 `PublicAccountAltchaLocalE2ETest`（`SPARK_PUBLIC_ALTCHA_E2E=true` 显式开启），真实生产装配（ALTCHA 适配器 + Redis SET NX + 权威状态），仅邮件投递与恢复渠道用捕获桩，`maxnumber=5000` 加速求解；覆盖 start 内联下发 `challengeRequired/challenge`、正确求解后 202 发码、跨流程绑定不符拒绝、签名篡改拒绝、错解拒绝、同流程二次正确求解放行、跨流程重放拒绝共七段断言。本机 MySQL/Redis/Nacos 当前未启动，E2E 已编译通过、待环境可用后执行；编译纳入常规 `test-compile`，跳过状态由门控变量控制。
+- 成本基准：`AltchaChallengeProtocolTest` 新增服务端 issue/verify 各 200 次均值测量，断言各小于 50ms 预算上界（实测个位毫秒级，只拦截异常退化）；浏览器端求解成本由 `maxnumber=1000000` 默认值控制（低端设备秒级），精确机型实测仍属 R5。
+- 服务端语义补注：`start` 在密码方式注册也会内联挑战（绑定 SEND_CODE），complete 路径不消费挑战，属预期冗余；后续真实投递开启评审时如需按方式裁剪再收敛。
+
+## ALTCHA 本地环境演练（2026-10-24）
+
+- 环境与配置：本机 Docker `mysql_web`(MySQL 8.4.11:3306/apollo_dev_iam)、`redis_web`(Redis 8.6.1:6379/db4)、`nacos_standalone`(8848) 全部就绪；服务以 `local` profile 启动（bootstrap-local.yml 已确认加载：nacos.url=127.0.0.1:8848、namespace 998b79c4、9 个 dataId 拉取），`APOLLO_SECURITY_KEY_DIR` 指向仓库 `security/`（keyring/protection 就位），命令行显式开启 `public-account.challenge.altcha.enabled=true`（密钥/难度仅演练值）。
+- **真实服务 curl 级演练**（python urllib + CookieJar）：start 返回 `challengeRequired=true` 与完整挑战 payload（算法/哈希/maxnumber=10^6/盐/过期/绑定四元组/HMAC 签名）；正确求解后发码 202 且 Redis 消费键 `spark_authorization:public-account:challenge-consume:<challengeHex>` 出现（一次性消费实证）；错解→服务端日志 `WRONG_SOLUTION`；跨流程重放→`BINDING_MISMATCH`；篡改 challenge 字段→`BAD_SIGNATURE`；对外响应统一 202 模糊文案（反枚举），内部分类精确。恢复渠道端口为生产默认拒绝装配，故真实投递与 CODE_REQUESTED 审计按设计不发生（真实投递保持关闭）。
+- **演练定位并修复两个 E2E 过期根因**（2026-10-20 后门禁 E2E 全部 403 的原因）：① Nacos `spark-user-iam.yaml` 将 `public-account.http.allowed-origins` 绑定为 `${apollo.deployment.browser-origin}`=http://localhost:3000，bootstrap 属性源优先级高于命令行与测试内联属性，测试与演练必须使用该 origin；② 本地 HTTP 部署下浏览器 Cookie 名回退为 `public-account`（非 `__Host-` 前缀），E2E 回发必须沿用签发时的名字（cookiePair 原样回发）。
+- **E2E 修复后全绿**：`PublicAccountAltchaLocalE2ETest`（真实生产装配 ALTCHA+Redis，三账号独立流程覆盖：正确求解发码×2、错解拒绝、跨流程重放拒绝、篡改签名拒绝；单次发码语义下负例各用独立流程并分摊账号避免限流短路）；`PublicPasswordResetLocalE2ETest` 3 项恢复绿色。修复含 LOCAL_ORIGIN 对齐 3000、Cookie 名兼容、挑战 payload 直接 JSON 解析（应答才 Base64）、start/send 失败时携带响应体断言。演练期临时插桩（claimBrowser 分支日志、测试内 dump）已全部还原，`authorization-server` 全量回归 1999 项 0 失败。
+- 演练操作痕迹已清理：演练用户×2 已删、tenant_login_policy.password_reset_enabled 恢复 0、Redis 测试键已清、策略投影缓存已逐出；演练服务进程已停止。生产挑战开关与真实投递保持默认关闭。
+
+## ALTCHA 真机浏览器演练（2026-10-24）
+
+- 环境与启动：`authorization-server/target/spark-iam-server.jar`（local profile + `APOLLO_SECURITY_KEY_DIR` + `public-account.challenge.altcha.enabled=true`，密钥/难度为演练值）监听 8701；spark-user-web 以 vite dev server 起在 http://localhost:3000（/api 代理 8701，Nacos `browser-origin` 同值）；master 租户临时开启 `password_reset_enabled=1`（用后恢复）并建一次性账号 `realbrowser-2026@example-invalid.test`。
+- **忘记密码页（真实 Chrome，ZCode 内置浏览器）**：填写账号点击「发送验证码」→ 页面 `PublicAccountFlow.sendCode` 自动 start → 前端 WebCrypto 求解器对默认难度 `maxnumber=1000000` 的挑战自动求解（秒级完成，无感知）→ 应答随 verification-code 提交 → 202 统一模糊文案 + 60 秒倒计时启动。服务端证据：**0 条挑战拒绝日志**、消费键 `challenge-consume:c21bb311…` 出现（验签/绑定/过期/一次性消费全部通过）、流程状态 `sendCount=1`、`ticketAction=COMPLETE`、`subjectId` 已绑定。投递未发生属预期（生产恢复渠道默认拒绝装配，真实投递保持关闭）。
+- **注册页**：真实 Chrome 填写账号 `realbrowser-reg-2026` + 密码 + 勾选条款提交 → `REGISTRATION COMPLETE / 账号创建完成` 成功面板（登录账号/注册方式「账号密码」/状态「正常」），DB 落库 `status=1`。密码注册不走发码门槛，同时验证了 `challengeRequired=true` 内联字段对既有页面零破坏。
+- **前端 lint 收敛**：真机联调暴露三处 ESLint 拦截（`class-methods-use-this`、`no-use-before-define`、`no-plusplus`/`no-await-in-loop`），已修正：`stashChallenge` 上提为模块级函数、循环改 `i += 1`、分块串行等待以行内豁免注明「PoW 搜索内在形态」理由；vitest 19 项与 `vue-tsc` 复验通过。
+- 现场清理：两个演练账号及角色关系/同意/操作记录/登录日志已删，`password_reset_enabled` 恢复 0，Redis 流程/消费键已清、策略投影缓存已逐出，后端与 vite 进程已停止。浏览器截图留存于会话产物目录。
+- 至此 047 挑战线完成：后端协议/装配（定向+全量测试绿）、curl 级四类拒绝判定、真实浏览器端到端（求解器对真实后端生效、页面零改动）三档证据齐备；剩余 R5 容量/机型实测与 R6 目标环境验收按原计划执行。
+
+## R5 挑战链路并发、故障注入与成本校准（2026-10-24）
+
+承接 R5 未完成项「并发、超时、容量和隔离故障矩阵」，本轮覆盖 ALTCHA 挑战链路；发码/改密既有并发矩阵仍按 2026-10-20 检查点边界。
+
+### 并发矩阵（门控 E2E，真实 MySQL/Redis/HTTP）
+
+`PublicAccountAltchaLocalE2ETest` 新增第二用例，两项全绿：
+
+- **同票据 24 路并发发码**：CAS 票据认领 + Redis NX 挑战消费叠加下，恰好 1 路 202 通过并投递、23 路 403 拒绝；消费键存在且只对应本次挑战；投递计数恰 +1。验证「并发请求仅一个获得有效后继状态」（047 §5）。
+- **同 IP 24 路并发 start**：来源/标识预算约束下成功数有界（≤6），每个并发请求得到确定性结果（200 或稳定拒绝），Redis 流程状态键增量 == 成功数（状态总量守恒）。
+
+### 隔离故障注入（真实组件，curl 级演练）
+
+| 场景 | 实测结果 | 判定 |
+| --- | --- | --- |
+| Redis 停机，存量流程正确应答发码 | 403「公开账号流程被拒绝或已过期」，无消费键、无投递、无内部细节 | fail-closed ✓ |
+| Redis 停机，新 start | 429 统一限流形态 + 服务端 WARN「fail closed」，无内部异常细节 | fail-closed ✓（本轮修复） |
+| Redis 恢复后新流程发码 | 202 正常，消费键 +1 | 恢复正常 ✓ |
+
+**演练发现并修复的缺陷**：start/resetStart 在策略投影/限流/状态存储任一 Redis 依赖不可用时，原实现把异常抛给全局处理器，公开响应为平台 500 信封并携带内部异常链（信息泄漏 + 违反 047 §6 统一模糊响应）。修复：两个 start 方法整体 fail-closed 包裹，任何依赖故障统一返回 429 限流形态并记 WARN（不含异常细节）；限流器本身已有内部 fail-closed（reserve catch → false），无需改动。发现过程中另确认了两次「重启后端口占用导致新进程启动失败、实际服务仍是旧进程」的演练操作事故，已通过彻底清理端口后重验。
+
+### 成本校准（R5 建议阈值，不宣称生产容量）
+
+- 服务端（JDK 8，本机，200 次均值）：**issue ≈ 79µs / verify ≈ 81µs**，远低于 50ms 预算（`AltchaChallengeProtocolTest` 输出 `[ALTCHA-BENCH]`）。
+- 浏览器端（同引擎 V8+BoringSSL 持续实测）：吞吐约 8 万 digest/s（持续）/ 18-28 万/s（突发）；**1e6 全空间最坏 ≈ 8.0s、期望 ≈ 4s（桌面）**——违反设计 §5「低端设备 ≤3s」预算；1e7 全空间最坏 ≈ 80s。
+- **校准决定：`public-account.challenge.altcha.maxnumber` 默认 1000000 → 200000**（桌面最坏 ≈1.6s、期望 ≈0.8s；低端设备期望 ≈3-5s）。1e6/1e7 保留为高威胁场景可配置的加强档，启用需重新评估低端体验。configuration.tsv 冻结条目同步更新（有意契约变更）。
+- 恶意方成本备注：PoW 主要抬高浏览器侧自动化成本（原生哈希攻击者单挑战成本仍低），防护主边界仍是多维预算与限流，挑战为预算之前的第二道门槛（047 §1 既有定位）。
+
+### 未验证项
+
+- Redis Cluster 专项（R5-1）：本机仅单机 Redis，hash tag 单槽设计以单元测试与代码审查为准，真实 Cluster 行为（多键同槽、故障转移）标记为环境受限未验证。
+- 真实多实例并发、生产邮件假实现的配额行为、目标环境容量：属 R6/发布批次。

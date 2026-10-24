@@ -46,3 +46,4 @@
 | [protocol-plane-configuration-sources](protocol-plane-configuration-sources.drawio) | 协议面配置事实来源分层（Nacos / 数据库 / 密钥）、启动期一致校验与对外契约出口 |
 | [oss-register-none-startup-order](oss-register-none-startup-order.drawio) | `oss.register: none` 的框架改动→测试→本地 install→消费方配置迁移→启动验收顺序，含顺序颠倒与静态加载两类失败出口及回滚 |
 | [oauth-host-failure-contract-flow-20261022](oauth-host-failure-contract-flow-20261022.drawio) | OAuth 宿主失败的一次翻译、一次渲染、一次写出边界，区分已知协议失败、未知异常和三种 Servlet 生命周期兜底 |
+| [altcha-challenge-sequence-20261023](altcha-challenge-sequence-20261023.drawio) | 047 公开账号 ALTCHA 人机挑战的宿主内签发与本地校验时序：start 内联下发、Widget 求解、验签/KDF/绑定/Redis 一次性消费与 fail-closed 拒绝 |

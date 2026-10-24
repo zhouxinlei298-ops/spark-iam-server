@@ -91,7 +91,7 @@
 
 | 编号 | 文档 | 当前用途 / 限制 |
 | --- | --- | --- |
-| 047 | [公开注册、验证码与密码重置安全实施计划](047-public-registration-security-plan-20261019.md) | 待评审；[配套 ADR、详细设计与图册](../architecture/public-registration-security/README.md)；匿名流程 MAC、用途绑定、人机挑战、多维预算、幂等与故障门禁；未实施、未验收。 |
+| 047 | [公开注册、验证码与密码重置安全实施计划](047-public-registration-security-plan-20261019.md) | 2026-10-20 基础密码注册边界已本地实现，完整公网安全包仍待评审与目标环境验收；配套 [ADR、详细设计与图册](../architecture/public-registration-security/README.md)；2026-10-23 选定 ALTCHA 自托管为挑战供应商（[适配器设计](../architecture/public-registration-security/altcha-challenge-adapter-design.md)）。 |
 
 ## 048：OAuth 宿主异常与响应契约
 
