@@ -1,14 +1,15 @@
 package org.apollo.oauth.administration.platform.infrastructure.datasource;
 
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.PreDestroy;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.platform.domain.model.DatabaseType;
 import org.apollo.oauth.administration.platform.infrastructure.entity.DatasourceConfig;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Component;
@@ -24,9 +25,12 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class DataSourceManagerFactory {
 
     private final ConcurrentHashMap<String, DataSourceBundle> cache = new ConcurrentHashMap<>();
+
+    private final CurrentTenantProvider currentTenantProvider;
 
     /**
      * 获取或创建数据源，若缓存中已存在则直接返回
@@ -96,7 +100,7 @@ public class DataSourceManagerFactory {
     private String cacheKey(DatasourceConfig config) {
         String tenantId = config.getTenantId();
         if (tenantId == null || tenantId.isEmpty()) {
-            tenantId = RequestLocalContextHolder.getTenantId();
+            tenantId = currentTenantProvider.currentTenantId();
         }
         return tenantId + ":" + config.getCode();
     }

@@ -3,7 +3,6 @@ package org.apollo.oauth.administration.platform.application.service;
 import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.github.sparkzxl.core.util.ArgumentAssert;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.platform.domain.repository.TemplateRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.Template;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -38,6 +38,8 @@ public class TemplateSubjectDefaultsService {
 
     private final TemplateRepository templateRepository;
 
+    private final CurrentTenantProvider currentTenantProvider;
+
     /** 每租户仅确保一次的进程内收敛标记，避免管理端高频分页并发触发重复插入 */
     private final Set<String> ensuredTenants = ConcurrentHashMap.newKeySet();
 
@@ -49,7 +51,7 @@ public class TemplateSubjectDefaultsService {
      */
     @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
     public void ensureSubjectTemplates() {
-        String tenantId = RequestLocalContextHolder.getTenantId();
+        String tenantId = currentTenantProvider.currentTenantId();
         if (tenantId == null || !ensuredTenants.add(tenantId)) {
             return;
         }

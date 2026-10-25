@@ -2,14 +2,23 @@ package org.apollo.oauth.administration.shared.application.port;
 
 /**
  * <p>
- * 当前请求租户读取端口
+ * 当前请求租户读取端口（稳定契约，全仓库唯一租户读取端口）
  * </p>
  * <p>
- * 请求上下文（ThreadLocal、Servlet 绑定）属于宿主 infrastructure 细节，应用层与接口层只能通过本端口读取
- * 当前租户。语义与 {@code iam} 的 {@code CurrentTenantProvider} 一致：无租户上下文时返回原值（可能为空或
- * null），是否需要租户由调用方决定；要求租户必须存在时使用
- * {@link AuthenticatedUserContext#requiredTenantId()} 的 fail-closed 语义。
+ * 契约语义：
  * </p>
+ * <ul>
+ * <li><b>读取</b>：原值透传底层上下文——不 trim、不把空值转 null；调用方自行判空，
+ * 是否需要租户由调用方决定。要求租户必须存在时使用
+ * {@link AuthenticatedUserContext#requiredTenantId()} 的 fail-closed 语义，
+ * 不得把空租户静默传给仓储查询或缓存键。</li>
+ * <li><b>写入</b>：业务代码禁止直接读写宿主 ThreadLocal；运行期唯一写入者是
+ * {@code ApolloOauthContextBinder}（受信入口触发）与 {@code RequestContextScope}
+ * （{@code runAsTenant}/{@code bindTenant}），系统流经端口切换租户。</li>
+ * <li><b>守护</b>：允许直接依赖 {@code RequestLocalContextHolder} 的类以白名单形式固化在
+ * {@code RequestContextIsolationTest#SANCTIONED_REQUEST_CONTEXT_ADAPTORS}，
+ * 新增条目必须写明理由；业务代码一律注入本端口。</li>
+ * </ul>
  *
  * @author zhouxinlei
  * @version 1.0

@@ -188,11 +188,18 @@ authorization-server/src/main/java/org/apollo/oauth/
 请求/线程上下文（`RequestLocalContextHolder`、MDC、Servlet 类型、框架身份对象）只能由子域 `infrastructure` 读取；
 `application`、`interfaces` 通过 `shared/application/port` 端口消费：`AuthenticatedUserContext`（fail-closed 的主体/租户/
 操作人）、`CurrentTenantProvider` 与 `CurrentSubjectProvider`（原值读取，允许缺省）、`RequestContextScope`
-（`bindTenant`/`runAsTenant`/`markAsSystemActor`）。`/admin/**` 的上下文唯一来源是 ``
+（`bindTenant`/`runAsTenant`/`markAsSystemActor`）。`/admin/**` 的上下文唯一来源是 `IamAdminBearerInterceptor`
 → `ApolloOauthContextBinder`（同租户嵌套 no-op、异租户嵌套失败）；该拦截器保护全部 `/admin/**` 子域且不依赖任何
 子域实现，按横切边界组件落在 `shared/infrastructure/security`，路径与顺序只在 `bootstrap` 的 `SpringWebConfiguration`
 注册（子域内守卫则放该子域的 `infrastructure/security`）。业务层不得再次设置宿主 ThreadLocal，
 也不得直接引用 `RequestLocalContextHolder`；该约束由 `RequestContextIsolationTest` 固定。
+`CurrentTenantProvider` 是全仓库唯一的租户读取端口（iam 侧旧同名端口已删除）；除端口实现、唯一绑定器与登记豁免外，
+**任何层**（含 `infrastructure`、`shared-kernel`）都不得直接依赖 `RequestLocalContextHolder`，
+触碰白名单以字节码级固化在 `RequestContextIsolationTest#SANCTIONED_REQUEST_CONTEXT_ADAPTORS`
+（当前 9 个：四个 shared 端口实现、`ApolloOauthContextBinder`、SDK 适配器 `TenantContextResolver`、
+iam 侧登记豁免 `SmsCodeServiceImpl`/`V2FlowSelectionResolver`、离线工具 `FlowContentHashTool`）；
+新增条目必须写明理由并优先改为注入端口，白名单只减不增。值对象（如 `LoginStatus`）的租户归属由调用方
+显式设置，不得在静态工厂里读取线程上下文。
 缺上下文一律 fail-closed：要求租户/主体存在的读点必须在同一处显式校验（既有写法：
 `ArgumentAssert.notEmpty(tenantId, "租户不能为空")`、`TenantFlowAccessGuard.assertTenantContext(...)`、
 `AuthenticatedUserContext.requiredTenantId()`、`CurrentActorProvider.requiredActorSubjectId()`），不得把空租户静默
@@ -242,7 +249,7 @@ MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId(
 
 ### 图表约束
 
-- 涉及架构图、流程图、时序图、对比图、泳道图或将设计说明可视化的任务，必须使用 `anthropic-diagram` 技能。
+- 涉及架构图、流程图、时序图、对比图、泳道图或将设计说明可视化的任务，必须使用 `obsidian-canvas-flow` 技能：生成 `.canvas` 可编辑源，并配套同名 `.png` 页内预览；PNG 无法自动导出时，明确提示在 Obsidian 中手动导出。
 - 图表必须输出可编辑的 `.drawio` 源文件；用户需要直接预览时，同时提供 SVG 或 PNG。
 - 图表内容遵循用户使用的语言，并清晰标识系统边界、模块职责和关键数据/控制流。
 - **所有图表统一放在 `docs/diagrams/`**，不再散落到 `docs/architecture/`、`docs/knowledge-base/`、`docs/implementation-plans/` 等子目录；一组同名文件（`.drawio` + 可选 `.svg`/`.png`）视为一张图，目录索引见 `docs/diagrams/README.md`。

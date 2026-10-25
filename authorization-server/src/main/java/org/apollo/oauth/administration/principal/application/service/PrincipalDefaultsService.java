@@ -1,9 +1,9 @@
 package org.apollo.oauth.administration.principal.application.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.administration.principal.domain.repository.OrganizationGroupRepository;
 import org.apollo.oauth.administration.principal.domain.repository.OrganizationRepository;
 import org.apollo.oauth.administration.principal.domain.repository.RoleGroupRepository;
@@ -49,6 +49,7 @@ public class PrincipalDefaultsService {
     private final RoleGroupRepository roleGroupRepository;
     private final StationRepository stationRepository;
     private final StationGroupRepository stationGroupRepository;
+    private final CurrentTenantProvider currentTenantProvider;
 
     /** 每租户仅确保一次的进程内收敛标记，避免管理端高频 list 并发触发重复插入 */
     private final Set<String> ensuredTenants = ConcurrentHashMap.newKeySet();
@@ -60,7 +61,7 @@ public class PrincipalDefaultsService {
      * 由调用方决定是否容忍（数据源场景下缺一项仅表现为该项无默认选项）。</p>
      */
     public void ensureDefaults() {
-        String tenantId = RequestLocalContextHolder.getTenantId();
+        String tenantId = currentTenantProvider.currentTenantId();
         if (tenantId != null && !ensuredTenants.add(tenantId)) {
             return;
         }

@@ -1,7 +1,6 @@
 package org.apollo.oauth.sharedkernel.identity;
 
 import cn.hutool.core.util.StrUtil;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.util.AddressUtil;
 import com.github.sparkzxl.core.util.NetworkUtil;
 import java.io.Serializable;
@@ -14,6 +13,9 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * 登录态
+ *
+ * <p>租户归属由调用方显式设置（登录入口持有已验证租户，构造后调用
+ * {@code setTenantId}），值对象自身不读取线程上下文；UA/IP 取自当前 Servlet 请求。</p>
  *
  * @author zhouxinlei
  * @since 2026-07-20
@@ -74,7 +76,6 @@ public class LoginStatus implements Serializable {
     public static LoginStatus success(Long id) {
         return LoginStatus.builder()
                 .id(id)
-                .tenantId(RequestLocalContextHolder.getTenantId())
                 .type(Type.SUCCESS)
                 .description("登录成功")
                 .build().setInfo();
@@ -91,7 +92,6 @@ public class LoginStatus implements Serializable {
     public static LoginStatus success(Long id, String description) {
         return LoginStatus.builder()
                 .id(id)
-                .tenantId(RequestLocalContextHolder.getTenantId())
                 .type(Type.SUCCESS)
                 .description(description)
                 .build().setInfo();
@@ -107,7 +107,6 @@ public class LoginStatus implements Serializable {
      */
     public static LoginStatus fail(String account, String description) {
         return LoginStatus.builder()
-                .tenantId(RequestLocalContextHolder.getTenantId())
                 .type(Type.FAIL)
                 .account(account)
                 .description(description)
@@ -125,7 +124,6 @@ public class LoginStatus implements Serializable {
     public static LoginStatus fail(Long id, String description) {
         return LoginStatus.builder()
                 .id(id)
-                .tenantId(RequestLocalContextHolder.getTenantId())
                 .type(Type.FAIL)
                 .description(description)
                 .build().setInfo();
@@ -141,7 +139,6 @@ public class LoginStatus implements Serializable {
     public static LoginStatus pwdError(Long id, String description) {
         return LoginStatus.builder()
                 .id(id)
-                .tenantId(RequestLocalContextHolder.getTenantId())
                 .type(Type.PWD_ERROR)
                 .description(description)
                 .build();

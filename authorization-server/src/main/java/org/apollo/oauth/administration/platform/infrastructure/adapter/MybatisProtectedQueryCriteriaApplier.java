@@ -1,13 +1,15 @@
 package org.apollo.oauth.administration.platform.infrastructure.adapter;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.protection.sdk.exception.ProtectedWriteException;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteria;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.springframework.stereotype.Component;
+
+import lombok.RequiredArgsConstructor;
 
 /**
  * <p>
@@ -27,7 +29,10 @@ import org.springframework.stereotype.Component;
  * @since 2026-08-13 00:00:00
  */
 @Component
+@RequiredArgsConstructor
 public class MybatisProtectedQueryCriteriaApplier implements ProtectedQueryCriteriaApplier<QueryWrapper<?>> {
+
+    private final CurrentTenantProvider currentTenantProvider;
 
     /**
      * {@inheritDoc}
@@ -48,7 +53,7 @@ public class MybatisProtectedQueryCriteriaApplier implements ProtectedQueryCrite
         if (criteria.isEmpty()) {
             return;
         }
-        String tenantId = RequestLocalContextHolder.getTenantId();
+        String tenantId = currentTenantProvider.currentTenantId();
         if (StringUtils.isBlank(tenantId)) {
             throw new ProtectedWriteException("protected exact query requires a tenant context");
         }

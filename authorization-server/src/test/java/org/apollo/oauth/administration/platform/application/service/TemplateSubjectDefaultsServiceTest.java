@@ -2,6 +2,7 @@ package org.apollo.oauth.administration.platform.application.service;
 
 import org.apollo.oauth.administration.platform.domain.repository.TemplateRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.Template;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,8 +22,9 @@ import static org.mockito.Mockito.when;
 class TemplateSubjectDefaultsServiceTest {
 
     private final TemplateRepository templateRepository = mock(TemplateRepository.class);
+    private final CurrentTenantProvider currentTenantProvider = () -> "tenant-test";
     private final TemplateSubjectDefaultsService service =
-            new TemplateSubjectDefaultsService(templateRepository);
+            new TemplateSubjectDefaultsService(templateRepository, currentTenantProvider);
 
     @Test
     void ensureByCodeRejectsCodeOutsideSubjectTypeEnum() {

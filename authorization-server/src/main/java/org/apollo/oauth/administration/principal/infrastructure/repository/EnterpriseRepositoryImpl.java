@@ -3,7 +3,6 @@ package org.apollo.oauth.administration.principal.infrastructure.repository;
 import cn.hutool.core.convert.Convert;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.github.sparkzxl.cache.redis.RedisOps;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.entity.cache.CacheKey;
 import com.github.sparkzxl.core.entity.cache.CacheKeyBuilder;
 import com.github.sparkzxl.core.spring.SpringContextUtils;
@@ -20,6 +19,7 @@ import org.apollo.oauth.administration.principal.domain.repository.EnterpriseRep
 import org.apollo.oauth.administration.principal.infrastructure.entity.Enterprise;
 import org.apollo.oauth.administration.principal.infrastructure.mapper.EnterpriseMapper;
 import org.apollo.oauth.administration.shared.application.event.EnterpriseCacheEvent;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.administration.shared.domain.constant.enums.OperationEnum;
 import org.apollo.oauth.administration.shared.infrastructure.cache.EnterpriseCacheKeyBuilder;
 import org.apollo.oauth.administration.shared.infrastructure.cache.EnterpriseListCacheKeyBuilder;
@@ -39,13 +39,15 @@ public class EnterpriseRepositoryImpl extends SuperCacheServiceImpl<EnterpriseMa
 
     private final RedisOps redisOps;
 
+    private final CurrentTenantProvider currentTenantProvider;
+
     /**
      * {@inheritDoc}
      */
     @Override
     public boolean save(Enterprise entity) {
         boolean saved = super.save(entity);
-        SpringContextUtils.publishEvent(new EnterpriseCacheEvent(entity.getId(), RequestLocalContextHolder.getTenantId(), OperationEnum.SAVE));
+        SpringContextUtils.publishEvent(new EnterpriseCacheEvent(entity.getId(), currentTenantProvider.currentTenantId(), OperationEnum.SAVE));
         return saved;
     }
 
@@ -55,7 +57,7 @@ public class EnterpriseRepositoryImpl extends SuperCacheServiceImpl<EnterpriseMa
     @Override
     public boolean updateById(Enterprise entity) {
         boolean updated = super.updateById(entity);
-        SpringContextUtils.publishEvent(new EnterpriseCacheEvent(entity.getId(), RequestLocalContextHolder.getTenantId(), OperationEnum.SAVE));
+        SpringContextUtils.publishEvent(new EnterpriseCacheEvent(entity.getId(), currentTenantProvider.currentTenantId(), OperationEnum.SAVE));
         return updated;
     }
 
@@ -65,7 +67,7 @@ public class EnterpriseRepositoryImpl extends SuperCacheServiceImpl<EnterpriseMa
     @Override
     public boolean removeById(Serializable id, boolean useFill) {
         boolean removed = super.removeById(id, useFill);
-        SpringContextUtils.publishEvent(new EnterpriseCacheEvent(id, RequestLocalContextHolder.getTenantId(), OperationEnum.DELETE));
+        SpringContextUtils.publishEvent(new EnterpriseCacheEvent(id, currentTenantProvider.currentTenantId(), OperationEnum.DELETE));
         return removed;
     }
 
@@ -99,7 +101,7 @@ public class EnterpriseRepositoryImpl extends SuperCacheServiceImpl<EnterpriseMa
      */
     @Override
     public List<Enterprise> cacheList() {
-        CacheKey cacheKey = enterpriseListCacheKey(RequestLocalContextHolder.getTenantId());
+        CacheKey cacheKey = enterpriseListCacheKey(currentTenantProvider.currentTenantId());
         List<Object> objectList = redisOps.hVals(cacheKey.getKey());
         return objectList.stream().filter(Objects::nonNull).map(o -> Convert.convert(Enterprise.class, o))
                 .collect(Collectors.toList());
@@ -112,7 +114,7 @@ public class EnterpriseRepositoryImpl extends SuperCacheServiceImpl<EnterpriseMa
     public Boolean enterpriseCache() {
         List<Enterprise> enterpriseList = baseMapper.list();
         if (CollectionUtils.isNotEmpty(enterpriseList)) {
-            CacheKey cacheKey = enterpriseListCacheKey(RequestLocalContextHolder.getTenantId());
+            CacheKey cacheKey = enterpriseListCacheKey(currentTenantProvider.currentTenantId());
             Map<String, Enterprise> enterpriseMap = enterpriseList.stream().collect(Collectors.toMap(Enterprise::getSocialCreditCode, k -> k));
             redisOps.del(cacheKey);
             redisOps.hmSet(cacheKey.getKey(), enterpriseMap);
