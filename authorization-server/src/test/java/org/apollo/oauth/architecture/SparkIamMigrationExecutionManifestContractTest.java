@@ -122,6 +122,20 @@ class SparkIamMigrationExecutionManifestContractTest {
         JsonNode manifest = readJson(root.resolve("execution-manifest.json"));
         assertThat(manifest.path("versionDirectory").asText()).isEqualTo("v2");
         assertThat(manifest.path("automaticExecution").asBoolean(true)).isFalse();
+        // 手工脚本附页：非编号的一次性迁移，而是可重跑的停服维护 DML；
+        // 允许只在个别方言登记，但必须写明人工门禁且文件真实存在
+        Map<String, List<String>> manualFilesByDatabase = new LinkedHashMap<>();
+        for (JsonNode manual : requiredArray(manifest, "manualScripts")) {
+            String database = requiredText(manual, "database");
+            assertThat(database).isIn("mysql", "postgresql");
+            String file = requiredText(manual, "file");
+            assertThat(file).startsWith(database + "/");
+            assertThat(requiredText(manual, "gate")).isNotBlank();
+            assertThat(Files.isRegularFile(root.resolve(file))).isTrue();
+            List<String> manualNames = manualFilesByDatabase.computeIfAbsent(database, key -> new ArrayList<>());
+            assertThat(manualNames).doesNotContain(file.substring(database.length() + 1));
+            manualNames.add(file.substring(database.length() + 1));
+        }
         Set<String> dialects = new LinkedHashSet<>();
         List<String> expectedNames = Arrays.asList("0001-public-account-operation.sql", "0002-public-password-reset-revocation.sql", "0003-public-password-reset-revocation-dispatch.sql", "0004-credential-generation.sql", "0005-upload-initialization-version.sql", "0006-template-subject-hardening.sql");
         for (JsonNode plan : requiredArray(manifest, "plans")) {
@@ -138,7 +152,11 @@ class SparkIamMigrationExecutionManifestContractTest {
                 assertThat(Files.isRegularFile(root.resolve(file))).isTrue();
             }
             assertThat(names).containsExactlyElementsOf(expectedNames);
-            assertThat(actualSqlFiles(root.resolve(database))).containsExactlyElementsOf(names);
+            // 方言目录的实际文件 = 编号迁移步骤 + 该方言登记的手工脚本，不允许未登记文件混入
+            List<String> expectedFiles = new ArrayList<>(names);
+            expectedFiles.addAll(manualFilesByDatabase.getOrDefault(database, Collections.emptyList()));
+            Collections.sort(expectedFiles);
+            assertThat(actualSqlFiles(root.resolve(database))).containsExactlyElementsOf(expectedFiles);
         }
         assertThat(dialects).containsExactlyInAnyOrder("mysql", "postgresql");
     }

@@ -74,5 +74,12 @@
         }
       ]
     }
+  ],
+  "manualScripts": [
+    {
+      "database": "mysql",
+      "file": "mysql/sys_platform_flow-clean-dml.sql",
+      "gate": "停服维护窗口人工执行；先备份并核对 5 个平台默认 Flow 定义与内容摘要；清空平台 Flow 系列表后仅回填默认基线；不得自动执行、不得与编号迁移步骤合并、不得在业务时段运行"
+    }
   ]
 }
