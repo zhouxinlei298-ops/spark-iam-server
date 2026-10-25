@@ -10,7 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.platform.application.model.FileUploadDTO;
 import org.apollo.oauth.administration.platform.application.model.OssIncomingFile;
 import org.apollo.oauth.administration.platform.application.service.FileOperateService;
-import org.apollo.oauth.administration.shared.domain.model.bo.UploadFileModel;
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

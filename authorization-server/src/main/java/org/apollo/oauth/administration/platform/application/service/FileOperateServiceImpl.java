@@ -6,7 +6,7 @@ import org.apollo.oauth.administration.platform.application.model.OssAttachmentA
 import org.apollo.oauth.administration.platform.application.model.OssDownloadInfo;
 import org.apollo.oauth.administration.platform.application.model.OssIncomingFile;
 import org.apollo.oauth.administration.platform.application.port.oss.OssFileStorage;
-import org.apollo.oauth.administration.shared.domain.model.bo.UploadFileModel;
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 

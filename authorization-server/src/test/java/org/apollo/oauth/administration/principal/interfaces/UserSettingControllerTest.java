@@ -103,7 +103,8 @@ class UserSettingControllerTest {
                         .contentType("application/json")
                         .content("{\"id\":\"999\",\"name\":\"Alice\",\"nickname\":\"Alice\","
                                 + "\"gender\":\"未知\",\"birthdate\":\"2001-05-17\","
-                                + "\"address\":\"{}\",\"avatar\":\"attachment:1889110381161164802\"}"))
+                                + "\"address\":\"{}\",\"avatar\":[{\"fileId\":1889110381161164802,"
+                                + "\"attachmentReference\":\"attachment:1889110381161164802\"}]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result").value(42));
 

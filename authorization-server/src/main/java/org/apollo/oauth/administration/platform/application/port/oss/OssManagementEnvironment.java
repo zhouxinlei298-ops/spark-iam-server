@@ -32,6 +32,14 @@ public interface OssManagementEnvironment {
     OssPublicationTargetOptions targetOptions();
 
     /**
+     * 受控初始化缺失的远端首次文档；远端已有内容时失败关闭。
+     *
+     * @param target  受控发布目标
+     * @param payload 不含明文凭据的OSS快照内容
+     */
+    void bootstrapTarget(OssPublicationTargetDefinition target, String payload);
+
+    /**
      * 将数据平面凭据保存为受保护引用。
      *
      * @param secretKey 待保护保存的数据平面秘密，仅作为瞬时输入

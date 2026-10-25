@@ -1,5 +1,8 @@
 package org.apollo.oauth.administration.principal.application.model;
 
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
+import java.util.List;
+
 import com.github.sparkzxl.log.annotation.OptLogParam;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -48,6 +51,6 @@ public class UserBasicInfoUpdateDTO extends CustomDTO<Long> implements Serializa
     private String address;
 
     @ApiModelProperty("头像")
-    private String avatar;
+    private List<UploadFileModel> avatar;
 
 }

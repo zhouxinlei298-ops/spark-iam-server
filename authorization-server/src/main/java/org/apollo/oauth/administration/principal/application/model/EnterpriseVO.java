@@ -13,6 +13,8 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import com.github.sparkzxl.oss.attachment.RefreshAttachmentUrls;
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
 import java.util.List;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -33,6 +35,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
 @ApiModel(value = "EnterpriseVO", description = "企业信息表VO对象")
+@RefreshAttachmentUrls
 public class EnterpriseVO implements Serializable {
 
     private static final long serialVersionUID = -6840334829840240833L;
@@ -149,10 +152,10 @@ public class EnterpriseVO implements Serializable {
     private List<String> businessLicenseDateList;
 
     @ApiModelProperty(value = "营业执照文件")
-    private String businessLicenseFile;
+    private List<UploadFileModel> businessLicenseFile;
 
     @ApiModelProperty("经办人授权书")
-    private String agentAuthorizationFile;
+    private List<UploadFileModel> agentAuthorizationFile;
 
     @ApiModelProperty(value = "企业注册来源（0.系统注册，n.其他系统注册）")
     private Integer registerSource;

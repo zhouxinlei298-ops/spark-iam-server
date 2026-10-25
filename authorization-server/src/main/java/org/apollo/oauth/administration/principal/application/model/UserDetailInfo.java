@@ -1,5 +1,9 @@
 package org.apollo.oauth.administration.principal.application.model;
 
+import com.github.sparkzxl.oss.attachment.RefreshAttachmentUrls;
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
+import java.util.List;
+
 import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -22,6 +26,7 @@ import org.springframework.format.annotation.DateTimeFormat;
  */
 @Data
 @ApiModel(value = "UserDetailInfo", description = "用户详细信息")
+@RefreshAttachmentUrls
 public class UserDetailInfo implements Serializable {
 
     private static final long serialVersionUID = -2965349319294973107L;
@@ -74,7 +79,7 @@ public class UserDetailInfo implements Serializable {
     private String address;
 
     @ApiModelProperty("头像")
-    private String avatar;
+    private List<UploadFileModel> avatar;
 
     @ApiModelProperty("状态 0禁用,1启用")
     private Boolean status;

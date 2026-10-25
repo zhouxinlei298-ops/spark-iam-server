@@ -67,9 +67,12 @@ public class AuthPageAssetSecurityService {
      * @param file 文件参数
      * @return 分页结果
      */
+    /** 允许的公开资产类型：认证页 Logo、背景与应用图标（同为租户公开展示资源）。 */
+    private static final java.util.Set<String> ALLOWED_ASSET_TYPES = new java.util.HashSet<>(java.util.Arrays.asList("LOGO", "BACKGROUND", "ICON"));
+
     public TenantAuthPageAsset upload(String type, MultipartFile file) {
         String tenant = currentTenantProvider.currentTenantId();
-        if (StringUtils.isBlank(tenant) || file == null || file.isEmpty() || file.getSize() > MAX_SIZE || !("LOGO".equals(type) || "BACKGROUND".equals(type)))
+        if (StringUtils.isBlank(tenant) || file == null || file.isEmpty() || file.getSize() > MAX_SIZE || !ALLOWED_ASSET_TYPES.contains(type))
             throw new IllegalArgumentException("认证页资产请求非法");
         String mime = file.getContentType() == null ? "" : file.getContentType().toLowerCase(Locale.ROOT);
         if (!("image/png".equals(mime) || "image/jpeg".equals(mime) || "image/webp".equals(mime)))

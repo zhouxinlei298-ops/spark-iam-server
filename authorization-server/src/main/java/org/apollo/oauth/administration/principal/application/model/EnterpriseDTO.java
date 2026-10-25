@@ -10,6 +10,7 @@ import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
 import java.util.List;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -141,10 +142,10 @@ public class EnterpriseDTO implements Serializable {
     private LocalDate businessLicenseEndDate;
 
     @ApiModelProperty(value = "营业执照文件")
-    private String businessLicenseFile;
+    private List<UploadFileModel> businessLicenseFile;
 
     @ApiModelProperty("经办人授权书")
-    private String agentAuthorizationFile;
+    private List<UploadFileModel> agentAuthorizationFile;
 
     @ApiModelProperty("企业信用分")
     private Integer integrityScore;

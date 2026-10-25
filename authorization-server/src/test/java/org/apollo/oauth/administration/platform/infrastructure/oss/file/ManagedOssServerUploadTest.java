@@ -177,7 +177,7 @@ class ManagedOssServerUploadTest {
 
     @Test
     void ordinaryUploadWritesOnceWithoutDownloadingOrSigningPut() {
-        org.apollo.oauth.administration.shared.domain.model.bo.UploadFileModel result =
+        com.github.sparkzxl.oss.attachment.UploadFileModel result =
                 storage.upload(incoming(bytes));
         org.mockito.ArgumentCaptor<OssUploadRecord> saved =
                 org.mockito.ArgumentCaptor.forClass(OssUploadRecord.class);

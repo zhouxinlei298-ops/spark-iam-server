@@ -75,6 +75,26 @@ public final class NacosOssPublicationRouter implements OssPublicationTransport,
     }
 
     /**
+     * 远端文档缺失时的受控首次创建；远端已有任何内容时失败关闭。
+     *
+     * @param target  受控发布目标及范围
+     * @param payload 不含明文凭据的OSS快照内容
+     */
+    @Override
+    public void bootstrap(OssPublicationTargetDefinition target, String payload) throws Exception {
+        String existing = read(target);
+        if (existing != null && !existing.trim().isEmpty()) {
+            throw new IllegalStateException("远端已存在发布文档，仅允许初始化空目标");
+        }
+        boolean published =
+                client(target.getNamespaceId())
+                        .publishConfig(target.getDataId(), target.getGroupName(), payload);
+        if (!published) {
+            throw new IllegalStateException("远端初始化发布失败");
+        }
+    }
+
+    /**
      * 关闭并释放已创建的Nacos客户端。
      */
     public synchronized void destroy() throws Exception {

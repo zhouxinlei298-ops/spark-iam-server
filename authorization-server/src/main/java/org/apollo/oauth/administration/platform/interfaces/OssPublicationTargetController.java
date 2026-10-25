@@ -13,10 +13,12 @@ import org.apollo.oauth.administration.platform.application.model.OssPublication
 import org.apollo.oauth.administration.platform.application.model.OssPublicationTargetStatusVO;
 import org.apollo.oauth.administration.platform.application.service.OssStorageManagementService;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -82,5 +84,36 @@ public class OssPublicationTargetController {
         return OssPublicationReceiptVO.from(
                 ossStorageManagementService.savePublicationTarget(
                         ossPublicationTargetSaveDto.command()));
+    }
+
+    /**
+     * 删除已停用且无启用绑定引用的发布目标；远端文档保留并自然失效。
+     *
+     * @param id      受控发布目标主键
+     * @param version 读取目标时获得的原版本号
+     */
+    @ApiOperation(value = "平台OSS分发目标删除", httpMethod = "DELETE")
+    @HttpRequestLog(value = "平台OSS分发目标删除")
+    @DeleteMapping("/delete")
+    public void deleteOssPublicationTarget(@RequestParam Long id, @RequestParam Long version) {
+        ossStorageManagementService.deletePublicationTarget(id, version);
+    }
+
+    /**
+     * 远端文档缺失时写入目标最新任务快照，完成受控首次初始化。
+     *
+     * @param targetId 受控发布目标主键
+     * @return 初始化写入的目标定位信息
+     */
+    @ApiOperation(value = "平台OSS分发目标远端初始化", httpMethod = "POST")
+    @HttpRequestLog(value = "平台OSS分发目标远端初始化")
+    @PostMapping("/bootstrap")
+    public OssPublicationTargetStatusVO bootstrapOssPublicationTarget(
+            @RequestParam Long targetId) {
+        ossStorageManagementService.bootstrapPublicationTarget(targetId);
+        return ossStorageManagementService.targetStatuses().stream()
+                .filter(status -> targetId.equals(status.getDefinition().getId()))
+                .findFirst()
+                .orElse(null);
     }
 }

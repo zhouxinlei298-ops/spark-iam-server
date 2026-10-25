@@ -56,6 +56,35 @@ public class DatabaseOssPublicationQueue implements OssPublicationQueue {
      * {@inheritDoc}
      */
     @Override
+    public OssPublicationAttempt latestOpen(OssPublicationTargetDefinition definition) {
+        OssConfigPublication task = tasks.getOne(
+                Wrappers.<OssConfigPublication>lambdaQuery()
+                        .eq(OssConfigPublication::getTargetId, definition.getScope().getTargetId())
+                        .in(OssConfigPublication::getStatus,
+                                OssPublicationTaskStatusEnum.PENDING.getCode(),
+                                OssPublicationTaskStatusEnum.PUBLISHING.getCode(),
+                                OssPublicationTaskStatusEnum.FAILED.getCode())
+                        .orderByDesc(OssConfigPublication::getPublicationVersion)
+                        .last("LIMIT 1"),
+                false);
+        if (task == null) {
+            return null;
+        }
+        return new OssPublicationAttempt(
+                task.getId(),
+                task.getTargetId(),
+                task.getPublicationVersion(),
+                task.getFencingToken() == null ? 0L : task.getFencingToken(),
+                "",
+                task.getPayloadJson(),
+                task.getPayloadSha256(),
+                definition);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
     public OssPublicationReceipt enqueue(
             OssPublicationTargetDefinition definition, String requestId, String actor) {

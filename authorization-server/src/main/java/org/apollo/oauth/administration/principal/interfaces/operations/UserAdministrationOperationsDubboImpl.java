@@ -257,7 +257,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
         dto.setGender(command.getGender());
         dto.setPhoneNumber(command.getPhoneNumber());
         dto.setAddress(command.getAddress());
-        dto.setAvatar(command.getAvatar());
+        dto.setAvatar(org.apollo.oauth.administration.principal.application.convert.UserConvert.INSTANCE.mapAvatar(command.getAvatar()));
         dto.setPositionStatus(command.getPositionStatus());
         dto.setStatus(command.getStatus());
         dto.setRbacData(toRbacDto(command.getRbacData()));
@@ -349,7 +349,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
         dto.setGender(command.getGender());
         dto.setPhoneNumber(command.getPhoneNumber());
         dto.setAddress(command.getAddress());
-        dto.setAvatar(command.getAvatar());
+        dto.setAvatar(org.apollo.oauth.administration.principal.application.convert.UserConvert.INSTANCE.mapAvatar(command.getAvatar()));
         dto.setPositionStatus(command.getPositionStatus());
         dto.setStatus(command.getStatus());
         dto.setRbacData(toRbacDto(command.getRbacData()));
@@ -379,7 +379,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
                 .phoneNumberMasked(vo.getPhoneNumber())
                 .phoneNumberVerified(vo.getPhoneNumberVerified())
                 .address(vo.getAddress())
-                .avatar(vo.getAvatar())
+                .avatar(org.apollo.oauth.administration.principal.application.convert.UserConvert.INSTANCE.mapAvatar(vo.getAvatar()))
                 .positionStatus(vo.getPositionStatus())
                 .positionStatusName(vo.getPositionStatusName())
                 .status(vo.getStatus())
@@ -413,7 +413,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
                 .phoneNumberMasked(vo.getPhoneNumber())
                 .phoneNumberVerified(vo.getPhoneNumberVerified())
                 .address(vo.getAddress())
-                .avatar(vo.getAvatar())
+                .avatar(org.apollo.oauth.administration.principal.application.convert.UserConvert.INSTANCE.mapAvatar(vo.getAvatar()))
                 .positionStatus(vo.getPositionStatus())
                 .positionStatusName(vo.getPositionStatusName())
                 .status(vo.getStatus())

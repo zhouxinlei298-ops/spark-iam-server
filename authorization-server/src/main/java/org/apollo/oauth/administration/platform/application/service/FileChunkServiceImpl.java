@@ -14,7 +14,7 @@ import org.apollo.oauth.administration.platform.application.port.oss.OssFileStor
 import org.apollo.oauth.administration.platform.domain.repository.OssUploadRecordRepository;
 import org.apollo.oauth.administration.platform.infrastructure.entity.OssUploadRecord;
 import org.apollo.oauth.administration.shared.application.port.AuthenticatedUserContext;
-import org.apollo.oauth.administration.shared.domain.model.bo.UploadFileModel;
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 

@@ -24,6 +24,26 @@ public interface EnterpriseAuthConvert {
     EnterpriseAuthConvert INSTANCE = Mappers.getMapper(EnterpriseAuthConvert.class);
 
     /**
+     * 附件模型集合转持久化 JSON 字符串；写入时剥离短期地址与到期时间。
+     *
+     * @param models 附件模型集合
+     * @return 仅含稳定字段的 JSON 字符串
+     */
+    default String map(java.util.List<com.github.sparkzxl.oss.attachment.UploadFileModel> models) {
+        return com.github.sparkzxl.oss.attachment.AttachmentModelJson.write(models);
+    }
+
+    /**
+     * 持久化 JSON 字符串还原为附件模型集合；读取后由响应增强统一刷新短期地址。
+     *
+     * @param json 持久化 JSON 字符串
+     * @return 附件模型集合
+     */
+    default java.util.List<com.github.sparkzxl.oss.attachment.UploadFileModel> map(String json) {
+        return com.github.sparkzxl.oss.attachment.AttachmentModelJson.read(json);
+    }
+
+    /**
      * enterpriseAuthDto转换为EnterpriseAuth
      *
      * @param enterpriseAuthDto 企业认证信息DTO对象

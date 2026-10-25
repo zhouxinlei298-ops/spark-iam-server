@@ -45,7 +45,9 @@ class ApolloOssPropertiesTest {
         assertThat(properties.getPublication().getPollIntervalMs()).isEqualTo(5000L);
         assertThat(properties.getUploadCleanup().getIntervalMs()).isEqualTo(60000L);
         assertThat(properties.getRuntime().isEnabled()).isTrue();
-        assertThat(properties.getRuntime().getEnvironment()).isEqualTo("local");
+        // bootstrap-local.yml 已对齐实际生效值：Nacos bootstrap 属性优先级高于本地文件，
+        // 本地声明 local 不会生效，实际环境取 Nacos spark-user-iam.yaml 的 dev。
+        assertThat(properties.getRuntime().getEnvironment()).isEqualTo("dev");
         assertThat(properties.getRuntime().getDataId()).isEqualTo("spark-oss-config.yaml");
     }
 }

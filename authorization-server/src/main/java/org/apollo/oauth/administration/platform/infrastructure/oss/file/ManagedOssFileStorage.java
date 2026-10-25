@@ -32,7 +32,7 @@ import org.apollo.oauth.administration.platform.infrastructure.oss.config.Apollo
 import org.apollo.oauth.administration.platform.infrastructure.oss.publication.OssRuntimeSnapshot;
 import org.apollo.oauth.administration.platform.infrastructure.oss.runtime.OssPublishedRuntime;
 import org.apollo.oauth.administration.shared.application.port.AuthenticatedUserContext;
-import org.apollo.oauth.administration.shared.domain.model.bo.UploadFileModel;
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
 import org.springframework.boot.autoconfigure.web.servlet.MultipartProperties;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
@@ -170,6 +170,8 @@ public class ManagedOssFileStorage implements OssFileStorage {
                                     row.getBucketName(),
                                     row.getObjectName(),
                                     READ_URL_VALIDITY_SECONDS));
+            registered.setFileUrlExpiresAt(
+                    Instant.now().plusSeconds(READ_URL_VALIDITY_SECONDS).toEpochMilli());
             return registered;
         } catch (IOException e) {
             closeIncoming(row, objectMayExist.get());
@@ -394,6 +396,8 @@ public class ManagedOssFileStorage implements OssFileStorage {
                     handle.executor()
                             .getObjectUrl(
                                     row.getBucketName(), promoted, READ_URL_VALIDITY_SECONDS));
+            registered.setFileUrlExpiresAt(
+                    Instant.now().plusSeconds(READ_URL_VALIDITY_SECONDS).toEpochMilli());
             return registered;
         } catch (OssUploadContentVerifier.RejectedException e) {
             reject(row, lease, e.getMessage());

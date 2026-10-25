@@ -3,10 +3,6 @@ package org.apollo.oauth.administration.platform.interfaces;
 import com.github.sparkzxl.core.base.result.R;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import java.io.InputStream;
-import java.util.function.BiConsumer;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.apollo.oauth.administration.platform.application.model.OssAttachmentAccessVO;
 import org.apollo.oauth.administration.platform.application.model.OssDownloadInfo;
@@ -15,6 +11,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.InputStream;
+import java.util.function.BiConsumer;
 
 /**
  * 通过附件ID获取短期地址或鉴权下载，不接受调用方提供的OSS位置。
@@ -53,7 +54,9 @@ public class OssAttachmentAccessController {
      */
     @GetMapping("/download")
     @ApiOperation("按附件ID下载")
-    public void download(@RequestParam Long id, HttpServletRequest request, HttpServletResponse response) {
+    public void download(@RequestParam Long id,
+                         HttpServletRequest request,
+                         HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");
         BiConsumer<OssDownloadInfo, InputStream> downloadInfoInputStreamBiConsumer =
                 (info, input) -> OssDownloadResponses.write(info, input, request, response);

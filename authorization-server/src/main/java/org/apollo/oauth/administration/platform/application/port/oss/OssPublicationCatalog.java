@@ -56,4 +56,14 @@ public interface OssPublicationCatalog {
      * @return 已保存配置及各目标发布回执
      */
     OssPublicationTargetDefinition save(OssPublicationTargetCommand command, String actor);
+
+    /**
+     * 删除已停用且无启用用途绑定引用的发布目标；远端已发布文档不随删除清理，
+     * 由快照有效期自然失效，避免删除动作引入新的远端写入面。
+     *
+     * @param id      受控发布目标主键
+     * @param version 读取目标时获得的原版本号
+     * @param actor   可信操作主体标识
+     */
+    void delete(long id, long version, String actor);
 }

@@ -8,7 +8,7 @@ import org.apollo.oauth.administration.platform.application.model.OssDownloadInf
 import org.apollo.oauth.administration.platform.application.model.OssIncomingFile;
 import org.apollo.oauth.administration.platform.application.model.OssUploadRequest;
 import org.apollo.oauth.administration.platform.application.model.OssUploadTicket;
-import org.apollo.oauth.administration.shared.domain.model.bo.UploadFileModel;
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
 
 /**
  * 传输无关的附件存储端口，远端目标及会话在基础设施内固定。

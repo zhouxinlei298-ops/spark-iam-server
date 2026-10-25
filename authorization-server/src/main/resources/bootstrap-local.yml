@@ -19,7 +19,9 @@ apollo:
       interval-ms: 60000
     runtime:
       enabled: true
-      environment: local
+      # 与 Nacos spark-user-iam.yaml 的 apollo.oss.runtime.environment 保持一致；
+      # Nacos bootstrap 属性优先级高于本文件，声明 local 不会生效。
+      environment: dev
       data-id: spark-oss-config.yaml
 logging:
   file:

@@ -23,6 +23,14 @@ public interface OssPublicationQueue {
             OssPublicationTargetDefinition target, String requestId, String actor);
 
     /**
+     * 读取目标最新一条未完结任务，供受控初始化等管理动作获取任务快照。
+     *
+     * @param target 可信发布目标
+     * @return 未完结任务，不存在时返回null
+     */
+    OssPublicationAttempt latestOpen(OssPublicationTargetDefinition target);
+
+    /**
      * 认领当前最新待发布任务，旧任务被替代，失效租约允许恢复。
      *
      * @param target        可信发布目标

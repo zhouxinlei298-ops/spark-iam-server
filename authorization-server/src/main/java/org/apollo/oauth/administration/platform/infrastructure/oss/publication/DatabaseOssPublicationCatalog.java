@@ -1,6 +1,7 @@
 package org.apollo.oauth.administration.platform.infrastructure.oss.publication;
 
 import cn.hutool.core.util.IdUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -18,6 +19,8 @@ import org.apollo.oauth.administration.platform.application.port.oss.OssPublicat
 import org.apollo.oauth.administration.platform.application.port.oss.OssPublicationTargetDefinition;
 import org.apollo.oauth.administration.platform.domain.model.oss.OssBindingScopeEnum;
 import org.apollo.oauth.administration.platform.domain.model.oss.OssTenantScopeEnum;
+import org.apollo.oauth.administration.platform.domain.repository.OssConfigPublicationRepository;
+import org.apollo.oauth.administration.platform.infrastructure.entity.OssConfigPublication;
 import org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget;
 import org.apollo.oauth.administration.platform.infrastructure.mapper.OssPublicationConfigMapper;
 import org.apollo.oauth.administration.platform.infrastructure.mapper.OssPublicationTargetMapper;
@@ -51,6 +54,8 @@ public class DatabaseOssPublicationCatalog implements OssPublicationCatalog {
     private final OssPurposeBindingMapper purposeBindingMapper;
 
     private final OssManagementEnvironment environment;
+
+    private final OssConfigPublicationRepository publications;
 
     /**
      * 读取当前已启用的受控发布目标。
@@ -277,5 +282,33 @@ public class DatabaseOssPublicationCatalog implements OssPublicationCatalog {
                                         : OssTenantScopeEnum.SELECTED.getCode(),
                                 c.isEnabled() ? c.getTenantIds() : Collections.emptyList(),
                                 c.isEnabled() ? c.getConfigIds() : Collections.emptyList()));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void delete(long id, long version, String actor) {
+        List<OssPublicationTarget> rows = mapper.claimManagedTarget(id);
+        if (rows.isEmpty() || rows.get(0).getVersion() != version) {
+            throw new IllegalArgumentException("发布目标已变化");
+        }
+        OssPublicationTarget row = rows.get(0);
+        if (row.getEnabled() != null && row.getEnabled() == 1) {
+            throw new IllegalArgumentException("删除前必须先停用发布目标");
+        }
+        Set<Long> mounts = new HashSet<>(targetConfigMapper.findConfigIdsByTargetId(id));
+        for (Map<String, Object> binding : purposeBindingMapper.findServiceBindings(row.getServiceCode(), 1)) {
+            long config = ((Number) binding.get("config_id")).longValue();
+            if (mounts.contains(config)) {
+                throw new IllegalArgumentException("请先停用引用该目标的用途绑定");
+            }
+        }
+        publications.remove(
+                new LambdaQueryWrapper<OssConfigPublication>()
+                        .eq(OssConfigPublication::getTargetId, id));
+        targetTenantMapper.deleteByTargetId(id);
+        targetConfigMapper.deleteByTargetId(id);
+        mapper.deleteById(id);
     }
 }

@@ -26,4 +26,12 @@ public interface OssPublicationTransport {
      */
     boolean compareAndSet(OssPublicationTargetDefinition target, String payload, String expectedMd5)
             throws Exception;
+
+    /**
+     * 远端文档缺失时的受控首次创建；远端已存在任何内容时必须失败关闭。
+     *
+     * @param target  受控目标的环境与Nacos定位信息
+     * @param payload 不含明文凭据的OSS快照内容
+     */
+    void bootstrap(OssPublicationTargetDefinition target, String payload) throws Exception;
 }

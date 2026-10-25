@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.apollo.oauth.administration.platform.application.model.OssPublicationStatus;
@@ -21,6 +20,7 @@ import org.apollo.oauth.administration.platform.application.model.OssStorageConf
 import org.apollo.oauth.administration.platform.application.port.oss.OssManagementEnvironment;
 import org.apollo.oauth.administration.platform.application.port.oss.OssManagementRepository;
 import org.apollo.oauth.administration.platform.application.port.oss.OssPlatformManagementAccess;
+import org.apollo.oauth.administration.platform.application.port.oss.OssPublicationAttempt;
 import org.apollo.oauth.administration.platform.application.port.oss.OssPublicationCatalog;
 import org.apollo.oauth.administration.platform.application.port.oss.OssPublicationQueue;
 import org.apollo.oauth.administration.platform.application.port.oss.OssPublicationReceipt;
@@ -47,15 +47,15 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class OssStorageManagementService {
 
-    private final OssPlatformManagementAccess access;
+    private final OssPlatformManagementAccess ossPlatformManagementAccess;
 
-    private final OssManagementRepository repository;
+    private final OssManagementRepository ossManagementRepository;
 
-    private final OssManagementEnvironment environment;
+    private final OssManagementEnvironment ossManagementEnvironment;
 
-    private final OssPublicationQueue publications;
+    private final OssPublicationQueue ossPublicationQueue;
 
-    private final OssPublicationCatalog catalog;
+    private final OssPublicationCatalog ossPublicationCatalog;
 
     /**
      * 分页读取平台OSS存储配置。
@@ -65,7 +65,7 @@ public class OssStorageManagementService {
      * @return 脱敏配置分页结果
      */
     public Page<OssStorageConfigVO> page(Page<OssStorageConfigVO> page, OssStorageConfigDTO query) {
-        access.requiredActor();
+        ossPlatformManagementAccess.requiredActor();
         long current = page == null || page.getCurrent() < 1 ? 1 : page.getCurrent();
         long size = page == null || page.getSize() < 1 ? 10 : page.getSize();
         if (size > 100) {
@@ -73,7 +73,7 @@ public class OssStorageManagementService {
         }
         Page<OssStorageConfigVO> result = new Page<>(current, size);
         OssStorageConfigQuery criteria = criteria(query);
-        Page<OssStorageDefinition> definitionPage = repository.page(new Page<>(current, size), criteria);
+        Page<OssStorageDefinition> definitionPage = ossManagementRepository.page(new Page<>(current, size), criteria);
         result.setTotal(definitionPage.getTotal());
         List<OssStorageConfigVO> records = new ArrayList<>();
         for (OssStorageDefinition definition : definitionPage.getRecords()) {
@@ -90,10 +90,10 @@ public class OssStorageManagementService {
      * @return 脱敏配置列表
      */
     public List<OssStorageConfigVO> list(OssStorageConfigDTO query) {
-        access.requiredActor();
+        ossPlatformManagementAccess.requiredActor();
         List<OssStorageConfigVO> result = new ArrayList<>();
         Page<OssStorageDefinition> definitions =
-                repository.page(new Page<>(1, 100), criteria(query));
+                ossManagementRepository.page(new Page<>(1, 100), criteria(query));
         for (OssStorageDefinition definition : definitions.getRecords()) {
             result.add(OssStorageConfigVO.from(definition));
         }
@@ -107,11 +107,11 @@ public class OssStorageManagementService {
      * @return 脱敏配置详情
      */
     public OssStorageConfigVO getById(Long id) {
-        access.requiredActor();
+        ossPlatformManagementAccess.requiredActor();
         if (id == null || id <= 0) {
             throw new IllegalArgumentException("配置ID非法");
         }
-        OssStorageDefinition definition = repository.find(id);
+        OssStorageDefinition definition = ossManagementRepository.find(id);
         if (definition == null) {
             throw new IllegalArgumentException("配置不存在");
         }
@@ -125,11 +125,11 @@ public class OssStorageManagementService {
      * @return 用途绑定分页
      */
     public Page<OssPurposeBindingVO> bindings(Page<OssPurposeBindingCommand> page) {
-        access.requiredActor();
+        ossPlatformManagementAccess.requiredActor();
         if (page.getCurrent() < 1 || page.getSize() < 1 || page.getSize() > 100) {
             throw new IllegalArgumentException("分页参数非法，单页最多100条");
         }
-        Page<OssPurposeBindingCommand> rows = repository.bindings(page);
+        Page<OssPurposeBindingCommand> rows = ossManagementRepository.bindings(page);
         Page<OssPurposeBindingVO> result = new Page<>(rows.getCurrent(), rows.getSize(), rows.getTotal());
         List<OssPurposeBindingVO> records = new ArrayList<>();
         for (OssPurposeBindingCommand command : rows.getRecords()) {
@@ -145,7 +145,7 @@ public class OssStorageManagementService {
      * @return 数据库分配版本及Nacos回读确认状态
      */
     public OssPublicationStatus publicationStatus() {
-        access.requiredActor();
+        ossPlatformManagementAccess.requiredActor();
         return new OssPublicationStatus(0, 0, "PER_TARGET", null);
     }
 
@@ -157,17 +157,17 @@ public class OssStorageManagementService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public OssPublicationReceipt save(OssStorageChangeCommand command) {
-        String actor = access.requiredActor();
+        String actor = ossPlatformManagementAccess.requiredActor();
         OssStorageDefinition old = command.getId() == null ? null : required(command.getId());
         if (old != null && old.getVersion() != command.getVersion()) {
             throw new IllegalArgumentException("配置已变化，请刷新");
         }
         if (old == null) {
-            if (!repository.dictionaryEnabled(
+            if (!ossManagementRepository.dictionaryEnabled(
                     OssOptionDictionaryEnum.PURPOSE.getType(), command.getPurpose())) {
                 throw new IllegalArgumentException("用途未启用");
             }
-            if (!repository.dictionaryEnabled(
+            if (!ossManagementRepository.dictionaryEnabled(
                     OssOptionDictionaryEnum.CLIENT_TYPE.getType(), command.getClientType())) {
                 throw new IllegalArgumentException("供应商类型未启用");
             }
@@ -175,11 +175,11 @@ public class OssStorageManagementService {
         String ref = command.getSecretRef();
         boolean keys = command.getAccessKey() != null || command.getSecretKey() != null;
         if (keys) {
-            ref = environment.saveCredentials(command.getAccessKey(), command.getSecretKey());
+            ref = ossManagementEnvironment.saveCredentials(command.getAccessKey(), command.getSecretKey());
         } else if (ref == null || ref.isEmpty()) {
             ref = old == null ? null : old.getSecretRef();
         }
-        environment.validateReference(ref);
+        ossManagementEnvironment.validateReference(ref);
         OssStorageDefinition next =
                 OssStorageDefinition.builder()
                         .id(command.getId())
@@ -206,7 +206,7 @@ public class OssStorageManagementService {
             throw new IllegalArgumentException("启用新写前必须配置附件格式");
         }
         if (old != null) {
-            boolean referenced = repository.referenced(old.getId());
+            boolean referenced = ossManagementRepository.referenced(old.getId());
             OssStoragePolicy.assertUpdate(old, next, referenced);
             if (OssStoragePolicy.locationChanged(old, next)) {
                 next =
@@ -232,9 +232,9 @@ public class OssStorageManagementService {
                                 .build();
             }
         }
-        OssStorageDefinition saved = repository.save(next, actor);
+        OssStorageDefinition saved = ossManagementRepository.save(next, actor);
         return enqueue(
-                saved.getId() == null ? Collections.emptyList() : catalog.forConfig(saved.getId()),
+                saved.getId() == null ? Collections.emptyList() : ossPublicationCatalog.forConfig(saved.getId()),
                 actor);
     }
 
@@ -247,12 +247,11 @@ public class OssStorageManagementService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public OssPublicationReceipt delete(long id, long version) {
-        String actor = access.requiredActor();
         OssStorageDefinition old = required(id);
-        if (old.getVersion() != version || repository.referenced(id)) {
+        if (old.getVersion() != version || ossManagementRepository.referenced(id)) {
             throw new IllegalArgumentException("已引用或已变化的配置不可删除");
         }
-        repository.delete(id, version);
+        ossManagementRepository.delete(id, version);
         return OssPublicationReceipt.batch(Collections.emptyList());
     }
 
@@ -264,18 +263,18 @@ public class OssStorageManagementService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public OssPublicationReceipt bind(OssPurposeBindingCommand command) {
-        String actor = access.requiredActor();
+        String actor = ossPlatformManagementAccess.requiredActor();
         if (command == null || command.getConfigId() == null || command.getVersion() < 0) {
             throw new IllegalArgumentException("绑定参数非法");
         }
         OssStorageDefinition target = required(command.getConfigId());
-        if (command.isEnabled()
-                && !repository.dictionaryEnabled(
-                OssOptionDictionaryEnum.SERVICE.getType(), command.getServiceCode())) {
+        // 消费服务口径与 targetOptions 同源：字典启用项 ∪ 本进程服务身份，
+        // 两处不一致时本进程将无法为自己的目标启用绑定。
+        if (command.isEnabled() && !ossManagementEnvironment.targetOptions().getServices().contains(command.getServiceCode())) {
             throw new IllegalArgumentException("消费服务未启用");
         }
         List<OssPublicationTargetDefinition> destinations =
-                catalog.forService(command.getServiceCode());
+                ossPublicationCatalog.forService(command.getServiceCode());
         if (command.isEnabled()
                 && destinations.stream()
                 .noneMatch(
@@ -300,7 +299,7 @@ public class OssStorageManagementService {
             throw new IllegalArgumentException("用途不匹配");
         }
         if (command.isEnabled()
-                && (!repository.dictionaryEnabled(OssOptionDictionaryEnum.PURPOSE.getType(), command.getPurpose())
+                && (!ossManagementRepository.dictionaryEnabled(OssOptionDictionaryEnum.PURPOSE.getType(), command.getPurpose())
                 || !target.isWriteEnabled()
                 || target.isRetired())) {
             throw new IllegalArgumentException("用途或配置未允许新绑定");
@@ -308,10 +307,10 @@ public class OssStorageManagementService {
         if (command.isEnabled()
                 && (OssPurposeEnum.AUDIT_ARCHIVE.name().equals(command.getPurpose())
                 || OssPurposeEnum.AUDIT_QUERY_RESULT.name().equals(command.getPurpose()))
-                && !repository.privateBucketVerified(target.getId(), target.getRevision())) {
+                && !ossManagementRepository.privateBucketVerified(target.getId(), target.getRevision())) {
             throw new IllegalArgumentException("当前配置版本尚未通过私有桶验证");
         }
-        repository.saveBinding(command, actor);
+        ossManagementRepository.saveBinding(command, actor);
         return enqueue(destinations, actor);
     }
 
@@ -322,8 +321,8 @@ public class OssStorageManagementService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public OssPublicationReceipt refresh() {
-        String actor = access.requiredActor();
-        return enqueue(catalog.enabledTargets(), actor);
+        String actor = ossPlatformManagementAccess.requiredActor();
+        return enqueue(ossPublicationCatalog.enabledTargets(), actor);
     }
 
     /**
@@ -332,19 +331,19 @@ public class OssStorageManagementService {
      * @return 各目标的数据库及回读确认版本
      */
     public List<OssPublicationTargetStatusVO> targetStatuses() {
-        access.requiredActor();
+        ossPlatformManagementAccess.requiredActor();
         List<OssPublicationTargetStatusVO> result = new ArrayList<>();
-        for (OssPublicationTargetCommand command : catalog.list()) {
+        for (OssPublicationTargetCommand command : ossPublicationCatalog.list()) {
             result.add(
                     new OssPublicationTargetStatusVO()
                             .setDefinition(OssPublicationTargetVO.from(command))
                             .setPublication(
-                                    repository.publicationStatus(
+                                    ossManagementRepository.publicationStatus(
                                             new OssPublicationTargetDefinition(
                                                     command.getNamespaceId(),
                                                     command.getGroupName(),
                                                     command.getDataId(),
-                                                    environment.target().getEnvironment()))));
+                                                    ossManagementEnvironment.target().getEnvironment()))));
         }
         return result;
     }
@@ -357,10 +356,47 @@ public class OssStorageManagementService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public OssPublicationReceipt savePublicationTarget(OssPublicationTargetCommand command) {
-        String actor = access.requiredActor();
-        environment.validateTarget(command);
-        OssPublicationTargetDefinition target = catalog.save(command, actor);
+        String actor = ossPlatformManagementAccess.requiredActor();
+        ossManagementEnvironment.validateTarget(command);
+        OssPublicationTargetDefinition target = ossPublicationCatalog.save(command, actor);
         return enqueue(Collections.singletonList(target), actor);
+    }
+
+    /**
+     * 删除已停用且无启用绑定引用的发布目标，用于服务身份配错等不可修改场景的恢复。
+     *
+     * @param id      受控发布目标主键
+     * @param version 读取目标时获得的原版本号
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public void deletePublicationTarget(long id, long version) {
+        String actor = ossPlatformManagementAccess.requiredActor();
+        ossPublicationCatalog.delete(id, version, actor);
+    }
+
+    /**
+     * 首次发布远端初始化：仅当远端文档缺失时，把目标最新未完结任务的快照直接写入远端，
+     * 之后该任务按既有幂等确认路径收敛。
+     *
+     * @param targetId 受控发布目标主键
+     * @return 初始化写入的目标定位
+     */
+    public OssPublicationTargetDefinition bootstrapPublicationTarget(long targetId) {
+        ossPlatformManagementAccess.requiredActor();
+        OssPublicationTargetDefinition target = requiredTarget(targetId);
+        OssPublicationAttempt attempt = ossPublicationQueue.latestOpen(target);
+        if (attempt == null) {
+            throw new IllegalArgumentException("发布任务不可用，请先保存目标生成发布任务");
+        }
+        ossManagementEnvironment.bootstrapTarget(target, attempt.getPayload());
+        return target;
+    }
+
+    private OssPublicationTargetDefinition requiredTarget(long targetId) {
+        return ossPublicationCatalog.dispatchableTargets().stream()
+                .filter(t -> t.getScope() != null && t.getScope().getTargetId() == targetId)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("发布目标不存在"));
     }
 
     /**
@@ -369,8 +405,8 @@ public class OssStorageManagementService {
      * @return 当前环境允许选择的服务、DataId和租户范围选项
      */
     public OssPublicationTargetOptionVO targetOptions() {
-        access.requiredActor();
-        OssPublicationTargetOptions options = environment.targetOptions();
+        ossPlatformManagementAccess.requiredActor();
+        OssPublicationTargetOptions options = ossManagementEnvironment.targetOptions();
         return new OssPublicationTargetOptionVO()
                 .setNamespaces(new ArrayList<>(options.getNamespaces()))
                 .setGroups(new ArrayList<>(options.getGroups()))
@@ -403,7 +439,7 @@ public class OssStorageManagementService {
         List<OssPublicationTargetReceipt> result = new ArrayList<>();
         for (OssPublicationTargetDefinition target : definitions) {
             OssPublicationReceipt receipt =
-                    publications.enqueue(target, UUID.randomUUID().toString(), actor);
+                    ossPublicationQueue.enqueue(target, UUID.randomUUID().toString(), actor);
             result.add(
                     new OssPublicationTargetReceipt(
                             target.getScope().getTargetId(),
@@ -417,7 +453,7 @@ public class OssStorageManagementService {
     }
 
     private OssStorageDefinition required(long id) {
-        OssStorageDefinition value = repository.claimVersion(id);
+        OssStorageDefinition value = ossManagementRepository.claimVersion(id);
         if (value == null) {
             throw new IllegalArgumentException("配置不存在");
         }

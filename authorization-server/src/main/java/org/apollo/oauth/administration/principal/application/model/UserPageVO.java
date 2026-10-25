@@ -1,5 +1,8 @@
 package org.apollo.oauth.administration.principal.application.model;
 
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
@@ -84,7 +87,7 @@ public class UserPageVO extends CustomVO implements Serializable {
     private String address;
 
     @ApiModelProperty("头像")
-    private String avatar;
+    private List<UploadFileModel> avatar;
 
     @ApiModelProperty("职位状态:1.在职,2.请假,3.离职")
     private Integer positionStatus;

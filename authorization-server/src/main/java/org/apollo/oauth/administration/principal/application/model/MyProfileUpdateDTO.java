@@ -1,5 +1,8 @@
 package org.apollo.oauth.administration.principal.application.model;
 
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
+import java.util.List;
+
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
@@ -46,9 +49,6 @@ public class MyProfileUpdateDTO implements Serializable {
     @Size(max = 1024, message = "地址长度不能超过1024位")
     private String address;
 
-    @ApiModelProperty("头像附件引用")
-    @Pattern(
-            regexp = "^attachment:[1-9][0-9]{0,19}$",
-            message = "头像必须引用当前主体附件ID")
-    private String avatar;
+    @ApiModelProperty("头像附件模型；持久化取首元素稳定引用，归属校验在附件签发时执行")
+    private List<UploadFileModel> avatar;
 }

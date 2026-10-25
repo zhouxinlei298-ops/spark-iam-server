@@ -16,8 +16,10 @@ import org.apollo.oauth.administration.platform.domain.model.oss.OssTenantScopeE
 import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
 import org.apollo.oauth.administration.principal.infrastructure.entity.TenantInfo;
 import org.apollo.oauth.administration.platform.infrastructure.oss.config.ApolloOssProperties;
+import org.apollo.oauth.administration.platform.infrastructure.oss.publication.NacosOssPublicationRouter;
 import org.apollo.oauth.administration.platform.infrastructure.oss.secret.OssCredentials;
 import org.apollo.oauth.administration.platform.infrastructure.oss.secret.OssSealedCredentialStore;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -43,6 +45,18 @@ public class OssManagementEnvironmentAdapter implements OssManagementEnvironment
 
     private final OssSealedCredentialStore credentialStore;
 
+    private NacosOssPublicationRouter publicationRouter;
+
+    /**
+     * 注入发布传输路由；仅在发布治理启用时存在，允许管理面先行配置。
+     *
+     * @param router 按目标命名空间路由的Nacos发布传输器
+     */
+    @Autowired(required = false)
+    public void setPublicationRouter(NacosOssPublicationRouter router) {
+        this.publicationRouter = Objects.requireNonNull(router, "router");
+    }
+
     /**
      * 读取当前环境的受控发布目标。
      *
@@ -67,8 +81,47 @@ public class OssManagementEnvironmentAdapter implements OssManagementEnvironment
         return new OssPublicationTargetOptions(
                 deploymentValues(publication.getAllowedNamespaces(), Collections.singletonList(target().getNamespaceId())),
                 deploymentValues(publication.getAllowedGroups(), Collections.singletonList(target().getGroupName())),
-                dictionaryServiceCodes(),
+                serviceOptions(),
                 tenantOptions());
+    }
+
+    /**
+     * 消费服务目录为字典登记项与本进程服务身份的并集。
+     *
+     * <p>本进程消费身份取自 {@code spring.application.name}，是部署事实而非授权数据，
+     * 不要求字典登记；字典继续承载其他消费服务的集中授权目录。两者脱节时，
+     * 本进程将无法创建可被自身订阅的分发目标。
+     *
+     * @return 合并去重后的消费服务编码集合
+     */
+    private List<String> serviceOptions() {
+        LinkedHashSet<String> values = new LinkedHashSet<>(dictionaryServiceCodes());
+        String applicationName = deployment.getProperty("spring.application.name");
+        if (applicationName != null && !applicationName.trim().isEmpty()) {
+            values.add(applicationName.trim());
+        }
+        return new ArrayList<>(values);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void bootstrapTarget(OssPublicationTargetDefinition target, String payload) {
+        if (publicationRouter == null) {
+            throw new IllegalStateException("OSS发布传输未启用，无法初始化远端文档");
+        }
+        if (payload == null || payload.trim().isEmpty()) {
+            throw new IllegalArgumentException("初始化快照内容不能为空");
+        }
+        try {
+            publicationRouter.bootstrap(target, payload);
+        } catch (RuntimeException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            // 不携带远端响应正文，避免配置内容外泄。
+            throw new IllegalStateException("OSS远端初始化发布失败");
+        }
     }
 
     /**

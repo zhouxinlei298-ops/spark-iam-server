@@ -17,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.platform.application.model.OssDownloadInfo;
 import org.apollo.oauth.administration.platform.application.model.OssUploadRecordVO;
 import org.apollo.oauth.administration.platform.application.service.FileChunkService;
-import org.apollo.oauth.administration.shared.domain.model.bo.UploadFileModel;
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
 import org.springframework.web.bind.annotation.*;
 
 /**

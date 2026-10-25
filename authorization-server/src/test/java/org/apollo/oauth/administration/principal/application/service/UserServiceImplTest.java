@@ -176,7 +176,13 @@ class UserServiceImplTest {
         assertThat(profile.getEmailVerified()).isFalse();
         assertThat(profile.getPhoneNumber()).isEqualTo("188****0664");
         assertThat(profile.getPhoneNumberVerified()).isFalse();
-        assertThat(profile.getAvatar()).isEqualTo("https://cdn.example.com/avatar.png");
+        assertThat(profile.getAvatar())
+                .hasSize(1)
+                .first()
+                .satisfies(model -> {
+                    assertThat(model.getFileUrl()).isEqualTo("https://cdn.example.com/avatar.png");
+                    assertThat(model.getAttachmentReference()).isNull();
+                });
         assertThat(profile.getAddress()).isEqualTo("{\"city\":\"杭州\"}");
         assertThat(profile.getCreatedAt()).isEqualTo(LocalDateTime.of(2026, 1, 1, 8, 0, 0));
         verify(userRepository).getByIdCache(42L);

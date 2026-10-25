@@ -8,7 +8,7 @@ import org.apollo.oauth.administration.platform.application.model.OssDownloadInf
 import org.apollo.oauth.administration.platform.application.model.OssUploadRecordVO;
 import org.apollo.oauth.administration.platform.application.model.OssUploadRequest;
 import org.apollo.oauth.administration.platform.application.model.OssUploadTicket;
-import org.apollo.oauth.administration.shared.domain.model.bo.UploadFileModel;
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
 
 /**
  * 文件分片 服务类

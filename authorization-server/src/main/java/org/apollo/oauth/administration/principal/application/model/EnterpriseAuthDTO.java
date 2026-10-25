@@ -1,5 +1,8 @@
 package org.apollo.oauth.administration.principal.application.model;
 
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
@@ -75,10 +78,10 @@ public class EnterpriseAuthDTO implements Serializable {
     private LocalDate establishDate;
 
     @ApiModelProperty(value = "营业执照文件")
-    private String businessLicenseFile;
+    private List<UploadFileModel> businessLicenseFile;
 
     @ApiModelProperty("经办人授权书")
-    private String agentAuthorizationFile;
+    private List<UploadFileModel> agentAuthorizationFile;
 
     @ApiModelProperty(value = "申请人名称")
     private String applyUserName;

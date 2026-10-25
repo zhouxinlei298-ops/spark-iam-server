@@ -192,7 +192,7 @@ public class StationAdministrationOperationsDubboImpl implements StationAdminist
                 .phoneNumber(vo.getPhoneNumber())
                 .phoneNumberVerified(vo.getPhoneNumberVerified())
                 .address(vo.getAddress())
-                .avatar(vo.getAvatar())
+                .avatar(org.apollo.oauth.administration.principal.application.convert.UserConvert.INSTANCE.mapAvatar(vo.getAvatar()))
                 .positionStatus(vo.getPositionStatus())
                 .positionStatusName(vo.getPositionStatusName())
                 .status(vo.getStatus())

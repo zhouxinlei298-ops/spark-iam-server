@@ -49,7 +49,7 @@ public class AdministrationUserProfileQuery implements UserProfileQuery {
                 detail.getUserTypeName(), detail.getRbacModel(), detail.getRbacModelName(), detail.getUsername(),
                 detail.getName(), detail.getNickname(), detail.getEmail(), detail.getEmailVerified(),
                 detail.getBirthdate(), detail.getGender(), detail.getPhoneNumber(), detail.getPhoneNumberVerified(),
-                detail.getAddress(), detail.getAvatar(), detail.getStatus(), detail.getCreatedBy(),
+                detail.getAddress(), org.apollo.oauth.administration.principal.application.convert.UserConvert.INSTANCE.mapAvatar(detail.getAvatar()), detail.getStatus(), detail.getCreatedBy(),
                 detail.getCreatedAt(), detail.getUpdatedBy(), detail.getUpdatedAt(), customData);
     }
 }

@@ -12,6 +12,7 @@ import com.github.sparkzxl.mybatis.dto.DeleteDTO;
 import com.google.common.collect.Lists;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
 import java.util.*;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -395,7 +396,7 @@ public class UserServiceImpl implements UserService {
                 .setEmailVerified(user.getEmailVerified())
                 .setPhoneNumber(user.getPhoneNumber())
                 .setPhoneNumberVerified(user.getPhoneNumberVerified())
-                .setAvatar(user.getAvatar())
+                .setAvatar(avatarModels(user.getAvatar()))
                 .setAddress(user.getAddress())
                 .setCreatedAt(user.getCreatedAt());
     }
@@ -671,8 +672,8 @@ public class UserServiceImpl implements UserService {
                 basicUpdate.set(User::getGender, basicInfoUpdateDto.getGender());
                 basicUpdate.set(StringUtils.isNotEmpty(basicInfoUpdateDto.getAddress()), User::getAddress,
                         basicInfoUpdateDto.getAddress());
-                basicUpdate.set(StringUtils.isNotEmpty(basicInfoUpdateDto.getAvatar()), User::getAvatar,
-                        basicInfoUpdateDto.getAvatar());
+                basicUpdate.set(avatarReference(basicInfoUpdateDto.getAvatar()) != null, User::getAvatar,
+                        avatarReference(basicInfoUpdateDto.getAvatar()));
                 basicUpdate.set(User::getVersion, current.getVersion() + 1);
                 if (!userRepository.update(basicUpdate)) {
                     throw new IllegalStateException("用户基本信息并发更新失败");
@@ -694,7 +695,7 @@ public class UserServiceImpl implements UserService {
             basicUpdate.set(plan.shouldWrite(ProtectedFieldCode.USER_EMAIL), User::getEmail, update.getEmail());
             basicUpdate.set(User::getGender, basicInfoUpdateDto.getGender());
             basicUpdate.set(StringUtils.isNotEmpty(basicInfoUpdateDto.getAddress()), User::getAddress, basicInfoUpdateDto.getAddress());
-            basicUpdate.set(StringUtils.isNotEmpty(basicInfoUpdateDto.getAvatar()), User::getAvatar, basicInfoUpdateDto.getAvatar());
+            basicUpdate.set(avatarReference(basicInfoUpdateDto.getAvatar()) != null, User::getAvatar, avatarReference(basicInfoUpdateDto.getAvatar()));
             basicUpdate.set(User::getVersion, current.getVersion() + 1);
             if (!userRepository.update(basicUpdate)) {
                 throw new IllegalStateException("用户基本信息并发更新失败");
@@ -741,8 +742,8 @@ public class UserServiceImpl implements UserService {
                     profileUpdateDto.getBirthdate());
             profileUpdate.set(StringUtils.isNotEmpty(profileUpdateDto.getAddress()), User::getAddress,
                     profileUpdateDto.getAddress());
-            profileUpdate.set(StringUtils.isNotEmpty(profileUpdateDto.getAvatar()), User::getAvatar,
-                    profileUpdateDto.getAvatar());
+            profileUpdate.set(avatarReference(profileUpdateDto.getAvatar()) != null, User::getAvatar,
+                    avatarReference(profileUpdateDto.getAvatar()));
             profileUpdate.set(User::getVersion, current.getVersion() + 1);
             if (!userRepository.update(profileUpdate)) {
                 throw new IllegalStateException("用户资料并发更新失败");
@@ -1074,7 +1075,7 @@ public class UserServiceImpl implements UserService {
         userDetailInfo.setPhoneNumber(userProtectionService.maskedValue(user.getId(), ProtectedFieldCode.USER_PHONE));
         userDetailInfo.setPhoneNumberVerified(user.getPhoneNumberVerified());
         userDetailInfo.setAddress(user.getAddress());
-        userDetailInfo.setAvatar(user.getAvatar());
+        userDetailInfo.setAvatar(avatarModels(user.getAvatar()));
         userDetailInfo.setStatus(user.getStatus());
         userDetailInfo.setCreatedBy(user.getCreatedBy());
         userDetailInfo.setCreatedAt(user.getCreatedAt());
@@ -1090,5 +1091,56 @@ public class UserServiceImpl implements UserService {
         RBACData rbacData = executor.getRbacData(user);
         userDetailInfo.setRbacData(rbacData);
         return userDetailInfo;
+    }
+    /**
+     * 持久化头像标量还原为结构化附件模型；兼容历史 URL 与稳定引用两种存量格式。
+     *
+     * @param stored 头像列原值；引用、URL 或附件 JSON
+     * @return 附件模型集合；空值返回空集合
+     */
+    private static List<UploadFileModel> avatarModels(String stored) {
+        List<UploadFileModel> models = new ArrayList<>();
+        String text = stored == null ? "" : stored.trim();
+        if (text.isEmpty()) {
+            return models;
+        }
+        if (text.startsWith("[")) {
+            return com.github.sparkzxl.oss.attachment.AttachmentModelJson.read(text);
+        }
+        UploadFileModel model = new UploadFileModel();
+        String referenceId = UploadFileModel.referenceId(text);
+        if (referenceId != null) {
+            model.setAttachmentReference(UploadFileModel.REFERENCE_PREFIX + referenceId);
+            model.setFileId(Long.parseLong(referenceId));
+        } else {
+            model.setFileUrl(text);
+        }
+        models.add(model);
+        return models;
+    }
+
+    /**
+     * 提取结构化头像的持久化标量：优先稳定引用，无引用时保留原始地址。
+     *
+     * @param models 结构化头像集合
+     * @return 稳定引用或地址标量；无可持久化内容返回 null
+     */
+    private static String avatarReference(List<UploadFileModel> models) {
+        if (models == null || models.isEmpty()) {
+            return null;
+        }
+        UploadFileModel model = models.get(0);
+        if (model == null) {
+            return null;
+        }
+        if (model.getAttachmentReference() != null && !model.getAttachmentReference().trim().isEmpty()) {
+            return model.getAttachmentReference().trim();
+        }
+        Long fileId = model.attachmentId();
+        if (fileId != null) {
+            return UploadFileModel.referenceOf(fileId);
+        }
+        String url = model.getFileUrl();
+        return url == null || url.trim().isEmpty() ? null : url.trim();
     }
 }

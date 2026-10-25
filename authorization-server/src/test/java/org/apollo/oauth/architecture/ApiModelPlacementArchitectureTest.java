@@ -59,7 +59,6 @@ public class ApiModelPlacementArchitectureTest {
             "org.apollo.oauth.administration.shared.domain.model.bo.RoleInfo",
             "org.apollo.oauth.administration.shared.domain.model.bo.RoleResource",
             "org.apollo.oauth.administration.shared.domain.model.bo.StationInfo",
-            "org.apollo.oauth.administration.shared.domain.model.bo.UploadFileModel",
             "org.apollo.oauth.administration.shared.domain.model.dto.CustomDTO",
             "org.apollo.oauth.administration.shared.domain.model.rpc.UserBasicInfo",
             "org.apollo.oauth.administration.shared.domain.model.vo.CustomVO");

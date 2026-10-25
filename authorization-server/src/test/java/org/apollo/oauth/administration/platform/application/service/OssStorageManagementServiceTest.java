@@ -318,6 +318,13 @@ class OssStorageManagementServiceTest {
     private void authorize() {
         when(access.requiredActor()).thenReturn("42");
         when(environment.target()).thenReturn(target);
+        // 消费服务启用口径与 targetOptions 同源（字典 ∪ 本进程身份）
+        when(environment.targetOptions())
+                .thenReturn(new OssPublicationTargetOptions(
+                        java.util.Collections.singletonList("namespace"),
+                        java.util.Collections.singletonList("DEFAULT_GROUP"),
+                        java.util.Arrays.asList("apollo-file", "spark-iam-server"),
+                        java.util.Collections.emptyList()));
         when(catalog.enabledTargets()).thenReturn(java.util.Collections.singletonList(target));
         when(catalog.forConfig(anyLong())).thenReturn(java.util.Collections.singletonList(target));
         when(catalog.forService("apollo-file"))

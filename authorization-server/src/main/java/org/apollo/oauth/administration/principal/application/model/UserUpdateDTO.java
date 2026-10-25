@@ -4,6 +4,7 @@ import com.github.sparkzxl.log.annotation.OptLogParam;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
+import com.github.sparkzxl.oss.attachment.UploadFileModel;
 import java.util.List;
 import javax.validation.constraints.NotNull;
 import lombok.*;
@@ -63,7 +64,7 @@ public class UserUpdateDTO extends CustomDTO<Long> implements Serializable {
     private String address;
 
     @ApiModelProperty("头像")
-    private String avatar;
+    private List<UploadFileModel> avatar;
 
     @ApiModelProperty("职位状态:1.在职,2.请假,3.离职")
     private Integer positionStatus;

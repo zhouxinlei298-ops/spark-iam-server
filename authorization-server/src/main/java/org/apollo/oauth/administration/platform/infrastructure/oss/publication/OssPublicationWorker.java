@@ -98,11 +98,8 @@ public final class OssPublicationWorker {
                 fail(attempt, OssErrorCodeEnum.REMOTE_CAS_CONFLICT.getCode());
                 return true;
             }
-            String after = transport.read(target);
-            OssRuntimeSnapshot verified =
-                    codec.decode(after, target.getEnvironment(), clock.instant());
-            if (verified.getPublicationVersion() != attempt.getPublicationVersion()
-                    || !verified.getSha256().equals(attempt.getSha256())) {
+            OssRuntimeSnapshot verified = readback(target, attempt);
+            if (verified == null) {
                 fail(attempt, OssErrorCodeEnum.REMOTE_READBACK_MISMATCH.getCode());
                 return true;
             }
@@ -117,6 +114,45 @@ public final class OssPublicationWorker {
     private void fail(OssPublicationAttempt attempt, String code) {
         Instant now = clock.instant();
         queue.fail(attempt, code, now.plusSeconds(30), now);
+    }
+
+    /**
+     * 回读远端并匹配任务版本与摘要；Nacos写入后立即回读可能短暂读到旧值，
+     * 首次不匹配时延迟重读一次，仍不匹配才判定回读不一致。
+     *
+     * @param target  固定发布目标
+     * @param attempt 当前认领的任务
+     * @return 匹配成功的远端快照，重试后仍不匹配返回null
+     */
+    private OssRuntimeSnapshot readback(
+            OssPublicationTargetDefinition target, OssPublicationAttempt attempt) {
+        OssRuntimeSnapshot verified = readbackOnce(target, attempt);
+        if (verified != null) {
+            return verified;
+        }
+        try {
+            Thread.sleep(800L);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+        return readbackOnce(target, attempt);
+    }
+
+    private OssRuntimeSnapshot readbackOnce(
+            OssPublicationTargetDefinition target, OssPublicationAttempt attempt) {
+        try {
+            String after = transport.read(target);
+            OssRuntimeSnapshot snapshot =
+                    codec.decode(after, target.getEnvironment(), clock.instant());
+            if (snapshot.getPublicationVersion() == attempt.getPublicationVersion()
+                    && snapshot.getSha256().equals(attempt.getSha256())) {
+                return snapshot;
+            }
+        } catch (Exception ignored) {
+            // 回读解码失败按不匹配处理，由调用方决定重试或判失败；不输出远端内容。
+        }
+        return null;
     }
 
     private static String md5(String value) throws Exception {

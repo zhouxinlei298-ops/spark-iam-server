@@ -109,6 +109,27 @@ class OssManagementEnvironmentAdapterTest {
     }
 
     @Test
+    void localServiceIdentityIsMergedIntoServiceDirectoryWithoutDictionaryEntry() {
+        MockEnvironment environment = new MockEnvironment();
+        environment.setProperty("spring.application.name", "spark-iam-server");
+        OssManagementEnvironmentAdapter adapter = new OssManagementEnvironmentAdapter(
+                publicationSettings(), mock(NacosConfigManager.class), environment,
+                tenantRepository(), optionDictService(), mock(OssSealedCredentialStore.class));
+        assertThat(adapter.targetOptions().getServices())
+                .containsExactly("apollo-file", "spark-iam-server");
+
+        org.apollo.oauth.administration.platform.application.model.OssPublicationTargetCommand command =
+                new org.apollo.oauth.administration.platform.application.model.OssPublicationTargetCommand();
+        command.setName("local-identity");
+        command.setNamespaceId("namespace");
+        command.setGroupName("DEFAULT_GROUP");
+        command.setDataId("spark-oss-config.yaml");
+        command.setServiceCode("spark-iam-server");
+        command.setTenantScope("ALL");
+        adapter.validateTarget(command);
+    }
+
+    @Test
     void serviceOutsideDictionaryIsRejected() {
         OssManagementEnvironmentAdapter adapter = new OssManagementEnvironmentAdapter(
                 publicationSettings(), mock(NacosConfigManager.class), new MockEnvironment(),

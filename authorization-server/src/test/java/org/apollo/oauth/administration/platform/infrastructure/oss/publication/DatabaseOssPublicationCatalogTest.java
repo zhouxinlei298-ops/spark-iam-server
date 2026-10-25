@@ -24,6 +24,9 @@ class DatabaseOssPublicationCatalogTest {
     private final OssPublicationTargetMapper jdbc = mock(OssPublicationTargetMapper.class);
     private final OssPublicationTenantMapper tenantJdbc = mock(OssPublicationTenantMapper.class);
     private final OssPublicationConfigMapper configJdbc = mock(OssPublicationConfigMapper.class);
+    private final OssPurposeBindingMapper bindingJdbc = mock(OssPurposeBindingMapper.class);
+    private final org.apollo.oauth.administration.platform.domain.repository.OssConfigPublicationRepository publications =
+            mock(org.apollo.oauth.administration.platform.domain.repository.OssConfigPublicationRepository.class);
     private final DatabaseOssPublicationCatalog catalog =
             new DatabaseOssPublicationCatalog(
                     jdbc,
@@ -31,8 +34,9 @@ class DatabaseOssPublicationCatalogTest {
                     configJdbc,
                     mock(TenantInfoMapper.class),
                     mock(OssStorageConfigMapper.class),
-                    mock(OssPurposeBindingMapper.class),
-                    mock(OssManagementEnvironment.class));
+                    bindingJdbc,
+                    mock(OssManagementEnvironment.class),
+                    publications);
 
     @Test
     void disabledTargetRevokesMountedConfigsAndHistoricalTenantQualification() {
@@ -87,6 +91,61 @@ class DatabaseOssPublicationCatalogTest {
     private void ranges() {
         when(tenantJdbc.findTenantIdsByTargetId(7L)).thenReturn(Collections.singletonList("tenant-a"));
         when(configJdbc.findConfigIdsByTargetId(7L)).thenReturn(Collections.singletonList(12L));
+    }
+
+    @Test
+    void deleteRemovesDisabledTargetWithCascadeWhenNoEnabledBindingReferencesMounts() {
+        OssPublicationTarget row = target(0);
+        row.setVersion(3L);
+        when(jdbc.claimManagedTarget(7L)).thenReturn(Collections.singletonList(row));
+        when(configJdbc.findConfigIdsByTargetId(7L)).thenReturn(Collections.emptyList());
+        when(bindingJdbc.findServiceBindings("apollo-file", 1)).thenReturn(Collections.emptyList());
+
+        catalog.delete(7L, 3L, "admin");
+
+        verify(publications).remove(any());
+        verify(tenantJdbc).deleteByTargetId(7L);
+        verify(configJdbc).deleteByTargetId(7L);
+        verify(jdbc).deleteById(7L);
+    }
+
+    @Test
+    void deleteRejectsEnabledTarget() {
+        OssPublicationTarget row = target(1);
+        row.setVersion(3L);
+        when(jdbc.claimManagedTarget(7L)).thenReturn(Collections.singletonList(row));
+
+        assertThatThrownBy(() -> catalog.delete(7L, 3L, "admin"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("删除前必须先停用发布目标");
+        verify(jdbc, never()).deleteById(any(Long.class));
+    }
+
+    @Test
+    void deleteRejectsTargetReferencedByEnabledBinding() {
+        OssPublicationTarget row = target(0);
+        row.setVersion(3L);
+        when(jdbc.claimManagedTarget(7L)).thenReturn(Collections.singletonList(row));
+        when(configJdbc.findConfigIdsByTargetId(7L)).thenReturn(Collections.singletonList(12L));
+        Map<String, Object> binding = new HashMap<>();
+        binding.put("config_id", 12L);
+        binding.put("scope_type", "TENANT");
+        binding.put("scope_id", "tenant-a");
+        when(bindingJdbc.findServiceBindings("apollo-file", 1))
+                .thenReturn(Collections.singletonList(binding));
+
+        assertThatThrownBy(() -> catalog.delete(7L, 3L, "admin"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("请先停用引用该目标的用途绑定");
+        verify(jdbc, never()).deleteById(any(Long.class));
+    }
+
+    @Test
+    void deleteRejectsStaleVersion() {
+        when(jdbc.claimManagedTarget(7L)).thenReturn(Collections.emptyList());
+        assertThatThrownBy(() -> catalog.delete(7L, 3L, "admin"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("发布目标已变化");
     }
 
     private void verifyRangesOnly() {
