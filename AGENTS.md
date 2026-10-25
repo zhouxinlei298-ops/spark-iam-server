@@ -249,7 +249,7 @@ MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId(
 
 ### 图表约束
 
-- 涉及架构图、流程图、时序图、对比图、泳道图或将设计说明可视化的任务，必须使用 `obsidian-canvas-flow` 技能：生成 `.canvas` 可编辑源，并配套同名 `.png` 页内预览；PNG 无法自动导出时，明确提示在 Obsidian 中手动导出。
+- 涉及架构图、流程图、时序图、对比图、泳道图或将设计说明可视化的任务，必须使用 `anthropic-diagram` 技能，输出可编辑 `.drawio` 源文件，需要预览时附 SVG/PNG。
 - 图表必须输出可编辑的 `.drawio` 源文件；用户需要直接预览时，同时提供 SVG 或 PNG。
 - 图表内容遵循用户使用的语言，并清晰标识系统边界、模块职责和关键数据/控制流。
 - **所有图表统一放在 `docs/diagrams/`**，不再散落到 `docs/architecture/`、`docs/knowledge-base/`、`docs/implementation-plans/` 等子目录；一组同名文件（`.drawio` + 可选 `.svg`/`.png`）视为一张图，目录索引见 `docs/diagrams/README.md`。
