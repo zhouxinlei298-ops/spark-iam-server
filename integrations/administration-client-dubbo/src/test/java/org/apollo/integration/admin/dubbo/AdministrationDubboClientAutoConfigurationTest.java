@@ -6,13 +6,7 @@ import java.lang.reflect.Proxy;
 import org.apollo.integration.admin.api.principal.access.MenuAdministrationOperations;
 import org.apollo.integration.admin.api.principal.access.RoleAdministrationOperations;
 import org.apollo.integration.admin.api.principal.access.RoleAuthorityAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAuthAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseCaAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseQualificationAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseSubjectAdministrationOperations;
 import org.apollo.integration.admin.api.principal.user.UserAdministrationOperations;
-import org.apollo.integration.admin.api.principal.access.UserRoleAdministrationOperations;
 import org.apollo.integration.admin.api.principal.organization.OrganizationAdministrationOperations;
 import org.apollo.integration.admin.api.principal.organization.OrganizationGroupAdministrationOperations;
 import org.apollo.integration.admin.api.principal.organization.StationAdministrationOperations;
@@ -45,16 +39,9 @@ class AdministrationDubboClientAutoConfigurationTest {
         runner.withPropertyValues("spark.iam-server.administration.transport=dubbo")
                 .run(context -> {
                     assertThat(context).hasSingleBean(UserAdministrationOperations.class);
-                    assertThat(context).hasSingleBean(org.apollo.integration.admin.api.principal.onboarding.EnterpriseOnboardingAdministrationOperations.class);
-                    assertThat(context).hasSingleBean(UserRoleAdministrationOperations.class);
                     assertThat(context).hasSingleBean(OrganizationAdministrationOperations.class);
                     assertThat(context).hasSingleBean(OrganizationGroupAdministrationOperations.class);
                     assertThat(context).hasSingleBean(StationAdministrationOperations.class);
-                    assertThat(context).hasSingleBean(EnterpriseAdministrationOperations.class);
-                    assertThat(context).hasSingleBean(EnterpriseAuthAdministrationOperations.class);
-                    assertThat(context).hasSingleBean(EnterpriseCaAdministrationOperations.class);
-                    assertThat(context).hasSingleBean(EnterpriseQualificationAdministrationOperations.class);
-                    assertThat(context).hasSingleBean(EnterpriseSubjectAdministrationOperations.class);
                     assertThat(context).hasSingleBean(RoleAdministrationOperations.class);
                     assertThat(context).hasSingleBean(RoleAuthorityAdministrationOperations.class);
                     assertThat(context).hasSingleBean(MenuAdministrationOperations.class);
@@ -89,7 +76,6 @@ class AdministrationDubboClientAutoConfigurationTest {
                 .withBean("userAdministrationOperations", UserAdministrationOperations.class, () -> custom)
                 .run(context -> {
                     assertThat(context).hasSingleBean(UserAdministrationOperations.class);
-                    assertThat(context).hasSingleBean(org.apollo.integration.admin.api.principal.onboarding.EnterpriseOnboardingAdministrationOperations.class);
                     // 自定义 Bean 优先：命中自定义实现（其后置处理包装同样生效），而不是 SDK 的 Dubbo 适配器。
                     assertThatThrownBy(
                                     () -> context.getBean(UserAdministrationOperations.class).getUserById(1L))

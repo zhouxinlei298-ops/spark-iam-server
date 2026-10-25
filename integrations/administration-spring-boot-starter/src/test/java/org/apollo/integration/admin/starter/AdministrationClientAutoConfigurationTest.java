@@ -38,7 +38,6 @@ class AdministrationClientAutoConfigurationTest {
                     assertThat(context.getBean(DictionaryAdministrationOperations.class).getClass().getSimpleName())
                             .startsWith("Http");
                     assertThat(context).hasSingleBean(UserAdministrationOperations.class);
-                    assertThat(context).hasSingleBean(org.apollo.integration.admin.api.principal.onboarding.EnterpriseOnboardingAdministrationOperations.class);
                     assertThat(context.getBean(AreaAdministrationOperations.class).getClass().getSimpleName())
                             .startsWith("Http");
                     assertThat(context.getBean(AdministrationClientAutoConfiguration.TransportSelection.class)

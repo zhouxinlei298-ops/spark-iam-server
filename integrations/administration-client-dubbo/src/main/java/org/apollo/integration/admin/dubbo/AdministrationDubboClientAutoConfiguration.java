@@ -1,17 +1,10 @@
 package org.apollo.integration.admin.dubbo;
 
-import org.apollo.integration.admin.api.principal.onboarding.EnterpriseOnboardingAdministrationOperations;
 import org.apache.dubbo.config.annotation.DubboReference;
 import org.apollo.integration.admin.api.principal.access.MenuAdministrationOperations;
 import org.apollo.integration.admin.api.principal.access.RoleAdministrationOperations;
 import org.apollo.integration.admin.api.principal.access.RoleAuthorityAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAuthAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseCaAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseQualificationAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseSubjectAdministrationOperations;
 import org.apollo.integration.admin.api.principal.user.UserAdministrationOperations;
-import org.apollo.integration.admin.api.principal.access.UserRoleAdministrationOperations;
 import org.apollo.integration.admin.api.principal.organization.OrganizationAdministrationOperations;
 import org.apollo.integration.admin.api.principal.organization.OrganizationGroupAdministrationOperations;
 import org.apollo.integration.admin.api.principal.organization.StationAdministrationOperations;
@@ -64,18 +57,6 @@ public class AdministrationDubboClientAutoConfiguration {
     }
 
     /**
-     * 注册用户角色契约 Dubbo 适配器。
-     *
-     * @return 用户角色契约适配器
-     */
-    @Bean
-    @ConditionalOnMissingBean
-    @Primary
-    public UserRoleAdministrationOperations userRoleAdministrationOperations() {
-        return new DubboUserRoleAdministrationOperations();
-    }
-
-    /**
      * 注册组织契约 Dubbo 适配器。
      *
      * @return 组织契约适配器
@@ -109,73 +90,6 @@ public class AdministrationDubboClientAutoConfiguration {
     @Primary
     public StationAdministrationOperations stationAdministrationOperations() {
         return new DubboStationAdministrationOperations();
-    }
-
-    /**
-     * 注册企业契约 Dubbo 适配器。
-     *
-     * @return 企业契约适配器
-     */
-    @Bean
-    @ConditionalOnMissingBean
-    @Primary
-    public EnterpriseAdministrationOperations enterpriseAdministrationOperations() {
-        return new DubboEnterpriseAdministrationOperations();
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    @Primary
-    public EnterpriseOnboardingAdministrationOperations enterpriseOnboardingAdministrationOperations() {
-        return new DubboEnterpriseOnboardingAdministrationOperations();
-    }
-
-    /**
-     * 注册企业认证契约 Dubbo 适配器。
-     *
-     * @return 企业认证契约适配器
-     */
-    @Bean
-    @ConditionalOnMissingBean
-    @Primary
-    public EnterpriseAuthAdministrationOperations enterpriseAuthAdministrationOperations() {
-        return new DubboEnterpriseAuthAdministrationOperations();
-    }
-
-    /**
-     * 注册企业 CA 契约 Dubbo 适配器。
-     *
-     * @return 企业 CA 契约适配器
-     */
-    @Bean
-    @ConditionalOnMissingBean
-    @Primary
-    public EnterpriseCaAdministrationOperations enterpriseCaAdministrationOperations() {
-        return new DubboEnterpriseCaAdministrationOperations();
-    }
-
-    /**
-     * 注册企业资质契约 Dubbo 适配器。
-     *
-     * @return 企业资质契约适配器
-     */
-    @Bean
-    @ConditionalOnMissingBean
-    @Primary
-    public EnterpriseQualificationAdministrationOperations enterpriseQualificationAdministrationOperations() {
-        return new DubboEnterpriseQualificationAdministrationOperations();
-    }
-
-    /**
-     * 注册企业主体契约 Dubbo 适配器。
-     *
-     * @return 企业主体契约适配器
-     */
-    @Bean
-    @ConditionalOnMissingBean
-    @Primary
-    public EnterpriseSubjectAdministrationOperations enterpriseSubjectAdministrationOperations() {
-        return new DubboEnterpriseSubjectAdministrationOperations();
     }
 
     /**

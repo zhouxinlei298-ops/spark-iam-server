@@ -37,8 +37,6 @@ public final class AdministrationPaths {
     public static final String USERS_DELETE = ROOT + "/users/{id}";
     public static final String USERS_DELETE_PHYSICAL = ROOT + "/users/{id}:physical";
 
-    public static final String USER_ROLES_ENTERPRIRE_RESET = ROOT + "/user-roles:reset-enterprise";
-
     // 组织
     public static final String ORGANIZATIONS_PAGE = ROOT + "/organizations:page";
     public static final String ORGANIZATIONS_LIST = ROOT + "/organizations:list";
@@ -65,45 +63,6 @@ public final class AdministrationPaths {
     public static final String STATIONS_SAVE = ROOT + "/stations";
     public static final String STATIONS_UPDATE = ROOT + "/stations/{id}";
     public static final String STATIONS_DELETE = ROOT + "/stations/{id}";
-
-    // 企业
-    public static final String ENTERPRISES_PAGE = ROOT + "/enterprises:page";
-    public static final String ENTERPRISES_LIST = ROOT + "/enterprises:list";
-    public static final String ENTERPRISES_BY_ID = ROOT + "/enterprises/{id}";
-    public static final String ENTERPRISES_BY_CODE = ROOT + "/enterprises:by-code";
-    public static final String ENTERPRISES_SAVE = ROOT + "/enterprises";
-    public static final String ENTERPRISES_UPDATE = ROOT + "/enterprises/{id}";
-    public static final String ENTERPRISES_REGISTER = ROOT + "/enterprises:register";
-    public static final String ENTERPRISES_USERS = ROOT + "/enterprises:users";
-    public static final String ENTERPRISES_REGISTER_USER = ROOT + "/enterprises:register-user";
-    public static final String ENTERPRISES_QUALIFICATION_BATCH = ROOT + "/enterprises:save-with-qualifications";
-
-    public static final String ENTERPRISE_AUTHS_PAGE = ROOT + "/enterprise-auths:page";
-    public static final String ENTERPRISE_AUTHS_BY_ID = ROOT + "/enterprise-auths/{id}";
-    public static final String ENTERPRISE_AUTHS_BY_SOCIAL = ROOT + "/enterprise-auths:by-social-code";
-    public static final String ENTERPRISE_AUTHS_LIST_BY_SOCIAL = ROOT + "/enterprise-auths:list-by-social-code";
-    public static final String ENTERPRISE_AUTHS_BY_USER = ROOT + "/enterprise-auths:by-user";
-    public static final String ENTERPRISE_AUTHS_LIST_BY_USER = ROOT + "/enterprise-auths:list-by-user";
-    public static final String ENTERPRISE_AUTHS_SAVE = ROOT + "/enterprise-auths";
-    public static final String ENTERPRISE_AUTHS_UPDATE = ROOT + "/enterprise-auths/{id}";
-
-    public static final String ENTERPRISE_CAS_PAGE = ROOT + "/enterprise-cas:page";
-    public static final String ENTERPRISE_CAS_LIST_BY_SOCIAL = ROOT + "/enterprise-cas:list-by-social-code";
-    public static final String ENTERPRISE_CAS_BY_PARAM = ROOT + "/enterprise-cas:by-param";
-    public static final String ENTERPRISE_CAS_SAVE = ROOT + "/enterprise-cas";
-    public static final String ENTERPRISE_CAS_DELETE = ROOT + "/enterprise-cas/{id}";
-
-    public static final String ENTERPRISE_QUALS_PAGE = ROOT + "/enterprise-qualifications:page";
-    public static final String ENTERPRISE_QUALS_LIST = ROOT + "/enterprise-qualifications:list";
-    public static final String ENTERPRISE_QUALS_BY_ID = ROOT + "/enterprise-qualifications/{id}";
-    public static final String ENTERPRISE_QUALS_SAVE = ROOT + "/enterprise-qualifications";
-    public static final String ENTERPRISE_QUALS_UPDATE = ROOT + "/enterprise-qualifications/{id}";
-    public static final String ENTERPRISE_QUALS_DELETE = ROOT + "/enterprise-qualifications/{id}";
-
-    public static final String ENTERPRISE_SUBJECTS_BY_ID = ROOT + "/enterprise-subjects/{id}";
-    public static final String ENTERPRISE_SUBJECTS_BY_CODE = ROOT + "/enterprise-subjects:by-code";
-    public static final String ENTERPRISE_SUBJECTS_SAVE = ROOT + "/enterprise-subjects";
-    public static final String ENTERPRISE_SUBJECTS_UPDATE = ROOT + "/enterprise-subjects/{id}";
 
     // 访问权限
     public static final String ROLES_PAGE = ROOT + "/roles:page";

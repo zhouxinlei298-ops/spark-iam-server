@@ -193,8 +193,8 @@ integrations/                                   # packaging=pom，User Center SD
 
 ### 4.4 企业（Enterprise）功能面退役（另立计划）
 
-按业务决定 `spark-iam-server` 不再支持 enterprise：5 个 `Enterprise*AdministrationOperations`、
-10 个客户端适配器、33 个 `AdministrationPaths` 企业路径常量、服务端 82 个文件、5 张企业表。
+按业务决定 `spark-iam-server` 的企业 **跨进程 SDK 契约面**退役（2026-10-25 最终口径）：5 个 `Enterprise*AdministrationOperations`、
+10 个客户端适配器、33 个 `AdministrationPaths` 企业路径常量已删除；企业五张表、`/admin/enterprise` HTTP 管理面与前端页面保留，不执行数据库删除。
 范围、耦合点（含 `UserRoleAdministrationOperations.cleanEnterpriseRoleAndReSave` 这条已发布操作）、
 CA 认证对 `sys_enterprise_ca` 的依赖、数据处置选项与阶段规划见
 [企业功能面退役计划](031-enterprise-capability-retirement-plan-20261015.md)；本文不再重复。

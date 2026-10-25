@@ -56,7 +56,7 @@
 | 028 | [多部署前端落点与部署级配置契约实施方案](028-multi-frontend-landing-and-deployment-contract-plan-20261010.md) | 有效专项；仅推进当前未闭环项，环境证据独立跟踪。 |
 | 029 | [spark-iam-server 数据保护适配模块完整实施计划](029-data-protection-adapter-implementation-plan-20261012.md) | 有效专项；仅推进当前未闭环项，环境证据独立跟踪。 |
 | 030 | [Administration SDK 标准收敛与旧消费方专有适配清理](030-administration-sdk-standard-convergence-20261014.md) | 有效专项；仅推进当前未闭环项，环境证据独立跟踪。 |
-| 031 | [企业宽功能面退役：当前差距与执行约束](031-enterprise-capability-retirement-plan-20261015.md) | 当前企业宽功能仍在，退役未完成。 |
+| 031 | [企业宽功能面退役：当前口径与执行记录](031-enterprise-capability-retirement-plan-20261015.md) | 2026-10-25 收窄：仅 SDK/Dubbo 契约面退役；企业表、HTTP 管理面与前端页面保留。 |
 | 032 | [IAM 准入与 PAR 宿主实施计划（2026-10-13）](032-iam-admission-par-host-plan-20261013.md) | 有效专项；仅推进当前未闭环项，环境证据独立跟踪。 |
 | 033 | [PAR 方案（三）：受信内部内省实施计划（2026-10-14）](033-par-trusted-introspection-plan-20261014.md) | 有效专项；仅推进当前未闭环项，环境证据独立跟踪。 |
 | 034 | [协议面能力与 Token 受众绑定设计计划（2026-10-15）](034-protocol-plane-token-binding-plan-20261015.md) | 有效专项；仅推进当前未闭环项，环境证据独立跟踪。 |

@@ -16,7 +16,7 @@
 | 揭示审计 Dubbo 准入 | ProtectedFieldRevealAuditAdministrationOperationsDubboImpl 派生 caller 并验证 registry | 原“审计面无调用方登记”缺口已在源码关闭；运行期仍需验收 |
 | Administration SDK | API POM 与架构守卫保留 `1.0.0-SNAPSHOT`，源码分包已收敛 | 不重新引入旧 1.1.0 版本建议；发布制品另核对 |
 | OSS 托管模式 | 相邻框架有 NONE，宿主有快照运行时与健康检查 | 源码能力存在，不能据此判定快照已发布 |
-| 企业宽功能面 | 当前仍有管理 Controller、Operations 和仓储 | 退役未完成，见 031 |
+| 企业 SDK 契约面 | SDK/Dubbo 契约已退役；HTTP 管理面、企业表与前端页面保留 | 最终口径见 031（2026-10-25 收窄） |
 
 源码证据与测试文件入口集中在 [当前事实与文档治理记录](../verification/current-document-baseline-20261019.md)。历史测试结果只作为指定版本证据，本次没有重跑构建。
 

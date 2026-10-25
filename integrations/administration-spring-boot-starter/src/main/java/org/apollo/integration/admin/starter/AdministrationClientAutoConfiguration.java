@@ -1,11 +1,5 @@
 package org.apollo.integration.admin.starter;
 
-import org.apollo.integration.admin.api.principal.onboarding.EnterpriseOnboardingAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseAuthAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseCaAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseQualificationAdministrationOperations;
-import org.apollo.integration.admin.api.principal.enterprise.EnterpriseSubjectAdministrationOperations;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -17,7 +11,6 @@ import org.apollo.integration.admin.api.principal.access.RoleAdministrationOpera
 import org.apollo.integration.admin.api.principal.access.RoleAuthorityAdministrationOperations;
 
 import org.apollo.integration.admin.api.principal.user.UserAdministrationOperations;
-import org.apollo.integration.admin.api.principal.access.UserRoleAdministrationOperations;
 import org.apollo.integration.admin.api.principal.organization.OrganizationAdministrationOperations;
 import org.apollo.integration.admin.api.principal.organization.OrganizationGroupAdministrationOperations;
 import org.apollo.integration.admin.api.principal.organization.StationAdministrationOperations;
@@ -157,12 +150,6 @@ public class AdministrationClientAutoConfiguration {
 
         @Bean
         @ConditionalOnMissingBean
-        UserRoleAdministrationOperations userRoleAdministrationOperations(HttpInvocationExecutor executor) {
-            return new HttpUserRoleAdministrationOperations(executor);
-        }
-
-        @Bean
-        @ConditionalOnMissingBean
         OrganizationAdministrationOperations organizationAdministrationOperations(HttpInvocationExecutor executor) {
             return new HttpOrganizationAdministrationOperations(executor);
         }
@@ -177,42 +164,6 @@ public class AdministrationClientAutoConfiguration {
         @ConditionalOnMissingBean
         StationAdministrationOperations stationAdministrationOperations(HttpInvocationExecutor executor) {
             return new HttpStationAdministrationOperations(executor);
-        }
-
-        @Bean
-        @ConditionalOnMissingBean
-        EnterpriseAdministrationOperations enterpriseAdministrationOperations(HttpInvocationExecutor executor) {
-            return new HttpEnterpriseAdministrationOperations(executor);
-        }
-
-        @Bean
-        @ConditionalOnMissingBean
-        EnterpriseOnboardingAdministrationOperations enterpriseOnboardingAdministrationOperations(HttpInvocationExecutor executor) {
-            return new HttpEnterpriseOnboardingAdministrationOperations(executor);
-        }
-
-        @Bean
-        @ConditionalOnMissingBean
-        EnterpriseAuthAdministrationOperations enterpriseAuthAdministrationOperations(HttpInvocationExecutor executor) {
-            return new HttpEnterpriseAuthAdministrationOperations(executor);
-        }
-
-        @Bean
-        @ConditionalOnMissingBean
-        EnterpriseCaAdministrationOperations enterpriseCaAdministrationOperations(HttpInvocationExecutor executor) {
-            return new HttpEnterpriseCaAdministrationOperations(executor);
-        }
-
-        @Bean
-        @ConditionalOnMissingBean
-        EnterpriseQualificationAdministrationOperations enterpriseQualificationAdministrationOperations(HttpInvocationExecutor executor) {
-            return new HttpEnterpriseQualificationAdministrationOperations(executor);
-        }
-
-        @Bean
-        @ConditionalOnMissingBean
-        EnterpriseSubjectAdministrationOperations enterpriseSubjectAdministrationOperations(HttpInvocationExecutor executor) {
-            return new HttpEnterpriseSubjectAdministrationOperations(executor);
         }
 
         @Bean

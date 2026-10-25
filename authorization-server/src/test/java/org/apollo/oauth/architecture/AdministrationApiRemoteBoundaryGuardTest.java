@@ -33,16 +33,18 @@ class AdministrationApiRemoteBoundaryGuardTest {
     private static final int NON_ADAPTER_MAIN_REFERENCE_BASELINE = 0;
 
     /**
-     * 测试代码实测引用数（2026-10-15 校准）；{@code interfaces} 层测试属于适配器测试，不在此列。
-     * 新增的 {@code AdministrationExceptionCodeRegistrationGuardTest} 必须引用契约异常族才能验证
-     * {@code ADMN_*} 过线，属已登记的边界决策。
+     * 测试代码实测引用数（2026-10-25 校准）；{@code interfaces} 层测试属于适配器测试，不在此列。
+     * {@code AdministrationExceptionCodeRegistrationGuardTest} 引用契约异常族验证
+     * {@code ADMN_*} 过线；{@code EnterpriseSurfaceRetiredBoundaryTest} 引用企业契约包
+     * 验证退役边界（031 计划），均为已登记的边界决策。
      */
-    private static final int NON_ADAPTER_TEST_REFERENCE_BASELINE = 1;
+    private static final int NON_ADAPTER_TEST_REFERENCE_BASELINE = 5;
 
     private static final Set<String> REGISTERED_MAIN_CONSUMERS = Collections.emptySet();
 
     private static final Set<String> REGISTERED_TEST_CONSUMERS = unmodifiable(
-            "org.apollo.oauth.architecture.AdministrationExceptionCodeRegistrationGuardTest");
+            "org.apollo.oauth.architecture.AdministrationExceptionCodeRegistrationGuardTest",
+            "org.apollo.oauth.architecture.EnterpriseSurfaceRetiredBoundaryTest");
 
     private static final String INTERFACES_SEGMENT = "/interfaces/";
 
