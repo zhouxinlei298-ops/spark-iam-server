@@ -2,6 +2,7 @@
 
 日期：2026-10-26
 状态：2026-10-26 登录事故后按官方限制清单全量核对完成；新增/修改 Lua 脚本必须对照本文档自查。
+配套规范：[redis-lua-script-management.md](redis-lua-script-management.md)（存放形式、编写范式、测试与评审清单、发布协议）。
 
 ## 1. 环境事实
 
