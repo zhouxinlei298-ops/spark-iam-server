@@ -66,10 +66,10 @@ class RedisInteractionTotpEnrollmentStoreTest {
 
         store.save(enrollment, Duration.ofMinutes(5));
 
-        verify(valueOperations).set(eq(PREFIX + "interaction-1"), encrypted.capture(),
+        verify(valueOperations).set(eq(PREFIX + "{interaction-1}"), encrypted.capture(),
                 eq(Duration.ofMinutes(5)));
         assertFalse(encrypted.getValue().contains(enrollment.secret()));
-        when(valueOperations.get(PREFIX + "interaction-1")).thenReturn(encrypted.getValue());
+        when(valueOperations.get(PREFIX + "{interaction-1}")).thenReturn(encrypted.getValue());
 
         InteractionTotpEnrollment restored = store.find("interaction-1").orElseThrow(AssertionError::new);
 
@@ -81,7 +81,7 @@ class RedisInteractionTotpEnrollmentStoreTest {
 
     @Test
     void corruptPayloadFailsClosedAsMissingEnrollment() {
-        when(valueOperations.get(PREFIX + "interaction-1")).thenReturn("opaque-ciphertext");
+        when(valueOperations.get(PREFIX + "{interaction-1}")).thenReturn("opaque-ciphertext");
 
         assertFalse(store.find("interaction-1").isPresent());
     }
@@ -92,14 +92,14 @@ class RedisInteractionTotpEnrollmentStoreTest {
                 "master", "JBSWY3DPEHPK3PXP", "data:image/png;base64,opaque", Instant.now().minusSeconds(5));
         ArgumentCaptor<String> encrypted = ArgumentCaptor.forClass(String.class);
         store.save(expired, Duration.ofMinutes(5));
-        verify(valueOperations).set(eq(PREFIX + "interaction-1"), encrypted.capture(),
+        verify(valueOperations).set(eq(PREFIX + "{interaction-1}"), encrypted.capture(),
                 eq(Duration.ofMinutes(5)));
-        when(valueOperations.get(PREFIX + "interaction-1")).thenReturn(encrypted.getValue());
+        when(valueOperations.get(PREFIX + "{interaction-1}")).thenReturn(encrypted.getValue());
 
         assertFalse(store.find("interaction-1").isPresent());
 
-        verify(redisOps).del(PREFIX + "interaction-1",
-                PREFIX + "interaction-1:attempts");
+        verify(redisOps).del(PREFIX + "{interaction-1}",
+                PREFIX + "{interaction-1}:attempts");
     }
 
     @Test
@@ -110,9 +110,9 @@ class RedisInteractionTotpEnrollmentStoreTest {
                 new VerificationSecretEncryptionService(org.apollo.oauth.keyringtest.KeyringTestSupport.verification("YWJjZGVmZ2hpamtsbW5vcA==")));
         ArgumentCaptor<String> encrypted = ArgumentCaptor.forClass(String.class);
         foreignKeyStore.save(enrollment(), Duration.ofMinutes(5));
-        verify(valueOperations).set(eq(PREFIX + "interaction-1"), encrypted.capture(),
+        verify(valueOperations).set(eq(PREFIX + "{interaction-1}"), encrypted.capture(),
                 eq(Duration.ofMinutes(5)));
-        when(valueOperations.get(PREFIX + "interaction-1")).thenReturn(encrypted.getValue());
+        when(valueOperations.get(PREFIX + "{interaction-1}")).thenReturn(encrypted.getValue());
 
         assertFalse(store.find("interaction-1").isPresent());
     }
@@ -122,20 +122,20 @@ class RedisInteractionTotpEnrollmentStoreTest {
         InteractionTotpEnrollment enrollment = enrollment();
         ArgumentCaptor<String> encrypted = ArgumentCaptor.forClass(String.class);
         store.save(enrollment, Duration.ofMinutes(5));
-        verify(valueOperations).set(eq(PREFIX + "interaction-1"), encrypted.capture(),
+        verify(valueOperations).set(eq(PREFIX + "{interaction-1}"), encrypted.capture(),
                 eq(Duration.ofMinutes(5)));
         when(redisTemplate.execute(any(DefaultRedisScript.class),
-                eq(Collections.singletonList(PREFIX + "interaction-1"))))
+                eq(Collections.singletonList(PREFIX + "{interaction-1}"))))
                 .thenReturn(encrypted.getValue());
 
         InteractionTotpEnrollment consumed = store.consume("interaction-1").orElseThrow(AssertionError::new);
 
         assertEquals(enrollment.secret(), consumed.secret());
         ArgumentCaptor<DefaultRedisScript> script = ArgumentCaptor.forClass(DefaultRedisScript.class);
-        verify(redisTemplate).execute(script.capture(), eq(Collections.singletonList(PREFIX + "interaction-1")));
+        verify(redisTemplate).execute(script.capture(), eq(Collections.singletonList(PREFIX + "{interaction-1}")));
         assertTrue(script.getValue().getScriptAsString().contains("GET"));
         assertTrue(script.getValue().getScriptAsString().contains("DEL"));
-        verify(redisOps).del(PREFIX + "interaction-1:attempts");
+        verify(redisOps).del(PREFIX + "{interaction-1}:attempts");
     }
 
     private InteractionTotpEnrollment enrollment() {
