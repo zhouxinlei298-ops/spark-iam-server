@@ -139,7 +139,9 @@ public class RedisInteractionTotpEnrollmentStore implements InteractionTotpEnrol
     }
 
     private String key(String interactionId) {
-        return PREFIX + interactionId;
+        // interactionId 为服务端生成的无花括号 opaque 标识：材料键与尝试计数键共用同一
+        // hash tag，保证 remove() 的多键 DEL 在 Redis Cluster 下同槽原子执行。
+        return PREFIX + "{" + interactionId + "}";
     }
 
     private String attemptKey(String interactionId) {

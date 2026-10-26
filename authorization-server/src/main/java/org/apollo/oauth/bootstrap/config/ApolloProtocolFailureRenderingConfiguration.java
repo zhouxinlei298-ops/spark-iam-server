@@ -162,6 +162,7 @@ public class ApolloProtocolFailureRenderingConfiguration {
         put(descriptors, OAuth2ErrorCodes.ACCOUNT_SELECTION_REQUIRED, "请求需要选择登录账号", false);
         put(descriptors, OAuth2ErrorCodes.NOT_FOUND, "登录交互或记录不存在", false);
         put(descriptors, OAuth2ErrorCodes.INVALID_INTERACTION, "登录交互无效、已过期或已被使用", false);
+        put(descriptors, OAuth2ErrorCodes.INVALID_STATE, "登录状态异常，请重新发起登录", true);
         put(descriptors, OAuth2ErrorCodes.INVALID_CREDENTIALS, "帐号或密码错误，请重试", false);
         put(descriptors, OAuth2ErrorCodes.ACCOUNT_DISABLED, "当前账号已停用，请联系管理员处理", false);
         put(descriptors, OAuth2ErrorCodes.ACCOUNT_LOCKED, "登录尝试次数过多，请稍后再试", true);
@@ -206,6 +207,8 @@ public class ApolloProtocolFailureRenderingConfiguration {
         put(descriptors, PasskeyAssertionException.CODE_ASSERTION_REJECTED,
                 "Passkey verification failed. Please retry; if it continues, re-enroll this device's Passkey",
                 true);
+        put(descriptors, OAuth2ErrorCodes.INVALID_STATE,
+                "Your sign-in state is no longer valid. Please start sign-in again", true);
         put(descriptors, PasskeyChallengeException.CODE_NOT_FOUND,
                 "This Passkey sign-in request is no longer valid. Please start sign-in again", true);
         put(descriptors, PasskeyChallengeException.CODE_CONSUMED,
