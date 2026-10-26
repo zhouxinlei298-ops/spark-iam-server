@@ -4,6 +4,7 @@
 配套文档：[redis-cluster-lua-restrictions.md](redis-cluster-lua-restrictions.md)（阿里云集群 Proxy 模式限制清单与合规矩阵）
 适用范围：spark-iam 全部模块、spark-iam-server 内所有 Redis Lua 脚本（Java 内联常量、`.lua` 资源），以及 Java 侧多键 Redis 操作。
 背景：2026-10-26 登录事故系列（四层缺陷：Lua false 类型语义、数字 ARGV 序列化、代理静态校验、静态展开 off-by-one）。
+镜像说明：本文件与 `spark-iam/docs/guides/` 下同名文件互为镜像，修改任一侧必须同步另一侧。
 
 ## 1. 存放与形式
 
