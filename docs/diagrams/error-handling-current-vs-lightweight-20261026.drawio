@@ -85,7 +85,7 @@
         <mxCell id="q4" value="OAuth2ResponseContracts&#10;端点允许码集合（367 行）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="pL2">
           <mxGeometry x="400" y="190" width="300" height="70" as="geometry"/>
         </mxCell>
-        <mxCell id="pR2" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;轻量化 · 登记合一：描述符即唯一事实源&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=1.8;fontSize=16;fontStyle=1;fontColor=#5F5A54;swimlane;startSize=46;horizontal=1;html=1;" vertex="1" parent="1">
+        <mxCell id="pR2" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;轻量化 · 登记治理：收敛策略可插拔 + 构建期校验&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=1.8;fontSize=16;fontStyle=1;fontColor=#5F5A54;swimlane;startSize=46;horizontal=1;html=1;" vertex="1" parent="1">
           <mxGeometry x="870" y="850" width="720" height="300" as="geometry"/>
         </mxCell>
         <mxCell id="d1" value="ProtocolErrorDescriptor&#10;code + 文案 + exposure" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#CFE8D7;strokeColor=#71AE88;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="pR2">
