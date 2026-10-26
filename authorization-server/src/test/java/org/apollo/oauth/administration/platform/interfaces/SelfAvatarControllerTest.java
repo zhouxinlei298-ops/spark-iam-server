@@ -2,7 +2,7 @@ package org.apollo.oauth.administration.platform.interfaces;
 
 import org.apollo.oauth.administration.platform.application.model.FileUploadDTO;
 import org.apollo.oauth.administration.platform.application.service.FileOperateService;
-import com.github.sparkzxl.oss.attachment.UploadFileModel;
+import com.github.sparkzxl.core.entity.UploadFileModel;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 

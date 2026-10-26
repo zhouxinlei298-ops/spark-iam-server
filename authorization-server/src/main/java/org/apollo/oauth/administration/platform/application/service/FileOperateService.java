@@ -5,7 +5,7 @@ import java.util.function.BiConsumer;
 import org.apollo.oauth.administration.platform.application.model.OssAttachmentAccessVO;
 import org.apollo.oauth.administration.platform.application.model.OssDownloadInfo;
 import org.apollo.oauth.administration.platform.application.model.OssIncomingFile;
-import com.github.sparkzxl.oss.attachment.UploadFileModel;
+import com.github.sparkzxl.core.entity.UploadFileModel;
 
 /**
  * 附件操作 服务类

@@ -10,7 +10,7 @@ import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import com.github.sparkzxl.oss.attachment.UploadFileModel;
+import com.github.sparkzxl.core.entity.UploadFileModel;
 import java.util.List;
 import javax.validation.constraints.NotEmpty;
 import lombok.*;

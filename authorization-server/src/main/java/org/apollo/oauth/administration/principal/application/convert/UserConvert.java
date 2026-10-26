@@ -2,6 +2,9 @@ package org.apollo.oauth.administration.principal.application.convert;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.util.List;
+
+import com.github.sparkzxl.core.entity.UploadFileModel;
+import com.github.sparkzxl.oss.attachment.AttachmentModelJson;
 import org.apollo.oauth.administration.principal.application.model.UserDTO;
 import org.apollo.oauth.administration.principal.application.model.UserPageVO;
 import org.apollo.oauth.administration.principal.application.model.UserSaveDTO;
@@ -31,18 +34,18 @@ public interface UserConvert {
      * @param stored 头像列原值
      * @return 附件模型集合
      */
-    default java.util.List<com.github.sparkzxl.oss.attachment.UploadFileModel> mapAvatar(String stored) {
+    default java.util.List<UploadFileModel> mapAvatar(String stored) {
         String text = stored == null ? "" : stored.trim();
         if (text.isEmpty()) {
             return new java.util.ArrayList<>();
         }
         if (text.startsWith("[")) {
-            return com.github.sparkzxl.oss.attachment.AttachmentModelJson.read(text);
+            return AttachmentModelJson.read(text);
         }
-        com.github.sparkzxl.oss.attachment.UploadFileModel model = new com.github.sparkzxl.oss.attachment.UploadFileModel();
-        String referenceId = com.github.sparkzxl.oss.attachment.UploadFileModel.referenceId(text);
+        UploadFileModel model = new UploadFileModel();
+        String referenceId = UploadFileModel.referenceId(text);
         if (referenceId != null) {
-            model.setAttachmentReference(com.github.sparkzxl.oss.attachment.UploadFileModel.REFERENCE_PREFIX + referenceId);
+            model.setAttachmentReference(UploadFileModel.REFERENCE_PREFIX + referenceId);
             model.setFileId(Long.parseLong(referenceId));
         } else {
             model.setFileUrl(text);
@@ -56,17 +59,17 @@ public interface UserConvert {
      * @param models 结构化头像集合
      * @return 稳定引用或地址标量
      */
-    default String mapAvatar(java.util.List<com.github.sparkzxl.oss.attachment.UploadFileModel> models) {
+    default String mapAvatar(java.util.List<UploadFileModel> models) {
         if (models == null || models.isEmpty() || models.get(0) == null) {
             return null;
         }
-        com.github.sparkzxl.oss.attachment.UploadFileModel model = models.get(0);
+        UploadFileModel model = models.get(0);
         if (model.getAttachmentReference() != null && !model.getAttachmentReference().trim().isEmpty()) {
             return model.getAttachmentReference().trim();
         }
         Long fileId = model.attachmentId();
         if (fileId != null) {
-            return com.github.sparkzxl.oss.attachment.UploadFileModel.referenceOf(fileId);
+            return UploadFileModel.referenceOf(fileId);
         }
         return model.getFileUrl() == null ? null : model.getFileUrl().trim();
     }

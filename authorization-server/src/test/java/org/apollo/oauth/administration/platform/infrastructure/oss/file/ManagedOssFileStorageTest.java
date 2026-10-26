@@ -184,7 +184,7 @@ class ManagedOssFileStorageTest {
 
     @Test
     void completionUsesFrozenFormatAndPromotesToUnsignedObject() {
-        com.github.sparkzxl.oss.attachment.UploadFileModel result =
+        com.github.sparkzxl.core.entity.UploadFileModel result =
                 storage.complete(hint);
         org.mockito.ArgumentCaptor<OssUploadRecord> saved =
                 org.mockito.ArgumentCaptor.forClass(OssUploadRecord.class);

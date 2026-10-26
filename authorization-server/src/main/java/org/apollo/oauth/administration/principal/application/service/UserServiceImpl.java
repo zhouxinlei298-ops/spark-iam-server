@@ -12,7 +12,7 @@ import com.github.sparkzxl.mybatis.dto.DeleteDTO;
 import com.google.common.collect.Lists;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-import com.github.sparkzxl.oss.attachment.UploadFileModel;
+import com.github.sparkzxl.core.entity.UploadFileModel;
 import java.util.*;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;

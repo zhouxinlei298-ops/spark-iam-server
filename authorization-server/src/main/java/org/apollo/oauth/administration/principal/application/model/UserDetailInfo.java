@@ -1,7 +1,7 @@
 package org.apollo.oauth.administration.principal.application.model;
 
 import com.github.sparkzxl.oss.attachment.RefreshAttachmentUrls;
-import com.github.sparkzxl.oss.attachment.UploadFileModel;
+import com.github.sparkzxl.core.entity.UploadFileModel;
 import java.util.List;
 
 import com.alibaba.fastjson.JSONObject;

@@ -4,7 +4,7 @@ import com.github.sparkzxl.log.annotation.OptLogParam;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
-import com.github.sparkzxl.oss.attachment.UploadFileModel;
+import com.github.sparkzxl.core.entity.UploadFileModel;
 import java.util.List;
 import javax.validation.constraints.NotNull;
 import lombok.*;

@@ -177,7 +177,7 @@ class ManagedOssServerUploadTest {
 
     @Test
     void ordinaryUploadWritesOnceWithoutDownloadingOrSigningPut() {
-        com.github.sparkzxl.oss.attachment.UploadFileModel result =
+        com.github.sparkzxl.core.entity.UploadFileModel result =
                 storage.upload(incoming(bytes));
         org.mockito.ArgumentCaptor<OssUploadRecord> saved =
                 org.mockito.ArgumentCaptor.forClass(OssUploadRecord.class);

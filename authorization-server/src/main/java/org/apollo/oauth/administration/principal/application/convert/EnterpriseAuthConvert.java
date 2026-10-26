@@ -29,7 +29,7 @@ public interface EnterpriseAuthConvert {
      * @param models 附件模型集合
      * @return 仅含稳定字段的 JSON 字符串
      */
-    default String map(java.util.List<com.github.sparkzxl.oss.attachment.UploadFileModel> models) {
+    default String map(java.util.List<com.github.sparkzxl.core.entity.UploadFileModel> models) {
         return com.github.sparkzxl.oss.attachment.AttachmentModelJson.write(models);
     }
 
@@ -39,7 +39,7 @@ public interface EnterpriseAuthConvert {
      * @param json 持久化 JSON 字符串
      * @return 附件模型集合
      */
-    default java.util.List<com.github.sparkzxl.oss.attachment.UploadFileModel> map(String json) {
+    default java.util.List<com.github.sparkzxl.core.entity.UploadFileModel> map(String json) {
         return com.github.sparkzxl.oss.attachment.AttachmentModelJson.read(json);
     }
 

@@ -32,7 +32,7 @@ import org.apollo.oauth.administration.platform.infrastructure.oss.config.Apollo
 import org.apollo.oauth.administration.platform.infrastructure.oss.publication.OssRuntimeSnapshot;
 import org.apollo.oauth.administration.platform.infrastructure.oss.runtime.OssPublishedRuntime;
 import org.apollo.oauth.administration.shared.application.port.AuthenticatedUserContext;
-import com.github.sparkzxl.oss.attachment.UploadFileModel;
+import com.github.sparkzxl.core.entity.UploadFileModel;
 import org.springframework.boot.autoconfigure.web.servlet.MultipartProperties;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
