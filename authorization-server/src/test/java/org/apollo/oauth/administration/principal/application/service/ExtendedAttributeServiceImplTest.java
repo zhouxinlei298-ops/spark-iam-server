@@ -18,11 +18,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * 扩展属性取值校验测试。
+ * 扩展属性取值校验与更新契约测试。
  *
  * @author zhouxinlei
  * @since 2026-10-24
@@ -108,5 +110,72 @@ class ExtendedAttributeServiceImplTest {
         json.put("code", "abc");
         service.saveExtendedAttribute("user", 1L, customData(json));
         verify(handler).saveAttribute(any());
+    }
+
+    @Test
+    void updateSkipsEntirelyWhenCustomDataNotPassed() {
+        service.updateExtendedAttribute("user", 1L, new CustomDTO<>());
+        service.updateExtendedAttribute("user", 1L, customData(new JSONObject()));
+        service.updateExtendedAttribute("user", 1L, null);
+        verifyNoInteractions(templateRepository, handler);
+    }
+
+    @Test
+    void updateWritesOnlyPassedFields() {
+        stubTemplate("user", Lists.newArrayList(
+                field("dept", "部门", "TXT", true, null, null),
+                field("floor", "楼层", "NUM", true, null, null)));
+        JSONObject json = new JSONObject();
+        json.put("floor", "3");
+        service.updateExtendedAttribute("user", 1L, customData(json));
+        ArgumentCaptor<ExtendedAttribute> captor = ArgumentCaptor.forClass(ExtendedAttribute.class);
+        verify(handler, times(1)).saveAttribute(captor.capture());
+        assertThat(captor.getValue().getFieldList()).singleElement().satisfies(item -> {
+            assertThat(item.getFieldCode()).isEqualTo("floor");
+            assertThat(item.getFieldValue()).isEqualTo("3");
+        });
+    }
+
+    @Test
+    void updateKeepsFieldWhenValueExplicitNull() {
+        stubTemplate("user", Lists.newArrayList(field("floor", "楼层", "NUM", true, null, "101")));
+        JSONObject json = new JSONObject();
+        json.put("floor", null);
+        service.updateExtendedAttribute("user", 1L, customData(json));
+        verify(handler, never()).saveAttribute(any());
+    }
+
+    @Test
+    void updateAppliesDefaultForPassedBlankValue() {
+        stubTemplate("user", Lists.newArrayList(field("floor", "楼层", "NUM", true, null, "101")));
+        JSONObject json = new JSONObject();
+        json.put("floor", "");
+        service.updateExtendedAttribute("user", 1L, customData(json));
+        ArgumentCaptor<ExtendedAttribute> captor = ArgumentCaptor.forClass(ExtendedAttribute.class);
+        verify(handler, times(1)).saveAttribute(captor.capture());
+        assertThat(captor.getValue().getFieldList()).singleElement().satisfies(item -> {
+            assertThat(item.getFieldCode()).isEqualTo("floor");
+            assertThat(item.getFieldValue()).isEqualTo("101");
+        });
+    }
+
+    @Test
+    void updateStillValidatesPassedValue() {
+        stubTemplate("user", Lists.newArrayList(field("floor", "楼层", "NUM", true, null, null)));
+        JSONObject json = new JSONObject();
+        json.put("floor", "abc");
+        assertThatThrownBy(() -> service.updateExtendedAttribute("user", 1L, customData(json)))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("必须为数字");
+        verify(handler, never()).saveAttribute(any());
+    }
+
+    @Test
+    void updateIgnoresValuesOutsideTemplate() {
+        stubTemplate("user", Lists.newArrayList(field("dept", "部门", "TXT", true, null, null)));
+        JSONObject json = new JSONObject();
+        json.put("unknownField", "1");
+        service.updateExtendedAttribute("user", 1L, customData(json));
+        verify(handler, never()).saveAttribute(any());
     }
 }

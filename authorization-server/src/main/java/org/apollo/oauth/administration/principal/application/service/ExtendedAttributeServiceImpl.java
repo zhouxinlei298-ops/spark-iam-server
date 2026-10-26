@@ -59,49 +59,117 @@ public class ExtendedAttributeServiceImpl implements ExtendedAttributeService {
             return;
         }
         ArgumentAssert.notNull(ownerId, "所属对象ID不能为空");
-        ExtendedAttribute extendedAttribute = new ExtendedAttribute();
-        extendedAttribute.setOwnerId(ownerId);
-        List<TemplateField> templateFieldList = templateFieldRepository.listByTemplateId(template.getTemplateId());
+        JSONObject customData = t == null ? null : t.getCustomData();
         List<ExtendedAttributeField> extendedAttributeFieldList = Lists.newArrayList();
-        JSONObject customData = t.getCustomData();
-        for (TemplateField templateField : templateFieldList) {
-            ExtendedAttributeField extendedAttributeField = new ExtendedAttributeField();
-            convertAttributeField(customData, templateField, extendedAttributeField);
-            extendedAttributeFieldList.add(extendedAttributeField);
+        for (TemplateField templateField : templateFieldRepository.listByTemplateId(template.getTemplateId())) {
+            extendedAttributeFieldList.add(buildAttributeField(customData, templateField));
         }
-        extendedAttribute.setFieldList(extendedAttributeFieldList);
-        ExtendedAttributeHandler handler = handlerFactory.getHandler(templateCode);
-        handler.saveAttribute(extendedAttribute);
+        saveAttributes(templateCode, ownerId, extendedAttributeFieldList);
     }
 
-    private void convertAttributeField(JSONObject customData,
-                                       TemplateField templateField,
-                                       ExtendedAttributeField extendedAttributeField) {
-        String fieldCode = templateField.getFieldCode();
-        extendedAttributeField.setFieldType(templateField.getFieldType());
-        extendedAttributeField.setFieldCode(fieldCode);
-        extendedAttributeField.setFieldName(templateField.getFieldName());
-        String convertValue;
-        if (ObjectUtils.isEmpty(customData)) {
-            convertValue = null;
-        } else {
-            if (Objects.equals(templateField.getFieldType(), "JSON")
-                    || Objects.equals(templateField.getFieldType(), "JSON_LIST")) {
-                Object o = customData.get(fieldCode);
-                if (o instanceof String) {
-                    convertValue = (String) o;
-                } else {
-                    convertValue = JsonUtils.getJson().toJson(o);
-                }
-            } else {
-                convertValue = customData.getString(fieldCode);
-            }
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void updateExtendedAttribute(String templateCode, Long ownerId, CustomDTO<?> t) {
+        if (t == null || ObjectUtils.isEmpty(t.getCustomData())) {
+            return;
         }
+        Template template = templateRepository.getByTemplateCode(templateCode);
+        if (template == null) {
+            return;
+        }
+        ArgumentAssert.notNull(ownerId, "所属对象ID不能为空");
+        JSONObject customData = t.getCustomData();
+        List<ExtendedAttributeField> extendedAttributeFieldList = Lists.newArrayList();
+        for (TemplateField templateField : templateFieldRepository.listByTemplateId(template.getTemplateId())) {
+            if (isValueNotPassed(customData, templateField.getFieldCode())) {
+                continue;
+            }
+            extendedAttributeFieldList.add(buildAttributeField(customData, templateField));
+        }
+        if (extendedAttributeFieldList.isEmpty()) {
+            return;
+        }
+        saveAttributes(templateCode, ownerId, extendedAttributeFieldList);
+    }
+
+    /**
+     * 按模板构建单个扩展属性字段：取值空白时回退字段默认值，并强制字段校验规则。
+     *
+     * @param customData    本次提交的扩展数据参数
+     * @param templateField 模板字段参数
+     * @return 已填充元数据与取值的扩展属性字段
+     * @author zhouxinlei
+     * @since 2026-10-26
+     */
+    private ExtendedAttributeField buildAttributeField(JSONObject customData, TemplateField templateField) {
+        ExtendedAttributeField extendedAttributeField = new ExtendedAttributeField();
+        extendedAttributeField.setFieldType(templateField.getFieldType());
+        extendedAttributeField.setFieldCode(templateField.getFieldCode());
+        extendedAttributeField.setFieldName(templateField.getFieldName());
+        String convertValue = extractFieldValue(customData, templateField);
         if (StringUtils.isEmpty(convertValue)) {
             convertValue = templateField.getDefaultValue();
         }
         extendedAttributeField.setFieldValue(convertValue);
         checkAttributeValue(templateField, extendedAttributeField.getFieldValue());
+        return extendedAttributeField;
+    }
+
+    /**
+     * 读取模板字段在本次提交中的取值：JSON/JSON_LIST 类型序列化取值，其余按字符串读取。
+     *
+     * @param customData    本次提交的扩展数据参数
+     * @param templateField 模板字段参数
+     * @return 提交取值，未提交时为 null
+     * @author zhouxinlei
+     * @since 2026-10-26
+     */
+    private String extractFieldValue(JSONObject customData, TemplateField templateField) {
+        if (ObjectUtils.isEmpty(customData)) {
+            return null;
+        }
+        String fieldCode = templateField.getFieldCode();
+        if (Objects.equals(templateField.getFieldType(), "JSON")
+                || Objects.equals(templateField.getFieldType(), "JSON_LIST")) {
+            Object o = customData.get(fieldCode);
+            if (o instanceof String) {
+                return (String) o;
+            }
+            return JsonUtils.getJson().toJson(o);
+        }
+        return customData.getString(fieldCode);
+    }
+
+    /**
+     * 判断字段在本次提交中是否传值：键不存在或取值为 null 均视为未传，更新时保持原值。
+     *
+     * @param customData 本次提交的扩展数据参数
+     * @param fieldCode  模板字段编码参数
+     * @return true 表示未传值
+     * @author zhouxinlei
+     * @since 2026-10-26
+     */
+    private boolean isValueNotPassed(JSONObject customData, String fieldCode) {
+        return !customData.containsKey(fieldCode) || customData.get(fieldCode) == null;
+    }
+
+    /**
+     * 委托模板对应的处理器写入扩展属性字段。
+     *
+     * @param templateCode 模版code参数
+     * @param ownerId      所属对象ID参数
+     * @param fieldList    待写入的扩展属性字段列表参数
+     * @author zhouxinlei
+     * @since 2026-10-26
+     */
+    private void saveAttributes(String templateCode, Long ownerId, List<ExtendedAttributeField> fieldList) {
+        ExtendedAttribute extendedAttribute = new ExtendedAttribute();
+        extendedAttribute.setOwnerId(ownerId);
+        extendedAttribute.setFieldList(fieldList);
+        ExtendedAttributeHandler handler = handlerFactory.getHandler(templateCode);
+        handler.saveAttribute(extendedAttribute);
     }
 
     /** 数值型字段类型，取值必须可解析为数字；与模板字段服务的定义保持一致 */

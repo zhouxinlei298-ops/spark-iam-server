@@ -395,7 +395,7 @@ public class MenuServiceImpl implements MenuService {
         buildUpdateWrapper(menu, lambdaUpdateWrapper);
         boolean updated = menuRepository.updateById(menu);
         if (updated) {
-            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.MENU.getCode(), menu.getId(), menuUpdateDto);
+            extendedAttributeService.updateExtendedAttribute(AttributeSubjectType.MENU.getCode(), menu.getId(), menuUpdateDto);
         }
         return updated;
     }

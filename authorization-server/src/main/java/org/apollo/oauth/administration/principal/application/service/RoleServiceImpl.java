@@ -397,7 +397,7 @@ public class RoleServiceImpl implements RoleService {
         Role role = convertUpdateRoleModel(roleUpdateDto);
         boolean updated = roleRepository.updateById(role);
         if (updated) {
-            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.ROLE.getCode(), role.getId(), roleUpdateDto);
+            extendedAttributeService.updateExtendedAttribute(AttributeSubjectType.ROLE.getCode(), role.getId(), roleUpdateDto);
         }
         return role.getId();
     }

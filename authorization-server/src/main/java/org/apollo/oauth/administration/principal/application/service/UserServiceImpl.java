@@ -550,7 +550,7 @@ public class UserServiceImpl implements UserService {
         boolean updated = updateUserWithProtection(user, userUpdateDto.getProtectedClearFieldCodes());
         IRBACExecutor executor = rbacExecutorFactory.getExecutor(rbacModelEnum);
         if (updated) {
-            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.USER.getCode(), user.getId(), userUpdateDto);
+            extendedAttributeService.updateExtendedAttribute(AttributeSubjectType.USER.getCode(), user.getId(), userUpdateDto);
             if (ObjectUtils.isNotEmpty(userUpdateDto.getRbacData())) {
                 executor.saveRbacData(user, userUpdateDto.getRbacData());
             }

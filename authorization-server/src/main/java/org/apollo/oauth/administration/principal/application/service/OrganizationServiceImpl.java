@@ -430,7 +430,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         buildUpdateWrapper(organization, lambdaUpdateWrapper);
         boolean updated = organizationRepository.updateEntityById(organization);
         if (updated) {
-            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.ORGANIZATION.getCode(), organization.getId(), organizationUpdateDto);
+            extendedAttributeService.updateExtendedAttribute(AttributeSubjectType.ORGANIZATION.getCode(), organization.getId(), organizationUpdateDto);
         }
         return organization.getId();
     }

@@ -83,7 +83,7 @@ class UserServiceProfileUpdateTest {
         assertThat(service.updateById(dto)).isEqualTo(42L);
 
         verify(repository).getById(42L);
-        verify(attributes).saveExtendedAttribute(AttributeSubjectType.USER.getCode(), 42L, dto);
+        verify(attributes).updateExtendedAttribute(AttributeSubjectType.USER.getCode(), 42L, dto);
     }
 
     @Test

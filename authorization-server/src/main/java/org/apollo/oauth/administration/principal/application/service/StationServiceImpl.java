@@ -384,7 +384,7 @@ public class StationServiceImpl implements StationService {
         buildUpdateWrapper(station, lambdaUpdateWrapper);
         boolean updated = stationRepository.updateById(station);
         if (updated) {
-            extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.STATION.getCode(), station.getId(), stationUpdateDto);
+            extendedAttributeService.updateExtendedAttribute(AttributeSubjectType.STATION.getCode(), station.getId(), stationUpdateDto);
         }
         return station.getId();
     }
