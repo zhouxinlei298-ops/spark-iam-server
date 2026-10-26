@@ -19,6 +19,9 @@ import org.apollo.oauth.administration.platform.domain.model.oss.OssErrorCodeEnu
  */
 public final class OssPublicationWorker {
 
+    private static final java.util.logging.Logger LOGGER =
+            java.util.logging.Logger.getLogger(OssPublicationWorker.class.getName());
+
     private final OssPublicationQueue queue;
 
     private final OssPublicationTransport transport;
@@ -105,7 +108,9 @@ public final class OssPublicationWorker {
             }
             queue.confirm(attempt, clock.instant());
         } catch (Exception exception) {
-            // 不持久化或记录外部异常正文，避免配置、凭据和响应内容泄漏。
+            // 不持久化或记录外部异常正文，避免配置、凭据和响应内容泄漏；仅记录异常类型供排障定位。
+            LOGGER.warning("OSS 配置发布任务失败：owner=" + owner
+                    + " type=" + exception.getClass().getName());
             fail(attempt, OssErrorCodeEnum.PUBLICATION_FAILED.getCode());
         }
         return true;

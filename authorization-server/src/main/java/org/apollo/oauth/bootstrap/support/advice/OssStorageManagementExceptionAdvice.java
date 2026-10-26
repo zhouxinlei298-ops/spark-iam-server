@@ -1,6 +1,7 @@
 package org.apollo.oauth.bootstrap.support.advice;
 
 import com.github.sparkzxl.core.base.result.R;
+import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.platform.interfaces.OssPublicationTargetController;
 import org.apollo.oauth.administration.platform.interfaces.OssPurposeBindingController;
 import org.apollo.oauth.administration.platform.interfaces.OssStorageManagementController;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * @author zhouxinlei
  * @since 2026-10-07
  */
+@Slf4j
 @RestControllerAdvice(
         assignableTypes = {
                 OssStorageManagementController.class,
@@ -28,11 +30,14 @@ public class OssStorageManagementExceptionAdvice {
     /**
      * 将管理权限不足映射为禁止访问。
      *
+     * <p>权限拒绝是安全相关事件：必须保留告警与堆栈，否则越权尝试在日志中无迹可查。</p>
+     *
      * @param error 需要映射为安全响应的异常
      * @return 403权限不足响应
      */
     @ExceptionHandler(SecurityException.class)
     public ResponseEntity<R<?>> denied(SecurityException error) {
+        log.warn("OSS storage management access denied", error);
         return ResponseEntity.status(403).body(R.fail(403, "无权管理平台OSS配置"));
     }
 

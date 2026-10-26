@@ -64,7 +64,8 @@ public class DataProtectionBulkTaskPoller {
                 execute(lease);
             }
         } catch (RuntimeException exception) {
-            log.error("数据保护批量任务轮询异常：instance={}, reason={}", ownerInstance, exception.getMessage());
+            log.error("数据保护批量任务轮询异常：instance={}, reason={}",
+                    ownerInstance, exception.getMessage(), exception);
         }
     }
 
@@ -77,7 +78,7 @@ public class DataProtectionBulkTaskPoller {
         } catch (RuntimeException exception) {
             // 不吞掉任务事实：租约到期后由可用实例从任务字段游标继续。
             log.error("数据保护批量任务执行异常，等待租约到期接管：taskId={}, reason={}",
-                    lease.getTaskId(), exception.getMessage());
+                    lease.getTaskId(), exception.getMessage(), exception);
         }
     }
 

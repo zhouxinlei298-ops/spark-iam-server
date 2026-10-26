@@ -117,7 +117,7 @@ public class FlowEventOutboxPoller {
             markSent(event);
         } catch (Exception e) {
             log.warn("Outbox event processing failed: id={}, type={}, error={}",
-                    event.getId(), event.getEventType(), e.getMessage());
+                    event.getId(), event.getEventType(), e.getMessage(), e);
             int retries = (event.getRetryCount() != null ? event.getRetryCount() : 0) + 1;
             if (retries >= MAX_RETRIES) {
                 markFailed(event, retries);
@@ -148,13 +148,16 @@ public class FlowEventOutboxPoller {
 
         // payload 中的字段用于补充更精确的缓存 key；缺失时只能执行 switch 内可推导的兜底失效。
         Map<String, Object> payload = null;
-        if (event.getPayload() != null && !event.getPayload().isEmpty()) {
-            try {
-                payload = JSON.parseObject(event.getPayload(), Map.class);
-            } catch (Exception e) {
-                payload = new LinkedHashMap<>();
+            if (event.getPayload() != null && !event.getPayload().isEmpty()) {
+                try {
+                    payload = JSON.parseObject(event.getPayload(), Map.class);
+                } catch (Exception e) {
+                    // 载荷损坏时退化为兜底失效；不记日志会让"缓存少删了 key"变成无迹可查的隐性错误。
+                    log.warn("Outbox event payload parse failed: id={}, type={}",
+                            event.getId(), event.getEventType(), e);
+                    payload = new LinkedHashMap<>();
+                }
             }
-        }
         if (payload == null) {
             payload = new LinkedHashMap<>();
         }
