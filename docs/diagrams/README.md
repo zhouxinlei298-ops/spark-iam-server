@@ -47,3 +47,9 @@
 | [oss-register-none-startup-order](oss-register-none-startup-order.drawio) | `oss.register: none` 的框架改动→测试→本地 install→消费方配置迁移→启动验收顺序，含顺序颠倒与静态加载两类失败出口及回滚 |
 | [oauth-host-failure-contract-flow-20261022](oauth-host-failure-contract-flow-20261022.drawio) | OAuth 宿主失败的一次翻译、一次渲染、一次写出边界，区分已知协议失败、未知异常和三种 Servlet 生命周期兜底 |
 | [altcha-challenge-sequence-20261023](altcha-challenge-sequence-20261023.drawio) | 047 公开账号 ALTCHA 人机挑战的宿主内签发与本地校验时序：start 内联下发、Widget 求解、验签/KDF/绑定/Redis 一次性消费与 fail-closed 拒绝 |
+
+## 设计对比
+
+| 图表 | 内容 |
+| --- | --- |
+| [error-handling-current-vs-lightweight-20261026](error-handling-current-vs-lightweight-20261026.drawio) | spark-iam 错误处理现状与轻量化对比：token 渲染链 5 次形态转换/7 类 → 3 次转换/单入口（删除纯委托层）、错误码四处登记 → `ProtocolErrorDescriptor` 唯一事实源；标注刻意保留的安全层（契约白名单、双受众脱敏、出口日志、状态策略）与宿主侧同步轻量化项 |
