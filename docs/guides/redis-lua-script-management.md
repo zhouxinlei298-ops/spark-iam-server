@@ -71,7 +71,10 @@
 ## 6. 排障约定
 
 1. 新增失败路径必须落日志：端点失败由渲染器统一记（5xx 必 ERROR+堆栈）；后台任务 catch 不得静默。
-2. 日志以 correlationId 串联；异常 message 允许进日志、禁止进协议响应。
+2. 日志以 correlationId 串联；异常 message 允许进日志。协议响应默认仅回错误码与目录描述；
+   **例外**：PAR 端点面向完成客户端认证的保密后端，校验原因按 RFC 9126 通过
+   `error_description` 返回（实现见 `PushedAuthorizationRequestEndpointService`），
+   使集成方日志自解释；浏览器可达的端点维持原规则。
 3. 排查 Lua 类问题优先级：`IAM_REAL_REDIS_*` 指向 cluster-verify 复现 → 诊断测试打印脚本与 ARGV → 对照本文档第 2 节。
 
 ## 7. 与既有文档的关系
