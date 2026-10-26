@@ -51,7 +51,8 @@ public final class ApolloClientSpecification {
     /**
      * Apollo客户端Specification构造器。
      *
-     * @param allowedHttpRedirectOrigin K8s 等内网部署的受控 HTTP 回调 origin，须与部署 browser-origin 一致
+     * @param allowedHttpRedirectOrigin K8s 等内网部署的受控 HTTP 回调 origin，须与部署 browser-origin 一致；
+     *                                  仅接受 http scheme，https 部署无需该放行应传 {@code null}
      */
     public ApolloClientSpecification(URI allowedHttpRedirectOrigin) {
         if (allowedHttpRedirectOrigin != null
