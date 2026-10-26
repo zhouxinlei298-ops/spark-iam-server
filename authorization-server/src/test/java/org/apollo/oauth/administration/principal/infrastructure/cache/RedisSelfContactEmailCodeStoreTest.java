@@ -35,6 +35,8 @@ class RedisSelfContactEmailCodeStoreTest {
     private static final String SEND_QUOTA_BINDING = "tenant-a|42";
     private static final String PREFIX =
             OauthConstant.AUTHORIZATION_CACHE_PREFIX + "self-contact-email:";
+    private static final String USER_SCOPE =
+            PREFIX + "{" + sha256(SEND_QUOTA_BINDING) + "}";
 
     @Mock
     private RedisOps redisOps;
@@ -67,7 +69,7 @@ class RedisSelfContactEmailCodeStoreTest {
                 .contains("redis.call('INCR', KEYS[1])")
                 .contains("redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[1]))")
                 .contains("count > tonumber(ARGV[2])");
-        assertThat(keys).containsExactly(PREFIX + "send-quota:" + sha256(SEND_QUOTA_BINDING));
+        assertThat(keys).containsExactly(USER_SCOPE + ":send-quota");
         assertThat(args).containsExactly("600000", "3");
     }
 
@@ -90,8 +92,8 @@ class RedisSelfContactEmailCodeStoreTest {
                 .contains("redis.call('SET', KEYS[1], ARGV[1], 'PX', tonumber(ARGV[2]))")
                 .contains("redis.call('DEL', KEYS[2])");
         assertThat(keys).containsExactly(
-                PREFIX + "code:" + sha256(BINDING),
-                PREFIX + "attempts:" + sha256(BINDING));
+                USER_SCOPE + ":code:" + sha256(BINDING),
+                USER_SCOPE + ":attempts:" + sha256(BINDING));
         assertThat(args).containsExactly(sha256(BINDING + "|123456"), "300000");
     }
 
@@ -115,9 +117,9 @@ class RedisSelfContactEmailCodeStoreTest {
                 .contains("attempts >= tonumber(ARGV[3])")
                 .contains("redis.call('DEL', KEYS[1], KEYS[2], KEYS[3])");
         assertThat(keys).containsExactly(
-                PREFIX + "code:" + sha256(BINDING),
-                PREFIX + "attempts:" + sha256(BINDING),
-                PREFIX + "send-quota:" + sha256(SEND_QUOTA_BINDING));
+                USER_SCOPE + ":code:" + sha256(BINDING),
+                USER_SCOPE + ":attempts:" + sha256(BINDING),
+                USER_SCOPE + ":send-quota");
         assertThat(args).containsExactly(sha256(BINDING + "|123456"), "600000", "5");
         verify(redisTemplate).execute(anyScript(), anyKeys(), anyArgs());
     }

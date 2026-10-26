@@ -78,7 +78,7 @@ public class RedisSelfContactEmailCodeStore implements SelfContactEmailCodeStore
         String binding = binding(tenantId, userId, email);
         try {
             Long issued = redisOps.getStringRedisTemplate().execute(ISSUE,
-                    Arrays.asList(codeKey(binding), attemptKey(binding)),
+                    Arrays.asList(codeKey(tenantId, userId, binding), attemptKey(tenantId, userId, binding)),
                     verificationValue(binding, code), String.valueOf(CODE_TTL.toMillis()));
             return Long.valueOf(1L).equals(issued);
         } catch (RuntimeException exception) {
@@ -94,7 +94,8 @@ public class RedisSelfContactEmailCodeStore implements SelfContactEmailCodeStore
         String binding = binding(tenantId, userId, email);
         try {
             Long verified = redisOps.getStringRedisTemplate().execute(VERIFY,
-                    Arrays.asList(codeKey(binding), attemptKey(binding), sendQuotaKey(tenantId, userId)),
+                    Arrays.asList(codeKey(tenantId, userId, binding), attemptKey(tenantId, userId, binding),
+                            sendQuotaKey(tenantId, userId)),
                     verificationValue(binding, code), String.valueOf(WINDOW.toMillis()),
                     String.valueOf(MAX_FAILED_ATTEMPTS));
             return Long.valueOf(1L).equals(verified);
@@ -107,16 +108,21 @@ public class RedisSelfContactEmailCodeStore implements SelfContactEmailCodeStore
         return tenantId + "|" + userId + "|" + email;
     }
 
-    private static String codeKey(String binding) {
-        return PREFIX + "code:" + hash(binding);
+    // 同一脚本多键必须落在同一 Cluster slot，验证码、尝试计数与发送配额统一挂在用户级 hash tag 下。
+    private static String userScope(String tenantId, Long userId) {
+        return PREFIX + "{" + hash(tenantId + "|" + userId) + "}";
     }
 
-    private static String attemptKey(String binding) {
-        return PREFIX + "attempts:" + hash(binding);
+    private static String codeKey(String tenantId, Long userId, String binding) {
+        return userScope(tenantId, userId) + ":code:" + hash(binding);
+    }
+
+    private static String attemptKey(String tenantId, Long userId, String binding) {
+        return userScope(tenantId, userId) + ":attempts:" + hash(binding);
     }
 
     private static String sendQuotaKey(String tenantId, Long userId) {
-        return PREFIX + "send-quota:" + hash(tenantId + "|" + userId);
+        return userScope(tenantId, userId) + ":send-quota";
     }
 
     private static String verificationValue(String binding, String code) {

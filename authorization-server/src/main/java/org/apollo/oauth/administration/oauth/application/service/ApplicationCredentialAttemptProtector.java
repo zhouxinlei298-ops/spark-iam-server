@@ -195,12 +195,13 @@ public class ApplicationCredentialAttemptProtector implements org.apollo.oauth.a
         }
     }
 
+    // 同一脚本多键必须落在同一 Cluster slot，统一以凭据摘要作 hash tag。
     private String windowKey(String target) {
-        return PREFIX + target + ":window";
+        return PREFIX + "{" + target + "}:window";
     }
 
     private String lockKey(String target) {
-        return PREFIX + target + ":lock";
+        return PREFIX + "{" + target + "}:lock";
     }
 
     private int positive(Integer value) {

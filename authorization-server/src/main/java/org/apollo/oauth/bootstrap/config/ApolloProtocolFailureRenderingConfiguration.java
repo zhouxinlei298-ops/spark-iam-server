@@ -1,27 +1,14 @@
 package org.apollo.oauth.bootstrap.config;
 
-import com.github.sparkzxl.iam.core.response.contract.DefaultProtocolErrorCatalog;
-import com.github.sparkzxl.iam.core.response.contract.IamErrorStatusPolicy;
-import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
-import com.github.sparkzxl.iam.core.response.contract.OAuth2ResponseContracts;
-import com.github.sparkzxl.iam.core.response.contract.OidcResponseContracts;
-import com.github.sparkzxl.iam.core.response.contract.ProtocolErrorCatalog;
-import com.github.sparkzxl.iam.core.response.contract.ProtocolErrorDescriptor;
-import com.github.sparkzxl.iam.core.response.contract.ProtocolErrorExposure;
-import com.github.sparkzxl.iam.core.response.contract.ProtocolResponseExtension;
-import com.github.sparkzxl.iam.core.response.contract.ProtocolResponseFieldType;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Locale;
-import java.util.Map;
+import com.github.sparkzxl.iam.core.response.contract.*;
 import org.apollo.oauth.iam.authorization.application.exception.PasskeyAssertionException;
 import org.apollo.oauth.iam.authorization.application.exception.PasskeyChallengeException;
 import org.apollo.oauth.iam.authorization.infrastructure.introspection.ApolloIntrospectionFieldContributor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.*;
 
 /**
  * <p>
@@ -156,8 +143,7 @@ public class ApolloProtocolFailureRenderingConfiguration {
     private static Map<String, ProtocolErrorDescriptor> chineseDescriptors() {
         Map<String, ProtocolErrorDescriptor> descriptors = new LinkedHashMap<>();
         put(descriptors, OAuth2ErrorCodes.SERVER_ERROR, "请求无法处理，请稍后重试", false);
-        put(descriptors, OAuth2ErrorCodes.INVALID_REQUEST,
-                "请求缺少必要参数或格式无效", false);
+        put(descriptors, OAuth2ErrorCodes.INVALID_REQUEST, "请求缺少必要参数或格式无效", false);
         put(descriptors, OAuth2ErrorCodes.INVALID_CLIENT, "客户端认证失败", false);
         put(descriptors, OAuth2ErrorCodes.INVALID_GRANT, "授权许可无效或已过期", false);
         put(descriptors, OAuth2ErrorCodes.UNAUTHORIZED_CLIENT, "客户端无权使用该认证方式", false);
@@ -169,54 +155,38 @@ public class ApolloProtocolFailureRenderingConfiguration {
         put(descriptors, OAuth2ErrorCodes.UNSUPPORTED_RESPONSE_TYPE, "授权服务不支持该响应类型", false);
         put(descriptors, OAuth2ErrorCodes.UNSUPPORTED_TOKEN_TYPE, "不支持该令牌类型", false);
         put(descriptors, OAuth2ErrorCodes.ACCESS_DENIED, "资源所有者或授权服务拒绝了请求", false);
-        put(descriptors, OAuth2ErrorCodes.TEMPORARILY_UNAVAILABLE,
-                "授权服务暂时无法处理请求，请稍后重试", true);
+        put(descriptors, OAuth2ErrorCodes.TEMPORARILY_UNAVAILABLE, "授权服务暂时无法处理请求，请稍后重试", true);
         put(descriptors, OAuth2ErrorCodes.INTERACTION_REQUIRED, "请求需要用户交互", false);
         put(descriptors, OAuth2ErrorCodes.LOGIN_REQUIRED, "请求需要用户认证", false);
         put(descriptors, OAuth2ErrorCodes.CONSENT_REQUIRED, "请求需要用户授权确认", false);
         put(descriptors, OAuth2ErrorCodes.ACCOUNT_SELECTION_REQUIRED, "请求需要选择登录账号", false);
         put(descriptors, OAuth2ErrorCodes.NOT_FOUND, "登录交互或记录不存在", false);
-        put(descriptors, OAuth2ErrorCodes.INVALID_INTERACTION,
-                "登录交互无效、已过期或已被使用", false);
+        put(descriptors, OAuth2ErrorCodes.INVALID_INTERACTION, "登录交互无效、已过期或已被使用", false);
         put(descriptors, OAuth2ErrorCodes.INVALID_CREDENTIALS, "帐号或密码错误，请重试", false);
-        put(descriptors, OAuth2ErrorCodes.ACCOUNT_DISABLED,
-                "当前账号已停用，请联系管理员处理", false);
-        put(descriptors, OAuth2ErrorCodes.ACCOUNT_LOCKED,
-                "登录尝试次数过多，请稍后再试", true);
-        put(descriptors, OAuth2ErrorCodes.SOCIAL_BIND_REQUIRED,
-                "社交身份需要先完成绑定后才能登录", false);
+        put(descriptors, OAuth2ErrorCodes.ACCOUNT_DISABLED, "当前账号已停用，请联系管理员处理", false);
+        put(descriptors, OAuth2ErrorCodes.ACCOUNT_LOCKED, "登录尝试次数过多，请稍后再试", true);
+        put(descriptors, OAuth2ErrorCodes.SOCIAL_BIND_REQUIRED, "社交身份需要先完成绑定后才能登录", false);
         put(descriptors, OAuth2ErrorCodes.UNSUPPORTED_TYPE, "不支持该交互类型", false);
         put(descriptors, OAuth2ErrorCodes.INVALID_CODE, "一次性代码无效或已过期", false);
         put(descriptors, OAuth2ErrorCodes.IDENTITY_UNRESOLVED, "无法解析登录身份", false);
-        put(descriptors, OAuth2ErrorCodes.CHALLENGE_NOT_FOUND,
-                "Passkey 登录请求不存在或已过期，请重新发起登录", true);
-        put(descriptors, OAuth2ErrorCodes.CHALLENGE_CONSUMED,
-                "Passkey 登录请求已被使用或正在处理，请重新发起登录", true);
-        put(descriptors, OAuth2ErrorCodes.CHALLENGE_LOCKED,
-                "Passkey 登录请求已临时锁定，请稍后重试", true);
-        put(descriptors, OAuth2ErrorCodes.CHALLENGE_EXPIRED,
-                "Passkey 登录请求已过期，请重新发起登录", true);
-        put(descriptors, OAuth2ErrorCodes.VERIFICATION_REQUIRED,
-                "完成登录需要附加验证", false);
+        put(descriptors, OAuth2ErrorCodes.CHALLENGE_NOT_FOUND, "Passkey 登录请求不存在或已过期，请重新发起登录", true);
+        put(descriptors, OAuth2ErrorCodes.CHALLENGE_CONSUMED, "Passkey 登录请求已被使用或正在处理，请重新发起登录", true);
+        put(descriptors, OAuth2ErrorCodes.CHALLENGE_LOCKED, "Passkey 登录请求已临时锁定，请稍后重试", true);
+        put(descriptors, OAuth2ErrorCodes.CHALLENGE_EXPIRED, "Passkey 登录请求已过期，请重新发起登录", true);
+        put(descriptors, OAuth2ErrorCodes.VERIFICATION_REQUIRED, "完成登录需要附加验证", false);
         put(descriptors, OAuth2ErrorCodes.VERIFICATION_CODE_INVALID, "验证码无效", false);
-        put(descriptors, OAuth2ErrorCodes.VERIFICATION_COMMAND_REQUIRED,
-                "当前交互不接受该验证完成命令", false);
-        put(descriptors, OAuth2ErrorCodes.VERIFICATION_METHOD_MISMATCH,
-                "验证方式与当前挑战不匹配", false);
-        put(descriptors, OAuth2ErrorCodes.VERIFICATION_DELIVERY_FAILED,
-                "验证码发送失败", true);
-        put(descriptors, OAuth2ErrorCodes.VERIFICATION_RESEND_UNSUPPORTED,
-                "当前验证方式不支持重新发送", false);
-        put(descriptors, OAuth2ErrorCodes.VERIFICATION_ENROLLMENT_REQUIRED,
-                "当前账号尚未绑定所需的附加验证方式", false);
+        put(descriptors, OAuth2ErrorCodes.VERIFICATION_COMMAND_REQUIRED, "当前交互不接受该验证完成命令", false);
+        put(descriptors, OAuth2ErrorCodes.VERIFICATION_METHOD_MISMATCH, "验证方式与当前挑战不匹配", false);
+        put(descriptors, OAuth2ErrorCodes.VERIFICATION_DELIVERY_FAILED, "验证码发送失败", true);
+        put(descriptors, OAuth2ErrorCodes.VERIFICATION_RESEND_UNSUPPORTED, "当前验证方式不支持重新发送", false);
+        put(descriptors, OAuth2ErrorCodes.VERIFICATION_ENROLLMENT_REQUIRED, "当前账号尚未绑定所需的附加验证方式", false);
         put(descriptors, PasskeyAssertionException.CODE_CREDENTIAL_UNKNOWN,
                 "该 Passkey 未被本服务识别，可能已在服务端失效或被其它环境注册；"
                         + "请先在设备（iCloud 钥匙串 / 系统密码）中删除该 Passkey 后重试", true);
         put(descriptors, PasskeyAssertionException.CODE_CREDENTIAL_NOT_ACTIVE,
                 "该 Passkey 已在服务端撤销或停用；请先在设备（iCloud 钥匙串 / 系统密码）中删除该 Passkey，"
                         + "再重新注册或改用其它登录方式", true);
-        put(descriptors, PasskeyAssertionException.CODE_ASSERTION_REJECTED,
-                "Passkey 校验未通过，请重试；若反复失败请重新注册该设备的 Passkey", true);
+        put(descriptors, PasskeyAssertionException.CODE_ASSERTION_REJECTED, "Passkey 校验未通过，请重试；若反复失败请重新注册该设备的 Passkey", true);
         return Collections.unmodifiableMap(descriptors);
     }
 

@@ -229,12 +229,13 @@ public class ClientAuthenticationSecurityGuard {
         return !allowed.isEmpty() && !CidrMatcher.matchesAny(clientIp, allowed);
     }
 
+    // 同一脚本多键必须落在同一 Cluster slot，统一以租户与应用标识作 hash tag。
     private String windowKey(String tenantId, String appId) {
-        return PREFIX + tenantId + ":" + appId + ":client-id:" + appId + ":window";
+        return PREFIX + "{" + tenantId + ":" + appId + "}:client-id:window";
     }
 
     private String lockKey(String tenantId, String appId) {
-        return PREFIX + tenantId + ":" + appId + ":client-id:" + appId + ":lock";
+        return PREFIX + "{" + tenantId + ":" + appId + "}:client-id:lock";
     }
 
     private static DefaultRedisScript<Long> script() {
