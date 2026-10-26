@@ -13,11 +13,11 @@
 
 **图表状态（2026-10-11 更新，两张图均已按当前契约重绘并重新导出 SVG / PNG）**：
 
-- [租户认证与管理端边界图](../diagrams/tenant-auth-management-boundary-20261007.drawio)（[SVG](../diagrams/tenant-auth-management-boundary-20261007.svg) / [PNG](../diagrams/tenant-auth-management-boundary-20261007.png)）：管理端入口改为 `/api/bff/**`、
+- [租户认证与管理端边界图](../diagrams/tenant-auth-management-boundary-20261007.drawio)（[SVG](../diagrams/tenant-auth-management-boundary-20261007.png) / [PNG](../diagrams/tenant-auth-management-boundary-20261007.png)）：管理端入口改为 `/api/bff/**`、
   租户页集合改为 `login · register · forgot-password · consent · verification · logout-confirm`，并新增「交互失效受控恢复（Phase 4A，两段式）」面板
   （只读提示端点、出口 A/B、`recovery_token` 重启与预算）。2026-10-11 二次排版：画布加宽到 1900×1340、
   三个面板统一 1800 宽，面板内节点按宽版重排并拉开标签间隙（边界框 1860×1260，内容最右 1829、最下 1199，均在框内）。
-- [交互与失效恢复时序图](../diagrams/tenant-auth-interaction-recovery-sequence-20261007.drawio)（[SVG](../diagrams/tenant-auth-interaction-recovery-sequence-20261007.svg) / [PNG](../diagrams/tenant-auth-interaction-recovery-sequence-20261007.png)）：已按 **ADR-0004 两段式** 重绘——
+- [交互与失效恢复时序图](../diagrams/tenant-auth-interaction-recovery-sequence-20261007.drawio)（[SVG](../diagrams/tenant-auth-interaction-recovery-sequence-20261007.png) / [PNG](../diagrams/tenant-auth-interaction-recovery-sequence-20261007.png)）：已按 **ADR-0004 两段式** 重绘——
   `GET /oauth/interactions/{id}/recovery` 只读提示 → 出口 A（`temporarily_unavailable` + 一次性 `recovery_token`）/ 出口 B（`/auth/error`）→
   原 Client 校验自身 state 后带 token 重发 → 授权端点原子消费（`GET`+`DEL`）并标记 `recovery_attempt=1` → 策略重评估；
   并标注预算（`attemptBudgetUsed`，每条链最多一次）与管理端链路（回调 `/api/bff/callback`）。原概念稿里的

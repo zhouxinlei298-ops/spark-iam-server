@@ -38,7 +38,7 @@
 - 远程人脸、虹膜活体核验若由服务端验证，可作为业务扩展 `VerificationMethod`。
 - `ExtensionAuthorizationPasswordGrantHandler` 是存量 Token Endpoint 协议适配器，不是 Password 认证方法本身；Passkey 不因此默认新增扩展 Grant。
 
-![认证方法、附加验证与授权协议边界](../diagrams/passkey-2fa-mfa-implementation.svg)
+![认证方法、附加验证与授权协议边界](../diagrams/passkey-2fa-mfa-implementation.png)
 
 可编辑源文件：[draw.io 图表](../diagrams/passkey-2fa-mfa-implementation.drawio)。
 

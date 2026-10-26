@@ -20,7 +20,7 @@ SMS 不是当前业务登录需求。本阶段不为未来需求预建登录端�
 
 ## 2. 当前链路
 
-![密码与 CA 扩展授权](../diagrams/password-ca-extension-grant-flow.svg)
+![密码与 CA 扩展授权](../diagrams/password-ca-extension-grant-flow.png)
 
 可编辑源文件见[draw.io 图表](../diagrams/password-ca-extension-grant-flow.drawio)。
 

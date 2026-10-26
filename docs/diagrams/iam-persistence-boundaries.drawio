@@ -1,87 +1,87 @@
-<mxGraphModel background="#F2EFE8" grid="0" tooltips="0" connect="0" arrows="0" fold="0" page="0" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+<mxGraphModel background="#F2EFE8" grid="0" tooltips="0" connect="0" arrows="0" fold="0" page="0" pageScale="1" pageWidth="1730" pageHeight="1169.0" math="0" shadow="0">
   <root>
-    <mxCell id="0"/>
-    <mxCell id="1" parent="0"/>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
     <mxCell id="border" value="" style="rounded=0;arcSize=3;fillColor=none;strokeColor=#B9B3AB;strokeWidth=1.5;pointerEvents=0;" vertex="1" parent="1">
-      <mxGeometry x="20" y="20" width="1614" height="940" as="geometry"/>
+      <mxGeometry x="20" y="20" width="1690" height="940" as="geometry" />
     </mxCell>
     <mxCell id="title" value="IAM 与平台 Flow 持久化边界" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontStyle=1;fontSize=32;fontColor=#1F1F1C;" vertex="1" parent="1">
-      <mxGeometry x="80" y="40" width="1494" height="50" as="geometry"/>
+      <mxGeometry x="80" y="40" width="1494" height="50" as="geometry" />
     </mxCell>
-    <mxCell id="iamPanel" value="IAM 运行时：org.apollo.oauth.iam" style="swimlane;startSize=50;horizontal=0;rounded=1;arcSize=20;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=20;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
-      <mxGeometry x="80" y="120" width="720" height="740" as="geometry"/>
+    <mxCell id="iamPanel" value="IAM 运行时：org.apollo.oauth.iam" style="swimlane;startSize=50;horizontal=0;rounded=1;arcSize=20;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
+      <mxGeometry x="80" y="120" width="720" height="740" as="geometry" />
     </mxCell>
-    <mxCell id="iamRuntime" value="IAM 运行时组件&#10;protocol / interaction / authentication&#10;federation / context" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=19;" vertex="1" parent="iamPanel">
-      <mxGeometry x="80" y="90" width="330" height="150" as="geometry"/>
+    <mxCell id="iamRuntime" value="IAM 运行时组件&#10;protocol / interaction / authentication&#10;federation / context" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="iamPanel">
+      <mxGeometry x="80" y="90" width="430" height="150" as="geometry" />
     </mxCell>
     <mxCell id="iamEvent" value="sys_iam_event&#10;统一运行时事件" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="iamPanel">
-      <mxGeometry x="90" y="330" width="220" height="100" as="geometry"/>
+      <mxGeometry x="90" y="330" width="220" height="100" as="geometry" />
     </mxCell>
     <mxCell id="eventLease" value="sys_iam_event_retention_lease&#10;保留任务租约" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="iamPanel">
-      <mxGeometry x="90" y="490" width="220" height="110" as="geometry"/>
+      <mxGeometry x="90" y="490" width="320" height="110" as="geometry" />
     </mxCell>
     <mxCell id="auditOutbox" value="sys_iam_audit_outbox&#10;安全审计 Outbox" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="iamPanel">
-      <mxGeometry x="390" y="330" width="230" height="100" as="geometry"/>
+      <mxGeometry x="390" y="330" width="230" height="100" as="geometry" />
     </mxCell>
     <mxCell id="auditRecord" value="sys_iam_audit_record&#10;安全审计事实" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="iamPanel">
-      <mxGeometry x="390" y="490" width="230" height="100" as="geometry"/>
+      <mxGeometry x="430" y="490" width="230" height="100" as="geometry" />
     </mxCell>
     <mxCell id="signKey" value="sys_iam_sign_key&#10;协议签名密钥元数据" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="iamPanel">
-      <mxGeometry x="90" y="620" width="230" height="100" as="geometry"/>
+      <mxGeometry x="90" y="620" width="230" height="100" as="geometry" />
     </mxCell>
-    <mxCell id="platformPanel" value="Administration 平台 Flow：org.apollo.oauth.administration.platform" style="swimlane;startSize=50;horizontal=0;rounded=1;arcSize=20;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=20;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
-      <mxGeometry x="860" y="120" width="714" height="390" as="geometry"/>
+    <mxCell id="platformPanel" value="Administration 平台 Flow：org.apollo.oauth.administration.platform" style="swimlane;startSize=50;horizontal=0;rounded=1;arcSize=20;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
+      <mxGeometry x="860" y="120" width="810" height="390" as="geometry" />
     </mxCell>
-    <mxCell id="flowConfig" value="平台 / 租户 Flow&#10;定义、绑定与发布" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=19;" vertex="1" parent="platformPanel">
-      <mxGeometry x="60" y="80" width="260" height="110" as="geometry"/>
+    <mxCell id="flowConfig" value="平台 / 租户 Flow&#10;定义、绑定与发布" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="platformPanel">
+      <mxGeometry x="70" y="80" width="260" height="110" as="geometry" />
     </mxCell>
-    <mxCell id="flowResolver" value="Flow 解析器&#10;本地缓存与降级" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=19;" vertex="1" parent="platformPanel">
-      <mxGeometry x="390" y="80" width="250" height="110" as="geometry"/>
+    <mxCell id="flowResolver" value="Flow 解析器&#10;本地缓存与降级" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="platformPanel">
+      <mxGeometry x="390" y="80" width="250" height="110" as="geometry" />
     </mxCell>
     <mxCell id="flowOutbox" value="sys_platform_flow_event_outbox&#10;配置发布事件" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="platformPanel">
-      <mxGeometry x="60" y="250" width="260" height="100" as="geometry"/>
+      <mxGeometry x="70" y="250" width="330" height="100" as="geometry" />
     </mxCell>
     <mxCell id="flowAudit" value="sys_platform_flow_resolution_audit&#10;解析结果审计" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="platformPanel">
-      <mxGeometry x="390" y="250" width="270" height="100" as="geometry"/>
+      <mxGeometry x="420" y="250" width="370" height="100" as="geometry" />
     </mxCell>
     <mxCell id="adminPanel" value="管理查询面：/admin/**" style="swimlane;startSize=40;horizontal=0;rounded=1;arcSize=16;fillColor=#F6F4EE;strokeColor=#B9B3AB;strokeWidth=1.5;dashed=1;fontSize=19;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
-      <mxGeometry x="860" y="560" width="714" height="300" as="geometry"/>
+      <mxGeometry x="860" y="560" width="714" height="300" as="geometry" />
     </mxCell>
     <mxCell id="adminQuery" value="管理事件与审计查询&#10;只读，不拥有运行时事实" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EFECE6;strokeColor=#B4AEA6;strokeWidth=1.6;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="adminPanel">
-      <mxGeometry x="180" y="100" width="340" height="110" as="geometry"/>
+      <mxGeometry x="180" y="100" width="340" height="110" as="geometry" />
     </mxCell>
-    <mxCell id="e1" value="统一事件" style="endArrow=open;endSize=14;html=1;strokeColor=#7A756E;strokeWidth=1.8;fontColor=#4F4A44;fontSize=16;" edge="1" parent="1" source="iamRuntime" target="iamEvent">
-      <mxGeometry relative="1" as="geometry"/>
+    <mxCell id="e1" value="统一事件" style="endArrow=open;endSize=14;html=1;strokeColor=#7A756E;strokeWidth=1.8;fontColor=#4F4A44;fontSize=16;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="iamRuntime" target="iamEvent">
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
-    <mxCell id="e2" value="安全事件同事务写入" style="endArrow=open;endSize=14;html=1;strokeColor=#7A756E;strokeWidth=1.8;fontColor=#4F4A44;fontSize=16;" edge="1" parent="1" source="iamRuntime" target="auditOutbox">
-      <mxGeometry relative="1" as="geometry"/>
+    <mxCell id="e2" value="安全事件同事务写入" style="endArrow=open;endSize=14;html=1;strokeColor=#7A756E;strokeWidth=1.8;fontColor=#4F4A44;fontSize=16;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="iamRuntime" target="auditOutbox">
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e3" value="可靠投递" style="endArrow=open;endSize=14;html=1;strokeColor=#7A756E;strokeWidth=1.8;fontColor=#4F4A44;fontSize=16;" edge="1" parent="1" source="auditOutbox" target="auditRecord">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
-    <mxCell id="e4" value="有界清理" style="endArrow=open;endSize=14;html=1;strokeColor=#7A756E;strokeWidth=1.8;fontColor=#4F4A44;fontSize=16;" edge="1" parent="1" source="eventLease" target="iamEvent">
-      <mxGeometry relative="1" as="geometry"/>
+    <mxCell id="e4" value="有界清理" style="endArrow=open;endSize=14;html=1;strokeColor=#7A756E;strokeWidth=1.8;fontColor=#4F4A44;fontSize=16;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="eventLease" target="iamEvent">
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e5" value="发布事件" style="endArrow=open;endSize=14;html=1;strokeColor=#7A756E;strokeWidth=1.8;fontColor=#4F4A44;fontSize=16;" edge="1" parent="1" source="flowConfig" target="flowOutbox">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e6" value="失效本地缓存" style="endArrow=open;endSize=14;html=1;strokeColor=#7A756E;strokeWidth=1.8;fontColor=#4F4A44;fontSize=16;" edge="1" parent="1" source="flowOutbox" target="flowResolver">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e7" value="记录解析与降级" style="endArrow=open;endSize=14;html=1;strokeColor=#7A756E;strokeWidth=1.8;fontColor=#4F4A44;fontSize=16;" edge="1" parent="1" source="flowResolver" target="flowAudit">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e8" value="FLOW 运行时观测事件" style="endArrow=open;endSize=14;html=1;strokeColor=#6FA8D6;strokeWidth=1.8;dashed=1;fontColor=#4F4A44;fontSize=16;" edge="1" parent="1" source="flowResolver" target="iamEvent">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e9" value="查询 IAM 事件 / 审计" style="endArrow=open;endSize=14;html=1;strokeColor=#9A948C;strokeWidth=1.6;dashed=1;fontColor=#4F4A44;fontSize=16;" edge="1" parent="1" source="iamEvent" target="adminQuery">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e10" value="查询 Flow 审计" style="endArrow=open;endSize=14;html=1;strokeColor=#9A948C;strokeWidth=1.6;dashed=1;fontColor=#4F4A44;fontSize=16;" edge="1" parent="1" source="flowAudit" target="adminQuery">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
-    <mxCell id="e11" value="签名 / JWKS 读取与轮换" style="endArrow=open;endSize=14;html=1;strokeColor=#7A756E;strokeWidth=1.8;fontColor=#4F4A44;fontSize=16;" edge="1" parent="1" source="iamRuntime" target="signKey">
-      <mxGeometry relative="1" as="geometry"/>
+    <mxCell id="e11" value="签名 / JWKS 读取与轮换" style="endArrow=open;endSize=14;html=1;strokeColor=#7A756E;strokeWidth=1.8;fontColor=#4F4A44;fontSize=16;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="iamRuntime" target="signKey">
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
   </root>
 </mxGraphModel>

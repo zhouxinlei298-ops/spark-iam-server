@@ -27,11 +27,11 @@
 
 | 图 | 可编辑源文件 | 预览 | 内容与限制 |
 | --- | --- | --- | --- |
-| 01 信任与职责边界 | [drawio](diagrams/01-trust-boundaries.drawio) | [SVG](diagrams/01-trust-boundaries.svg) / [PNG](diagrams/01-trust-boundaries.png) | 职责与依赖示意，不代表网络部署顺序或新增领域 |
-| 02 注册交互流程 | [drawio](diagrams/02-registration-flow.drawio) | [SVG](diagrams/02-registration-flow.svg) / [PNG](diagrams/02-registration-flow.png) | 邮箱/纯密码方式及拒绝控制；不是精确时延时序图 |
-| 03 重置交互流程 | [drawio](diagrams/03-reset-flow.drawio) | [SVG](diagrams/03-reset-flow.svg) / [PNG](diagrams/03-reset-flow.png) | 所有权证明、事务及撤销保证 |
-| 04 状态迁移 | [drawio](diagrams/04-state-transitions.drawio) | [SVG](diagrams/04-state-transitions.svg) / [PNG](diagrams/04-state-transitions.png) | 主路径、纯密码跳转、错误锁定与终态；重发/恢复规则以旁注及 D3 为准 |
-| 05 防御与故障恢复 | [drawio](diagrams/05-defense-recovery.drawio) | [SVG](diagrams/05-defense-recovery.svg) / [PNG](diagrams/05-defense-recovery.png) | 廉价检查先行、预算、提交前后恢复与关闭 |
+| 01 信任与职责边界 | [drawio](diagrams/01-trust-boundaries.drawio) | [SVG](diagrams/01-trust-boundaries.png) / [PNG](diagrams/01-trust-boundaries.png) | 职责与依赖示意，不代表网络部署顺序或新增领域 |
+| 02 注册交互流程 | [drawio](diagrams/02-registration-flow.drawio) | [SVG](diagrams/02-registration-flow.png) / [PNG](diagrams/02-registration-flow.png) | 邮箱/纯密码方式及拒绝控制；不是精确时延时序图 |
+| 03 重置交互流程 | [drawio](diagrams/03-reset-flow.drawio) | [SVG](diagrams/03-reset-flow.png) / [PNG](diagrams/03-reset-flow.png) | 所有权证明、事务及撤销保证 |
+| 04 状态迁移 | [drawio](diagrams/04-state-transitions.drawio) | [SVG](diagrams/04-state-transitions.png) / [PNG](diagrams/04-state-transitions.png) | 主路径、纯密码跳转、错误锁定与终态；重发/恢复规则以旁注及 D3 为准 |
+| 05 防御与故障恢复 | [drawio](diagrams/05-defense-recovery.drawio) | [SVG](diagrams/05-defense-recovery.png) / [PNG](diagrams/05-defense-recovery.png) | 廉价检查先行、预算、提交前后恢复与关闭 |
 
 [图表规格](diagram-spec.md)记录布局与阅读约定；[设计检查记录](verification.md)区分文档检查与未执行的运行验证。
 

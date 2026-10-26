@@ -2,138 +2,138 @@
   <diagram id="tenant-auth-management-boundary" name="租户认证与管理端边界">
     <mxGraphModel background="#F2EFE8" grid="0" tooltips="0" connect="0" arrows="0" fold="0" page="0" pageScale="1" pageWidth="1900" pageHeight="1340" math="0" shadow="0">
       <root>
-        <mxCell id="0"/>
-        <mxCell id="1" parent="0"/>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
         <mxCell id="border" value="" style="rounded=0;arcSize=3;fillColor=none;strokeColor=#B9B3AB;strokeWidth=1.5;pointerEvents=0;" vertex="1" parent="1">
-          <mxGeometry x="20" y="20" width="1860" height="1260" as="geometry"/>
+          <mxGeometry x="20" y="20" width="1860" height="1260" as="geometry" />
         </mxCell>
         <mxCell id="title" value="租户认证与管理端边界（2026-10-11）" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontStyle=1;fontSize=32;fontColor=#1F1F1C;" vertex="1" parent="1">
-          <mxGeometry x="60" y="40" width="1780" height="50" as="geometry"/>
+          <mxGeometry x="60" y="40" width="1780" height="50" as="geometry" />
         </mxCell>
         <mxCell id="subtitle" value="上：租户应用认证由授权交互解析 · 中：交互失效走受控自动恢复 · 下：管理端单独经 user-web-bff 接入" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontSize=18;fontColor=#5F5A54;" vertex="1" parent="1">
-          <mxGeometry x="60" y="100" width="1780" height="40" as="geometry"/>
+          <mxGeometry x="60" y="100" width="1780" height="50" as="geometry" />
         </mxCell>
 
         <mxCell id="panel_tenant" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;租户应用认证流&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;arcSize=4;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontStyle=1;fontColor=#5F5A54;swimlane;startSize=56;horizontal=1;html=1;" vertex="1" parent="1">
-          <mxGeometry x="50" y="150" width="1800" height="310" as="geometry"/>
+          <mxGeometry x="50" y="150" width="1800" height="320" as="geometry" />
         </mxCell>
         <mxCell id="n_app" value="业务应用 app-a / app-b&#10;OAuth Client&#10;持有 state / nonce / PKCE verifier" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F8E9E1;strokeColor=#D88966;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_tenant">
-          <mxGeometry x="40" y="90" width="230" height="120" as="geometry"/>
+          <mxGeometry x="40" y="90" width="330" height="120" as="geometry" />
         </mxCell>
         <mxCell id="region_as" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;authorization-server&lt;/font&gt;" style="rounded=1;fillColor=#F6F4EE;strokeColor=#B9B3AB;strokeWidth=1.5;dashed=1;dashPattern=6 6;fontColor=#7A756E;html=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;" vertex="1" parent="panel_tenant">
-          <mxGeometry x="330" y="60" width="760" height="230" as="geometry"/>
+          <mxGeometry x="390" y="70" width="760" height="230" as="geometry" />
         </mxCell>
         <mxCell id="n_authorize" value="/oauth/authorize&#10;校验 client_id、redirect_uri、scope、PKCE" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_tenant">
-          <mxGeometry x="360" y="90" width="290" height="80" as="geometry"/>
+          <mxGeometry x="390" y="90" width="290" height="90" as="geometry" />
         </mxCell>
         <mxCell id="n_interaction" value="授权交互（Interaction）&#10;interaction_id + CSRF + TTL&#10;冻结原授权请求 / 租户 / 应用" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_tenant">
-          <mxGeometry x="720" y="90" width="370" height="80" as="geometry"/>
+          <mxGeometry x="720" y="90" width="370" height="90" as="geometry" />
         </mxCell>
         <mxCell id="n_result" value="授权码 / 协议错误&#10;仅回原 Client 已登记回调" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#CFE8D7;strokeColor=#71AE88;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_tenant">
-          <mxGeometry x="360" y="200" width="290" height="80" as="geometry"/>
+          <mxGeometry x="390" y="200" width="290" height="80" as="geometry" />
         </mxCell>
         <mxCell id="n_api" value="/oauth/interactions/**&#10;读取 / 推进认证、注册、MFA、Consent" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_tenant">
-          <mxGeometry x="720" y="200" width="370" height="80" as="geometry"/>
+          <mxGeometry x="720" y="200" width="370" height="80" as="geometry" />
         </mxCell>
         <mxCell id="region_web" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;租户认证前端（spark-user-web / platform-web）&lt;/font&gt;" style="rounded=1;fillColor=#F6F4EE;strokeColor=#B9B3AB;strokeWidth=1.5;dashed=1;dashPattern=6 6;fontColor=#7A756E;html=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;" vertex="1" parent="panel_tenant">
-          <mxGeometry x="1180" y="60" width="580" height="230" as="geometry"/>
+          <mxGeometry x="1180" y="70" width="580" height="230" as="geometry" />
         </mxCell>
         <mxCell id="n_pages" value="租户认证页 /tenant/{tenant}/auth/**&#10;login · register · forgot-password&#10;consent · verification · logout-confirm" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_tenant">
-          <mxGeometry x="1205" y="90" width="530" height="80" as="geometry"/>
+          <mxGeometry x="1200" y="90" width="530" height="90" as="geometry" />
         </mxCell>
         <mxCell id="n_rule" value="页面租户仅用于展示与一致性校验&#10;不读管理端 Store / 工作租户&#10;不调用 /api/bff/**" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#FFF7E8;strokeColor=#D8A95B;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_tenant">
-          <mxGeometry x="1205" y="200" width="530" height="80" as="geometry"/>
+          <mxGeometry x="1200" y="200" width="530" height="90" as="geometry" />
         </mxCell>
         <mxCell id="e_app_authorize" value="发起授权" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#5F5A54;labelBackgroundColor=#FAF8F4;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" edge="1" source="n_app" target="n_authorize" parent="panel_tenant">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e_authorize_interaction" value="创建交互" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#5F5A54;labelBackgroundColor=#F6F4EE;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" edge="1" source="n_authorize" target="n_interaction" parent="panel_tenant">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e_interaction_pages" value="302 落点" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#5F5A54;labelBackgroundColor=#FAF8F4;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" edge="1" source="n_interaction" target="n_pages" parent="panel_tenant">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e_pages_api" value="CSRF" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#5F5A54;labelBackgroundColor=#FAF8F4;exitX=0;exitY=0.5;entryX=1;entryY=0.5;html=1;" edge="1" source="n_pages" target="n_api" parent="panel_tenant">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1135" y="130"/>
-              <mxPoint x="1135" y="240"/>
+              <mxPoint x="1135" y="130" />
+              <mxPoint x="1135" y="240" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_api_interaction" value="恢复上下文" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#5F5A54;labelBackgroundColor=#F6F4EE;exitX=0.5;exitY=0;entryX=0.5;entryY=1;html=1;" edge="1" source="n_api" target="n_interaction" parent="panel_tenant">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e_interaction_result" value="签发" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#5F5A54;labelBackgroundColor=#F6F4EE;exitX=0;exitY=1;entryX=1;entryY=0.5;html=1;" edge="1" source="n_interaction" target="n_result" parent="panel_tenant">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e_result_app" value="回原应用" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#5F5A54;labelBackgroundColor=#FAF8F4;exitX=0;exitY=0.5;entryX=1;entryY=0.5;html=1;" edge="1" source="n_result" target="n_app" parent="panel_tenant">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
         <mxCell id="panel_recovery" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;交互失效受控恢复（Phase 4A，两段式）&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;arcSize=4;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontStyle=1;fontColor=#5F5A54;swimlane;startSize=56;horizontal=1;html=1;" vertex="1" parent="1">
-          <mxGeometry x="50" y="500" width="1800" height="340" as="geometry"/>
+          <mxGeometry x="50" y="500" width="1800" height="340" as="geometry" />
         </mxCell>
         <mxCell id="n_fail" value="前端读取交互失败&#10;invalid_interaction / not_found&#10;内部失效分类不下发浏览器" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F8DFDA;strokeColor=#D96B63;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_recovery">
-          <mxGeometry x="40" y="90" width="320" height="110" as="geometry"/>
+          <mxGeometry x="40" y="90" width="320" height="110" as="geometry" />
         </mxCell>
         <mxCell id="n_recovery" value="GET /oauth/interactions/{id}/recovery&#10;只读提示 · 无副作用 · 恒 303&#10;可恢复性由服务端判定" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_recovery">
-          <mxGeometry x="420" y="90" width="360" height="110" as="geometry"/>
+          <mxGeometry x="420" y="90" width="360" height="110" as="geometry" />
         </mxCell>
         <mxCell id="n_exit_a" value="出口 A（仅可信超时）：303 → 原 Client 已登记回调&#10;error=temporarily_unavailable + 一次性 recovery_token" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#CFE8D7;strokeColor=#71AE88;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_recovery">
-          <mxGeometry x="830" y="80" width="930" height="80" as="geometry"/>
+          <mxGeometry x="830" y="80" width="930" height="80" as="geometry" />
         </mxCell>
         <mxCell id="n_restart" value="原 Client 校验自身 state 后带 recovery_token 重发一次&#10;新交互 recovery_attempt=1 · 重新评估策略 · 每条恢复链最多一次" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#D7E6DC;strokeColor=#7FB08F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_recovery">
-          <mxGeometry x="830" y="180" width="930" height="70" as="geometry"/>
+          <mxGeometry x="830" y="180" width="930" height="70" as="geometry" />
         </mxCell>
         <mxCell id="n_exit_b" value="出口 B：303 → /auth/error?error=invalid_interaction&#10;受控异常页由登记前端按 error-path 承载" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_recovery">
-          <mxGeometry x="830" y="270" width="930" height="70" as="geometry"/>
+          <mxGeometry x="830" y="270" width="930" height="70" as="geometry" />
         </mxCell>
         <mxCell id="e_fail_recovery" value="顶层导航" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#5F5A54;labelBackgroundColor=#FAF8F4;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" edge="1" source="n_fail" target="n_recovery" parent="panel_recovery">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e_recovery_exit_a" value="可恢复" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#71AE88;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#4E7D63;labelBackgroundColor=#FAF8F4;exitX=1;exitY=0.3;entryX=0;entryY=0.5;html=1;" edge="1" source="n_recovery" target="n_exit_a" parent="panel_recovery">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e_recovery_exit_b" value="不可恢复" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#C88E6A;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#9A6A48;labelBackgroundColor=#FAF8F4;exitX=1;exitY=0.7;entryX=0;entryY=0.5;html=1;" edge="1" source="n_recovery" target="n_exit_b" parent="panel_recovery">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e_exit_a_restart" value="Client 校验通过" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7FB08F;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#4E7D63;labelBackgroundColor=#FAF8F4;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;" edge="1" source="n_exit_a" target="n_restart" parent="panel_recovery">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
         <mxCell id="panel_management" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;管理端接入流&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;arcSize=4;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontStyle=1;fontColor=#5F5A54;swimlane;startSize=56;horizontal=1;html=1;" vertex="1" parent="1">
-          <mxGeometry x="50" y="880" width="1800" height="360" as="geometry"/>
+          <mxGeometry x="50" y="880" width="1800" height="360" as="geometry" />
         </mxCell>
         <mxCell id="n_admin_ui" value="管理端前端&#10;管理 UI / 平台配置&#10;管理端会话与路由守卫" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F8E9E1;strokeColor=#D88966;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_management">
-          <mxGeometry x="40" y="90" width="280" height="120" as="geometry"/>
+          <mxGeometry x="40" y="90" width="280" height="120" as="geometry" />
         </mxCell>
         <mxCell id="n_bff_route" value="/api/bff/**&#10;代理到后端 /bff/**&#10;仅管理端使用" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_management">
-          <mxGeometry x="380" y="90" width="340" height="120" as="geometry"/>
+          <mxGeometry x="380" y="90" width="340" height="120" as="geometry" />
         </mxCell>
         <mxCell id="n_bff" value="user-web-bff&#10;master 机密 Client&#10;BFF Session / CSRF / Token&#10;回调对可恢复超时最多重试一次" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_management">
-          <mxGeometry x="790" y="80" width="380" height="140" as="geometry"/>
+          <mxGeometry x="790" y="80" width="380" height="140" as="geometry" />
         </mxCell>
         <mxCell id="n_admin_api" value="Administration /admin/**&#10;Bearer + 权限 + 租户约束" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#D7E6DC;strokeColor=#7FB08F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_management">
-          <mxGeometry x="1240" y="90" width="520" height="120" as="geometry"/>
+          <mxGeometry x="1240" y="90" width="520" height="120" as="geometry" />
         </mxCell>
         <mxCell id="n_master" value="/tenant/master/auth/login&#10;同一通用认证运行时&#10;完成后回 /bff/callback" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_management">
-          <mxGeometry x="380" y="270" width="340" height="70" as="geometry"/>
+          <mxGeometry x="380" y="270" width="340" height="90" as="geometry" />
         </mxCell>
         <mxCell id="n_bff_rule" value="user-web-bff 不管理业务应用 OAuth Client / 应用会话 / 授权事务&#10;租户认证页不调用 /api/bff/**，失效只走 /oauth/interactions/{id}/recovery" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#FFF7E8;strokeColor=#D8A95B;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;html=1;" vertex="1" parent="panel_management">
-          <mxGeometry x="790" y="270" width="970" height="70" as="geometry"/>
+          <mxGeometry x="790" y="270" width="970" height="70" as="geometry" />
         </mxCell>
         <mxCell id="e_admin_route" value="管理入口" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#5F5A54;labelBackgroundColor=#FAF8F4;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" edge="1" source="n_admin_ui" target="n_bff_route" parent="panel_management">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e_route_bff" value="BFF 会话" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#5F5A54;labelBackgroundColor=#FAF8F4;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" edge="1" source="n_bff_route" target="n_bff" parent="panel_management">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e_bff_admin" value="注入会话" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#5F5A54;labelBackgroundColor=#FAF8F4;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" edge="1" source="n_bff" target="n_admin_api" parent="panel_management">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e_bff_master" value="发起 OIDC" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#6FA8D6;strokeWidth=1.8;rounded=1;fontSize=14;fontColor=#4A729A;labelBackgroundColor=#FAF8F4;exitX=0.4;exitY=1;entryX=0.5;entryY=0;html=1;" edge="1" source="n_bff" target="n_master" parent="panel_management">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

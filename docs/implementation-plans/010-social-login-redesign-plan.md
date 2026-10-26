@@ -120,7 +120,7 @@ issuer 非 HTTPS（本地开发例外）或回调 URI 与供应商登记值不�
 
 ## 目标数据模型
 
-![标准社交登录数据模型](../diagrams/social-login-data-model.svg)
+![标准社交登录数据模型](../diagrams/social-login-data-model.png)
 
 可编辑源文件见[draw.io 图表](../diagrams/social-login-data-model.drawio)。
 

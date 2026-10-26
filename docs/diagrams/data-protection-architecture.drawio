@@ -2,70 +2,70 @@
   <diagram id="data-protection" name="敏感数据保护架构">
     <mxGraphModel background="#F2EFE8" grid="0" tooltips="0" connect="0" arrows="0" fold="0" page="0" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
       <root>
-        <mxCell id="0"/>
-        <mxCell id="1" parent="0"/>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
         <mxCell id="border" value="" style="rounded=0;arcSize=3;fillColor=none;strokeColor=#B9B3AB;strokeWidth=1.5;pointerEvents=0;" vertex="1" parent="1">
-          <mxGeometry x="20" y="20" width="1614" height="900" as="geometry"/>
+          <mxGeometry x="20" y="20" width="1614" height="900" as="geometry" />
         </mxCell>
         <mxCell id="title" value="用户中心敏感数据保护架构" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontStyle=1;fontSize=32;fontColor=#1F1F1C;" vertex="1" parent="1">
-          <mxGeometry x="80" y="40" width="1500" height="50" as="geometry"/>
+          <mxGeometry x="80" y="40" width="1500" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="client" value="运营人员&#10;外部调用方" style="rounded=1;whiteSpace=wrap;arcSize=50;fillColor=#F8E9E1;strokeColor=#D88966;strokeWidth=1.8;fontColor=#D88966;fontSize=20;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="70" y="400" width="180" height="80" as="geometry"/>
+        <mxCell id="client" value="运营人员&#10;外部调用方" style="rounded=1;whiteSpace=wrap;arcSize=50;fillColor=#F8E9E1;strokeColor=#D88966;strokeWidth=1.8;fontColor=#D88966;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="70" y="400" width="180" height="80" as="geometry" />
         </mxCell>
         <mxCell id="application" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;业务服务边界&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;arcSize=4;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#5F5A54;swimlane;startSize=63;horizontal=1;html=1;" vertex="1" parent="1">
-          <mxGeometry x="330" y="280" width="270" height="320" as="geometry"/>
+          <mxGeometry x="330" y="280" width="350" height="320" as="geometry" />
         </mxCell>
-        <mxCell id="app" value="BFF / 用户与认证服务&#10;按租户、角色、用途处理请求" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="application">
-          <mxGeometry x="30" y="120" width="210" height="110" as="geometry"/>
+        <mxCell id="app" value="BFF / 用户与认证服务&#10;按租户、角色、用途处理请求" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="application">
+          <mxGeometry x="30" y="120" width="300" height="110" as="geometry" />
         </mxCell>
         <mxCell id="protection" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;数据保护层&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;arcSize=4;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#5F5A54;swimlane;startSize=63;horizontal=1;html=1;" vertex="1" parent="1">
-          <mxGeometry x="690" y="180" width="350" height="560" as="geometry"/>
+          <mxGeometry x="690" y="180" width="390" height="560" as="geometry" />
         </mxCell>
-        <mxCell id="policy" value="字段分级与访问策略&#10;数据分类、授权、用途、留存期" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="protection">
-          <mxGeometry x="40" y="90" width="270" height="100" as="geometry"/>
+        <mxCell id="policy" value="字段分级与访问策略&#10;数据分类、授权、用途、留存期" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="protection">
+          <mxGeometry x="40" y="90" width="320" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="crypto" value="加解密与脱敏组件&#10;AES-GCM、信封加密、按权限展示" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="protection">
-          <mxGeometry x="40" y="240" width="270" height="100" as="geometry"/>
+        <mxCell id="crypto" value="加解密与脱敏组件&#10;AES-GCM、信封加密、按权限展示" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="protection">
+          <mxGeometry x="40" y="240" width="330" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="index" value="检索索引构建&#10;精确 HMAC / 前缀或 N-gram 令牌" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="protection">
-          <mxGeometry x="40" y="390" width="270" height="100" as="geometry"/>
+        <mxCell id="index" value="检索索引构建&#10;精确 HMAC / 前缀或 N-gram 令牌" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="protection">
+          <mxGeometry x="40" y="390" width="320" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="kms" value="KMS / 密钥管理&#10;主密钥、数据密钥、版本轮换" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="1">
-          <mxGeometry x="760" y="820" width="250" height="70" as="geometry"/>
+        <mxCell id="kms" value="KMS / 密钥管理&#10;主密钥、数据密钥、版本轮换" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="1">
+          <mxGeometry x="760" y="820" width="300" height="80" as="geometry" />
         </mxCell>
         <mxCell id="data" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;数据与审计&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;arcSize=4;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#5F5A54;swimlane;startSize=63;horizontal=1;html=1;" vertex="1" parent="1">
-          <mxGeometry x="1140" y="260" width="390" height="410" as="geometry"/>
+          <mxGeometry x="1140" y="260" width="440" height="410" as="geometry" />
         </mxCell>
-        <mxCell id="db" value="MySQL / Kingbase&#10;密文主字段、密钥版本、检索索引列" style="shape=cylinder;whiteSpace=wrap;boundedLbl=1;backgroundOutline=1;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="data">
-          <mxGeometry x="60" y="100" width="270" height="110" as="geometry"/>
+        <mxCell id="db" value="MySQL / Kingbase&#10;密文主字段、密钥版本、检索索引列" style="shape=cylinder;whiteSpace=wrap;boundedLbl=1;backgroundOutline=1;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="data">
+          <mxGeometry x="60" y="100" width="360" height="110" as="geometry" />
         </mxCell>
-        <mxCell id="audit" value="脱敏审计日志 / 告警&#10;谁在何时因何用途访问何字段" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=20;" vertex="1" parent="data">
-          <mxGeometry x="60" y="260" width="270" height="90" as="geometry"/>
+        <mxCell id="audit" value="脱敏审计日志 / 告警&#10;谁在何时因何用途访问何字段" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="data">
+          <mxGeometry x="60" y="260" width="270" height="90" as="geometry" />
         </mxCell>
         <mxCell id="e1" edge="1" source="client" target="app" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;" parent="1">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e2" edge="1" source="app" target="policy" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;" parent="1">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e3" edge="1" source="policy" target="crypto" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;" parent="1">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e4" edge="1" source="crypto" target="index" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;" parent="1">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e5" edge="1" source="crypto" target="db" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;" parent="1">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e6" edge="1" source="index" target="db" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;" parent="1">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e7" edge="1" source="crypto" target="kms" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7FB08F;strokeWidth=1.8;rounded=1;" parent="1">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="e7" edge="1" source="crypto" target="kms" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7FB08F;strokeWidth=1.8;rounded=1;exitX=0;exitY=1;entryX=0;entryY=0.5;" parent="1">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="710" y="520" /><mxPoint x="710" y="860" /></Array></mxGeometry>
         </mxCell>
         <mxCell id="e8" edge="1" source="policy" target="audit" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#9A948C;strokeWidth=1.6;rounded=1;dashed=1;dashPattern=6 6;" parent="1">
-          <mxGeometry relative="1" as="geometry"/>
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

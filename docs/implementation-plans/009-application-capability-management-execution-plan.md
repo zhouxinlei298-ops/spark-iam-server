@@ -42,7 +42,7 @@
 
 > 配套设计稿（同目录）：[应用能力管理与授权服务器扩展方案.md](../architecture/application-capability-management/应用能力管理与授权服务器扩展方案.md)、[租户Realm配置对照与MFA策略设计.md](../architecture/application-capability-management/租户Realm配置对照与MFA策略设计.md)。
 > 后续品牌扩展设计：[租户认证页品牌与样式定制设计.md](../architecture/application-capability-management/租户认证页品牌与样式定制设计.md)。该设计不改变 P5 当前认证策略和发布门禁；企业模板包与外部企业认证页仅作长期预留，本次不交付。
-> 配套图表（同目录 `diagrams/`，可编辑 `.drawio` + `.svg`）：[图1-应用能力管理整体架构](../diagrams/图1-应用能力管理整体架构.svg)、[OAuth Scope 三层模型](../diagrams/oauth-scope-three-tier-model.svg)、[声明映射器两层 SPI 骨架](../diagrams/protocol-claim-mapper-two-layer-spi.drawio)、[应用详情页布局](../diagrams/frontend-application-detail-layout.svg)、[RegisteredClient 能力扩展](../diagrams/registered-client-capability-expansion.svg)、[MFA 策略与 Scope/ACR 模型](../diagrams/mfa-strategy-and-scope-acr-model.svg)。
+> 配套图表（同目录 `diagrams/`，可编辑 `.drawio` + `.svg`）：[图1-应用能力管理整体架构](../diagrams/图1-应用能力管理整体架构.png)、[OAuth Scope 三层模型](../diagrams/oauth-scope-three-tier-model.png)、[声明映射器两层 SPI 骨架](../diagrams/protocol-claim-mapper-two-layer-spi.drawio)、[应用详情页布局](../diagrams/frontend-application-detail-layout.png)、[RegisteredClient 能力扩展](../diagrams/registered-client-capability-expansion.png)、[MFA 策略与 Scope/ACR 模型](../diagrams/mfa-strategy-and-scope-acr-model.png)。
 
 ---
 

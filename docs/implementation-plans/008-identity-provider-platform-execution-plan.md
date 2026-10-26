@@ -15,7 +15,7 @@
 | 首期协议 | JustAuth 兼容、OpenID Connect；通用 OAuth 2.0 在 OIDC 稳定后交付 |
 | 统一回调 | `${issuer}/oauth/interactions/social/callback` |
 | 不包含 | Keycloak 内核替换、BinHub 历史链路迁移、LDAP 用户联邦、首期 SAML、多组织身份归并 |
-| 配套图表 | [身份供应商平台目标架构](../diagrams/身份供应商平台目标架构.svg)、[供应商配置到登录闭环](../diagrams/供应商配置到登录闭环.svg)，可编辑源文件均为同名 `.drawio` |
+| 配套图表 | [身份供应商平台目标架构](../diagrams/身份供应商平台目标架构.png)、[供应商配置到登录闭环](../diagrams/供应商配置到登录闭环.png)，可编辑源文件均为同名 `.drawio` |
 
 ## 文档变更
 
@@ -87,7 +87,7 @@ OIDC 协议安全、配置生命周期和管理端，属于现有模块边界内
 
 ### 0.3 目标架构
 
-![身份供应商平台目标架构](../diagrams/身份供应商平台目标架构.svg)
+![身份供应商平台目标架构](../diagrams/身份供应商平台目标架构.png)
 
 图中主链路只有一条：浏览器在 interaction 中选择 Provider，外部 IdP 回到统一 callback，本地身份验证成功后恢复
 原 authorization request。管理 API、数据库和 Secret Store 只提供可信配置，不处理授权事务。
@@ -96,7 +96,7 @@ OIDC 协议安全、配置生命周期和管理端，属于现有模块边界内
 可信运行时快照的实例才会进入 interaction 登录页。目录图标和登录按钮使用同一个 `iconKey` 语义，但分别由管理端
 和授权交互 API 返回各自最小投影。
 
-![供应商配置到登录闭环](../diagrams/供应商配置到登录闭环.svg)
+![供应商配置到登录闭环](../diagrams/供应商配置到登录闭环.png)
 
 ---
 

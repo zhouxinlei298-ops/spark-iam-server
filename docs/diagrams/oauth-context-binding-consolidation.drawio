@@ -1,102 +1,102 @@
 <mxGraphModel background="#F2EFE8" grid="0" tooltips="0" connect="0" arrows="0" fold="0" page="0" pageScale="1" pageWidth="1654" pageHeight="1000" math="0" shadow="0">
   <root>
-    <mxCell id="0"/>
-    <mxCell id="1" parent="0"/>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
     <mxCell id="border" value="" style="rounded=0;arcSize=3;fillColor=none;strokeColor=#B9B3AB;strokeWidth=1.5;pointerEvents=0;" vertex="1" parent="1">
-      <mxGeometry x="20" y="20" width="1614" height="880" as="geometry"/>
+      <mxGeometry x="20" y="20" width="1614" height="880" as="geometry" />
     </mxCell>
     <mxCell id="title" value="OauthContext 绑定收敛：一次绑定 + 端点范围分发" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontStyle=1;fontSize=32;fontColor=#1F1F1C;" vertex="1" parent="1">
-      <mxGeometry x="80" y="40" width="1200" height="50" as="geometry"/>
+      <mxGeometry x="80" y="40" width="1200" height="50" as="geometry" />
     </mxCell>
     <mxCell id="panel1" value="" style="rounded=1;whiteSpace=wrap;arcSize=4;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;" vertex="1" parent="1">
-      <mxGeometry x="300" y="150" width="300" height="540" as="geometry"/>
+      <mxGeometry x="300" y="150" width="300" height="540" as="geometry" />
     </mxCell>
-    <mxCell id="panel1_label" value="① 请求边界：只绑定一次" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
-      <mxGeometry x="300" y="110" width="300" height="30" as="geometry"/>
+    <mxCell id="panel1_label" value="① 请求边界：只绑定一次" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
+      <mxGeometry x="300" y="110" width="300" height="50" as="geometry" />
     </mxCell>
     <mxCell id="panel2" value="" style="rounded=1;whiteSpace=wrap;arcSize=4;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;" vertex="1" parent="1">
-      <mxGeometry x="660" y="150" width="340" height="540" as="geometry"/>
+      <mxGeometry x="660" y="150" width="340" height="540" as="geometry" />
     </mxCell>
-    <mxCell id="panel2_label" value="② 端点范围分发（来源只是契约）" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
-      <mxGeometry x="660" y="110" width="340" height="30" as="geometry"/>
+    <mxCell id="panel2_label" value="② 端点范围分发（来源只是契约）" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
+      <mxGeometry x="660" y="110" width="340" height="50" as="geometry" />
     </mxCell>
     <mxCell id="panel3" value="" style="rounded=1;whiteSpace=wrap;arcSize=4;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;" vertex="1" parent="1">
-      <mxGeometry x="1060" y="150" width="380" height="540" as="geometry"/>
+      <mxGeometry x="1060" y="150" width="380" height="540" as="geometry" />
     </mxCell>
-    <mxCell id="panel3_label" value="③ 内部：只消费与校验" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
-      <mxGeometry x="1060" y="110" width="380" height="30" as="geometry"/>
+    <mxCell id="panel3_label" value="③ 内部：只消费与校验" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
+      <mxGeometry x="1060" y="110" width="380" height="50" as="geometry" />
     </mxCell>
     <mxCell id="start" value="客户端请求&#10;（协议 / 管理）" style="rounded=1;whiteSpace=wrap;arcSize=50;fillColor=#F8E9E1;strokeColor=#D88966;strokeWidth=1.8;fontColor=#D88966;fontSize=18;fontStyle=1;" vertex="1" parent="1">
-      <mxGeometry x="80" y="360" width="180" height="80" as="geometry"/>
+      <mxGeometry x="80" y="360" width="180" height="80" as="geometry" />
     </mxCell>
     <mxCell id="n_filter" value="OAuth2ContextAttributeFilter&#10;urlPattern /*（协议边界）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="1">
-      <mxGeometry x="330" y="200" width="240" height="80" as="geometry"/>
+      <mxGeometry x="330" y="200" width="330" height="80" as="geometry" />
     </mxCell>
     <mxCell id="n_admin" value="&#10;/admin/**（保持不变）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="1">
-      <mxGeometry x="330" y="310" width="240" height="80" as="geometry"/>
+      <mxGeometry x="330" y="310" width="240" height="80" as="geometry" />
     </mxCell>
     <mxCell id="n_dispatch" value="ProtocolEndpointOauthContextResolver（框架）&#10;端点范围 ← AuthorizationServerWebSettings&#10;clientId ← TokenEndpointClientIdExtractor&#10;未命中 → 不绑定（fail-closed）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="1">
-      <mxGeometry x="330" y="450" width="240" height="110" as="geometry"/>
+      <mxGeometry x="330" y="450" width="240" height="110" as="geometry" />
     </mxCell>
     <mxCell id="n_interaction" value="InteractionOauthContextResolver&#10;/oauth/interactions/**&#10;来源：冻结交互快照" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="1">
-      <mxGeometry x="690" y="200" width="280" height="100" as="geometry"/>
+      <mxGeometry x="690" y="200" width="360" height="100" as="geometry" />
     </mxCell>
     <mxCell id="n_param" value="ApolloClientContextSource（宿主最小实现）&#10;OauthClientContextSource：clientId → 租户/安全域&#10;仅快照查询 + fail-closed 校验" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="1">
-      <mxGeometry x="690" y="330" width="280" height="120" as="geometry"/>
+      <mxGeometry x="690" y="330" width="500" height="120" as="geometry" />
     </mxCell>
     <mxCell id="n_none" value="其它路径：不解析、不绑定" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EFECE6;strokeColor=#B4AEA6;strokeWidth=1.8;fontColor=#7A756E;fontSize=17;" vertex="1" parent="1">
-      <mxGeometry x="690" y="490" width="280" height="70" as="geometry"/>
+      <mxGeometry x="690" y="490" width="280" height="70" as="geometry" />
     </mxCell>
     <mxCell id="n_consume" value="内部只消费：OauthContextHolder /&#10;RequestLocalContextHolder（MyBatis 隐式租户）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=17;" vertex="1" parent="1">
-      <mxGeometry x="1090" y="200" width="320" height="90" as="geometry"/>
+      <mxGeometry x="1090" y="200" width="320" height="100" as="geometry" />
     </mxCell>
     <mxCell id="n_assert" value="认证后一致性断言&#10;上下文 tenant == 已认证客户端 tenant&#10;不一致 → fail-closed（不再重绑）" style="rhombus;whiteSpace=wrap;fillColor=#E6D7B4;strokeColor=#BFA777;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="1080" y="320" width="340" height="140" as="geometry"/>
+      <mxGeometry x="1080" y="320" width="340" height="140" as="geometry" />
     </mxCell>
     <mxCell id="n_legacy" value="移除：ApolloAuthenticatedClientTenantContextExecutor&#10;+ AuthenticatedClientRequestExecutor SPI" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F8DFDA;strokeColor=#D96B63;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="1090" y="500" width="320" height="90" as="geometry"/>
+      <mxGeometry x="1090" y="500" width="530" height="90" as="geometry" />
     </mxCell>
     <mxCell id="end" value="令牌 / 授权码" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#CFE8D7;strokeColor=#71AE88;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;fontStyle=1;" vertex="1" parent="1">
-      <mxGeometry x="1480" y="370" width="140" height="70" as="geometry"/>
+      <mxGeometry x="1480" y="370" width="140" height="70" as="geometry" />
     </mxCell>
     <mxCell id="e1" edge="1" source="start" target="n_filter" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e2" edge="1" source="start" target="n_admin" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7FB08F;strokeWidth=1.8;rounded=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e3" edge="1" source="n_filter" target="n_dispatch" value="端点范围" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e4" edge="1" source="n_dispatch" target="n_interaction" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7FB08F;strokeWidth=1.8;rounded=1;exitX=1;exitY=0.25;entryX=0;entryY=0.5;" parent="1">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e5" edge="1" source="n_dispatch" target="n_param" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7FB08F;strokeWidth=1.8;rounded=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e6" edge="1" source="n_dispatch" target="n_none" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#9A948C;strokeWidth=1.6;rounded=1;dashed=1;dashPattern=6 6;exitX=1;exitY=0.8;entryX=0;entryY=0.5;" parent="1">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e7" edge="1" source="n_interaction" target="n_consume" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=1;exitY=0.5;entryX=0;entryY=0.3;" parent="1">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e8" edge="1" source="n_param" target="n_consume" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=1;exitY=0.5;entryX=0;entryY=0.7;" parent="1">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e9" edge="1" source="n_admin" target="n_consume" value="已绑定租户" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7FB08F;strokeWidth=1.8;rounded=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e10" edge="1" source="n_none" target="n_assert" value="无上下文" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#9A948C;strokeWidth=1.6;rounded=1;dashed=1;dashPattern=6 6;exitX=1;exitY=0.5;entryX=0;entryY=0.2;" parent="1">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e11" edge="1" source="n_consume" target="n_assert" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e12" edge="1" source="n_assert" target="end" value="一致" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
     <mxCell id="e13" edge="1" source="n_consume" target="n_legacy" value="移除重复绑定" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#D96B63;strokeWidth=1.8;rounded=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1">
-      <mxGeometry relative="1" as="geometry"/>
+      <mxGeometry relative="1" as="geometry" />
     </mxCell>
   </root>
 </mxGraphModel>
