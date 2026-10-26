@@ -1,12 +1,12 @@
 package org.apollo.integration.admin.api.shared.error;
 
 /**
- * NotFound异常。
+ * NotFound异常：引用的资源不存在（HTTP {@code 404} 语义），供消费方类型级 catch。
  *
  * @author zhouxinlei
  * @since 2026-10-03
  */
-public class NotFoundException extends AdministrationClientException {
+public class NotFoundException extends AdministrationException {
 
     private static final long serialVersionUID = 1L;
 

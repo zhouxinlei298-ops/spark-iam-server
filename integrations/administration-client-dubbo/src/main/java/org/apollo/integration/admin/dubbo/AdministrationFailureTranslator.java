@@ -2,16 +2,16 @@ package org.apollo.integration.admin.dubbo;
 
 import com.github.sparkzxl.core.support.BaseException;
 import org.apollo.integration.admin.api.shared.error.AdministrationErrorCode;
-import org.apollo.integration.admin.api.shared.error.ConflictException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
 import org.apollo.integration.admin.api.shared.error.ForbiddenException;
 import org.apollo.integration.admin.api.shared.error.NotFoundException;
-import org.apollo.integration.admin.api.shared.error.ProtocolException;
-import org.apollo.integration.admin.api.shared.error.RateLimitedException;
-import org.apollo.integration.admin.api.shared.error.ServerException;
-import org.apollo.integration.admin.api.shared.error.TimeoutException;
-import org.apollo.integration.admin.api.shared.error.TransportException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
 import org.apollo.integration.admin.api.shared.error.UnauthenticatedException;
-import org.apollo.integration.admin.api.shared.error.UnavailableException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
 
 /**
  * Dubbo 消费侧失败翻译器：把运行时携带的稳定错误码还原成契约异常族。
@@ -51,21 +51,21 @@ public final class AdministrationFailureTranslator {
             case NOT_FOUND:
                 return new NotFoundException(message, failure);
             case CONFLICT:
-                return new ConflictException(message, failure);
+                return new AdministrationException(AdministrationErrorCode.CONFLICT, message, failure);
             case RATE_LIMITED:
-                return new RateLimitedException(message, failure);
+                return new AdministrationException(AdministrationErrorCode.RATE_LIMITED, message, failure);
             case TIMEOUT:
-                return new TimeoutException(message, failure);
+                return new AdministrationException(AdministrationErrorCode.TIMEOUT, message, failure);
             case UNAVAILABLE:
-                return new UnavailableException(message, failure);
+                return new AdministrationException(AdministrationErrorCode.UNAVAILABLE, message, failure);
             case PROTOCOL:
-                return new ProtocolException(message, failure);
+                return new AdministrationException(AdministrationErrorCode.PROTOCOL, message, failure);
             case TRANSPORT:
-                return new TransportException(message, failure);
+                return new AdministrationException(AdministrationErrorCode.TRANSPORT, message, failure);
             case SERVER_ERROR:
             case CLIENT:
             default:
-                return new ServerException(message, failure);
+                return new AdministrationException(AdministrationErrorCode.SERVER_ERROR, message, failure);
         }
     }
 

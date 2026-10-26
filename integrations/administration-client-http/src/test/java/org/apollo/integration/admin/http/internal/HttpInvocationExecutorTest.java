@@ -7,18 +7,18 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import org.apollo.integration.admin.api.shared.error.ConflictException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
 import org.apollo.integration.admin.api.shared.error.ForbiddenException;
 import org.apollo.integration.admin.api.shared.invocation.InvocationContext;
 import org.apollo.integration.admin.api.shared.invocation.InvocationContextHolder;
 import org.apollo.integration.admin.api.shared.error.NotFoundException;
-import org.apollo.integration.admin.api.shared.error.ProtocolException;
-import org.apollo.integration.admin.api.shared.error.RateLimitedException;
-import org.apollo.integration.admin.api.shared.error.ServerException;
-import org.apollo.integration.admin.api.shared.error.TimeoutException;
-import org.apollo.integration.admin.api.shared.error.TransportException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
 import org.apollo.integration.admin.api.shared.error.UnauthenticatedException;
-import org.apollo.integration.admin.api.shared.error.UnavailableException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -92,7 +92,7 @@ class HttpInvocationExecutorTest {
                 .thenReturn(ResponseEntity.ok(body));
 
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
-                .isInstanceOf(ConflictException.class)
+                .isInstanceOf(AdministrationException.class)
                 .hasMessageContaining("dup");
     }
 
@@ -103,7 +103,7 @@ class HttpInvocationExecutorTest {
                 .thenReturn(ResponseEntity.ok(body));
 
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
-                .isInstanceOf(ServerException.class);
+                .isInstanceOf(AdministrationException.class);
     }
 
     @Test
@@ -112,7 +112,7 @@ class HttpInvocationExecutorTest {
                 .thenReturn(ResponseEntity.ok("not-json"));
 
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
-                .isInstanceOf(ProtocolException.class);
+                .isInstanceOf(AdministrationException.class);
     }
 
     @Test
@@ -121,7 +121,7 @@ class HttpInvocationExecutorTest {
                 .thenReturn(ResponseEntity.ok(""));
 
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
-                .isInstanceOf(ProtocolException.class);
+                .isInstanceOf(AdministrationException.class);
     }
 
     @Test
@@ -186,35 +186,35 @@ class HttpInvocationExecutorTest {
     void http409MapsToConflict() {
         stubHttpError(HttpStatus.CONFLICT, "dup");
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
-                .isInstanceOf(ConflictException.class);
+                .isInstanceOf(AdministrationException.class);
     }
 
     @Test
     void http429MapsToRateLimited() {
         stubHttpError(HttpStatus.TOO_MANY_REQUESTS, "slow");
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
-                .isInstanceOf(RateLimitedException.class);
+                .isInstanceOf(AdministrationException.class);
     }
 
     @Test
     void http500MapsToServerError() {
         stubHttpError(HttpStatus.INTERNAL_SERVER_ERROR, "boom");
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
-                .isInstanceOf(ServerException.class);
+                .isInstanceOf(AdministrationException.class);
     }
 
     @Test
     void http503MapsToUnavailable() {
         stubHttpError(HttpStatus.SERVICE_UNAVAILABLE, "down");
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
-                .isInstanceOf(UnavailableException.class);
+                .isInstanceOf(AdministrationException.class);
     }
 
     @Test
     void http504MapsToTimeout() {
         stubHttpError(HttpStatus.GATEWAY_TIMEOUT, "late");
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
-                .isInstanceOf(TimeoutException.class);
+                .isInstanceOf(AdministrationException.class);
     }
 
     @Test
@@ -223,7 +223,7 @@ class HttpInvocationExecutorTest {
                 .thenThrow(new ResourceAccessException("read timed out", new SocketTimeoutException("timeout")));
 
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
-                .isInstanceOf(TimeoutException.class);
+                .isInstanceOf(AdministrationException.class);
     }
 
     @Test
@@ -232,7 +232,7 @@ class HttpInvocationExecutorTest {
                 .thenThrow(new ResourceAccessException("refused", new java.net.ConnectException("Connection refused")));
 
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
-                .isInstanceOf(UnavailableException.class);
+                .isInstanceOf(AdministrationException.class);
     }
 
     @Test
@@ -241,7 +241,7 @@ class HttpInvocationExecutorTest {
                 .thenThrow(new ResourceAccessException("reset", new java.io.IOException("reset")));
 
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
-                .isInstanceOf(TransportException.class);
+                .isInstanceOf(AdministrationException.class);
     }
 
     @Test

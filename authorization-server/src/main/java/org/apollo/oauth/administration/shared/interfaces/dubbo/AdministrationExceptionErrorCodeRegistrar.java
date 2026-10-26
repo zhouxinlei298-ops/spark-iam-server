@@ -1,21 +1,15 @@
 package org.apollo.oauth.administration.shared.interfaces.dubbo;
 
 import com.github.sparkzxl.core.support.ExceptionCodeResolver;
+import org.apollo.integration.admin.api.shared.error.AdministrationErrorCode;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.apollo.integration.admin.api.shared.error.AdministrationException;
-import org.apollo.integration.admin.api.shared.error.ConflictException;
 import org.apollo.integration.admin.api.shared.error.ForbiddenException;
 import org.apollo.integration.admin.api.shared.error.NotFoundException;
-import org.apollo.integration.admin.api.shared.error.ProtocolException;
-import org.apollo.integration.admin.api.shared.error.RateLimitedException;
-import org.apollo.integration.admin.api.shared.error.ServerException;
-import org.apollo.integration.admin.api.shared.error.TimeoutException;
-import org.apollo.integration.admin.api.shared.error.TransportException;
 import org.apollo.integration.admin.api.shared.error.UnauthenticatedException;
-import org.apollo.integration.admin.api.shared.error.UnavailableException;
 
 /**
  * <p>
@@ -44,13 +38,7 @@ public final class AdministrationExceptionErrorCodeRegistrar {
                     UnauthenticatedException.class,
                     ForbiddenException.class,
                     NotFoundException.class,
-                    ConflictException.class,
-                    RateLimitedException.class,
-                    TimeoutException.class,
-                    UnavailableException.class,
-                    ServerException.class,
-                    ProtocolException.class,
-                    TransportException.class)));
+                    AdministrationException.class)));
 
     private AdministrationExceptionErrorCodeRegistrar() {
     }

@@ -2,16 +2,16 @@ package org.apollo.integration.admin.http.internal;
 
 import org.apollo.integration.admin.api.shared.error.AdministrationErrorCode;
 import org.apollo.integration.admin.api.shared.error.AdministrationException;
-import org.apollo.integration.admin.api.shared.error.ConflictException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
 import org.apollo.integration.admin.api.shared.error.ForbiddenException;
 import org.apollo.integration.admin.api.shared.error.NotFoundException;
-import org.apollo.integration.admin.api.shared.error.ProtocolException;
-import org.apollo.integration.admin.api.shared.error.RateLimitedException;
-import org.apollo.integration.admin.api.shared.error.ServerException;
-import org.apollo.integration.admin.api.shared.error.TimeoutException;
-import org.apollo.integration.admin.api.shared.error.TransportException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
 import org.apollo.integration.admin.api.shared.error.UnauthenticatedException;
-import org.apollo.integration.admin.api.shared.error.UnavailableException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
 import org.apollo.integration.admin.api.shared.invocation.InvocationContext;
 import org.apollo.integration.admin.api.shared.invocation.InvocationContextHolder;
 
@@ -230,13 +230,13 @@ public class HttpInvocationExecutor {
 
     private <T> T unwrap(String raw, Class<T> classResponse, TypeReference<T> typeResponse, URI uri) {
         if (raw == null || raw.isEmpty()) {
-            throw new ProtocolException("Empty response body from " + uri);
+            throw new AdministrationException(AdministrationErrorCode.PROTOCOL, "Empty response body from " + uri);
         }
         ResponseEnvelope envelope;
         try {
             envelope = objectMapper.readValue(raw, ResponseEnvelope.class);
         } catch (IOException e) {
-            throw new ProtocolException("Cannot parse response from " + uri + ": " + e.getMessage(), e);
+            throw new AdministrationException(AdministrationErrorCode.PROTOCOL, "Cannot parse response from " + uri + ": " + e.getMessage(), e);
         }
         if (envelope.success || envelope.code == 200) {
             Object result = envelope.result;
@@ -254,9 +254,9 @@ public class HttpInvocationExecutor {
                     return objectMapper.convertValue(result, classResponse);
                 }
             } catch (IllegalArgumentException e) {
-                throw new ProtocolException("Cannot map response payload from " + uri + ": " + e.getMessage(), e);
+                throw new AdministrationException(AdministrationErrorCode.PROTOCOL, "Cannot map response payload from " + uri + ": " + e.getMessage(), e);
             }
-            throw new ProtocolException("No response type specified for " + uri);
+            throw new AdministrationException(AdministrationErrorCode.PROTOCOL, "No response type specified for " + uri);
         }
         // 信封中携带的业务失败。若是本系统错误码则按编码映射，否则回退到默认服务端错误分类。
         throw mapBusinessException(uri, envelope);
@@ -354,14 +354,14 @@ public class HttpInvocationExecutor {
         Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
         String name = cause.getClass().getSimpleName();
         if (name.contains("Timeout") || name.contains("SocketTimeout")) {
-            return new TimeoutException("Read/connect timeout calling " + uri + ": " + cause.getMessage(), ex);
+            return new AdministrationException(AdministrationErrorCode.TIMEOUT, "Read/connect timeout calling " + uri + ": " + cause.getMessage(), ex);
         }
         // 缺少提供方/连接被拒绝应视为不可用，而不是硬传输故障，与 Dubbo 的“无提供方”映射保持一致。
         if (name.contains("Connect") || name.contains("UnknownHost")
                 || name.contains("NoRoute") || name.contains("Refused")) {
-            return new UnavailableException("Cannot reach " + uri + ": " + cause.getMessage(), ex);
+            return new AdministrationException(AdministrationErrorCode.UNAVAILABLE, "Cannot reach " + uri + ": " + cause.getMessage(), ex);
         }
-        return new TransportException("Transport failure calling " + uri + ": " + cause.getMessage(), ex);
+        return new AdministrationException(AdministrationErrorCode.TRANSPORT, "Transport failure calling " + uri + ": " + cause.getMessage(), ex);
     }
 
     private AdministrationException toException(AdministrationErrorCode category, String reason, Throwable cause) {
@@ -373,21 +373,21 @@ public class HttpInvocationExecutor {
             case NOT_FOUND:
                 return cause != null ? new NotFoundException(reason, cause) : new NotFoundException(reason);
             case CONFLICT:
-                return cause != null ? new ConflictException(reason, cause) : new ConflictException(reason);
+                return cause != null ? new AdministrationException(AdministrationErrorCode.CONFLICT, reason, cause) : new AdministrationException(AdministrationErrorCode.CONFLICT, reason);
             case RATE_LIMITED:
-                return cause != null ? new RateLimitedException(reason, cause) : new RateLimitedException(reason);
+                return cause != null ? new AdministrationException(AdministrationErrorCode.RATE_LIMITED, reason, cause) : new AdministrationException(AdministrationErrorCode.RATE_LIMITED, reason);
             case TIMEOUT:
-                return cause != null ? new TimeoutException(reason, cause) : new TimeoutException(reason);
+                return cause != null ? new AdministrationException(AdministrationErrorCode.TIMEOUT, reason, cause) : new AdministrationException(AdministrationErrorCode.TIMEOUT, reason);
             case UNAVAILABLE:
-                return cause != null ? new UnavailableException(reason, cause) : new UnavailableException(reason);
+                return cause != null ? new AdministrationException(AdministrationErrorCode.UNAVAILABLE, reason, cause) : new AdministrationException(AdministrationErrorCode.UNAVAILABLE, reason);
             case TRANSPORT:
-                return cause != null ? new TransportException(reason, cause) : new TransportException(reason);
+                return cause != null ? new AdministrationException(AdministrationErrorCode.TRANSPORT, reason, cause) : new AdministrationException(AdministrationErrorCode.TRANSPORT, reason);
             case PROTOCOL:
-                return cause != null ? new ProtocolException(reason, cause) : new ProtocolException(reason);
+                return cause != null ? new AdministrationException(AdministrationErrorCode.PROTOCOL, reason, cause) : new AdministrationException(AdministrationErrorCode.PROTOCOL, reason);
             case SERVER_ERROR:
             case CLIENT:
             default:
-                return cause != null ? new ServerException(reason, cause) : new ServerException(reason);
+                return cause != null ? new AdministrationException(AdministrationErrorCode.SERVER_ERROR, reason, cause) : new AdministrationException(AdministrationErrorCode.SERVER_ERROR, reason);
         }
     }
 

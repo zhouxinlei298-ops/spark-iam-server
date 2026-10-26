@@ -2,12 +2,15 @@ package org.apollo.oauth.bootstrap.config;
 
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.core.response.contract.*;
-import org.apollo.oauth.iam.authorization.application.exception.PasskeyAssertionException;
-import org.apollo.oauth.iam.authorization.application.exception.PasskeyChallengeException;
 import org.apollo.oauth.iam.authorization.infrastructure.introspection.ApolloIntrospectionFieldContributor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
@@ -20,6 +23,12 @@ import java.util.*;
  * {@code Accept-Language} 时使用中文默认，面向浏览器的请求仍可通过 {@code en-US} 返回英文。
  * </p>
  * <p>
+ * 文案存放于 {@code src/main/resources/i18n/apollo-protocol-errors_zh.properties}（中文全量）
+ * 与 {@code apollo-protocol-errors_en.properties}（英文覆写）两份 ResourceBundle properties，
+ * 经 {@link ProtocolErrorCatalog} 的 locale 机制生效；目录装配保持「中文优先、英文回退标准目录」
+ * 的选择逻辑不变。文案变更必须同步 {@code ApolloProtocolErrorMessagesPinnedTest} 的固化对照表。
+ * </p>
+ * <p>
  * 之所以需要新错误码：设备侧的旧 Passkey 不会因服务端撤销而消失，浏览器仍会提交它；若只返回通用失败，
  * 用户无法得知「需要先清理设备侧凭据」。状态策略对未登记的错误码默认返回 400，符合这类客户端可修复错误的语义。
  * </p>
@@ -30,6 +39,21 @@ import java.util.*;
  */
 @Configuration
 public class ApolloProtocolFailureRenderingConfiguration {
+
+    /**
+     * 中文文案资源（classpath 相对路径）。
+     */
+    private static final String CHINESE_RESOURCE = "i18n/apollo-protocol-errors_zh.properties";
+
+    /**
+     * 英文覆写文案资源（classpath 相对路径）。
+     */
+    private static final String ENGLISH_RESOURCE = "i18n/apollo-protocol-errors_en.properties";
+
+    /**
+     * 可重试标记键后缀；缺省视为不可重试。
+     */
+    private static final String RETRYABLE_SUFFIX = ".retryable";
 
     /**
      * 标准协议错误目录 + Passkey 断言失败错误码。
@@ -141,54 +165,7 @@ public class ApolloProtocolFailureRenderingConfiguration {
      * @return 覆盖描述清单
      */
     private static Map<String, ProtocolErrorDescriptor> chineseDescriptors() {
-        Map<String, ProtocolErrorDescriptor> descriptors = new LinkedHashMap<>();
-        put(descriptors, OAuth2ErrorCodes.SERVER_ERROR, "请求无法处理，请稍后重试", false);
-        put(descriptors, OAuth2ErrorCodes.INVALID_REQUEST, "请求缺少必要参数或格式无效", false);
-        put(descriptors, OAuth2ErrorCodes.INVALID_CLIENT, "客户端认证失败", false);
-        put(descriptors, OAuth2ErrorCodes.INVALID_GRANT, "授权许可无效或已过期", false);
-        put(descriptors, OAuth2ErrorCodes.UNAUTHORIZED_CLIENT, "客户端无权使用该认证方式", false);
-        put(descriptors, OAuth2ErrorCodes.UNSUPPORTED_GRANT_TYPE, "不支持该授权类型", false);
-        put(descriptors, OAuth2ErrorCodes.INVALID_SCOPE, "请求的 Scope 无效或超出授权范围", false);
-        put(descriptors, OAuth2ErrorCodes.INVALID_TOKEN, "访问令牌无效", false);
-        put(descriptors, OAuth2ErrorCodes.INSUFFICIENT_SCOPE, "请求需要更高的权限", false);
-        put(descriptors, OAuth2ErrorCodes.INVALID_TARGET, "资源标识无效或不允许访问", false);
-        put(descriptors, OAuth2ErrorCodes.UNSUPPORTED_RESPONSE_TYPE, "授权服务不支持该响应类型", false);
-        put(descriptors, OAuth2ErrorCodes.UNSUPPORTED_TOKEN_TYPE, "不支持该令牌类型", false);
-        put(descriptors, OAuth2ErrorCodes.ACCESS_DENIED, "资源所有者或授权服务拒绝了请求", false);
-        put(descriptors, OAuth2ErrorCodes.TEMPORARILY_UNAVAILABLE, "授权服务暂时无法处理请求，请稍后重试", true);
-        put(descriptors, OAuth2ErrorCodes.INTERACTION_REQUIRED, "请求需要用户交互", false);
-        put(descriptors, OAuth2ErrorCodes.LOGIN_REQUIRED, "请求需要用户认证", false);
-        put(descriptors, OAuth2ErrorCodes.CONSENT_REQUIRED, "请求需要用户授权确认", false);
-        put(descriptors, OAuth2ErrorCodes.ACCOUNT_SELECTION_REQUIRED, "请求需要选择登录账号", false);
-        put(descriptors, OAuth2ErrorCodes.NOT_FOUND, "登录交互或记录不存在", false);
-        put(descriptors, OAuth2ErrorCodes.INVALID_INTERACTION, "登录交互无效、已过期或已被使用", false);
-        put(descriptors, OAuth2ErrorCodes.INVALID_STATE, "登录状态异常，请重新发起登录", true);
-        put(descriptors, OAuth2ErrorCodes.INVALID_CREDENTIALS, "帐号或密码错误，请重试", false);
-        put(descriptors, OAuth2ErrorCodes.ACCOUNT_DISABLED, "当前账号已停用，请联系管理员处理", false);
-        put(descriptors, OAuth2ErrorCodes.ACCOUNT_LOCKED, "登录尝试次数过多，请稍后再试", true);
-        put(descriptors, OAuth2ErrorCodes.SOCIAL_BIND_REQUIRED, "社交身份需要先完成绑定后才能登录", false);
-        put(descriptors, OAuth2ErrorCodes.UNSUPPORTED_TYPE, "不支持该交互类型", false);
-        put(descriptors, OAuth2ErrorCodes.INVALID_CODE, "一次性代码无效或已过期", false);
-        put(descriptors, OAuth2ErrorCodes.IDENTITY_UNRESOLVED, "无法解析登录身份", false);
-        put(descriptors, OAuth2ErrorCodes.CHALLENGE_NOT_FOUND, "Passkey 登录请求不存在或已过期，请重新发起登录", true);
-        put(descriptors, OAuth2ErrorCodes.CHALLENGE_CONSUMED, "Passkey 登录请求已被使用或正在处理，请重新发起登录", true);
-        put(descriptors, OAuth2ErrorCodes.CHALLENGE_LOCKED, "Passkey 登录请求已临时锁定，请稍后重试", true);
-        put(descriptors, OAuth2ErrorCodes.CHALLENGE_EXPIRED, "Passkey 登录请求已过期，请重新发起登录", true);
-        put(descriptors, OAuth2ErrorCodes.VERIFICATION_REQUIRED, "完成登录需要附加验证", false);
-        put(descriptors, OAuth2ErrorCodes.VERIFICATION_CODE_INVALID, "验证码无效", false);
-        put(descriptors, OAuth2ErrorCodes.VERIFICATION_COMMAND_REQUIRED, "当前交互不接受该验证完成命令", false);
-        put(descriptors, OAuth2ErrorCodes.VERIFICATION_METHOD_MISMATCH, "验证方式与当前挑战不匹配", false);
-        put(descriptors, OAuth2ErrorCodes.VERIFICATION_DELIVERY_FAILED, "验证码发送失败", true);
-        put(descriptors, OAuth2ErrorCodes.VERIFICATION_RESEND_UNSUPPORTED, "当前验证方式不支持重新发送", false);
-        put(descriptors, OAuth2ErrorCodes.VERIFICATION_ENROLLMENT_REQUIRED, "当前账号尚未绑定所需的附加验证方式", false);
-        put(descriptors, PasskeyAssertionException.CODE_CREDENTIAL_UNKNOWN,
-                "该 Passkey 未被本服务识别，可能已在服务端失效或被其它环境注册；"
-                        + "请先在设备（iCloud 钥匙串 / 系统密码）中删除该 Passkey 后重试", true);
-        put(descriptors, PasskeyAssertionException.CODE_CREDENTIAL_NOT_ACTIVE,
-                "该 Passkey 已在服务端撤销或停用；请先在设备（iCloud 钥匙串 / 系统密码）中删除该 Passkey，"
-                        + "再重新注册或改用其它登录方式", true);
-        put(descriptors, PasskeyAssertionException.CODE_ASSERTION_REJECTED, "Passkey 校验未通过，请重试；若反复失败请重新注册该设备的 Passkey", true);
-        return Collections.unmodifiableMap(descriptors);
+        return DescriptorCache.CHINESE;
     }
 
     /**
@@ -197,32 +174,68 @@ public class ApolloProtocolFailureRenderingConfiguration {
      * @return 英文扩展描述清单
      */
     private static Map<String, ProtocolErrorDescriptor> englishOverrideDescriptors() {
-        Map<String, ProtocolErrorDescriptor> descriptors = new LinkedHashMap<>();
-        put(descriptors, PasskeyAssertionException.CODE_CREDENTIAL_UNKNOWN,
-                "This Passkey is not recognized by this service and may have been revoked; "
-                        + "delete it from the device keychain before retrying", true);
-        put(descriptors, PasskeyAssertionException.CODE_CREDENTIAL_NOT_ACTIVE,
-                "This Passkey has been revoked or disabled on the server; delete it from the device "
-                        + "keychain, then re-enroll or use another sign-in method", true);
-        put(descriptors, PasskeyAssertionException.CODE_ASSERTION_REJECTED,
-                "Passkey verification failed. Please retry; if it continues, re-enroll this device's Passkey",
-                true);
-        put(descriptors, OAuth2ErrorCodes.INVALID_STATE,
-                "Your sign-in state is no longer valid. Please start sign-in again", true);
-        put(descriptors, PasskeyChallengeException.CODE_NOT_FOUND,
-                "This Passkey sign-in request is no longer valid. Please start sign-in again", true);
-        put(descriptors, PasskeyChallengeException.CODE_CONSUMED,
-                "This Passkey sign-in request has already been used or is being processed. "
-                        + "Please start sign-in again", true);
-        put(descriptors, PasskeyChallengeException.CODE_EXPIRED,
-                "This Passkey sign-in request has expired. Please start sign-in again", true);
-        return Collections.unmodifiableMap(descriptors);
+        return DescriptorCache.ENGLISH;
     }
 
-    private static void put(Map<String, ProtocolErrorDescriptor> descriptors, String code,
-                            String description, boolean retryable) {
-        descriptors.put(code, new ProtocolErrorDescriptor(code, description, null,
-                ProtocolErrorExposure.PUBLIC, retryable));
+    /**
+     * 从 classpath properties 加载描述符；文件缺失、条目空白或存在孤立可重试标记时启动即失败。
+     *
+     * @param resource properties 资源路径
+     * @return 以错误码为键的只读描述符表，顺序与文件一致
+     */
+    private static Map<String, ProtocolErrorDescriptor> loadDescriptors(String resource) {
+        try (InputStream stream = ApolloProtocolFailureRenderingConfiguration.class.getClassLoader()
+                .getResourceAsStream(resource)) {
+            if (stream == null) {
+                throw new IllegalStateException("协议错误文案资源缺失: " + resource);
+            }
+            // 显式 UTF-8：JDK 8 的 ResourceBundle 默认按 ISO-8859-1 读取 properties，中文会乱码。
+            ResourceBundle bundle = new PropertyResourceBundle(utf8Reader(stream));
+            for (String key : bundle.keySet()) {
+                if (key.endsWith(RETRYABLE_SUFFIX) && !bundle.containsKey(
+                        key.substring(0, key.length() - RETRYABLE_SUFFIX.length()))) {
+                    throw new IllegalStateException("协议错误文案存在孤立可重试标记: " + resource + "#" + key);
+                }
+            }
+            Map<String, ProtocolErrorDescriptor> descriptors = new LinkedHashMap<>();
+            for (String key : bundle.keySet()) {
+                if (key.endsWith(RETRYABLE_SUFFIX)) {
+                    continue;
+                }
+                String description = bundle.getString(key);
+                if (description == null || description.trim().isEmpty()) {
+                    throw new IllegalStateException("协议错误文案为空: " + resource + "#" + key);
+                }
+                boolean retryable = bundle.containsKey(key + RETRYABLE_SUFFIX)
+                        && Boolean.parseBoolean(bundle.getString(key + RETRYABLE_SUFFIX));
+                descriptors.put(key, new ProtocolErrorDescriptor(key, description, null,
+                        ProtocolErrorExposure.PUBLIC, retryable));
+            }
+            if (descriptors.isEmpty()) {
+                throw new IllegalStateException("协议错误文案为空文件: " + resource);
+            }
+            return Collections.unmodifiableMap(descriptors);
+        } catch (IOException ex) {
+            throw new IllegalStateException("协议错误文案资源读取失败: " + resource, ex);
+        }
     }
 
+    private static Reader utf8Reader(InputStream stream) {
+        return new InputStreamReader(stream, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * 描述符缓存：类加载时读一次 properties，避免目录每次查询都重新解析文件。
+     */
+    private static final class DescriptorCache {
+
+        private static final Map<String, ProtocolErrorDescriptor> CHINESE =
+                loadDescriptors(CHINESE_RESOURCE);
+
+        private static final Map<String, ProtocolErrorDescriptor> ENGLISH =
+                loadDescriptors(ENGLISH_RESOURCE);
+
+        private DescriptorCache() {
+        }
+    }
 }

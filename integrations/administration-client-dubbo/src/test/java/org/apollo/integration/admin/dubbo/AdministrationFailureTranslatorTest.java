@@ -4,7 +4,7 @@ import com.github.sparkzxl.dubbo.support.RpcCaptureException;
 import org.apollo.integration.admin.api.shared.error.AdministrationErrorCode;
 import org.apollo.integration.admin.api.shared.error.AdministrationException;
 import org.apollo.integration.admin.api.shared.error.ForbiddenException;
-import org.apollo.integration.admin.api.shared.error.ServerException;
+import org.apollo.integration.admin.api.shared.error.AdministrationException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -41,8 +41,8 @@ class AdministrationFailureTranslatorTest {
             org.junit.jupiter.api.Assertions.assertTrue(translated instanceof AdministrationException,
                     "contract error code " + code + " must resolve to a contract exception");
             if (code == AdministrationErrorCode.SERVER_ERROR || code == AdministrationErrorCode.CLIENT) {
-                assertEquals(ServerException.class, translated.getClass(),
-                        code + " has no dedicated exception and must fall back to ServerException");
+                assertEquals(AdministrationException.class, translated.getClass(),
+                        code + " has no dedicated exception and must fall back to AdministrationException");
             } else {
                 assertEquals(code.code(), ((AdministrationException) translated).errorCode(),
                         code + " must keep its own error code, not fall back");

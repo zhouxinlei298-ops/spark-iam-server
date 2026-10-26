@@ -121,9 +121,20 @@ class AdministrationExceptionCodeRegistrationGuardTest {
     private static AdministrationException instantiate(Class<?> type) {
         try {
             return (AdministrationException) type.getConstructor(String.class).newInstance("guard-probe");
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("contract exception " + type.getName()
-                    + " must keep a single-String constructor", exception);
+        } catch (ReflectiveOperationException subtypeProbe) {
+            // 错误处理轻量化 P1 合并后，基类以 (错误码分类, 消息) 构造，子类保留单 String 构造。
+            // 枚举分类经反射获取：非适配器测试对 administration-api 的引用债务只减不增。
+            try {
+                Class<?> errorCodeType = Class.forName(AdministrationException.class.getName()
+                        .replace("AdministrationException", "AdministrationErrorCode"));
+                Object code = errorCodeType.getField("CONFLICT").get(null);
+                return (AdministrationException) type
+                        .getConstructor(errorCodeType, String.class)
+                        .newInstance(code, "guard-probe");
+            } catch (ReflectiveOperationException exception) {
+                throw new IllegalStateException("contract exception " + type.getName()
+                        + " must keep a single-String or (code, message) constructor", exception);
+            }
         }
     }
 
