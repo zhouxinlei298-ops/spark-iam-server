@@ -39,6 +39,25 @@
 | 8 | Lua 内不得执行跨节点命令（KEYS/SCAN 等） | 无；SCAN 仅在 Java 侧使用（集群感知，不在脚本内） |
 | 9 | 小版本过低报 `ERR command eval not support for normal user` | 生产已能执行 EVAL（会触发静态校验），当前不受限；若报此错先升级实例小版本 |
 
+### 3.1 sparkzxl-distributed-lock 锁脚本（2026-10-26 审计改造）
+
+spark-iam-server 生产生效的分布式锁在 sparkzxl-framework 仓 `sparkzxl-distributed-lock`，九条限制全部通过：
+
+- 生效链路：authorization-server 直接依赖 `sparkzxl-distributed-lock-redis-starter`（无 redisson/zk 锁依赖，
+  无 `primaryExecutor` 覆盖），唯一执行器 `RedisTemplateLockExecutor`——单键 SET NX PX 加锁 + GET 校验 DEL 解锁。
+- 修复项：unlock 脚本改为显式缺键守卫并按约定返回 Long 1/0；此前 `get(KEYS[1])==ARGV[1]` 裸比较虽行为正确
+  （false 与字符串恒不等），但隐式依赖跨类型比较，不符第 4 节范式 1。
+- Long 返回值脚本经 RedisTemplate 执行时 resultSerializer 必须传 null：Spring 签名要求
+  `RedisSerializer<Long>`（传字符串序列化器编译期即拒），Long 结果不经序列化器解码。
+- 锁类单键脚本不加 hash tag：无 slot 约束；改键名会破坏滚动发布窗口内新旧实例互斥。
+  若脚本升级为主锁+续期/计数键组合，整族必须同 tag（范式：spark-iam `RedisFlowSessionLeaseStore`）。
+- RedissonLockExecutor（3.17.1）不在生产 classpath：`forceUnlock` 已改 `unlock`（防止持有检查与解锁之间
+  锁过期被他人持有时强删对方的锁）；其解锁通知 pub/sub 在 Lua 外，接入阿里云 Proxy 前需灰度实测。
+- 双测试与 iam 同范式：`RedisTemplateLockScriptsClusterSafetyTest`（KEYS 字面量正则锁死 + 缺键守卫 +
+  禁用命令断言）与 `RedisTemplateLockExecutorRealBehaviorTest`（首次加锁/重复冲突/释放/过期重入四路径，
+  cluster 容器全绿）。完整审计报告见 sparkzxl-framework 仓
+  `sparkzxl-distributed-lock/docs/redis-cluster-proxy-audit-20261026.md`。
+
 ## 4. 强制编码范式（新增/修改 Lua 前必读）
 
 1. **缺键守卫**：`GET` 缺键返回 `false`，与任何字符串比较恒为不等。需要「允许不存在」时必须写
@@ -65,6 +84,10 @@
    `docker run -d --name redis-cluster-verify -p 6390:6379 redis:8.6.1 redis-server --cluster-enabled yes --requirepass 123456 --cluster-announce-ip 127.0.0.1 --cluster-announce-port 6390`
    然后 `CLUSTER ADDSLOTSRANGE 0 16383` 与 `CLUSTER MEET 127.0.0.1 6379` 完成单节点组网。
    注意：本地真 Cluster 不复现代理静态校验，规则 1 的回归靠 `RedisAuthorizationScriptsClusterSafetyTest`。
+
+   框架锁模块（sparkzxl-framework 仓）同协议：
+   `cd sparkzxl-framework && JAVA_HOME=<zulu-8> IAM_REAL_REDIS_HOST=127.0.0.1 IAM_REAL_REDIS_PORT=6390
+   IAM_REAL_REDIS_PASSWORD=123456 mvn -pl sparkzxl-distributed-lock/sparkzxl-distributed-lock-redis-starter -am test`。
 
 2. 灰度闸门（生产前）：先发布到与生产同类 Redis 的环境，真实浏览器完成
    密码登录 →（如启用）MFA/附加验证 → consent 提交 → 二次登录（会话轮换）→ 登出，

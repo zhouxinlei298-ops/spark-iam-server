@@ -2,7 +2,8 @@
 
 日期：2026-10-26
 配套文档：[redis-cluster-lua-restrictions.md](redis-cluster-lua-restrictions.md)（阿里云集群 Proxy 模式限制清单与合规矩阵）
-适用范围：spark-iam 全部模块、spark-iam-server 内所有 Redis Lua 脚本（Java 内联常量、`.lua` 资源），以及 Java 侧多键 Redis 操作。
+适用范围：spark-iam 全部模块、spark-iam-server 内所有 Redis Lua 脚本（Java 内联常量、`.lua` 资源）、
+sparkzxl-framework `sparkzxl-distributed-lock` 分布式锁脚本，以及 Java 侧多键 Redis 操作。
 背景：2026-10-26 登录事故系列（四层缺陷：Lua false 类型语义、数字 ARGV 序列化、代理静态校验、静态展开 off-by-one）。
 镜像说明：本文件与 `spark-iam/docs/guides/` 下同名文件互为镜像，修改任一侧必须同步另一侧。
 
@@ -27,6 +28,26 @@
 5. **禁用命令**：Lua 内不得出现 pub/sub、`UNPACK`、跨节点命令（KEYS/SCAN/RANDOMKEY）；脚本外不得在 MULTI/EXEC 中执行脚本。
 6. **返回值约定**：成功/失败用 `Long 1/0`；取值用 String（缺键返回 nil/false）；布尔用 Boolean。脚本内不返回裸表除非调用方明确按 List 解码。
 7. **幂等优先**：脚本语义应允许安全重试（CAS 未命中重读重试、重复执行结果一致），调用方重试循环上限不超过 5 次。
+
+### 2.1 解锁/持有者校验脚本范式（2026-10-26 sparkzxl-distributed-lock 改造沉淀）
+
+- 标准形状（缺键先显式拦截 → 持有者校验 → 删除，Long 1/0）：
+
+  ```lua
+  local current=redis.call('get',KEYS[1]);
+  if current==false then return 0 end;
+  if current~=ARGV[1] then return 0 end;
+  return redis.call('del',KEYS[1])
+  ```
+
+  禁止 `redis.call('get',KEYS[1])==ARGV[1]` 裸比较写法：缺键返回 false 时虽因跨类型比较恒不等而行为正确，
+  但属隐式语义，评审按规则 3 不通过。
+- Long 返回值脚本经 RedisTemplate 执行时 resultSerializer 必须传 null：Spring 签名要求
+  `RedisSerializer<Long>`（传字符串序列化器编译期即拒），Long 结果不经序列化器解码。
+- 锁类单键脚本不加 hash tag（无 slot 约束，改键名反而破坏滚动发布窗口互斥）；一旦升级为
+  主锁+续期/计数键多键组合，整族必须同 tag（范式：`RedisFlowSessionLeaseStore.slotKey`）。
+- 持有锁的执行器释放语义：非持有者/已过期持有者的释放必须被拒（上述脚本天然满足）；
+  Redisson 执行器禁用 `forceUnlock` 做常规释放（不校验持有者，竞态窗口会强删他人的锁），用 `unlock`。
 
 ## 3. 测试规范（硬性要求）
 
