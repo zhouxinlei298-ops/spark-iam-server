@@ -12,7 +12,19 @@
   2. 数字 ARGV 未手动编码，被 valueSerializer 写成类型化 JSON，整数命令报错；
   3. 代理静态校验拒绝变量 KEYS 下标（`ERR bad lua script for redis cluster ... KEYS should not be in expression`）。
 
-## 2. 阿里云 Proxy 模式 Lua 限制清单与合规结论
+## 2. 部署模式兼容矩阵（2026-10-26 核对）
+
+| 部署模式 | 支持结论 | 依据与注意点 |
+| --- | --- | --- |
+| 单机 Standalone | ✅ 支持 | 全部真连接测试在单机实例验证通过；hash tag 仅成为键名一部分，无副作用 |
+| Sentinel | ✅ 支持 | 数据层仍是单主，脚本行为与单机一致；主从切换后新主脚本缓存为空，EVALSHA 触发 NOSCRIPT 时 Spring 模板自动回退 EVAL 自愈 |
+| 阿里云集群版 Proxy 模式（生产） | ✅ 支持（2026-10-26 修复后） | 需满足第 2 节九条限制：KEYS 字面量、多键同 tag、数字文本化等；静态校验为代理行为，本地不可复现，靠静态断言测试 + 灰度环境全链路兜底 |
+| 原生 Redis Cluster / 集群版直连 | ✅ 支持 | 同 Proxy 的 hash tag 要求（无静态校验）；`SCRIPT LOAD` 不跨节点同步由 EVALSHA→EVAL 回退兜底；Java 侧多键操作由 Lettuce 集群连接按 slot 拆分 |
+
+说明：三个「只在集群/代理暴露」的缺陷（多键跨 slot、静态 KEYS 校验、数字 ARGV 序列化）修复后，
+全部脚本在单机与 cluster 模式实例（`redis-cluster-verify` 容器）上均通过真连接测试。
+
+## 3. 阿里云 Proxy 模式 Lua 限制清单与合规结论
 
 | # | 限制 | 本仓库结论 |
 | --- | --- | --- |
@@ -26,7 +38,7 @@
 | 8 | Lua 内不得执行跨节点命令（KEYS/SCAN 等） | 无；SCAN 仅在 Java 侧使用（集群感知，不在脚本内） |
 | 9 | 小版本过低报 `ERR command eval not support for normal user` | 生产已能执行 EVAL（会触发静态校验），当前不受限；若报此错先升级实例小版本 |
 
-## 3. 强制编码范式（新增/修改 Lua 前必读）
+## 4. 强制编码范式（新增/修改 Lua 前必读）
 
 1. **缺键守卫**：`GET` 缺键返回 `false`，与任何字符串比较恒为不等。需要「允许不存在」时必须写
    `local current=redis.call('GET',KEYS[n]); if current~=false and current~=ARGV[x] then return 0 end`；
@@ -37,7 +49,7 @@
    （范式见 `RedisAuthorizationScripts.renderCheckAndApplyScript`），由模板 EVALSHA→EVAL 自动装载。
 4. **多键必须同 tag**：脚本内全部 KEYS 由同一 hash tag 派生；新键族先确定 tag 再写脚本。
 
-## 4. 发布前验证协议
+## 5. 发布前验证协议
 
 1. 本地闸门（提交前）：
 
