@@ -2,7 +2,6 @@ package org.apollo.oauth.administration.principal.application.convert;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.util.List;
-import org.apollo.oauth.administration.principal.application.model.EnterpriseAndQualificationSaveDTO;
 import org.apollo.oauth.administration.principal.application.model.EnterpriseDTO;
 import org.apollo.oauth.administration.principal.application.model.EnterpriseSaveDTO;
 import org.apollo.oauth.administration.principal.application.model.EnterpriseUpdateDTO;
@@ -68,14 +67,6 @@ public interface EnterpriseConvert {
      * @return Enterprise
      */
     Enterprise convertEnterprise(EnterpriseUpdateDTO enterpriseUpdateDto);
-
-    /**
-     * 企业信息表保存对象转换为企业信息表
-     *
-     * @param enterpriseAndQualificationSaveDTO 企业And资质保存请求参数
-     * @return Enterprise
-     */
-    Enterprise convertEnterpriseAndQualificationDTO(EnterpriseAndQualificationSaveDTO enterpriseAndQualificationSaveDTO);
 
     /**
      * Enterprise转换为EnterpriseVO

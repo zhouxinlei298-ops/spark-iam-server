@@ -1,7 +1,6 @@
 package org.apollo.oauth.administration.principal.application.service;
 
 import cn.hutool.core.util.IdUtil;
-import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -74,10 +73,8 @@ import org.springframework.web.multipart.MultipartFile;
 public class EnterpriseServiceImpl implements EnterpriseService {
 
     private final EnterpriseRepository enterpriseRepository;
-    private final EnterpriseQualificationRepository enterpriseQualificationRepository;
     private final UserRepository userRepository;
     private final AreaRepository areaRepository;
-    private final EnterpriseAuthRepository enterpriseAuthRepository;
     private final UserRoleRelationRepository userRoleRelationRepository;
     private final org.apollo.oauth.administration.principal.domain.query.EnterpriseMemberQuery enterpriseMemberQuery;
     private final UserCenterProtectionOperations userCenterProtectionOperations;
@@ -521,20 +518,6 @@ public class EnterpriseServiceImpl implements EnterpriseService {
         boolean updateSocialCreditCodeRelation = StringUtils.isNotEmpty(afterSocialCreditCode) && !StringUtils.equals(afterSocialCreditCode, beforeSocialCreditCode);
         if (updateSocialCreditCodeRelation || updateEnterpriseNameRelation) {
 
-            // 更新认证信息
-            List<EnterpriseAuth> enterpriseAuthList = enterpriseAuthRepository.list(new LambdaQueryWrapper<EnterpriseAuth>()
-                    .eq(EnterpriseAuth::getSocialCreditCode, beforeSocialCreditCode));
-
-            if (CollectionUtils.isNotEmpty(enterpriseAuthList)) {
-                for (EnterpriseAuth enterpriseAuth : enterpriseAuthList) {
-                    LambdaUpdateWrapper<EnterpriseAuth> enterpriseAuthLambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-                    enterpriseAuthLambdaUpdateWrapper.set(updateEnterpriseNameRelation, EnterpriseAuth::getEnterpriseName, afterEnterpriseName);
-                    enterpriseAuthLambdaUpdateWrapper.set(updateSocialCreditCodeRelation, EnterpriseAuth::getSocialCreditCode, afterSocialCreditCode);
-                    enterpriseAuthLambdaUpdateWrapper.eq(EnterpriseAuth::getId, enterpriseAuth.getId());
-                    enterpriseAuthRepository.update(enterpriseAuthLambdaUpdateWrapper);
-                }
-            }
-
             //更新用户企业绑定信息
             if (updateSocialCreditCodeRelation) {
                 List<UserRoleRelation> userRoleRelationList = userRoleRelationRepository.list(new LambdaQueryWrapper<UserRoleRelation>()
@@ -665,75 +648,6 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     @Override
     public void exportData(EnterpriseDTO enterpriseDto, HttpServletResponse response) {
 
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
-    public void saveEnterpriseAndQualificationBatch(List<EnterpriseAndQualificationSaveDTO> saveDtoList) {
-        if (com.baomidou.mybatisplus.core.toolkit.CollectionUtils.isEmpty(saveDtoList)) {
-            return;
-        }
-
-        // 提取所有社会信用代码
-        List<String> socialCreditCodes = saveDtoList.stream()
-                .map(EnterpriseAndQualificationSaveDTO::getSocialCreditCode)
-                .filter(StringUtils::isNotBlank)
-                .distinct()
-                .collect(Collectors.toList());
-
-        if (com.baomidou.mybatisplus.core.toolkit.CollectionUtils.isEmpty(socialCreditCodes)) {
-            return;
-        }
-
-        List<Enterprise> existingEnterprises = enterpriseRepository.list(
-                new LambdaUpdateWrapper<Enterprise>()
-                        .in(Enterprise::getSocialCreditCode, socialCreditCodes)
-        );
-        Map<String, Enterprise> existingEnterpriseMap = Optional.ofNullable(existingEnterprises).orElse(Lists.newArrayList()).stream()
-                .collect(Collectors.toMap(Enterprise::getSocialCreditCode, e -> e, (e1, e2) -> e1));
-
-        List<Enterprise> enterprisesToSave = new ArrayList<>();
-        List<EnterpriseQualification> qualificationsToSave = new ArrayList<>();
-
-        for (EnterpriseAndQualificationSaveDTO dto : saveDtoList) {
-            String creditCode = dto.getSocialCreditCode();
-            if (StringUtils.isBlank(creditCode) || existingEnterpriseMap.containsKey(creditCode)) {
-                continue;
-            }
-
-            Enterprise enterprise = EnterpriseConvert.INSTANCE.convertEnterpriseAndQualificationDTO(dto);
-            enterprisesToSave.add(enterprise);
-
-            String qualificationJson = dto.getEnterpriseQualificationArray();
-            if (StringUtils.isNotBlank(qualificationJson)) {
-                List<EnterpriseQualification> parsedList = JSONArray.parseArray(qualificationJson, EnterpriseQualification.class);
-                if (com.baomidou.mybatisplus.core.toolkit.CollectionUtils.isNotEmpty(parsedList)) {
-                    qualificationsToSave.addAll(parsedList);
-                }
-            }
-        }
-
-        if (CollectionUtils.isNotEmpty(enterprisesToSave)) {
-            String tenantId = currentTenantProvider.currentTenantId();
-            ArgumentAssert.notEmpty(tenantId, "租户不能为空");
-            for (Enterprise enterprise : enterprisesToSave) {
-                enterprise.setId(enterprise.getId() == null ? IdUtil.getSnowflakeNextId() : enterprise.getId());
-                enterprise.setTenantId(tenantId);
-            }
-            userCenterProtectionOperations.saveBatch(enterprisesToSave, tenantId, command -> {
-                if (!enterpriseRepository.saveBatch(enterprisesToSave)) {
-                    throw new IllegalStateException("企业批量保存失败");
-                }
-                return Boolean.TRUE;
-            });
-        }
-
-        if (CollectionUtils.isNotEmpty(qualificationsToSave)) {
-            enterpriseQualificationRepository.saveOrUpdateBatch(qualificationsToSave);
-        }
     }
 
     /**

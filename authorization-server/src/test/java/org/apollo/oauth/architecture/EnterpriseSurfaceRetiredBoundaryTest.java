@@ -13,11 +13,12 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
- * 企业 Administration SDK 契约退役边界守卫。
+ * 企业退役边界守卫。
  *
- * <p>2026-10-25 口径：企业 **跨进程 SDK/Dubbo/HTTP 契约面** 退役（无登记消费方）；
- * `/admin/enterprise` HTTP 管理面、企业实体/表与前端页面保留，三张表不执行数据库删除。
- * 本测试防止 SDK 契约与适配器被重新引入，不约束 HTTP 管理面。</p>
+ * <p>2026-10-26 最终口径：仅保留 {@code sys_enterprise}（企业管理）与 {@code sys_enterprise_ca}（CA 认证链路）；
+ * {@code sys_enterprise_auth}、{@code sys_enterprise_qualification}、{@code sys_enterprise_subject}
+ * 三张表的 SDK 契约面与 HTTP 管理面全部退役（数据库退役脚本见 {@code scripts/sql/v2/0007}）。
+ * 本测试防止 SDK 契约、适配器与三张表管理面被重新引入。</p>
  *
  * @author zhouxinlei
  * @since 2026-10-25
@@ -51,7 +52,7 @@ public class EnterpriseSurfaceRetiredBoundaryTest {
 
     /**
      * 企业与企业入驻的 SDK Operations 契约、Dubbo/HTTP 适配器不再存在；
-     * `/admin/enterprise` 系列管理 Controller 属保留面，不受本规则约束。
+     * 仅 `/admin/enterprise` 与 `/admin/enterprise-ca` 管理 Controller 属保留面，不受本规则约束。
      */
     @ArchTest
     static final ArchRule noEnterpriseOperationsOrInterfacesRemain = noClasses()
@@ -60,9 +61,7 @@ public class EnterpriseSurfaceRetiredBoundaryTest {
                 @Override
                 public boolean test(JavaClass input) {
                     String name = input.getSimpleName();
-                    return !(name.equals("EnterpriseController") || name.equals("EnterpriseAuthController")
-                            || name.equals("EnterpriseCaController") || name.equals("EnterpriseQualificationController")
-                            || name.equals("EnterpriseSubjectController"));
+                    return !(name.equals("EnterpriseController") || name.equals("EnterpriseCaController"));
                 }
             })
             .should(new ArchCondition<JavaClass>("not exist") {
@@ -73,6 +72,26 @@ public class EnterpriseSurfaceRetiredBoundaryTest {
                 }
             })
             .because("企业 SDK Operations 与其 Dubbo/HTTP 适配器已整体退役")
+            .allowEmptyShould(true);
+
+    /**
+     * 三张退役企业表（认证/资质/主体）的管理面类型不再存在：
+     * Controller/Service/Convert/Repository/Entity/Mapper/DTO/VO 及枚举均按 031 口径退役，
+     * 仅保留 sys_enterprise 与 sys_enterprise_ca 对应类型。
+     */
+    @ArchTest
+    static final ArchRule noRetiredEnterpriseTableSurfaceRemains = noClasses()
+            .that().haveNameMatching(
+                    ".*(EnterpriseAuth|EnterpriseQualification|EnterpriseSubject|EnterpriseAndQualification).*")
+            .should(new ArchCondition<JavaClass>("not exist") {
+                @Override
+                public void check(JavaClass clazz, ConditionEvents events) {
+                    events.add(SimpleConditionEvent.violated(clazz,
+                            clazz.getName() + " 属于已退役的企业三张表管理面"));
+                }
+            })
+            .because("sys_enterprise_auth/sys_enterprise_qualification/sys_enterprise_subject 三张表管理面已退役，"
+                    + "仅保留 sys_enterprise 与 sys_enterprise_ca")
             .allowEmptyShould(true);
 
     /**

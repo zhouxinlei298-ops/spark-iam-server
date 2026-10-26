@@ -17,11 +17,8 @@ import org.apollo.oauth.administration.principal.domain.repository.UserRepositor
 import org.apollo.oauth.administration.principal.application.model.WorkspaceOverviewVO;
 import org.apollo.oauth.administration.principal.application.model.WorkspaceVO;
 import org.apollo.oauth.administration.principal.application.model.WorkspaceWelcomeVO;
-import org.apollo.oauth.administration.principal.domain.repository.EnterpriseAuthRepository;
 import org.apollo.oauth.administration.principal.domain.repository.EnterpriseCaRepository;
-import org.apollo.oauth.administration.principal.domain.repository.EnterpriseQualificationRepository;
 import org.apollo.oauth.administration.principal.domain.repository.EnterpriseRepository;
-import org.apollo.oauth.administration.principal.domain.repository.EnterpriseSubjectRepository;
 import org.apollo.oauth.administration.principal.domain.repository.OrganizationGroupRepository;
 import org.apollo.oauth.administration.principal.domain.repository.OrganizationRepository;
 import org.apollo.oauth.administration.principal.domain.repository.PositionRepository;
@@ -94,12 +91,6 @@ class WorkspaceServiceImplTest {
     @Mock
     private EnterpriseRepository enterpriseRepository;
     @Mock
-    private EnterpriseAuthRepository enterpriseAuthRepository;
-    @Mock
-    private EnterpriseSubjectRepository enterpriseSubjectRepository;
-    @Mock
-    private EnterpriseQualificationRepository enterpriseQualificationRepository;
-    @Mock
     private EnterpriseCaRepository enterpriseCaRepository;
     @Mock
     private WorkOrderRepository workOrderRepository;
@@ -132,7 +123,7 @@ class WorkspaceServiceImplTest {
         assertThat(result.getOrganizationCount()).isEqualTo(3L);
         assertThat(result.getApplicationCount()).isEqualTo(5L);
         assertThat(result.getRoleCount()).isEqualTo(4L);
-        verifyNoInteractions(loginLogRepository, enterpriseAuthRepository, workOrderRepository,
+        verifyNoInteractions(loginLogRepository, workOrderRepository,
                 workOrderTemplateRepository, workOrderTemplateFieldRepository, resourceRepository,
                 dictCategoryRepository, parameterRepository, datasourceConfigRepository);
     }
@@ -150,7 +141,7 @@ class WorkspaceServiceImplTest {
         assertThat(result.getOrganizationCount()).isEqualTo(3L);
         assertThat(result.getApplicationCount()).isEqualTo(5L);
         assertThat(result.getRoleCount()).isEqualTo(4L);
-        verifyNoInteractions(loginLogRepository, applicationClientRepository, enterpriseAuthRepository,
+        verifyNoInteractions(loginLogRepository, applicationClientRepository,
                 workOrderRepository, menuRepository, resourceRepository);
     }
 
@@ -173,8 +164,6 @@ class WorkspaceServiceImplTest {
         when(organizationGroupRepository.count()).thenReturn(18L);
         when(stationGroupRepository.count()).thenReturn(19L);
         when(enterpriseRepository.count()).thenReturn(20L);
-        when(enterpriseSubjectRepository.count()).thenReturn(21L);
-        when(enterpriseQualificationRepository.count()).thenReturn(22L);
         when(enterpriseCaRepository.count()).thenReturn(23L);
         when(workOrderTemplateRepository.count()).thenReturn(24L);
         when(workOrderTemplateFieldRepository.count()).thenReturn(25L);
@@ -182,7 +171,6 @@ class WorkspaceServiceImplTest {
         when(dictCategoryRepository.count()).thenReturn(27L);
         when(parameterRepository.count()).thenReturn(28L);
         when(datasourceConfigRepository.count()).thenReturn(29L);
-        when(enterpriseAuthRepository.count(any(Wrapper.class))).thenReturn(30L, 31L, 32L, 33L);
         when(workOrderRepository.count(any(Wrapper.class))).thenReturn(40L, 41L, 42L, 43L);
         when(loginLogRepository.count(any(Wrapper.class))).thenReturn(50L, 51L, 52L, 53L);
         when(loginLogRepository.list(any(Wrapper.class))).thenReturn(Arrays.asList(
@@ -216,12 +204,6 @@ class WorkspaceServiceImplTest {
         assertThat(result.getOrganizationStats().getOrganizationGroupCount()).isEqualTo(18L);
         assertThat(result.getOrganizationStats().getStationGroupCount()).isEqualTo(19L);
         assertThat(result.getEnterpriseStats().getEnterpriseCount()).isEqualTo(20L);
-        assertThat(result.getEnterpriseStats().getEnterpriseAuthCount()).isEqualTo(30L);
-        assertThat(result.getEnterpriseStats().getEnterpriseAuthPassedCount()).isEqualTo(31L);
-        assertThat(result.getEnterpriseStats().getEnterpriseAuthPendingCount()).isEqualTo(32L);
-        assertThat(result.getEnterpriseStats().getEnterpriseAuthFailedCount()).isEqualTo(33L);
-        assertThat(result.getEnterpriseStats().getEnterpriseSubjectCount()).isEqualTo(21L);
-        assertThat(result.getEnterpriseStats().getEnterpriseQualificationCount()).isEqualTo(22L);
         assertThat(result.getEnterpriseStats().getEnterpriseCaCount()).isEqualTo(23L);
         assertThat(result.getWorkOrderStats().getWorkOrderCount()).isEqualTo(40L);
         assertThat(result.getWorkOrderStats().getPendingWorkOrderCount()).isEqualTo(41L);

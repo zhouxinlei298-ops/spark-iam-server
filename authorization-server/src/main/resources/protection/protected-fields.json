@@ -78,25 +78,5 @@
     "normalizer": "EMAIL",
     "maskRule": "EMAIL",
     "indexType": "EXACT"
-  },
-  {
-    "entityName": "enterpriseAuth",
-    "fieldName": "applyUserPhone",
-    "ownerType": "ENTERPRISE_AUTH",
-    "fieldCode": "APPLY_USER_PHONE",
-    "purpose": "ENTERPRISE_AUTH_WRITE",
-    "normalizer": "PHONE",
-    "maskRule": "PHONE",
-    "indexType": "EXACT"
-  },
-  {
-    "entityName": "enterpriseSubject",
-    "fieldName": "openBankAccount",
-    "ownerType": "ENTERPRISE_SUBJECT",
-    "fieldCode": "OPEN_BANK_ACCOUNT",
-    "purpose": "ENTERPRISE_SUBJECT_WRITE",
-    "normalizer": "TEXT",
-    "maskRule": "BANK_CARD",
-    "indexType": "EXACT"
   }
 ]

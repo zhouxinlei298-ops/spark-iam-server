@@ -54,16 +54,4 @@ public final class ProtectedFieldCode {
      * 企业联系人邮箱
      */
     public static final String ENTERPRISE_CONTACT_EMAIL = "CONTACT_EMAIL";
-
-    // ===== 企业认证 =====
-    /**
-     * 企业认证申请人手机号。
-     */
-    public static final String ENTERPRISE_AUTH_APPLY_USER_PHONE = "APPLY_USER_PHONE";
-
-    // ===== 企业主体 =====
-    /**
-     * 企业基本户账号。
-     */
-    public static final String ENTERPRISE_SUBJECT_OPEN_BANK_ACCOUNT = "OPEN_BANK_ACCOUNT";
 }

@@ -205,31 +205,13 @@ public class WorkspaceVO implements Serializable {
     @NoArgsConstructor
     @AllArgsConstructor
     @Accessors(chain = true)
-    @ApiModel(value = "EnterpriseStatsVO", description = "企业认证统计VO对象")
+    @ApiModel(value = "EnterpriseStatsVO", description = "企业统计VO对象")
     public static class EnterpriseStatsVO implements Serializable {
 
         private static final long serialVersionUID = -5377218359849675442L;
 
         @ApiModelProperty(value = "企业数量")
         private Long enterpriseCount;
-
-        @ApiModelProperty(value = "企业认证数量")
-        private Long enterpriseAuthCount;
-
-        @ApiModelProperty(value = "企业认证通过数量")
-        private Long enterpriseAuthPassedCount;
-
-        @ApiModelProperty(value = "企业认证待处理数量")
-        private Long enterpriseAuthPendingCount;
-
-        @ApiModelProperty(value = "企业认证失败数量")
-        private Long enterpriseAuthFailedCount;
-
-        @ApiModelProperty(value = "企业主体数量")
-        private Long enterpriseSubjectCount;
-
-        @ApiModelProperty(value = "企业资质数量")
-        private Long enterpriseQualificationCount;
 
         @ApiModelProperty(value = "企业CA数量")
         private Long enterpriseCaCount;

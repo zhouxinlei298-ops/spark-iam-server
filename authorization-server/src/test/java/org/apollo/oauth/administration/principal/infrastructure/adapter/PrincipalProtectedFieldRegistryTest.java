@@ -7,8 +7,6 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 import org.apollo.oauth.administration.principal.infrastructure.mapper.UserMapper;
 import org.apollo.oauth.administration.principal.infrastructure.mapper.SocialUserMapper;
 import org.apollo.oauth.administration.principal.infrastructure.mapper.EnterpriseMapper;
-import org.apollo.oauth.administration.principal.infrastructure.mapper.EnterpriseAuthMapper;
-import org.apollo.oauth.administration.principal.infrastructure.mapper.EnterpriseSubjectMapper;
 import org.apollo.oauth.administration.platform.infrastructure.adapter.BusinessProtectedEntityRegistryImpl;
 import org.apollo.oauth.administration.platform.infrastructure.adapter.ProtectedEntityRegistration;
 import org.apollo.oauth.administration.platform.infrastructure.adapter.ProtectedFieldBulkBusinessGateway;
@@ -26,8 +24,7 @@ class PrincipalProtectedFieldRegistryTest {
     private final UserMapper users = mock(UserMapper.class);
     private final ProtectedEntityScanner scanner = new ProtectedEntityScanner();
     private final PrincipalProtectedFieldRegistry provider = new PrincipalProtectedFieldRegistry(scanner, users,
-            mock(SocialUserMapper.class), mock(EnterpriseMapper.class), mock(EnterpriseAuthMapper.class),
-            mock(EnterpriseSubjectMapper.class));
+            mock(SocialUserMapper.class), mock(EnterpriseMapper.class));
     private final ProtectedEntityCatalog catalog = new ClassPathProtectionCatalogLoader(new DataProtectionAdapterProperties()).load();
     private final ProtectedFieldBulkBusinessGateway gateway = new ProtectedFieldBulkBusinessGateway(catalog, Collections.singletonList(provider));
 
@@ -39,7 +36,7 @@ class PrincipalProtectedFieldRegistryTest {
     @Test
     void registersAllExistingBusinessTypesWithReadOnlyDescriptors() {
         assertThat(provider.descriptors()).extracting("entityName")
-                .containsExactly("user", "socialUser", "enterprise", "enterpriseAuth", "enterpriseSubject");
+                .containsExactly("user", "socialUser", "enterprise");
         assertThatThrownBy(() -> provider.descriptors().clear()).isInstanceOf(UnsupportedOperationException.class);
         register();
         assertThat(scanner.getEntityClass("USER")).isEqualTo(User.class);

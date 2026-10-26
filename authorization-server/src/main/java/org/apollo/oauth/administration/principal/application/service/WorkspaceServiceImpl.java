@@ -33,17 +33,13 @@ import org.apollo.oauth.administration.principal.application.model.WorkspaceVO.S
 import org.apollo.oauth.administration.principal.application.model.WorkspaceVO.WorkOrderStatsVO;
 import org.apollo.oauth.administration.principal.application.model.WorkspaceVO;
 import org.apollo.oauth.administration.principal.application.model.WorkspaceWelcomeVO;
-import org.apollo.oauth.administration.principal.domain.repository.EnterpriseAuthRepository;
 import org.apollo.oauth.administration.principal.domain.repository.EnterpriseCaRepository;
-import org.apollo.oauth.administration.principal.domain.repository.EnterpriseQualificationRepository;
 import org.apollo.oauth.administration.principal.domain.repository.EnterpriseRepository;
-import org.apollo.oauth.administration.principal.domain.repository.EnterpriseSubjectRepository;
 import org.apollo.oauth.administration.principal.domain.repository.OrganizationGroupRepository;
 import org.apollo.oauth.administration.principal.domain.repository.OrganizationRepository;
 import org.apollo.oauth.administration.principal.domain.repository.PositionRepository;
 import org.apollo.oauth.administration.principal.domain.repository.StationGroupRepository;
 import org.apollo.oauth.administration.principal.domain.repository.StationRepository;
-import org.apollo.oauth.administration.principal.infrastructure.entity.EnterpriseAuth;
 import org.apollo.oauth.administration.platform.domain.repository.DatasourceConfigRepository;
 import org.apollo.oauth.administration.platform.domain.repository.DictCategoryRepository;
 import org.apollo.oauth.administration.platform.domain.repository.LoginLogRepository;
@@ -85,9 +81,6 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     private final OrganizationGroupRepository organizationGroupRepository;
     private final StationGroupRepository stationGroupRepository;
     private final EnterpriseRepository enterpriseRepository;
-    private final EnterpriseAuthRepository enterpriseAuthRepository;
-    private final EnterpriseSubjectRepository enterpriseSubjectRepository;
-    private final EnterpriseQualificationRepository enterpriseQualificationRepository;
     private final EnterpriseCaRepository enterpriseCaRepository;
     private final WorkOrderRepository workOrderRepository;
     private final WorkOrderTemplateRepository workOrderTemplateRepository;
@@ -216,15 +209,6 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     public EnterpriseStatsVO getEnterpriseStats() {
         return new EnterpriseStatsVO()
                 .setEnterpriseCount(enterpriseRepository.count())
-                .setEnterpriseAuthCount(enterpriseAuthRepository.count(new LambdaQueryWrapper<EnterpriseAuth>()))
-                .setEnterpriseAuthPassedCount(enterpriseAuthRepository.count(new LambdaQueryWrapper<EnterpriseAuth>()
-                        .eq(EnterpriseAuth::getApplyPass, Boolean.TRUE)))
-                .setEnterpriseAuthPendingCount(enterpriseAuthRepository.count(new LambdaQueryWrapper<EnterpriseAuth>()
-                        .isNull(EnterpriseAuth::getApplyPass)))
-                .setEnterpriseAuthFailedCount(enterpriseAuthRepository.count(new LambdaQueryWrapper<EnterpriseAuth>()
-                        .eq(EnterpriseAuth::getApplyPass, Boolean.FALSE)))
-                .setEnterpriseSubjectCount(enterpriseSubjectRepository.count())
-                .setEnterpriseQualificationCount(enterpriseQualificationRepository.count())
                 .setEnterpriseCaCount(enterpriseCaRepository.count());
     }
 

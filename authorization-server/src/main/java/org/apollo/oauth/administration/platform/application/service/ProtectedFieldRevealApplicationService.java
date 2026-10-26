@@ -19,9 +19,7 @@ import org.apollo.oauth.administration.platform.application.model.ProtectedField
 import org.apollo.oauth.administration.platform.application.model.ProtectedFieldRevealItemResult;
 import org.apollo.oauth.administration.platform.application.model.ProtectedFieldRevealResult;
 import org.apollo.oauth.administration.principal.domain.repository.UserRepository;
-import org.apollo.oauth.administration.principal.domain.repository.EnterpriseAuthRepository;
 import org.apollo.oauth.administration.principal.domain.repository.EnterpriseRepository;
-import org.apollo.oauth.administration.principal.domain.repository.EnterpriseSubjectRepository;
 import org.apollo.oauth.administration.platform.application.port.RevealCallerProvider;
 import org.apollo.oauth.administration.platform.application.port.RevealCallerRegistry;
 import org.apollo.oauth.administration.platform.application.service.ProtectionDescriptorRegistry;
@@ -55,8 +53,6 @@ public class ProtectedFieldRevealApplicationService {
     private final ProtectedFieldRevealOperations revealOperations;
     private final UserRepository userRepository;
     private final EnterpriseRepository enterpriseRepository;
-    private final EnterpriseAuthRepository enterpriseAuthRepository;
-    private final EnterpriseSubjectRepository enterpriseSubjectRepository;
     private final ProtectedFieldRevealAuditRecorder auditRecorder;
     private final String applicationId;
     private final CurrentTenantProvider currentTenantProvider;
@@ -70,8 +66,6 @@ public class ProtectedFieldRevealApplicationService {
      * @param revealOperations                保护揭示端口参数
      * @param userRepository                  用户Repository参数
      * @param enterpriseRepository            企业Repository参数
-     * @param enterpriseAuthRepository        企业认证Repository参数
-     * @param enterpriseSubjectRepository     企业主体Repository参数
      * @param auditRecorder                   审计Recorder参数
      * @param applicationId                   应用ID
      * @param currentTenantProvider           当前租户提供方参数
@@ -82,8 +76,6 @@ public class ProtectedFieldRevealApplicationService {
                                                   ProtectedFieldRevealOperations revealOperations,
                                                   UserRepository userRepository,
                                                   EnterpriseRepository enterpriseRepository,
-                                                  EnterpriseAuthRepository enterpriseAuthRepository,
-                                                  EnterpriseSubjectRepository enterpriseSubjectRepository,
                                                   ProtectedFieldRevealAuditRecorder auditRecorder,
                                                   @Value("${spring.application.name:spark-iam-server}") String applicationId,
                                                   CurrentTenantProvider currentTenantProvider,
@@ -93,8 +85,6 @@ public class ProtectedFieldRevealApplicationService {
         this.revealOperations = revealOperations;
         this.userRepository = userRepository;
         this.enterpriseRepository = enterpriseRepository;
-        this.enterpriseAuthRepository = enterpriseAuthRepository;
-        this.enterpriseSubjectRepository = enterpriseSubjectRepository;
         this.auditRecorder = auditRecorder;
         this.applicationId = applicationId;
         this.currentTenantProvider = currentTenantProvider;
@@ -232,9 +222,6 @@ public class ProtectedFieldRevealApplicationService {
             return "LEGAL_PERSON_PHONE".equals(fieldCode) || "CONTACT_PHONE".equals(fieldCode)
                     || "CONTACT_EMAIL".equals(fieldCode);
         }
-        if (ProtectionOwnerType.ENTERPRISE_AUTH.getCode().equals(ownerType)) {
-            return "APPLY_USER_PHONE".equals(fieldCode);
-        }
         return false;
     }
 
@@ -244,10 +231,6 @@ public class ProtectedFieldRevealApplicationService {
             values = userRepository.listByIds(ids);
         } else if (ProtectionOwnerType.ENTERPRISE.getCode().equals(ownerType)) {
             values = enterpriseRepository.listByIds(ids);
-        } else if (ProtectionOwnerType.ENTERPRISE_AUTH.getCode().equals(ownerType)) {
-            values = enterpriseAuthRepository.listByIds(ids);
-        } else if (ProtectionOwnerType.ENTERPRISE_SUBJECT.getCode().equals(ownerType)) {
-            values = enterpriseSubjectRepository.listByIds(ids);
         } else {
             return Collections.emptyMap();
         }

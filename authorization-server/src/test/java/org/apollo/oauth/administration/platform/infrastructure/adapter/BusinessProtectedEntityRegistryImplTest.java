@@ -24,9 +24,7 @@ class BusinessProtectedEntityRegistryImplTest {
                         new org.apollo.protection.sdk.mapping.ProtectedEntityScanner(),
                         org.mockito.Mockito.mock(org.apollo.oauth.administration.principal.infrastructure.mapper.UserMapper.class),
                         org.mockito.Mockito.mock(org.apollo.oauth.administration.principal.infrastructure.mapper.SocialUserMapper.class),
-                        org.mockito.Mockito.mock(org.apollo.oauth.administration.principal.infrastructure.mapper.EnterpriseMapper.class),
-                        org.mockito.Mockito.mock(org.apollo.oauth.administration.principal.infrastructure.mapper.EnterpriseAuthMapper.class),
-                        org.mockito.Mockito.mock(org.apollo.oauth.administration.principal.infrastructure.mapper.EnterpriseSubjectMapper.class))));
+                        org.mockito.Mockito.mock(org.apollo.oauth.administration.principal.infrastructure.mapper.EnterpriseMapper.class))));
         ProtectedEntityCatalog catalog = new ClassPathProtectionCatalogLoader(
                 new DataProtectionAdapterProperties()).load();
 

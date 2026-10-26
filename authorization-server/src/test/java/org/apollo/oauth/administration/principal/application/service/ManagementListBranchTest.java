@@ -9,8 +9,6 @@ import org.apollo.oauth.administration.principal.domain.repository.UserRepositor
 import org.apollo.oauth.administration.principal.domain.repository.UserRoleRelationRepository;
 import org.apollo.oauth.administration.principal.application.model.EnterpriseDTO;
 import org.apollo.oauth.administration.principal.application.model.OrganizationDTO;
-import org.apollo.oauth.administration.principal.domain.repository.EnterpriseAuthRepository;
-import org.apollo.oauth.administration.principal.domain.repository.EnterpriseQualificationRepository;
 import org.apollo.oauth.administration.principal.domain.repository.EnterpriseRepository;
 import org.apollo.oauth.administration.principal.domain.repository.OrganizationRepository;
 import org.apollo.oauth.administration.platform.domain.repository.AreaRepository;
@@ -59,8 +57,8 @@ class ManagementListBranchTest {
     void managementEnterpriseQueryDoesNotLoadTheCompleteCache() {
         EnterpriseRepository repository = mock(EnterpriseRepository.class);
         EnterpriseServiceImpl service = new EnterpriseServiceImpl(repository,
-                mock(EnterpriseQualificationRepository.class), mock(UserRepository.class),
-                mock(AreaRepository.class), mock(EnterpriseAuthRepository.class),
+                mock(UserRepository.class),
+                mock(AreaRepository.class),
                 mock(UserRoleRelationRepository.class), mock(org.apollo.oauth.administration.principal.domain.query.EnterpriseMemberQuery.class), mock(UserCenterProtectionOperations.class),
                 mock(ProtectedQueryCriteriaApplier.class), mock(CurrentTenantProvider.class));
         when(repository.list(any(QueryWrapper.class))).thenAnswer(invocation -> {

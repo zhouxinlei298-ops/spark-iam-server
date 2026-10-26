@@ -36,6 +36,11 @@
           "step": 6,
           "file": "mysql/0006-template-subject-hardening.sql",
           "gate": "确认 sys_template 与 tenant_info 基线且 uk_tenant_template_code 尚不存在；执行前如重复行上挂有 sys_template_field 先人工核对；执行后核对每个租户恰好5类主体编码、无软删行、唯一索引存在"
+        },
+        {
+          "step": 7,
+          "file": "mysql/0007-enterprise-three-table-retirement.sql",
+          "gate": "确认应用已不含三张表管理面且无进行中保护批量任务；已备份三表数据；先清 ENTERPRISE_AUTH/ENTERPRISE_SUBJECT 投影再 DROP；执行后核对投影清零且三表不存在；不可逆，不触碰 sys_enterprise 与 sys_enterprise_ca"
         }
       ]
     },
@@ -71,6 +76,11 @@
           "step": 6,
           "file": "postgresql/0006-template-subject-hardening.sql",
           "gate": "确认 sys_template 与 tenant_info 基线、is_delete 已数值化且 uk_tenant_template_code 尚不存在；执行前如重复行上挂有 sys_template_field 先人工核对；执行后核对每个租户恰好5类主体编码、无软删行、唯一索引存在"
+        },
+        {
+          "step": 7,
+          "file": "postgresql/0007-enterprise-three-table-retirement.sql",
+          "gate": "确认应用已不含三张表管理面且无进行中保护批量任务；已备份三表数据；先清 ENTERPRISE_AUTH/ENTERPRISE_SUBJECT 投影再 DROP；执行后核对投影清零且三表不存在；不可逆，不触碰 sys_enterprise 与 sys_enterprise_ca"
         }
       ]
     }

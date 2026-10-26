@@ -9,9 +9,7 @@ import org.apollo.oauth.administration.platform.application.model.ProtectedField
 import org.apollo.oauth.administration.platform.application.model.ProtectedFieldRevealResult;
 import org.apollo.oauth.administration.principal.domain.repository.UserRepository;
 import org.apollo.oauth.administration.principal.infrastructure.entity.User;
-import org.apollo.oauth.administration.principal.domain.repository.EnterpriseAuthRepository;
 import org.apollo.oauth.administration.principal.domain.repository.EnterpriseRepository;
-import org.apollo.oauth.administration.principal.domain.repository.EnterpriseSubjectRepository;
 import org.apollo.oauth.administration.platform.application.service.ProtectionDescriptorRegistry;
 import org.apollo.oauth.administration.platform.domain.model.ProtectionOwnerType;
 import org.apollo.oauth.administration.platform.application.port.RevealCallerProvider;
@@ -62,10 +60,6 @@ class ProtectedFieldRevealApplicationServiceTest {
     @Mock
     private EnterpriseRepository enterpriseRepository;
     @Mock
-    private EnterpriseAuthRepository enterpriseAuthRepository;
-    @Mock
-    private EnterpriseSubjectRepository enterpriseSubjectRepository;
-    @Mock
     private ProtectedFieldRevealAuditRecorder auditRecorder;
     private ProtectedFieldRevealApplicationService service;
     private String currentTenant = TENANT_ID;
@@ -74,7 +68,7 @@ class ProtectedFieldRevealApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new ProtectedFieldRevealApplicationService(descriptorRegistry, revealOperations, userRepository,
-                enterpriseRepository, enterpriseAuthRepository, enterpriseSubjectRepository, auditRecorder,
+                enterpriseRepository, auditRecorder,
                 "spark-iam-server", () -> currentTenant, () -> currentCaller,
                 caller -> REGISTERED_CALLER.equals(caller)
                         || RevealCallerProvider.IN_PROCESS_CALLER.equals(caller));
@@ -150,21 +144,15 @@ class ProtectedFieldRevealApplicationServiceTest {
     }
 
     @Test
-    void rejectsNotificationRevealForBankAccountField() {
-        when(enterpriseSubjectRepository.listByIds(anyCollection())).thenReturn(Collections.singletonList(
-                new org.apollo.oauth.administration.principal.infrastructure.entity.EnterpriseSubject()
-                        .setId(101L).setTenantId(TENANT_ID).setOpenBankAccount("adp:v1:ciphertext-101")));
-        when(descriptorRegistry.contains(ProtectionOwnerType.ENTERPRISE_SUBJECT.getCode(), "OPEN_BANK_ACCOUNT"))
-                .thenReturn(true);
-
+    void rejectsRevealForRetiredOwnerTypeBeforeAnyLookup() {
         ProtectedFieldRevealCommand request = command(Collections.singletonList(101L),
                 Collections.singletonList("OPEN_BANK_ACCOUNT"));
-        request.setOwnerType(ProtectionOwnerType.ENTERPRISE_SUBJECT.getCode());
+        request.setOwnerType("ENTERPRISE_SUBJECT");
 
         ProtectedFieldRevealResult result = service.reveal(request);
 
         assertEquals(ProtectedFieldRevealErrorCode.FIELD_NOT_ALLOWED, result.getItems().get(0).getErrorCode());
-        verifyNoInteractions(revealOperations, auditRecorder);
+        verifyNoInteractions(userRepository, enterpriseRepository, revealOperations, auditRecorder);
     }
 
     @Test

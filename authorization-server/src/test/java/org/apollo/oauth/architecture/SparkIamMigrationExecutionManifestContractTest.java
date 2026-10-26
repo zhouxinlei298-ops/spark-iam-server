@@ -137,7 +137,7 @@ class SparkIamMigrationExecutionManifestContractTest {
             manualNames.add(file.substring(database.length() + 1));
         }
         Set<String> dialects = new LinkedHashSet<>();
-        List<String> expectedNames = Arrays.asList("0001-public-account-operation.sql", "0002-public-password-reset-revocation.sql", "0003-public-password-reset-revocation-dispatch.sql", "0004-credential-generation.sql", "0005-upload-initialization-version.sql", "0006-template-subject-hardening.sql");
+        List<String> expectedNames = Arrays.asList("0001-public-account-operation.sql", "0002-public-password-reset-revocation.sql", "0003-public-password-reset-revocation-dispatch.sql", "0004-credential-generation.sql", "0005-upload-initialization-version.sql", "0006-template-subject-hardening.sql", "0007-enterprise-three-table-retirement.sql");
         for (JsonNode plan : requiredArray(manifest, "plans")) {
             String database = requiredText(plan, "database");
             assertThat(dialects.add(database)).isTrue();

@@ -107,13 +107,6 @@ public interface EnterpriseService {
     void exportData(EnterpriseDTO enterpriseDto, HttpServletResponse response);
 
     /**
-     * 批量保存企业及资质信息
-     *
-     * @param saveDtoList 企业及资质保存DTO对象列表
-     */
-    void saveEnterpriseAndQualificationBatch(List<EnterpriseAndQualificationSaveDTO> saveDtoList);
-
-    /**
      * 根据统一社会信用代码查询企业信息
      *
      * @param socialCreditCode 统一社会信用代码

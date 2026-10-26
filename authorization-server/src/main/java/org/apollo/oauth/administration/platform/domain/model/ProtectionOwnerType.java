@@ -35,16 +35,6 @@ public enum ProtectionOwnerType {
     ENTERPRISE(Code.ENTERPRISE),
 
     /**
-     * 企业认证聚合。
-     */
-    ENTERPRISE_AUTH(Code.ENTERPRISE_AUTH),
-
-    /**
-     * 企业基本户聚合。
-     */
-    ENTERPRISE_SUBJECT(Code.ENTERPRISE_SUBJECT),
-
-    /**
      * 组织聚合，仅用于组织动态属性投影。
      */
     ORGANIZATION(Code.ORGANIZATION);
@@ -87,14 +77,6 @@ public enum ProtectionOwnerType {
          * 企业聚合主体编码。
          */
         public static final String ENTERPRISE = "ENTERPRISE";
-        /**
-         * 企业认证聚合主体编码。
-         */
-        public static final String ENTERPRISE_AUTH = "ENTERPRISE_AUTH";
-        /**
-         * 企业基本户聚合主体编码。
-         */
-        public static final String ENTERPRISE_SUBJECT = "ENTERPRISE_SUBJECT";
         /**
          * 组织聚合主体编码。
          */
