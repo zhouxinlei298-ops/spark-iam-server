@@ -53,7 +53,6 @@ public class ApolloProtocolFailureRenderingConfiguration {
     /**
      * 可重试标记键后缀；缺省视为不可重试。
      */
-    private static final String RETRYABLE_SUFFIX = ".retryable";
 
     /**
      * 标准协议错误目录 + Passkey 断言失败错误码。
@@ -192,24 +191,14 @@ public class ApolloProtocolFailureRenderingConfiguration {
             // 显式 UTF-8：JDK 8 的 ResourceBundle 默认按 ISO-8859-1 读取 properties，中文会乱码。
             ResourceBundle bundle = new PropertyResourceBundle(utf8Reader(stream));
             for (String key : bundle.keySet()) {
-                if (key.endsWith(RETRYABLE_SUFFIX) && !bundle.containsKey(
-                        key.substring(0, key.length() - RETRYABLE_SUFFIX.length()))) {
-                    throw new IllegalStateException("协议错误文案存在孤立可重试标记: " + resource + "#" + key);
-                }
             }
             Map<String, ProtocolErrorDescriptor> descriptors = new LinkedHashMap<>();
             for (String key : bundle.keySet()) {
-                if (key.endsWith(RETRYABLE_SUFFIX)) {
-                    continue;
-                }
                 String description = bundle.getString(key);
                 if (description == null || description.trim().isEmpty()) {
                     throw new IllegalStateException("协议错误文案为空: " + resource + "#" + key);
                 }
-                boolean retryable = bundle.containsKey(key + RETRYABLE_SUFFIX)
-                        && Boolean.parseBoolean(bundle.getString(key + RETRYABLE_SUFFIX));
-                descriptors.put(key, new ProtocolErrorDescriptor(key, description, null,
-                        ProtocolErrorExposure.PUBLIC, retryable));
+                descriptors.put(key, new ProtocolErrorDescriptor(key, description, null));
             }
             if (descriptors.isEmpty()) {
                 throw new IllegalStateException("协议错误文案为空文件: " + resource);

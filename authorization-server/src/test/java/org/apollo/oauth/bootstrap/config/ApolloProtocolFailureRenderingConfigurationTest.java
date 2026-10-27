@@ -6,7 +6,6 @@ import com.github.sparkzxl.iam.core.response.IamResponse;
 import com.github.sparkzxl.iam.core.response.contract.IamErrorStatusPolicy;
 import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
 import com.github.sparkzxl.iam.core.response.contract.ProtocolErrorCatalog;
-import com.github.sparkzxl.iam.core.response.contract.ProtocolErrorExposure;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.server.error.AuthorizationServerException;
 import com.github.sparkzxl.iam.spring.web.failure.IamFailureEventPublisher;
@@ -51,7 +50,6 @@ class ApolloProtocolFailureRenderingConfigurationTest {
                 PasskeyAssertionException.CODE_CREDENTIAL_NOT_ACTIVE,
                 PasskeyAssertionException.CODE_ASSERTION_REJECTED}) {
             assertThat(catalog.descriptor(code)).isNotNull();
-            assertThat(catalog.descriptor(code).exposure()).isEqualTo(ProtocolErrorExposure.PUBLIC);
             assertThat(catalog.descriptor(code).description()).isNotBlank();
             assertThat(IamErrorStatusPolicy.standard().status(catalog.descriptor(code))).isEqualTo(400);
         }
