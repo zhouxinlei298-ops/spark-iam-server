@@ -65,8 +65,11 @@ public class UserPlaintextDataApplicationService {
             // 该用途在字段目录下没有可读的用户保护字段，按字段不允许 fail-closed，不进入揭示。
             return rejected(command.getUserId(), ProtectedFieldRevealErrorCode.FIELD_NOT_ALLOWED);
         }
+        // 缺省字段按用户实际数据存在性解析：空的可选字段（如个人用户无邮箱）不参与揭示，
+        // 不拖垮其余字段；显式指定的字段保持严格校验。
+        boolean presenceDriven = CollectionUtils.isEmpty(command == null ? null : command.getFieldCodes());
         ProtectedFieldRevealApplicationService.RevealExecution execution =
-                revealApplicationService.doReveal(toRevealCommand(command, fieldCodes));
+                revealApplicationService.doReveal(toRevealCommand(command, fieldCodes), presenceDriven);
         if (execution.getErrorCode() != null) {
             return rejected(command == null ? null : command.getUserId(), execution.getErrorCode());
         }

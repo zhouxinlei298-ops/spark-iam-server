@@ -118,6 +118,21 @@ public class ProtectedFieldRevealApplicationService {
      * @return 含请求级错误码、已加载主体实体与揭示结果的内核执行结果
      */
     RevealExecution doReveal(ProtectedFieldRevealCommand command) {
+        return doReveal(command, false);
+    }
+
+    /**
+     * 揭示内核的可选存在性驱动模式：仅供缺省字段解析的定向组合使用。
+     *
+     * <p>{@code skipAbsentFields=true} 时，主体密文为空的字段在进入完整性校验前被跳过
+     * （可选字段无值不应拖垮其余字段的揭示），命令的 fieldCodes 同步收缩为实际揭示字段，
+     * 审计因此记录真实执行内容。密文存在但投影缺失仍按 PROJECTION_MISSING 失败关闭。</p>
+     *
+     * @param command 揭示命令；不含调用方与租户等自报身份字段
+     * @param skipAbsentFields 是否跳过主体上无受保护值的字段
+     * @return 含请求级错误码、已加载主体实体与揭示结果的内核执行结果
+     */
+    RevealExecution doReveal(ProtectedFieldRevealCommand command, boolean skipAbsentFields) {
         String callerId = revealCallerProvider.currentCallerId();
         if (!revealCallerRegistry.isRegistered(callerId)) {
             return RevealExecution.rejected(ProtectedFieldRevealErrorCode.CALLER_NOT_ALLOWED,
@@ -158,6 +173,20 @@ public class ProtectedFieldRevealApplicationService {
                 command.getOwnerType(), ownerIds);
         Map<String, ProtectedProjectionView> projectionByKey = projections.stream().collect(Collectors.toMap(
                 value -> key(value.getOwnerId(), value.getFieldCode()), value -> value, (left, right) -> left));
+
+        if (skipAbsentFields) {
+            List<String> presentFieldCodes = new ArrayList<>();
+            for (String fieldCode : fieldCodes) {
+                for (Long ownerId : ownerIds) {
+                    if (StringUtils.isNotBlank(ciphertext(command.getOwnerType(), fieldCode, owners.get(ownerId)))) {
+                        presentFieldCodes.add(fieldCode);
+                        break;
+                    }
+                }
+            }
+            fieldCodes = presentFieldCodes;
+            command.setFieldCodes(presentFieldCodes);
+        }
 
         for (String fieldCode : fieldCodes) {
             for (Long ownerId : ownerIds) {

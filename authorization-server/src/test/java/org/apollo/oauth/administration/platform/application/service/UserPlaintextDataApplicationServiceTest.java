@@ -22,6 +22,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -56,7 +58,7 @@ class UserPlaintextDataApplicationServiceTest {
         when(descriptorRegistry.all()).thenReturn(Arrays.asList(
                 descriptor(USER_TYPE, "PHONE"), descriptor(USER_TYPE, "EMAIL"),
                 descriptor("ENTERPRISE", "CONTACT_PHONE")));
-        when(revealApplicationService.doReveal(any())).thenReturn(successExecution());
+        when(revealApplicationService.doReveal(any(), anyBoolean())).thenReturn(successExecution());
 
         UserPlaintextDataResult result = service.revealUserData(
                 command(ProtectedFieldPurpose.IDENTITY_VERIFICATION, null));
@@ -73,7 +75,7 @@ class UserPlaintextDataApplicationServiceTest {
         assertEquals("13800000000", result.getPhoneNumber());
         assertEquals(Boolean.TRUE, result.getPhoneNumberVerified());
         ArgumentCaptor<ProtectedFieldRevealCommand> captor = ArgumentCaptor.forClass(ProtectedFieldRevealCommand.class);
-        verify(revealApplicationService, times(1)).doReveal(captor.capture());
+        verify(revealApplicationService, times(1)).doReveal(captor.capture(), anyBoolean());
         assertEquals(USER_TYPE, captor.getValue().getOwnerType());
         assertEquals(Collections.singletonList(USER_ID), captor.getValue().getOwnerIds());
         assertEquals(Arrays.asList("PHONE", "EMAIL"), captor.getValue().getFieldCodes());
@@ -84,24 +86,24 @@ class UserPlaintextDataApplicationServiceTest {
         when(descriptorRegistry.all()).thenReturn(Arrays.asList(
                 descriptor(USER_TYPE, "PHONE"), descriptor(USER_TYPE, "EMAIL"),
                 descriptor(USER_TYPE, "BACKUP_PHONE")));
-        when(revealApplicationService.doReveal(any())).thenReturn(successExecution());
+        when(revealApplicationService.doReveal(any(), anyBoolean())).thenReturn(successExecution());
 
         service.revealUserData(command(ProtectedFieldPurpose.SEND_NOTIFICATION, null));
 
         ArgumentCaptor<ProtectedFieldRevealCommand> captor = ArgumentCaptor.forClass(ProtectedFieldRevealCommand.class);
-        verify(revealApplicationService).doReveal(captor.capture());
+        verify(revealApplicationService).doReveal(captor.capture(), anyBoolean());
         assertEquals(Arrays.asList("PHONE", "EMAIL"), captor.getValue().getFieldCodes());
     }
 
     @Test
     void forwardsDeduplicatedExplicitFieldCodes() {
-        when(revealApplicationService.doReveal(any())).thenReturn(successExecution());
+        when(revealApplicationService.doReveal(any(), anyBoolean())).thenReturn(successExecution());
 
         service.revealUserData(command(ProtectedFieldPurpose.IDENTITY_VERIFICATION,
                 Arrays.asList("PHONE", "PHONE")));
 
         ArgumentCaptor<ProtectedFieldRevealCommand> captor = ArgumentCaptor.forClass(ProtectedFieldRevealCommand.class);
-        verify(revealApplicationService).doReveal(captor.capture());
+        verify(revealApplicationService).doReveal(captor.capture(), anyBoolean());
         assertEquals(Collections.singletonList("PHONE"), captor.getValue().getFieldCodes());
         verify(descriptorRegistry, never()).all();
     }
@@ -109,7 +111,7 @@ class UserPlaintextDataApplicationServiceTest {
     @Test
     void mapsRequestLevelRejectionWithoutProfileOrPlaintext() {
         when(descriptorRegistry.all()).thenReturn(Collections.singletonList(descriptor(USER_TYPE, "PHONE")));
-        when(revealApplicationService.doReveal(any())).thenReturn(ProtectedFieldRevealApplicationService.RevealExecution
+        when(revealApplicationService.doReveal(any(), anyBoolean())).thenReturn(ProtectedFieldRevealApplicationService.RevealExecution
                 .rejected(ProtectedFieldRevealErrorCode.TENANT_MISMATCH,
                         ProtectedFieldRevealResult.builder().items(Collections.singletonList(
                                 ProtectedFieldRevealItemResult.builder().ownerId(USER_ID).fieldCode("PHONE")
@@ -134,7 +136,7 @@ class UserPlaintextDataApplicationServiceTest {
                         .value("13800000000").errorCode(ProtectedFieldRevealErrorCode.OK).build(),
                 ProtectedFieldRevealItemResult.builder().ownerId(USER_ID).fieldCode("EMAIL")
                         .errorCode(ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE).build())).build();
-        when(revealApplicationService.doReveal(any())).thenReturn(
+        when(revealApplicationService.doReveal(any(), anyBoolean())).thenReturn(
                 ProtectedFieldRevealApplicationService.RevealExecution.success(
                         Collections.singletonMap(USER_ID, user()), partial));
 
@@ -156,13 +158,13 @@ class UserPlaintextDataApplicationServiceTest {
 
         assertEquals(ProtectedFieldRevealErrorCode.FIELD_NOT_ALLOWED, result.getErrorCode());
         assertNull(result.getUserCode());
-        verify(revealApplicationService, never()).doReveal(any());
+        verify(revealApplicationService, never()).doReveal(any(), anyBoolean());
     }
 
     @Test
     void delegatesValidationFailuresToRevealGate() {
         when(descriptorRegistry.all()).thenReturn(Collections.singletonList(descriptor(USER_TYPE, "PHONE")));
-        when(revealApplicationService.doReveal(any())).thenReturn(ProtectedFieldRevealApplicationService.RevealExecution
+        when(revealApplicationService.doReveal(any(), anyBoolean())).thenReturn(ProtectedFieldRevealApplicationService.RevealExecution
                 .rejected(ProtectedFieldRevealErrorCode.INVALID_REQUEST,
                         ProtectedFieldRevealResult.builder().items(Collections.emptyList()).build()));
 
@@ -170,7 +172,7 @@ class UserPlaintextDataApplicationServiceTest {
 
         assertEquals(ProtectedFieldRevealErrorCode.INVALID_REQUEST, result.getErrorCode());
         ArgumentCaptor<ProtectedFieldRevealCommand> captor = ArgumentCaptor.forClass(ProtectedFieldRevealCommand.class);
-        verify(revealApplicationService).doReveal(captor.capture());
+        verify(revealApplicationService).doReveal(captor.capture(), anyBoolean());
         assertNull(captor.getValue().getPurpose());
     }
 

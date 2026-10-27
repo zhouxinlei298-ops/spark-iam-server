@@ -49,6 +49,7 @@ class ProtectedFieldRevealApplicationServiceTest {
 
     private static final String TENANT_ID = "tenant-a";
     private static final String PHONE_FIELD = "PHONE";
+    private static final String EMAIL_FIELD = "EMAIL";
     private static final String REGISTERED_CALLER = "apollo-iam-server-dubbo";
 
     @Mock
@@ -242,11 +243,72 @@ class ProtectedFieldRevealApplicationServiceTest {
         verifyNoInteractions(userRepository, revealOperations, auditRecorder);
     }
 
+
+    @Test
+    void skipAbsentFieldsDropsBlankCiphertextFieldsAndRevealsPresentOnes() {
+        when(userRepository.listByIds(anyCollection())).thenReturn(Collections.singletonList(user(101L, TENANT_ID)));
+        allowPhoneField();
+        allowEmailField();
+        when(revealOperations.listProjections(TENANT_ID, ProtectionOwnerType.USER.getCode(),
+                Collections.singletonList(101L))).thenReturn(Collections.singletonList(projection(101L)));
+        when(auditRecorder.record(eq(TENANT_ID), any(ProtectedFieldRevealCommand.class), eq(REGISTERED_CALLER),
+                anyString(), anyString())).thenReturn(true);
+        when(revealOperations.decrypt(any(ProtectedRevealRequest.class)))
+                .thenReturn(Collections.singletonList(outcome(101L, "13800138000")));
+
+        ProtectedFieldRevealCommand request = command(Collections.singletonList(101L),
+                Arrays.asList(PHONE_FIELD, EMAIL_FIELD));
+        ProtectedFieldRevealApplicationService.RevealExecution execution = service.doReveal(request, true);
+
+        assertNull(execution.getErrorCode());
+        assertEquals(1, execution.getResult().getItems().size());
+        assertEquals(PHONE_FIELD, execution.getResult().getItems().get(0).getFieldCode());
+        assertEquals("13800138000", execution.getResult().getItems().get(0).getValue());
+        assertEquals(Collections.singletonList(PHONE_FIELD), request.getFieldCodes());
+    }
+
+    @Test
+    void skipAbsentFieldsStillFailsClosedWhenCiphertextExistsWithoutProjection() {
+        User owner = user(101L, TENANT_ID).setEmail("adp:v1:email-ciphertext");
+        when(userRepository.listByIds(anyCollection())).thenReturn(Collections.singletonList(owner));
+        allowPhoneField();
+        allowEmailField();
+        when(revealOperations.listProjections(TENANT_ID, ProtectionOwnerType.USER.getCode(),
+                Collections.singletonList(101L))).thenReturn(Collections.singletonList(projection(101L)));
+
+        ProtectedFieldRevealApplicationService.RevealExecution execution =
+                service.doReveal(command(Collections.singletonList(101L), Arrays.asList(PHONE_FIELD, EMAIL_FIELD)), true);
+
+        assertEquals(ProtectedFieldRevealErrorCode.PROJECTION_MISSING, execution.getErrorCode());
+        verify(revealOperations, never()).decrypt(any());
+    }
+
+    @Test
+    void strictModeStillRejectsBlankCiphertextFields() {
+        when(userRepository.listByIds(anyCollection())).thenReturn(Collections.singletonList(user(101L, TENANT_ID)));
+        allowEmailField();
+        when(revealOperations.listProjections(TENANT_ID, ProtectionOwnerType.USER.getCode(),
+                Collections.singletonList(101L))).thenReturn(Collections.emptyList());
+
+        ProtectedFieldRevealResult result = service.reveal(command(Collections.singletonList(101L),
+                Collections.singletonList(EMAIL_FIELD)));
+
+        assertEquals(ProtectedFieldRevealErrorCode.PROJECTION_MISSING, result.getItems().get(0).getErrorCode());
+        verify(revealOperations, never()).decrypt(any());
+    }
+
     private void allowPhoneField() {
         when(descriptorRegistry.contains(ProtectionOwnerType.USER.getCode(), PHONE_FIELD)).thenReturn(true);
         when(descriptorRegistry.get(ProtectionOwnerType.USER.getCode(), PHONE_FIELD)).thenReturn(new ProtectionDescriptor(
                 "sys_users", "phoneNumber", ProtectionOwnerType.USER.getCode(), PHONE_FIELD, "PHONE",
                 "DEFAULT", "PHONE", "EQ"));
+    }
+
+    private void allowEmailField() {
+        when(descriptorRegistry.contains(ProtectionOwnerType.USER.getCode(), EMAIL_FIELD)).thenReturn(true);
+        when(descriptorRegistry.get(ProtectionOwnerType.USER.getCode(), EMAIL_FIELD)).thenReturn(new ProtectionDescriptor(
+                "sys_users", "email", ProtectionOwnerType.USER.getCode(), EMAIL_FIELD, "EMAIL",
+                "DEFAULT", "EMAIL", "EQ"));
     }
 
     private ProtectedFieldRevealCommand command(List<Long> ownerIds, List<String> fieldCodes) {
