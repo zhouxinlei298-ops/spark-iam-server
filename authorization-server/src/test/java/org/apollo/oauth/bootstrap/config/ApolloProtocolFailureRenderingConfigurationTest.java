@@ -86,9 +86,10 @@ class ApolloProtocolFailureRenderingConfigurationTest {
         assertThat(catalog.descriptor(OAuth2ErrorCodes.INVALID_CLIENT,
                 Locale.forLanguageTag("en-US")).description())
                 .isEqualTo("Client authentication failed");
+        // challenge_expired 的英文宿主覆写已按「框架文案归框架」撤除，回落框架标准文案
         assertThat(catalog.descriptor(PasskeyChallengeException.CODE_EXPIRED,
                 Locale.forLanguageTag("en-US")).description())
-                .isEqualTo("This Passkey sign-in request has expired. Please start sign-in again");
+                .isEqualTo("The authentication challenge has expired");
 
         IamResponsePolicies policies = new ApolloProtocolFailureRenderingConfiguration()
                 .apolloIamResponsePolicies(catalog);

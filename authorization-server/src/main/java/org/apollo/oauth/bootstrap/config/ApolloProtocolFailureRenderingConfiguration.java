@@ -6,31 +6,24 @@ import org.apollo.oauth.iam.authorization.infrastructure.introspection.ApolloInt
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * <p>
  * Apollo 协议错误渲染装配
  * </p>
  * <p>
- * 在标准目录之上提供中文协议描述和 Passkey 断言失败的可区分错误码，并把它注册进唯一的
- * {@link IamResponsePolicies}。错误渲染器按请求语言选择目录项；业务服务端未携带
- * {@code Accept-Language} 时使用中文默认，面向浏览器的请求仍可通过 {@code en-US} 返回英文。
+ * 框架标准目录已内置中英文案（iam-core protocol-errors_zh + Java 内英文默认）；宿主经
+ * {@link ResourceBundleProtocolErrorCatalog} 只声明自有多语言契约——扩展错误码与有意覆写的
+ * properties 文件（{@code i18n/apollo-protocol-errors_<locale>.properties}），命中即覆写、
+ * 未命中回落框架文案，新增语言只需加文件。服务端到服务端请求未声明语言时默认中文。
  * </p>
  * <p>
- * 文案存放于 {@code src/main/resources/i18n/apollo-protocol-errors_zh.properties}（中文全量）
- * 与 {@code apollo-protocol-errors_en.properties}（英文覆写）两份 ResourceBundle properties，
- * 经 {@link ProtocolErrorCatalog} 的 locale 机制生效；目录装配保持「中文优先、英文回退标准目录」
- * 的选择逻辑不变。文案变更必须同步 {@code ApolloProtocolErrorMessagesPinnedTest} 的固化对照表。
- * </p>
- * <p>
- * 之所以需要新错误码：设备侧的旧 Passkey 不会因服务端撤销而消失，浏览器仍会提交它；若只返回通用失败，
- * 用户无法得知「需要先清理设备侧凭据」。状态策略对未登记的错误码默认返回 400，符合这类客户端可修复错误的语义。
+ * 防漂移：宿主束的键应限于宿主扩展码（当前为 Passkey 断言失败的三个可区分错误码）与显式声明的
+ * 框架码覆写白名单，由 {@code ApolloProtocolErrorMessagesPinnedTest} 的键域校验锁死；
+ * 框架标准文案不得在此复制维护。
  * </p>
  *
  * @author zhouxinlei
@@ -41,72 +34,22 @@ import java.util.*;
 public class ApolloProtocolFailureRenderingConfiguration {
 
     /**
-     * 中文文案资源（classpath 相对路径）。
+     * 宿主扩展码文案资源束基础名（classpath 相对，不含语言后缀与 .properties）。
      */
-    private static final String CHINESE_RESOURCE = "i18n/apollo-protocol-errors_zh.properties";
+    private static final String HOST_ERROR_BUNDLE = "i18n/apollo-protocol-errors";
 
     /**
-     * 英文覆写文案资源（classpath 相对路径）。
-     */
-    private static final String ENGLISH_RESOURCE = "i18n/apollo-protocol-errors_en.properties";
-
-    /**
-     * 可重试标记键后缀；缺省视为不可重试。
-     */
-
-    /**
-     * 标准协议错误目录 + Passkey 断言失败错误码。
+     * 标准目录 + 宿主扩展码多语言覆写目录。
      *
      * @return 协议错误目录
      */
     @Bean
     public ProtocolErrorCatalog apolloProtocolErrorCatalog() {
-        // 委托标准目录而不是重建它：标准集合中存在同码多描述项（例如 server_error），
-        // 直接交给 DefaultProtocolErrorCatalog 会触发 duplicate error descriptor 校验。
-        ProtocolErrorCatalog standard = DefaultProtocolErrorCatalog.standard();
-        return new ProtocolErrorCatalog() {
-            @Override
-            public ProtocolErrorDescriptor descriptor(String code) {
-                ProtocolErrorDescriptor extension = englishOverrideDescriptors().get(code);
-                return extension != null ? extension : standard.descriptor(code);
-            }
-
-            @Override
-            public ProtocolErrorDescriptor descriptor(String code, Locale locale) {
-                if (isChineseOrDefault(locale)) {
-                    ProtocolErrorDescriptor chinese = chineseDescriptors().get(code);
-                    if (chinese != null) {
-                        return chinese;
-                    }
-                    return standard.descriptor(code, locale);
-                }
-                ProtocolErrorDescriptor english = englishOverrideDescriptors().get(code);
-                return english != null ? english : standard.descriptor(code, locale);
-            }
-
-            @Override
-            public Collection<ProtocolErrorDescriptor> descriptors() {
-                Map<String, ProtocolErrorDescriptor> merged = new LinkedHashMap<>();
-                for (ProtocolErrorDescriptor descriptor : standard.descriptors()) {
-                    merged.put(descriptor.code(), descriptor);
-                }
-                merged.putAll(englishOverrideDescriptors());
-                return Collections.unmodifiableCollection(merged.values());
-            }
-
-            @Override
-            public Collection<ProtocolErrorDescriptor> descriptors(Locale locale) {
-                if (!isChineseOrDefault(locale)) {
-                    return descriptors();
-                }
-                Map<String, ProtocolErrorDescriptor> merged = new LinkedHashMap<>();
-                for (ProtocolErrorDescriptor descriptor : standard.descriptors(locale)) {
-                    merged.put(descriptor.code(), descriptor);
-                }
-                merged.putAll(chineseDescriptors());
-                return Collections.unmodifiableCollection(merged.values());
-            }
-        };
+        return ResourceBundleProtocolErrorCatalog.overStandard()
+                .bundle(HOST_ERROR_BUNDLE)
+                .classLoader(ApolloProtocolFailureRenderingConfiguration.class.getClassLoader())
+                .defaultLocale(Locale.SIMPLIFIED_CHINESE)
+                .build();
     }
 
     /**
@@ -148,83 +91,4 @@ public class ApolloProtocolFailureRenderingConfiguration {
         return extensions;
     }
 
-    /**
-     * 判断是否使用 Apollo 默认中文描述。
-     *
-     * @param locale 请求语言；{@code null} 表示服务端到服务端请求未声明语言
-     * @return 中文或默认语言时返回 true
-     */
-    private static boolean isChineseOrDefault(Locale locale) {
-        return locale == null || "zh".equalsIgnoreCase(locale.getLanguage());
-    }
-
-    /**
-     * Apollo 中文协议描述。标准码与 Passkey 扩展码统一收敛，保证客户端不会拿到中英混用的错误解释。
-     *
-     * @return 覆盖描述清单
-     */
-    private static Map<String, ProtocolErrorDescriptor> chineseDescriptors() {
-        return DescriptorCache.CHINESE;
-    }
-
-    /**
-     * 非 Chinese 请求下仍必须可区分的 Apollo 扩展错误。
-     *
-     * @return 英文扩展描述清单
-     */
-    private static Map<String, ProtocolErrorDescriptor> englishOverrideDescriptors() {
-        return DescriptorCache.ENGLISH;
-    }
-
-    /**
-     * 从 classpath properties 加载描述符；文件缺失、条目空白或存在孤立可重试标记时启动即失败。
-     *
-     * @param resource properties 资源路径
-     * @return 以错误码为键的只读描述符表，顺序与文件一致
-     */
-    private static Map<String, ProtocolErrorDescriptor> loadDescriptors(String resource) {
-        try (InputStream stream = ApolloProtocolFailureRenderingConfiguration.class.getClassLoader()
-                .getResourceAsStream(resource)) {
-            if (stream == null) {
-                throw new IllegalStateException("协议错误文案资源缺失: " + resource);
-            }
-            // 显式 UTF-8：JDK 8 的 ResourceBundle 默认按 ISO-8859-1 读取 properties，中文会乱码。
-            ResourceBundle bundle = new PropertyResourceBundle(utf8Reader(stream));
-            for (String key : bundle.keySet()) {
-            }
-            Map<String, ProtocolErrorDescriptor> descriptors = new LinkedHashMap<>();
-            for (String key : bundle.keySet()) {
-                String description = bundle.getString(key);
-                if (description == null || description.trim().isEmpty()) {
-                    throw new IllegalStateException("协议错误文案为空: " + resource + "#" + key);
-                }
-                descriptors.put(key, new ProtocolErrorDescriptor(key, description, null));
-            }
-            if (descriptors.isEmpty()) {
-                throw new IllegalStateException("协议错误文案为空文件: " + resource);
-            }
-            return Collections.unmodifiableMap(descriptors);
-        } catch (IOException ex) {
-            throw new IllegalStateException("协议错误文案资源读取失败: " + resource, ex);
-        }
-    }
-
-    private static Reader utf8Reader(InputStream stream) {
-        return new InputStreamReader(stream, StandardCharsets.UTF_8);
-    }
-
-    /**
-     * 描述符缓存：类加载时读一次 properties，避免目录每次查询都重新解析文件。
-     */
-    private static final class DescriptorCache {
-
-        private static final Map<String, ProtocolErrorDescriptor> CHINESE =
-                loadDescriptors(CHINESE_RESOURCE);
-
-        private static final Map<String, ProtocolErrorDescriptor> ENGLISH =
-                loadDescriptors(ENGLISH_RESOURCE);
-
-        private DescriptorCache() {
-        }
-    }
 }
