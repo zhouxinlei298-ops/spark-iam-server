@@ -1,0 +1,72 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="user-plaintext-reveal-flow" name="定向明文用户数据查询流程">
+    <mxGraphModel background="#F2EFE8" grid="0" tooltips="0" connect="0" arrows="0" fold="0" page="0" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="border" value="" style="rounded=0;arcSize=3;fillColor=none;strokeColor=#B9B3AB;strokeWidth=1.5;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="20" width="1614" height="1100" as="geometry"/>
+        </mxCell>
+        <mxCell id="title" value="定向明文用户数据查询：单次 RPC 受控揭示流程" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontStyle=1;fontSize=32;fontColor=#1F1F1C;" vertex="1" parent="1">
+          <mxGeometry x="220" y="60" width="1210" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane-caller" value="已登记调用方" style="swimlane;horizontal=0;startSize=140;rounded=1;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=1.8;fontSize=20;fontColor=#5F5A54;" vertex="1" parent="1">
+          <mxGeometry x="60" y="150" width="1530" height="230" as="geometry"/>
+        </mxCell>
+        <mxCell id="c1" value="revealUserData&#10;定向单用户 · 单次 RPC" style="rounded=1;whiteSpace=wrap;arcSize=50;fillColor=#F8E9E1;strokeColor=#D88966;strokeWidth=1.8;fontColor=#D88966;fontSize=16;fontStyle=1;" vertex="1" parent="lane-caller">
+          <mxGeometry x="160" y="80" width="280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="c9" value="完整资料（含明文）&#10;无需逐字段拼装" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#CFE8D7;strokeColor=#71AE88;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="lane-caller">
+          <mxGeometry x="1100" y="80" width="240" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane-server" value="授权服务器" style="swimlane;horizontal=0;startSize=140;rounded=1;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=1.8;fontSize=20;fontColor=#5F5A54;" vertex="1" parent="1">
+          <mxGeometry x="60" y="410" width="1530" height="230" as="geometry"/>
+        </mxCell>
+        <mxCell id="s1" value="Dubbo 入口准入&#10;未登记 → ADMN_403 拒绝" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="lane-server">
+          <mxGeometry x="160" y="70" width="220" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="s2" value="租户派生与用途校验&#10;reason ≥ 10 · purpose 矩阵" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="lane-server">
+          <mxGeometry x="460" y="70" width="260" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="s3" value="加载用户实体（单次读）&#10;adp:v1: 信封 · 投影完整" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="lane-server">
+          <mxGeometry x="800" y="70" width="240" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="s8" value="组装定向响应&#10;完整资料 + 明文联系字段" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#CFE8D7;strokeColor=#71AE88;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="lane-server">
+          <mxGeometry x="1120" y="70" width="220" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane-protection" value="保护与审计" style="swimlane;horizontal=0;startSize=140;rounded=1;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=1.8;fontSize=20;fontColor=#5F5A54;" vertex="1" parent="1">
+          <mxGeometry x="60" y="670" width="1530" height="230" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1" value="审计先行&#10;ATTEMPT / PENDING（写失败→拒绝）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="lane-protection">
+          <mxGeometry x="800" y="70" width="240" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2" value="按用途解密 decrypt&#10;RESULT / OK 审计收尾" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="lane-protection">
+          <mxGeometry x="1120" y="70" width="220" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="note" value="契约落点：integrations/administration-api · platform.protection 包 · UserPlaintextDataAdministrationOperations.revealUserData(command)&#10;传输边界：Dubbo-only（登记进传输覆盖架构测试白名单）；复用既有门面：调用方登记 · 租户派生 · purpose 矩阵 · 揭示审计 · decrypt 端口&#10;调用边界收益：用户查询 + 批量揭示（2 次 RPC）收敛为定向接口（1 次 RPC）；服务端内部仍单次读用户" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#EEF3F7;strokeColor=#B7C9D8;strokeWidth=1.5;fontColor=#44515C;fontSize=16;align=left;spacing=14;" vertex="1" parent="1">
+          <mxGeometry x="220" y="940" width="1220" height="120" as="geometry"/></mxCell>
+        <mxCell id="e1" edge="1" source="c1" target="s1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" edge="1" source="s1" target="s2" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" edge="1" source="s2" target="s3" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" edge="1" source="s3" target="p1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" edge="1" source="p1" target="p2" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" edge="1" source="p2" target="s8" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" edge="1" source="s8" target="c9" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

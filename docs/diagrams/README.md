@@ -48,6 +48,8 @@
 | [oauth-host-failure-contract-flow-20261022](oauth-host-failure-contract-flow-20261022.drawio) | OAuth 宿主失败的一次翻译、一次渲染、一次写出边界，区分已知协议失败、未知异常和三种 Servlet 生命周期兜底 |
 | [altcha-challenge-sequence-20261023](altcha-challenge-sequence-20261023.drawio) | 047 公开账号 ALTCHA 人机挑战的宿主内签发与本地校验时序：start 内联下发、Widget 求解、验签/KDF/绑定/Redis 一次性消费与 fail-closed 拒绝 |
 
+| [user-plaintext-reveal-flow-20261027](user-plaintext-reveal-flow-20261027.drawio) | 定向明文用户数据查询接口设计：调用方→授权服务器→数据保护/审计三泳道，单次 RPC 复用既有揭示门面（调用方登记、租户派生、purpose 矩阵、ATTEMPT/RESULT 审计、decrypt 端口） |
+
 ## 设计对比
 
 | 图表 | 内容 |

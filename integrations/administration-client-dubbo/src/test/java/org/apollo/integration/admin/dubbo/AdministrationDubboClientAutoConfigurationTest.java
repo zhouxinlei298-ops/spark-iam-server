@@ -13,6 +13,7 @@ import org.apollo.integration.admin.api.principal.organization.StationAdministra
 import org.apollo.integration.admin.api.platform.area.AreaAdministrationOperations;
 import org.apollo.integration.admin.api.platform.dictionary.DictionaryAdministrationOperations;
 import org.apollo.integration.admin.api.platform.protection.ProtectedFieldRevealAdministrationOperations;
+import org.apollo.integration.admin.api.platform.protection.UserPlaintextDataAdministrationOperations;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -48,6 +49,7 @@ class AdministrationDubboClientAutoConfigurationTest {
                     assertThat(context).hasSingleBean(AreaAdministrationOperations.class);
                     assertThat(context).hasSingleBean(DictionaryAdministrationOperations.class);
                     assertThat(context).hasSingleBean(ProtectedFieldRevealAdministrationOperations.class);
+                    assertThat(context).hasSingleBean(UserPlaintextDataAdministrationOperations.class);
                     assertThat(context).hasSingleBean(org.apollo.integration.admin.api.platform.protection.ProtectedFieldRevealAuditAdministrationOperations.class);
                     // 适配器 Bean 会被失败翻译后置处理器包装，因此对外是契约接口代理。
                     assertThat(Proxy.isProxyClass(context.getBean(UserAdministrationOperations.class).getClass()))

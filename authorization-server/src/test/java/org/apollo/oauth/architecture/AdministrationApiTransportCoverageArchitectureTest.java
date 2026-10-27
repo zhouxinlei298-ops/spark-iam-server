@@ -19,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AdministrationApiTransportCoverageArchitectureTest {
     private static final Set<String> DUBBO_ONLY = new HashSet<>(Arrays.asList(
             "ProtectedFieldRevealAdministrationOperations",
-            "ProtectedFieldRevealAuditAdministrationOperations"));
+            "ProtectedFieldRevealAuditAdministrationOperations",
+            "UserPlaintextDataAdministrationOperations"));
 
     @Test
     void everyPublishedContractHasAnExplicitTransportAndProvider() throws Exception {

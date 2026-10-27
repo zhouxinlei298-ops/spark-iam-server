@@ -39,6 +39,9 @@ import org.springframework.stereotype.Service;
  * 受控短生命周期受保护字段明文的领域边界。
  * 普通读取路径只使用保护投影，禁止调用本服务隐式解密。
  *
+ * <p>公开入口只有 {@link #reveal}，保持 owner 无关；定向单用户等 owner 形态组合由同包
+ * 组合服务消费包私有内核 {@link #doReveal} 完成，本类不按主体类型增长公开方法。</p>
+ *
  * @author zhouxinlei
  * @since 2026-08-20
  */
@@ -102,35 +105,53 @@ public class ProtectedFieldRevealApplicationService {
      * @return 按主体和字段返回的结果
      */
     public ProtectedFieldRevealResult reveal(ProtectedFieldRevealCommand command) {
+        return doReveal(command).getResult();
+    }
+
+    /**
+     * 揭示内核：执行完整门面步骤并返回已加载的主体实体。
+     *
+     * <p>仅供同包定向组合服务复用同一次主体读取，避免为映射轮廓字段重复查询；
+     * 请求级拒绝时不携带主体实体。语义与 {@link #reveal} 完全一致。</p>
+     *
+     * @param command 揭示命令；不含调用方与租户等自报身份字段
+     * @return 含请求级错误码、已加载主体实体与揭示结果的内核执行结果
+     */
+    RevealExecution doReveal(ProtectedFieldRevealCommand command) {
         String callerId = revealCallerProvider.currentCallerId();
         if (!revealCallerRegistry.isRegistered(callerId)) {
-            return rejected(command, ProtectedFieldRevealErrorCode.CALLER_NOT_ALLOWED);
+            return RevealExecution.rejected(ProtectedFieldRevealErrorCode.CALLER_NOT_ALLOWED,
+                    rejected(command, ProtectedFieldRevealErrorCode.CALLER_NOT_ALLOWED));
         }
         String tenantId = currentTenantProvider.currentTenantId();
         if (StringUtils.isBlank(tenantId)) {
             // 租户上下文缺失按不匹配处理：任何字段查询都不得在无租户限定的前提下执行。
-            return rejected(command, ProtectedFieldRevealErrorCode.TENANT_MISMATCH);
+            return RevealExecution.rejected(ProtectedFieldRevealErrorCode.TENANT_MISMATCH,
+                    rejected(command, ProtectedFieldRevealErrorCode.TENANT_MISMATCH));
         }
         ProtectedFieldRevealErrorCode validation = validate(command);
         if (validation != ProtectedFieldRevealErrorCode.OK) {
-            return rejected(command, validation);
+            return RevealExecution.rejected(validation, rejected(command, validation));
         }
 
         List<Long> ownerIds = distinct(command.getOwnerIds());
         List<String> fieldCodes = distinctStrings(command.getFieldCodes());
         Map<Long, Object> owners = owners(command.getOwnerType(), ownerIds);
         if (owners.size() != ownerIds.size()) {
-            return rejected(command, ProtectedFieldRevealErrorCode.OWNER_NOT_FOUND);
+            return RevealExecution.rejected(ProtectedFieldRevealErrorCode.OWNER_NOT_FOUND,
+                    rejected(command, ProtectedFieldRevealErrorCode.OWNER_NOT_FOUND));
         }
         for (Object owner : owners.values()) {
             if (!tenantId.equals(property(owner, "tenantId"))) {
-                return rejected(command, ProtectedFieldRevealErrorCode.TENANT_MISMATCH);
+                return RevealExecution.rejected(ProtectedFieldRevealErrorCode.TENANT_MISMATCH,
+                        rejected(command, ProtectedFieldRevealErrorCode.TENANT_MISMATCH));
             }
         }
         for (String fieldCode : fieldCodes) {
             if (!descriptorRegistry.contains(command.getOwnerType(), fieldCode)
                     || !purposeAllows(command.getPurpose(), command.getOwnerType(), fieldCode)) {
-                return rejected(command, ProtectedFieldRevealErrorCode.FIELD_NOT_ALLOWED);
+                return RevealExecution.rejected(ProtectedFieldRevealErrorCode.FIELD_NOT_ALLOWED,
+                        rejected(command, ProtectedFieldRevealErrorCode.FIELD_NOT_ALLOWED));
             }
         }
         List<ProtectedProjectionView> projections = revealOperations.listProjections(tenantId,
@@ -144,13 +165,15 @@ public class ProtectedFieldRevealApplicationService {
                 String ciphertext = ciphertext(command.getOwnerType(), fieldCode, owners.get(ownerId));
                 if (projection == null || StringUtils.isBlank(projection.getMaskedValue()) || StringUtils.isBlank(projection.getEqIdx())
                         || !StringUtils.startsWith(ciphertext, ENVELOPE_PREFIX)) {
-                    return rejected(command, ProtectedFieldRevealErrorCode.PROJECTION_MISSING);
+                    return RevealExecution.rejected(ProtectedFieldRevealErrorCode.PROJECTION_MISSING,
+                            rejected(command, ProtectedFieldRevealErrorCode.PROJECTION_MISSING));
                 }
             }
         }
 
         if (!auditRecorder.record(tenantId, command, callerId, "ATTEMPT", "PENDING")) {
-            return rejected(command, ProtectedFieldRevealErrorCode.AUDIT_UNAVAILABLE);
+            return RevealExecution.rejected(ProtectedFieldRevealErrorCode.AUDIT_UNAVAILABLE,
+                    rejected(command, ProtectedFieldRevealErrorCode.AUDIT_UNAVAILABLE));
         }
 
         List<ProtectedFieldRevealItemResult> results = new ArrayList<>();
@@ -172,12 +195,14 @@ public class ProtectedFieldRevealApplicationService {
         } catch (RuntimeException ignored) {
             auditRecorder.record(tenantId, command, callerId, "RESULT",
                     ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE.name());
-            return rejected(command, ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE);
+            return RevealExecution.rejected(ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE,
+                    rejected(command, ProtectedFieldRevealErrorCode.DATA_PROTECTION_UNAVAILABLE));
         }
         if (!auditRecorder.record(tenantId, command, callerId, "RESULT", ProtectedFieldRevealErrorCode.OK.name())) {
-            return rejected(command, ProtectedFieldRevealErrorCode.AUDIT_UNAVAILABLE);
+            return RevealExecution.rejected(ProtectedFieldRevealErrorCode.AUDIT_UNAVAILABLE,
+                    rejected(command, ProtectedFieldRevealErrorCode.AUDIT_UNAVAILABLE));
         }
-        return ProtectedFieldRevealResult.builder().items(results).build();
+        return RevealExecution.success(owners, ProtectedFieldRevealResult.builder().items(results).build());
     }
 
     private ProtectedFieldRevealErrorCode validate(ProtectedFieldRevealCommand command) {
@@ -208,7 +233,7 @@ public class ProtectedFieldRevealApplicationService {
      * @param fieldCode 保护字段编码
      * @return 是否允许该用途读取该字段
      */
-    private boolean purposeAllows(ProtectedFieldPurpose purpose, String ownerType, String fieldCode) {
+    static boolean purposeAllows(ProtectedFieldPurpose purpose, String ownerType, String fieldCode) {
         if (purpose == null) {
             return false;
         }
@@ -304,5 +329,43 @@ public class ProtectedFieldRevealApplicationService {
 
     private static List<String> distinctStrings(List<String> values) {
         return new ArrayList<>(new LinkedHashSet<>(values));
+    }
+
+    /**
+     * 揭示内核执行结果：请求级拒绝码（成功为 null）、已加载主体实体（拒绝时为空）
+     * 与揭示结果。仅供同包组合服务消费，不进入对外契约。
+     */
+    static final class RevealExecution {
+
+        private final ProtectedFieldRevealErrorCode errorCode;
+        private final Map<Long, Object> owners;
+        private final ProtectedFieldRevealResult result;
+
+        private RevealExecution(ProtectedFieldRevealErrorCode errorCode, Map<Long, Object> owners,
+                                ProtectedFieldRevealResult result) {
+            this.errorCode = errorCode;
+            this.owners = owners;
+            this.result = result;
+        }
+
+        static RevealExecution rejected(ProtectedFieldRevealErrorCode errorCode, ProtectedFieldRevealResult result) {
+            return new RevealExecution(errorCode, Collections.emptyMap(), result);
+        }
+
+        static RevealExecution success(Map<Long, Object> owners, ProtectedFieldRevealResult result) {
+            return new RevealExecution(null, owners, result);
+        }
+
+        ProtectedFieldRevealErrorCode getErrorCode() {
+            return errorCode;
+        }
+
+        Map<Long, Object> getOwners() {
+            return owners;
+        }
+
+        ProtectedFieldRevealResult getResult() {
+            return result;
+        }
     }
 }

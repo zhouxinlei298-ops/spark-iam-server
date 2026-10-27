@@ -79,6 +79,40 @@ public final class ProtectedFieldRevealContractMapper {
         return builder.build();
     }
 
+    public static org.apollo.oauth.administration.platform.application.model.UserPlaintextDataCommand toApplication(org.apollo.integration.admin.api.platform.protection.command.UserPlaintextDataCommand value) {
+        if (value == null) { return null; }
+        org.apollo.oauth.administration.platform.application.model.UserPlaintextDataCommand result = new org.apollo.oauth.administration.platform.application.model.UserPlaintextDataCommand();
+        result.setUserId(value.getUserId());
+        result.setFieldCodes(value.getFieldCodes() == null ? null : new ArrayList<>(value.getFieldCodes()));
+        result.setPurpose(value.getPurpose() == null ? null : org.apollo.oauth.administration.platform.application.model.ProtectedFieldPurpose.valueOf(value.getPurpose().name()));
+        result.setReason(value.getReason());
+        result.setCorrelationId(value.getCorrelationId());
+        return result;
+    }
+
+    public static org.apollo.integration.admin.api.platform.protection.result.UserPlaintextDataResult toContract(org.apollo.oauth.administration.platform.application.model.UserPlaintextDataResult value) {
+        if (value == null) { return null; }
+        org.apollo.integration.admin.api.platform.protection.result.UserPlaintextDataResult.UserPlaintextDataResultBuilder builder = org.apollo.integration.admin.api.platform.protection.result.UserPlaintextDataResult.builder();
+        builder.errorCode(value.getErrorCode() == null ? null : org.apollo.integration.admin.api.platform.protection.ProtectedFieldRevealErrorCode.valueOf(value.getErrorCode().name()));
+        builder.userId(value.getUserId());
+        builder.userCode(value.getUserCode());
+        builder.userType(value.getUserType());
+        builder.username(value.getUsername());
+        builder.name(value.getName());
+        builder.nickname(value.getNickname());
+        builder.email(value.getEmail());
+        builder.emailVerified(value.getEmailVerified());
+        builder.phoneNumber(value.getPhoneNumber());
+        builder.phoneNumberVerified(value.getPhoneNumberVerified());
+        builder.birthdate(value.getBirthdate());
+        builder.gender(value.getGender());
+        builder.address(value.getAddress());
+        builder.avatar(value.getAvatar());
+        builder.positionStatus(value.getPositionStatus());
+        builder.status(value.getStatus());
+        return builder.build();
+    }
+
     public static org.apollo.integration.admin.api.shared.paging.PageResult<org.apollo.integration.admin.api.platform.protection.result.ProtectedFieldRevealAuditResult> toContract(
             org.apollo.oauth.administration.platform.application.model.PageResult<org.apollo.oauth.administration.platform.application.model.ProtectedFieldRevealAuditResult> page) {
         if (page == null) { return null; }

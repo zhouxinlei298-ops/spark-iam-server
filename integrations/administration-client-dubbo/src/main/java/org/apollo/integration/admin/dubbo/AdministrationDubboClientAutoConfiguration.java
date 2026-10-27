@@ -12,6 +12,7 @@ import org.apollo.integration.admin.api.platform.area.AreaAdministrationOperatio
 import org.apollo.integration.admin.api.platform.dictionary.DictionaryAdministrationOperations;
 import org.apollo.integration.admin.api.platform.protection.ProtectedFieldRevealAdministrationOperations;
 import org.apollo.integration.admin.api.platform.protection.ProtectedFieldRevealAuditAdministrationOperations;
+import org.apollo.integration.admin.api.platform.protection.UserPlaintextDataAdministrationOperations;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -157,6 +158,18 @@ public class AdministrationDubboClientAutoConfiguration {
     @Primary
     public ProtectedFieldRevealAdministrationOperations protectedFieldRevealAdministrationOperations() {
         return new DubboProtectedFieldRevealAdministrationOperations();
+    }
+
+    /**
+     * 注册定向单用户明文数据揭示契约 Dubbo 适配器。
+     *
+     * @return 定向揭示契约适配器
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    @Primary
+    public UserPlaintextDataAdministrationOperations userPlaintextDataAdministrationOperations() {
+        return new DubboUserPlaintextDataAdministrationOperations();
     }
 
     /**
