@@ -39,4 +39,15 @@ public class SparkIamWebConfiguration {
     public AuthorizationServerSecurityEndpointContributor apolloAuthorizationInteractionSecurityEndpoints() {
         return () -> java.util.Arrays.asList("/oauth/interactions/**", "/actuator/health");
     }
+
+    /**
+     * 客户端资源契约端点（049 号计划增量 1）：进入协议安全链放行范围；
+     * 请求边界上下文绑定由 {@code spark-iam.authorization-server.endpoints.additional} 同步登记。
+     *
+     * @return 处理结果
+     */
+    @Bean
+    public AuthorizationServerSecurityEndpointContributor registeredResourcesContractSecurityEndpoints() {
+        return () -> java.util.Collections.singletonList("/oauth/registered-resources");
+    }
 }

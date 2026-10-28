@@ -38,6 +38,9 @@ public class ApplicationProtocolProfileVO implements Serializable {
     @ApiModelProperty("协议 profile：apollo-projected / standard-jwt-oidc / introspection-only")
     private String protocolProfile;
 
+    @ApiModelProperty("部署级受众策略：pass-through / default-client / required-resource（未配置部署策略时为 pass-through）")
+    private String audiencePolicy;
+
     @ApiModelProperty("profile 配置版本")
     private long profileVersion;
 

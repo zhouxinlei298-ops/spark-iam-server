@@ -87,6 +87,34 @@ class ApplicationProtocolProfileRepositoryImplTest {
         verify(profiles, times(1)).findForProtocol("app");
         verify(bindings, times(1)).findForProtocol("app");
     }
+
+    @Test
+    void contractQueryCarriesCatalogDisplayNameOnTheSameFailClosedAdmission() {
+        registered();
+        binding.setResourceDisplayName("订单服务");
+
+        org.apollo.oauth.administration.shared.contract.application.RegisteredResourceContractSnapshot
+                contract = repository.findContractByAppId("app").get();
+
+        assertThat(contract.getAppId()).isEqualTo("app");
+        assertThat(contract.getResources()).hasSize(1);
+        assertThat(contract.getResources().get(0).getResourceIndicator())
+                .isEqualTo("https://api.example.com/orders");
+        assertThat(contract.getResources().get(0).getDisplayName()).isEqualTo("订单服务");
+        assertThat(contract.getResources().get(0).getAudience())
+                .isEqualTo("https://api.example.com/orders");
+    }
+
+    @Test
+    void contractQueryStaysFailClosedAndToleratesMissingDisplayName() {
+        registered();
+        binding.setResourceDisplayName(null);
+        assertThat(repository.findContractByAppId("app").get().getResources().get(0).getDisplayName())
+                .isNull();
+
+        binding.setResourceTenantId("t2"); binding.setResourceDisplayName("外部目录名");
+        assertThat(repository.findContractByAppId("app")).isEmpty();
+    }
     @Test
     void rejectsForeignTenantOrDisabledOrOrphanResourceAndUnknownProfile() {
         registered(); binding.setResourceTenantId("t2");

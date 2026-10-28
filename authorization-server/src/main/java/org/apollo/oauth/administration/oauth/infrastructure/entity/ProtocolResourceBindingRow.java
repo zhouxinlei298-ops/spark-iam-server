@@ -51,4 +51,7 @@ public class ProtocolResourceBindingRow implements Serializable {
     @ApiModelProperty("资源目录版本；孤儿绑定时为空")
     private Long resourceVersion;
 
+    @ApiModelProperty("资源目录展示名；孤儿绑定时为空，仅供契约展示，不参与准入判定")
+    private String resourceDisplayName;
+
 }

@@ -1,7 +1,9 @@
 package org.apollo.oauth.administration.oauth.infrastructure.repository;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.apollo.oauth.administration.oauth.domain.repository.ApplicationProtocolProfileRepository;
@@ -19,6 +21,9 @@ import org.apollo.oauth.administration.shared.contract.application.ApplicationPr
 import org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileType;
 import org.apollo.oauth.administration.shared.contract.application.ApplicationResourceBindingSnapshot;
 import org.apollo.oauth.administration.shared.contract.application.ProtocolResourceUri;
+import org.apollo.oauth.administration.shared.contract.application.RegisteredResourceContractEntry;
+import org.apollo.oauth.administration.shared.contract.application.RegisteredResourceContractQuery;
+import org.apollo.oauth.administration.shared.contract.application.RegisteredResourceContractSnapshot;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Isolation;
@@ -29,13 +34,17 @@ import org.springframework.transaction.annotation.Transactional;
  * 无跨请求缓存的 profile 仓储；非法登记返回空，数据库故障向上传播
  * </p>
  *
+ * <p>契约查询 {@link #findContractByAppId(String)} 复用同一准入快照并补充目录展示名，
+ * fail-closed 语义与运行期读取完全一致。</p>
+ *
  * @author zhouxinlei
  * @version 1.0
  * @since 2026-10-16
  */
 @Repository
 @RequiredArgsConstructor
-public class ApplicationProtocolProfileRepositoryImpl implements ApplicationProtocolProfileRepository {
+public class ApplicationProtocolProfileRepositoryImpl implements ApplicationProtocolProfileRepository,
+        RegisteredResourceContractQuery {
     private final ApplicationProtocolProfileMapper profileMapper;
     private final ApplicationResourceBindingMapper bindingMapper;
     private final ApiResourceMapper apiResourceMapper;
@@ -89,6 +98,37 @@ public class ApplicationProtocolProfileRepositoryImpl implements ApplicationProt
         } catch (IllegalArgumentException exception) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * 契约查询：准入校验完全复用 {@link #findByAppId(String)}，仅补充目录展示名。
+     *
+     * <p>外层方法持有 REPEATABLE_READ 只读事务，内部两次读取（准入快照与展示名投影）
+     * 处于同一事务快照；展示名行取自同一联查投影，孤儿行在准入校验中已被拒绝，
+     * 缺失展示名只降级为 {@code null}，不影响契约下发范围。</p>
+     *
+     * @param appId 可信应用标识
+     * @return 契约快照；准入校验 fail-closed 时为空
+     */
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<RegisteredResourceContractSnapshot> findContractByAppId(String appId) {
+        return findByAppId(appId).map(profile -> {
+            Map<String, String> displayNames = new HashMap<>();
+            for (ProtocolResourceBindingRow row : bindingMapper.findForProtocol(appId)) {
+                if (row != null && row.getResourceDisplayName() != null) {
+                    displayNames.put(row.getResourceIndicator(), row.getResourceDisplayName());
+                }
+            }
+            List<RegisteredResourceContractEntry> entries = new ArrayList<>();
+            for (ApplicationResourceBindingSnapshot binding : profile.getResources()) {
+                entries.add(new RegisteredResourceContractEntry(binding.getResourceIndicator(),
+                        binding.getAudience(),
+                        displayNames.get(binding.getResourceIndicator()), binding.getVersion()));
+            }
+            return new RegisteredResourceContractSnapshot(profile.getAppId(), profile.getTenantId(),
+                    profile.getProfileVersion(), entries);
+        });
     }
 
     /** {@inheritDoc} */

@@ -41,6 +41,8 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
     private final ApiResourceMapper apiResourceMapper;
     private final CurrentTenantProvider currentTenantProvider;
     private final org.apollo.oauth.administration.oauth.infrastructure.config.ResourceCatalogProperties resourceCatalogProperties;
+    private final org.apollo.oauth.administration.shared.contract.application.ProtocolPlaneAudiencePolicyReader
+            audiencePolicyReader;
 
     /**
      * 创建只读目录服务。
@@ -48,16 +50,20 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
      * @param applicationProtocolProfileRepository 应用 profile 与绑定仓储
      * @param apiResourceMapper                    资源目录 Mapper
      * @param currentTenantProvider                当前租户读取端口（平台资源维护权限判定）
+     * @param audiencePolicyReader                 部署级受众策略读取端口（展示与真值分离）
      */
     public ApplicationResourceCatalogServiceImpl(
             ApplicationProtocolProfileRepository applicationProtocolProfileRepository,
             ApiResourceMapper apiResourceMapper,
             CurrentTenantProvider currentTenantProvider,
-            org.apollo.oauth.administration.oauth.infrastructure.config.ResourceCatalogProperties resourceCatalogProperties) {
+            org.apollo.oauth.administration.oauth.infrastructure.config.ResourceCatalogProperties resourceCatalogProperties,
+            org.apollo.oauth.administration.shared.contract.application.ProtocolPlaneAudiencePolicyReader
+            audiencePolicyReader) {
         this.applicationProtocolProfileRepository = applicationProtocolProfileRepository;
         this.apiResourceMapper = apiResourceMapper;
         this.currentTenantProvider = currentTenantProvider;
         this.resourceCatalogProperties = resourceCatalogProperties;
+        this.audiencePolicyReader = audiencePolicyReader;
     }
 
     @Override
@@ -76,6 +82,7 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
         vo.setAppId(profile.getAppId());
         vo.setTenantId(profile.getTenantId());
         vo.setProtocolProfile(profile.getProtocolProfile().value());
+        vo.setAudiencePolicy(audiencePolicyReader.audiencePolicyValue());
         vo.setProfileVersion(profile.getProfileVersion());
         List<ApplicationProtocolProfileVO.ResourceBindingVO> resources = new ArrayList<>();
         for (ApplicationResourceBindingSnapshot binding : profile.getResources()) {

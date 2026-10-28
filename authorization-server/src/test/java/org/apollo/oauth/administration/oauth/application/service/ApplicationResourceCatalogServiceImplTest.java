@@ -41,13 +41,19 @@ class ApplicationResourceCatalogServiceImplTest {
     @Mock
     private org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider currentTenantProvider;
 
+    /** 受众策略读取端口替身：按用例改写 deploymentAudiencePolicy 即可，无需 Mockito 桩。 */
+    private String deploymentAudiencePolicy = "required-resource";
+    private final org.apollo.oauth.administration.shared.contract.application.ProtocolPlaneAudiencePolicyReader
+            audiencePolicyReader = () -> deploymentAudiencePolicy;
+
     private ApplicationResourceCatalogServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new ApplicationResourceCatalogServiceImpl(applicationProtocolProfileRepository,
                 apiResourceMapper, currentTenantProvider,
-                new org.apollo.oauth.administration.oauth.infrastructure.config.ResourceCatalogProperties());
+                new org.apollo.oauth.administration.oauth.infrastructure.config.ResourceCatalogProperties(),
+                audiencePolicyReader);
     }
 
     @Test
@@ -73,6 +79,28 @@ class ApplicationResourceCatalogServiceImplTest {
 
         assertNull(service.protocolProfile(APP_ID), "fail-closed：缺失/停用/非法配置不得回落默认");
         assertNull(service.protocolProfile(" "), "空 appId 直接拒绝，不查询数据库");
+    }
+
+    @Test
+    void exposesTheDeploymentAudiencePolicyAlongsideTheBindings() {
+        when(applicationProtocolProfileRepository.findByAppId(APP_ID)).thenReturn(Optional.of(
+                new ApplicationProtocolProfileSnapshot(APP_ID, "tenant-a",
+                        ApplicationProtocolProfileType.APOLLO_PROJECTED, 3L,
+                        Collections.singletonList(new ApplicationResourceBindingSnapshot(RESOURCE, null, 2L)))));
+        deploymentAudiencePolicy = "required-resource";
+
+        assertEquals("required-resource", service.protocolProfile(APP_ID).getAudiencePolicy());
+    }
+
+    @Test
+    void reportsPassThroughWhenTheDeploymentPolicyIsNotAssembled() {
+        when(applicationProtocolProfileRepository.findByAppId(APP_ID)).thenReturn(Optional.of(
+                new ApplicationProtocolProfileSnapshot(APP_ID, "tenant-a",
+                        ApplicationProtocolProfileType.APOLLO_PROJECTED, 3L, Collections.emptyList())));
+        deploymentAudiencePolicy = "pass-through";
+
+        assertEquals("pass-through", service.protocolProfile(APP_ID).getAudiencePolicy(),
+                "策略 Bean 未装配（issuer 未配置）时输出 pass-through，与框架缺省行为一致");
     }
 
     @Test
@@ -201,7 +229,8 @@ class ApplicationResourceCatalogServiceImplTest {
                 new org.apollo.oauth.administration.oauth.infrastructure.config.ResourceCatalogProperties();
         properties.setAllowedDomainSuffixes(Collections.singletonList("example.com"));
         ApplicationResourceCatalogServiceImpl restricted = new ApplicationResourceCatalogServiceImpl(
-                applicationProtocolProfileRepository, apiResourceMapper, currentTenantProvider, properties);
+                applicationProtocolProfileRepository, apiResourceMapper, currentTenantProvider, properties,
+                audiencePolicyReader);
         when(applicationProtocolProfileRepository.saveResource(any())).thenReturn(RESOURCE);
 
         // 白名单后缀的子域与精确命中放行

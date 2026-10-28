@@ -120,3 +120,10 @@ dubbo:
   scan:
     # 接口实现类扫描
     base-packages: org.apollo.oauth.administration
+
+spark-iam:
+  authorization-server:
+    endpoints:
+      # 客户端资源契约端点（049 计划增量 1）：进入协议边界上下文绑定与安全链放行范围
+      additional:
+        - /oauth/registered-resources

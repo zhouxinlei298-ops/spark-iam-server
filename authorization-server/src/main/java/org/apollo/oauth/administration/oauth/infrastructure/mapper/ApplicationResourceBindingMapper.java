@@ -25,7 +25,8 @@ public interface ApplicationResourceBindingMapper extends BaseMapper<Application
      */
     @InterceptorIgnore(tenantLine = "true")
     @Select("SELECT b.tenant_id,b.resource_indicator,b.audience,CASE WHEN b.enabled IN(0,1) THEN b.enabled ELSE NULL END AS enabled,b.version, "
-            + "r.tenant_id AS resource_tenant_id,r.resource_scope,(r.enabled=1) AS resource_enabled,r.version AS resource_version "
+            + "r.tenant_id AS resource_tenant_id,r.resource_scope,(r.enabled=1) AS resource_enabled,r.version AS resource_version,"
+            + "r.display_name AS resource_display_name "
             + "FROM sys_application_resource_binding b LEFT JOIN sys_api_resource r "
             + "ON r.resource_indicator=b.resource_indicator WHERE b.app_id=#{appId} ORDER BY b.resource_indicator")
     List<ProtocolResourceBindingRow> findForProtocol(@Param("appId") String appId);

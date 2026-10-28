@@ -20,7 +20,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @since 2026-10-16
  */
 @ConfigurationProperties(prefix = "spark.iam.protocol-plane")
-public class ApolloProtocolPlaneProperties {
+public class ApolloProtocolPlaneProperties
+        implements org.apollo.oauth.administration.shared.contract.application.ProtocolPlaneAudiencePolicyReader {
 
     /**
      * 对外稳定 issuer；必须与部署契约和框架 issuer 完全一致。
@@ -47,6 +48,27 @@ public class ApolloProtocolPlaneProperties {
      * {@code default-client} 允许第一方缺省回退 {@code aud=client_id}。
      */
     private AudiencePolicy audiencePolicy = AudiencePolicy.REQUIRED_RESOURCE;
+
+    /**
+     * 策略 Bean 未装配（{@code spark.iam.protocol-plane.issuer} 未配置）时的对外展示值；
+     * 该状态下框架保持历史行为（带 resource 才写 aud），即 pass-through。
+     */
+    public static final String AUDIENCE_POLICY_PASS_THROUGH = "pass-through";
+
+    /**
+     * 返回受众策略的对外展示值（wire 值）。
+     *
+     * <p>唯一映射事实源：issuer 未配置时返回 {@link #AUDIENCE_POLICY_PASS_THROUGH}（策略 Bean
+     * 未装配，框架缺省行为），否则返回 {@link AudiencePolicy#value()}。展示与契约分发共用本方法，
+     * 不得在别处复制映射逻辑。</p>
+     *
+     * @return pass-through / default-client / required-resource
+     */
+    @java.lang.Override
+    public String audiencePolicyValue() {
+        return issuer == null || issuer.trim().isEmpty()
+                ? AUDIENCE_POLICY_PASS_THROUGH : audiencePolicy.value();
+    }
 
     /**
      * <p>
