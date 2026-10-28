@@ -73,8 +73,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
                 "spark-iam.oauth2.clients.master.redirect-uri=https://localhost:3000/api/bff/callback",
                 "spark-iam.oauth2.clients.master.client-authentication-method=client_secret_post",
                 "spark-iam.oauth2.resource-contract.enabled=true",
-                "spark-iam.oauth2.resource-contract.registration-id=master",
-                "spark-iam.oauth2.resource-contract.auth-transport=post"
+                "spark-iam.oauth2.resource-contract.contracts[0].registration-id=master",
+                "spark-iam.oauth2.resource-contract.contracts[0].auth-transport=post"
         })
 @org.springframework.test.context.ActiveProfiles("local")
 @org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
@@ -94,7 +94,8 @@ class BffContractModeE2ETest {
     @Autowired
     private OAuth2TokenClient tokenClient;
     @Autowired
-    private ResourceContractClient contractClient;
+    private com.github.sparkzxl.iam.oauth2.client.contract.ResourceContractClientRegistry
+            contractRegistry;
     @Autowired
     private TestRestTemplate restTemplate;
 
@@ -152,11 +153,11 @@ class BffContractModeE2ETest {
     void contractModeFailsFastWithMasterBindingAndDecoratesTheTokenClient() {
         // ① 真实装配：契约模式开启后令牌客户端被装饰，契约经 fail-fast 装载（context 已启动即证明）
         assertThat(tokenClient).isInstanceOf(ResourceContractTokenClientDecorator.class);
-        assertThat(contractClient.soleResourceParameter()).containsEntry("resource", RESOURCE);
+        assertThat(contractRegistry.forClient("master").get().soleResourceParameter()).containsEntry("resource", RESOURCE);
 
         // ② 契约内容与绑定同源（resource/audience/display_name 来自目录与绑定行）
         com.github.sparkzxl.iam.oauth2.client.contract.ResourceContract contract =
-                contractClient.current().get();
+                contractRegistry.forClient("master").get().current().get();
         assertThat(contract.getClientId()).isEqualTo("master");
         assertThat(contract.getAudiencePolicy()).isEqualTo("pass-through");
         assertThat(contract.getResources()).hasSize(1);
