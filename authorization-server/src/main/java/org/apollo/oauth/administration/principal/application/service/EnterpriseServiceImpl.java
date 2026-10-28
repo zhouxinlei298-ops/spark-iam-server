@@ -49,6 +49,7 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.*;
 import org.apollo.oauth.protection.operation.ProtectionWritePlan;
 import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
 import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
+import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle;
 import org.apollo.protection.sdk.spring.ProtectedOperation;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaHolder;
@@ -80,6 +81,14 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     private final UserCenterProtectionOperations userCenterProtectionOperations;
     private final ProtectedQueryCriteriaApplier<QueryWrapper<?>> protectedQueryCriteriaApplier;
     private final CurrentTenantProvider currentTenantProvider;
+    private final ProtectedProjectionLifecycle protectedProjectionLifecycle;
+
+    /** 企业联系方式保护字段编码全集，投影引导判定与显式清空共用。 */
+    private static final List<String> ENTERPRISE_PROTECTED_CONTACT_CODES = Arrays.asList(
+            ProtectedFieldCode.ENTERPRISE_LEGAL_PERSON_ID_NUMBER,
+            ProtectedFieldCode.ENTERPRISE_LEGAL_PERSON_PHONE,
+            ProtectedFieldCode.ENTERPRISE_CONTACT_PHONE,
+            ProtectedFieldCode.ENTERPRISE_CONTACT_EMAIL);
 
     /**
      * 分页条件查询
@@ -460,6 +469,20 @@ public class EnterpriseServiceImpl implements EnterpriseService {
     }
 
     private boolean updateEnterpriseWithProtection(Enterprise enterprise, Collection<String> protectedClearFieldCodes) {
+        Set<String> clearFieldCodes = clearFieldCodes(protectedClearFieldCodes);
+        if (requiresProjectionBootstrap(enterprise)) {
+            // 空联系方式字段首次写入时无投影可走 update 掩码回传校验，按新明文引导保护；
+            // 未改动的掩码回传字段由 @PreserveMaskedRoundTrip 在 save 内保留。
+            UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.save(enterprise,
+                    enterprise.getTenantId(), enterprise.getId(), command -> {
+                        if (!updateBootstrappedEnterprise(enterprise, clearFieldCodes)) {
+                            throw new IllegalStateException("企业信息更新失败");
+                        }
+                        return Boolean.TRUE;
+                    });
+            deleteClearedProjections(enterprise.getTenantId(), enterprise.getId(), clearFieldCodes);
+            return Boolean.TRUE.equals(outcome.getValue());
+        }
         UserCenterWriteOutcome<Boolean> outcome = userCenterProtectionOperations.update(
                 enterprise, enterprise.getTenantId(), enterprise.getId(), protectedClearFieldCodes,
                 command -> {
@@ -471,22 +494,83 @@ public class EnterpriseServiceImpl implements EnterpriseService {
         return Boolean.TRUE.equals(outcome.getValue());
     }
 
+    /**
+     * 判定是否需要投影引导：任一非空联系方式字段缺少投影（如空字段从未保护）时走 save 引导分支，
+     * 避免 update 对无投影输入 fail-closed。
+     *
+     * @param enterprise 待更新的企业资料
+     * @return 存在缺投影的非空联系方式字段时为 true
+     */
+    private boolean requiresProjectionBootstrap(Enterprise enterprise) {
+        if (StringUtils.isBlank(enterprise.getLegalPersonIdNumber())
+                && StringUtils.isBlank(enterprise.getLegalPersonPhone())
+                && StringUtils.isBlank(enterprise.getContactPhone())
+                && StringUtils.isBlank(enterprise.getContactEmail())) {
+            return false;
+        }
+        Set<String> fieldCodes = protectedProjectionLifecycle.findFieldCodes(enterprise.getTenantId(),
+                ProtectionOwnerType.Code.ENTERPRISE, enterprise.getId());
+        return (StringUtils.isNotBlank(enterprise.getLegalPersonIdNumber())
+                && !fieldCodes.contains(ProtectedFieldCode.ENTERPRISE_LEGAL_PERSON_ID_NUMBER))
+                || (StringUtils.isNotBlank(enterprise.getLegalPersonPhone())
+                && !fieldCodes.contains(ProtectedFieldCode.ENTERPRISE_LEGAL_PERSON_PHONE))
+                || (StringUtils.isNotBlank(enterprise.getContactPhone())
+                && !fieldCodes.contains(ProtectedFieldCode.ENTERPRISE_CONTACT_PHONE))
+                || (StringUtils.isNotBlank(enterprise.getContactEmail())
+                && !fieldCodes.contains(ProtectedFieldCode.ENTERPRISE_CONTACT_EMAIL));
+    }
+
+    /**
+     * 引导分支持久化：密文已由保护操作器写入实体属性，行级 updateById 配合 NOT_NULL 策略保留未涉及列。
+     *
+     * @param enterprise     已写回密文的企业资料
+     * @param clearFieldCodes 显式清空的联系方式编码
+     * @return 更新成功时为 true
+     */
+    private boolean updateBootstrappedEnterprise(Enterprise enterprise, Set<String> clearFieldCodes) {
+        if (!enterpriseRepository.updateById(enterprise)) {
+            return false;
+        }
+        return clearProtectedContacts(enterprise, clearFieldCodes);
+    }
+
     private boolean updateEnterprise(Enterprise enterprise, ProtectionWritePlan plan) {
         // updateById 保留目标项目的部分更新语义，并在保留掩码上遵循 NOT_NULL。
         if (!enterpriseRepository.updateById(enterprise)) {
             return false;
         }
+        Set<String> clearFieldCodes = new HashSet<>();
+        for (String fieldCode : ENTERPRISE_PROTECTED_CONTACT_CODES) {
+            if (plan.shouldClear(fieldCode)) {
+                clearFieldCodes.add(fieldCode);
+            }
+        }
+        return clearProtectedContacts(enterprise, clearFieldCodes);
+    }
+
+    /** 按显式清空编码抹除联系方式业务列；无清空指令时无操作。 */
+    private boolean clearProtectedContacts(Enterprise enterprise, Set<String> clearFieldCodes) {
+        if (clearFieldCodes.isEmpty()) {
+            return true;
+        }
         LambdaUpdateWrapper<Enterprise> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(Enterprise::getId, enterprise.getId());
-        updateWrapper.set(plan.shouldClear(ProtectedFieldCode.ENTERPRISE_LEGAL_PERSON_ID_NUMBER), Enterprise::getLegalPersonIdNumber, null);
-        updateWrapper.set(plan.shouldClear(ProtectedFieldCode.ENTERPRISE_LEGAL_PERSON_PHONE), Enterprise::getLegalPersonPhone, null);
-        updateWrapper.set(plan.shouldClear(ProtectedFieldCode.ENTERPRISE_CONTACT_PHONE), Enterprise::getContactPhone, null);
-        updateWrapper.set(plan.shouldClear(ProtectedFieldCode.ENTERPRISE_CONTACT_EMAIL), Enterprise::getContactEmail, null);
-        boolean hasClear = plan.shouldClear(ProtectedFieldCode.ENTERPRISE_LEGAL_PERSON_ID_NUMBER)
-                || plan.shouldClear(ProtectedFieldCode.ENTERPRISE_LEGAL_PERSON_PHONE)
-                || plan.shouldClear(ProtectedFieldCode.ENTERPRISE_CONTACT_PHONE)
-                || plan.shouldClear(ProtectedFieldCode.ENTERPRISE_CONTACT_EMAIL);
-        return !hasClear || enterpriseRepository.update(updateWrapper);
+        updateWrapper.set(clearFieldCodes.contains(ProtectedFieldCode.ENTERPRISE_LEGAL_PERSON_ID_NUMBER), Enterprise::getLegalPersonIdNumber, null);
+        updateWrapper.set(clearFieldCodes.contains(ProtectedFieldCode.ENTERPRISE_LEGAL_PERSON_PHONE), Enterprise::getLegalPersonPhone, null);
+        updateWrapper.set(clearFieldCodes.contains(ProtectedFieldCode.ENTERPRISE_CONTACT_PHONE), Enterprise::getContactPhone, null);
+        updateWrapper.set(clearFieldCodes.contains(ProtectedFieldCode.ENTERPRISE_CONTACT_EMAIL), Enterprise::getContactEmail, null);
+        return enterpriseRepository.update(updateWrapper);
+    }
+
+    private Set<String> clearFieldCodes(Collection<String> protectedClearFieldCodes) {
+        return CollectionUtils.isEmpty(protectedClearFieldCodes)
+                ? Collections.emptySet() : new HashSet<>(protectedClearFieldCodes);
+    }
+
+    private void deleteClearedProjections(String tenantId, Long ownerId, Set<String> clearFieldCodes) {
+        if (!clearFieldCodes.isEmpty()) {
+            protectedProjectionLifecycle.delete(tenantId, ProtectionOwnerType.Code.ENTERPRISE, ownerId, clearFieldCodes);
+        }
     }
 
     /**

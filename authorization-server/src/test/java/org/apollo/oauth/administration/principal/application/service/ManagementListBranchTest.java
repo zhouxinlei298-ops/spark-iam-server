@@ -60,7 +60,8 @@ class ManagementListBranchTest {
                 mock(UserRepository.class),
                 mock(AreaRepository.class),
                 mock(UserRoleRelationRepository.class), mock(org.apollo.oauth.administration.principal.domain.query.EnterpriseMemberQuery.class), mock(UserCenterProtectionOperations.class),
-                mock(ProtectedQueryCriteriaApplier.class), mock(CurrentTenantProvider.class));
+                mock(ProtectedQueryCriteriaApplier.class), mock(CurrentTenantProvider.class),
+                mock(org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle.class));
         when(repository.list(any(QueryWrapper.class))).thenAnswer(invocation -> {
             QueryWrapper<?> wrapper = invocation.getArgument(0);
             assertThat(wrapper.getSqlSegment()).endsWith("LIMIT 500");

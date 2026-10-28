@@ -12,6 +12,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.apollo.oauth.administration.shared.domain.constant.EchoConstant;
+import org.apollo.protection.sdk.mapping.PreserveMaskedRoundTrip;
 
 /**
  * <p>
@@ -113,10 +114,12 @@ public class Enterprise implements Serializable {
     private String legalPersonName;
 
     @ApiModelProperty("法定代表人身份证号码")
+    @PreserveMaskedRoundTrip
     @TableField(value = "legal_person_id_number", updateStrategy = FieldStrategy.NOT_NULL)
     private String legalPersonIdNumber;
 
     @ApiModelProperty("法定代表人联系电话")
+    @PreserveMaskedRoundTrip
     @TableField(value = "legal_person_phone", updateStrategy = FieldStrategy.NOT_NULL)
     private String legalPersonPhone;
 
@@ -125,10 +128,12 @@ public class Enterprise implements Serializable {
     private String contactName;
 
     @ApiModelProperty("联系人手机号")
+    @PreserveMaskedRoundTrip
     @TableField(value = "contact_phone", updateStrategy = FieldStrategy.NOT_NULL)
     private String contactPhone;
 
     @ApiModelProperty("联系人邮箱")
+    @PreserveMaskedRoundTrip
     @TableField(value = "contact_email", updateStrategy = FieldStrategy.NOT_NULL)
     private String contactEmail;
 

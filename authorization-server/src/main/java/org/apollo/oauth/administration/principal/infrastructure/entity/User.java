@@ -12,6 +12,7 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.apollo.oauth.administration.shared.domain.constant.EchoConstant;
 import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
+import org.apollo.protection.sdk.mapping.PreserveMaskedRoundTrip;
 
 /**
  * <p>
@@ -75,6 +76,7 @@ public class User implements Serializable {
     private Long organizationId;
 
     @ApiModelProperty("邮箱")
+    @PreserveMaskedRoundTrip
     @TableField(value = "email", updateStrategy = FieldStrategy.NOT_NULL)
     private String email;
 
@@ -91,6 +93,7 @@ public class User implements Serializable {
     private String gender;
 
     @ApiModelProperty("手机号")
+    @PreserveMaskedRoundTrip
     @TableField(value = "phone_number", updateStrategy = FieldStrategy.NOT_NULL)
     private String phoneNumber;
 

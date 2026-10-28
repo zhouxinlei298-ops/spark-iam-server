@@ -731,6 +731,10 @@ public class UserServiceImpl implements UserService {
         ArgumentAssert.notNull(current, "用户不存在");
         User update = new User().setId(current.getId()).setTenantId(current.getTenantId())
                 .setVersion(current.getVersion());
+        // 自服务资料实体不携带受保护字段，此分支不可达；到达即说明有人往资料实体装了联系方式，必须先实现引导分支。
+        if (requiresProjectionBootstrap(current.getTenantId(), current.getId(), update)) {
+            throw new IllegalStateException("自服务资料更新不应携带受保护联系方式字段");
+        }
         userCenterProtectionOperations.update(update, current.getTenantId(), current.getId(), Collections.emptySet(), command -> {
             LambdaUpdateWrapper<User> profileUpdate = new LambdaUpdateWrapper<>();
             profileUpdate.eq(User::getId, current.getId());
