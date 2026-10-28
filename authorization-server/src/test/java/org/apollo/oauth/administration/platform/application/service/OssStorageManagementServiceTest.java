@@ -315,6 +315,26 @@ class OssStorageManagementServiceTest {
         verify(repository, never()).privateBucketVerified(anyLong(), anyLong());
     }
 
+    @Test
+    void disabledBindingDeletionEnqueuesPublicationForItsService() {
+        authorize();
+        when(repository.deleteBinding(1, 4)).thenReturn("apollo-file");
+        service.unbind(1, 4);
+        verify(repository).deleteBinding(1, 4);
+        verify(queue, times(1)).enqueue(eq(target), anyString(), eq("42"));
+    }
+
+    @Test
+    void bindingDeletionFailureSkipsPublication() {
+        authorize();
+        when(repository.deleteBinding(1, 4))
+                .thenThrow(new IllegalArgumentException("绑定已变化或仍处于启用状态"));
+        assertThatThrownBy(() -> service.unbind(1, 4))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("绑定已变化或仍处于启用状态");
+        verifyNoInteractions(queue);
+    }
+
     private void authorize() {
         when(access.requiredActor()).thenReturn("42");
         when(environment.target()).thenReturn(target);

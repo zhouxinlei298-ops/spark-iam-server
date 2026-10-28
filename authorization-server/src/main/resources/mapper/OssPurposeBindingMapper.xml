@@ -28,6 +28,15 @@
         DELETE FROM sys_oss_purpose_binding
         WHERE scope_type=#{scopeType} AND scope_id=#{scopeId}
     </delete>
+    <select id="findManagementBinding" resultType="org.apollo.oauth.administration.platform.application.model.OssPurposeBindingCommand">
+        SELECT id,service_code,scope_type,scope_id,purpose,config_id,enabled,version
+        FROM sys_oss_purpose_binding
+        WHERE id=#{id}
+    </select>
+    <delete id="deleteDisabledBinding">
+        DELETE FROM sys_oss_purpose_binding
+        WHERE id=#{id} AND version=#{version} AND enabled=0
+    </delete>
     <select id="countByConfigId" resultType="java.lang.Long">
         SELECT COUNT(*)
         FROM sys_oss_purpose_binding

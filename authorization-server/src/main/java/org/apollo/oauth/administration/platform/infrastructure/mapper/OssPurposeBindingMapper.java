@@ -27,6 +27,14 @@ public interface OssPurposeBindingMapper extends BaseMapper<OssPurposeBinding> {
     Page<OssPurposeBindingCommand> findManagementBindings(Page<OssPurposeBindingCommand> page);
 
     /**
+     * 读取单条管理面用途绑定。
+     *
+     * @param id 绑定主键
+     * @return 匹配的绑定，无匹配记录时为 null
+     */
+    OssPurposeBindingCommand findManagementBinding(@Param("id") Long id);
+
+    /**
      * 读取指定作用域全部启用绑定。
      *
      * @param scopeType 作用域类型参数
@@ -69,6 +77,15 @@ public interface OssPurposeBindingMapper extends BaseMapper<OssPurposeBinding> {
      */
     int deleteTenantBindings(@Param("scopeType") String scopeType,
                              @Param("scopeId") String scopeId);
+
+    /**
+     * 仅在停用且乐观锁版本匹配时删除用途绑定。
+     *
+     * @param id      绑定主键
+     * @param version 调用方持有的乐观锁版本
+     * @return 实际删除行数；返回0表示绑定不存在、已变化或仍处于启用状态
+     */
+    int deleteDisabledBinding(@Param("id") Long id, @Param("version") Long version);
 
     /**
      * 统计配置的绑定引用。

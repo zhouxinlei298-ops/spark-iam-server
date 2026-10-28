@@ -13,6 +13,7 @@ import org.apollo.oauth.administration.platform.application.model.OssPurposeBind
 import org.apollo.oauth.administration.platform.application.model.OssPurposeBindingVO;
 import org.apollo.oauth.administration.platform.application.service.OssStorageManagementService;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -70,5 +71,23 @@ public class OssPurposeBindingController {
     @PostMapping("/save")
     public OssPublicationReceiptVO saveOssPurposeBinding(@Validated @RequestBody OssPurposeBindingSaveDTO ossPurposeBindingSaveDto) {
         return OssPublicationReceiptVO.from(ossStorageManagementService.bind(ossPurposeBindingSaveDto.command()));
+    }
+
+    /**
+     * 删除已停用的用途绑定，并登记受影响目标的发布任务收殓快照。
+     *
+     * @param id      绑定主键
+     * @param version 当前记录的乐观锁版本
+     * @return 受影响目标的发布入队回执
+     */
+    @ApiOperation(
+            value = "平台OSS用途绑定删除",
+            httpMethod = "DELETE",
+            response = OssPublicationReceiptVO.class)
+    @HttpRequestLog(value = "平台OSS用途绑定删除")
+    @DeleteMapping("/delete")
+    public OssPublicationReceiptVO deleteOssPurposeBinding(
+            @RequestParam("id") Long id, @RequestParam("version") Long version) {
+        return OssPublicationReceiptVO.from(ossStorageManagementService.unbind(id, version));
     }
 }

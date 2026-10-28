@@ -373,6 +373,25 @@ public class OssManagementRepositoryAdapter implements OssManagementRepository {
     }
 
     /**
+     * 删除已停用且版本匹配的用途绑定。
+     *
+     * @param id      受控绑定主键
+     * @param version 调用方持有的乐观锁版本
+     * @return 被删除绑定的消费服务编码
+     */
+    @Override
+    public String deleteBinding(long id, long version) {
+        OssPurposeBindingCommand binding = purposeBindingMapper.findManagementBinding(id);
+        if (binding == null) {
+            throw new IllegalArgumentException("绑定不存在");
+        }
+        if (purposeBindingMapper.deleteDisabledBinding(id, version) != 1) {
+            throw new IllegalArgumentException("绑定已变化或仍处于启用状态");
+        }
+        return binding.getServiceCode();
+    }
+
+    /**
      * 读取数据库分配版本与发布回读确认状态。
      *
      * @param target 受控发布目标及范围

@@ -315,6 +315,20 @@ public class OssStorageManagementService {
     }
 
     /**
+     * 删除已停用的用途绑定，并登记受影响目标的发布任务收殓快照。
+     *
+     * @param id      受控绑定主键
+     * @param version 读取绑定时获得的原版本号
+     * @return 受影响目标的发布入队回执
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public OssPublicationReceipt unbind(long id, long version) {
+        String actor = ossPlatformManagementAccess.requiredActor();
+        String serviceCode = ossManagementRepository.deleteBinding(id, version);
+        return enqueue(ossPublicationCatalog.forService(serviceCode), actor);
+    }
+
+    /**
      * 为受控目标登记新版本发布任务。
      *
      * @return 受影响目标的新版本任务回执

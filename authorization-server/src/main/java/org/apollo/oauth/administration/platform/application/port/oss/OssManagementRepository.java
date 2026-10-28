@@ -115,6 +115,15 @@ public interface OssManagementRepository {
     void saveBinding(OssPurposeBindingCommand command, String actor);
 
     /**
+     * 删除已停用且版本匹配的用途绑定。
+     *
+     * @param id      受控绑定主键
+     * @param version 调用方持有的乐观锁版本
+     * @return 被删除绑定的消费服务编码，用于登记发布任务收殓快照
+     */
+    String deleteBinding(long id, long version);
+
+    /**
      * 读取指定目标的已分配版本与回读确认状态。
      *
      * @param target 已登记的受控发布目标
