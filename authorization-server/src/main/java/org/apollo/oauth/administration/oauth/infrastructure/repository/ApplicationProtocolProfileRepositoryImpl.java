@@ -128,7 +128,8 @@ public class ApplicationProtocolProfileRepositoryImpl implements ApplicationProt
             row.setId(com.baomidou.mybatisplus.core.toolkit.IdWorker.getId());
             row.setResourceIndicator(indicator);
             row.setDisplayName(registration.getDisplayName());
-            row.setResourceType(registration.getResourceType());
+            // resource_type 列无非空默认值；类型是可选描述字段，缺省写空串而不是让 INSERT 失败
+            row.setResourceType(registration.getResourceType() == null ? "" : registration.getResourceType());
             row.setResourceScope(registration.getResourceScope());
             row.setDefaultAudience(registration.getDefaultAudience());
             row.setEnabled(registration.getEnabled());

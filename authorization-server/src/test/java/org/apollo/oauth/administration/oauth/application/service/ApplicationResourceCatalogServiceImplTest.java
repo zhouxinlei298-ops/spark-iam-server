@@ -46,7 +46,8 @@ class ApplicationResourceCatalogServiceImplTest {
     @BeforeEach
     void setUp() {
         service = new ApplicationResourceCatalogServiceImpl(applicationProtocolProfileRepository,
-                apiResourceMapper, currentTenantProvider);
+                apiResourceMapper, currentTenantProvider,
+                new org.apollo.oauth.administration.oauth.infrastructure.config.ResourceCatalogProperties());
     }
 
     @Test
@@ -114,6 +115,7 @@ class ApplicationResourceCatalogServiceImplTest {
         org.apollo.oauth.administration.oauth.application.model.ApiResourceSaveDTO resource =
                 new org.apollo.oauth.administration.oauth.application.model.ApiResourceSaveDTO();
         resource.setResourceIndicator(RESOURCE);
+        resource.setDisplayName("订单服务");
         resource.setResourceScope("TENANT");
         when(applicationProtocolProfileRepository.saveResource(any()))
                 .thenReturn(RESOURCE);
@@ -148,6 +150,7 @@ class ApplicationResourceCatalogServiceImplTest {
         org.apollo.oauth.administration.oauth.application.model.ApiResourceSaveDTO platform =
                 new org.apollo.oauth.administration.oauth.application.model.ApiResourceSaveDTO();
         platform.setResourceIndicator(RESOURCE);
+        platform.setDisplayName("平台共享资源");
         platform.setResourceScope("PLATFORM");
         when(currentTenantProvider.currentTenantId()).thenReturn("tenant-a");
 
@@ -179,5 +182,52 @@ class ApplicationResourceCatalogServiceImplTest {
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                 () -> service.saveResource(tenantScopeUpdate),
                 "非 master 租户不得把平台行改成租户私有行");
+    }
+
+    @Test
+    void rejectsResourceWithoutDisplayName() {
+        org.apollo.oauth.administration.oauth.application.model.ApiResourceSaveDTO dto =
+                new org.apollo.oauth.administration.oauth.application.model.ApiResourceSaveDTO();
+        dto.setResourceIndicator(RESOURCE);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.saveResource(dto));
+        org.mockito.Mockito.verify(applicationProtocolProfileRepository,
+                org.mockito.Mockito.never()).saveResource(any());
+    }
+
+    @Test
+    void enforcesConfiguredDomainSuffixWhitelist() {
+        org.apollo.oauth.administration.oauth.infrastructure.config.ResourceCatalogProperties properties =
+                new org.apollo.oauth.administration.oauth.infrastructure.config.ResourceCatalogProperties();
+        properties.setAllowedDomainSuffixes(Collections.singletonList("example.com"));
+        ApplicationResourceCatalogServiceImpl restricted = new ApplicationResourceCatalogServiceImpl(
+                applicationProtocolProfileRepository, apiResourceMapper, currentTenantProvider, properties);
+        when(applicationProtocolProfileRepository.saveResource(any())).thenReturn(RESOURCE);
+
+        // 白名单后缀的子域与精确命中放行
+        assertEquals(RESOURCE, restricted.saveResource(resourceDto(RESOURCE)));
+        // 域名不在白名单拒绝
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> restricted.saveResource(resourceDto("https://api.drill.example.org/orders")));
+        // 后缀字符串包含式绕过拒绝（notexample.com 不是 example.com 子域）
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> restricted.saveResource(resourceDto("https://drill-notexample.com/orders")));
+        org.mockito.Mockito.verify(applicationProtocolProfileRepository,
+                org.mockito.Mockito.times(1)).saveResource(any());
+    }
+
+    @Test
+    void skipsDomainWhitelistWhenNotConfigured() {
+        when(applicationProtocolProfileRepository.saveResource(any())).thenReturn("https://api.drill.example.org/orders");
+        assertEquals("https://api.drill.example.org/orders",
+                service.saveResource(resourceDto("https://api.drill.example.org/orders")));
+    }
+
+    private org.apollo.oauth.administration.oauth.application.model.ApiResourceSaveDTO resourceDto(String indicator) {
+        org.apollo.oauth.administration.oauth.application.model.ApiResourceSaveDTO dto =
+                new org.apollo.oauth.administration.oauth.application.model.ApiResourceSaveDTO();
+        dto.setResourceIndicator(indicator);
+        dto.setDisplayName("订单服务");
+        return dto;
     }
 }

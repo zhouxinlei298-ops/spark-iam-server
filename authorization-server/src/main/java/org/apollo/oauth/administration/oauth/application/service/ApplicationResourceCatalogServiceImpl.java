@@ -40,6 +40,7 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
     private final ApplicationProtocolProfileRepository applicationProtocolProfileRepository;
     private final ApiResourceMapper apiResourceMapper;
     private final CurrentTenantProvider currentTenantProvider;
+    private final org.apollo.oauth.administration.oauth.infrastructure.config.ResourceCatalogProperties resourceCatalogProperties;
 
     /**
      * 创建只读目录服务。
@@ -51,10 +52,12 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
     public ApplicationResourceCatalogServiceImpl(
             ApplicationProtocolProfileRepository applicationProtocolProfileRepository,
             ApiResourceMapper apiResourceMapper,
-            CurrentTenantProvider currentTenantProvider) {
+            CurrentTenantProvider currentTenantProvider,
+            org.apollo.oauth.administration.oauth.infrastructure.config.ResourceCatalogProperties resourceCatalogProperties) {
         this.applicationProtocolProfileRepository = applicationProtocolProfileRepository;
         this.apiResourceMapper = apiResourceMapper;
         this.currentTenantProvider = currentTenantProvider;
+        this.resourceCatalogProperties = resourceCatalogProperties;
     }
 
     @Override
@@ -150,6 +153,11 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
                 dto.getResourceIndicator(), dto.getDisplayName(), dto.getResourceType(),
                 dto.getResourceScope(), dto.getDefaultAudience(), dto.getEnabled(),
                 dto.getExpectedVersion());
+        if (registration.getDisplayName() == null) {
+            // 展示名必填：目录行必须可辨识，杜绝"光杆 URI"式随手登记
+            throw new IllegalArgumentException("displayName is required");
+        }
+        requireAllowedDomainSuffix(registration.getResourceIndicator());
         requirePlatformMaintainerWhenPlatformScoped(registration.getResourceIndicator(),
                 registration.getResourceScope());
         return applicationProtocolProfileRepository.saveResource(registration);
@@ -184,6 +192,42 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
         applicationProtocolProfileRepository.removeBinding(appId, resourceIndicator);
         return org.apollo.oauth.administration.shared.contract.application.ProtocolResourceUri
                 .normalize(resourceIndicator);
+    }
+
+    /**
+     * 可登记域名后缀白名单校验：配置 {@code spark.iam.resource-catalog.allowed-domain-suffixes} 后，
+     * 登记/更新的资源 URI 主机必须精确命中或为白名单后缀的子域；未配置时不限制。
+     * 匹配规则拒绝"后缀字符串包含"式绕过（如 notexample.com 不匹配 example.com）。
+     *
+     * @param indicator 已规范化的资源 URI
+     */
+    private void requireAllowedDomainSuffix(String indicator) {
+        java.util.List<String> suffixes = resourceCatalogProperties.getAllowedDomainSuffixes();
+        if (suffixes == null || suffixes.isEmpty()) {
+            return;
+        }
+        String host;
+        try {
+            host = new java.net.URI(indicator).getHost();
+        } catch (java.net.URISyntaxException exception) {
+            throw new IllegalArgumentException("Invalid resource URI: " + indicator);
+        }
+        if (host == null || host.isEmpty()) {
+            throw new IllegalArgumentException("Resource URI must carry a host for domain policy checks: "
+                    + indicator);
+        }
+        String normalizedHost = host.toLowerCase(java.util.Locale.ROOT);
+        boolean allowed = suffixes.stream()
+                .filter(java.util.Objects::nonNull)
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .map(value -> value.toLowerCase(java.util.Locale.ROOT))
+                .anyMatch(suffix -> normalizedHost.equals(suffix)
+                        || normalizedHost.endsWith("." + suffix));
+        if (!allowed) {
+            throw new IllegalArgumentException("Resource domain is not in the allowed registration suffixes: "
+                    + host);
+        }
     }
 
     /**
