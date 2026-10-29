@@ -46,7 +46,6 @@ public class PrincipalDefaultsService {
     private final OrganizationGroupRepository organizationGroupRepository;
     private final OrganizationRepository organizationRepository;
     private final RoleRepository roleRepository;
-    private final RoleGroupRepository roleGroupRepository;
     private final StationRepository stationRepository;
     private final StationGroupRepository stationGroupRepository;
     private final CurrentTenantProvider currentTenantProvider;

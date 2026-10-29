@@ -9,41 +9,26 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.mybatis.dto.DeleteDTO;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
-import java.util.*;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apollo.oauth.administration.principal.application.service.ExtendedAttributeService;
-import org.apollo.oauth.administration.principal.domain.repository.executor.IRBACExecutor;
-import org.apollo.oauth.administration.principal.domain.repository.executor.RBACExecutorFactory;
-import org.apollo.oauth.administration.principal.application.convert.UserConvert;
-import org.apollo.oauth.administration.principal.application.model.UserVO;
-import org.apollo.oauth.administration.principal.domain.repository.UserRepository;
-import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 import org.apollo.oauth.administration.principal.application.convert.OrganizationConvert;
-import org.apollo.oauth.administration.principal.application.model.OrganizationDTO;
-import org.apollo.oauth.administration.principal.application.model.OrganizationSaveDTO;
-import org.apollo.oauth.administration.principal.application.model.OrganizationTree;
-import org.apollo.oauth.administration.principal.application.model.OrganizationUpdateDTO;
-import org.apollo.oauth.administration.principal.application.model.OrganizationVO;
+import org.apollo.oauth.administration.principal.application.model.*;
+import org.apollo.oauth.administration.principal.domain.repository.OrganizationGroupRepository;
 import org.apollo.oauth.administration.principal.domain.repository.OrganizationRepository;
 import org.apollo.oauth.administration.principal.infrastructure.entity.Organization;
-import org.apollo.oauth.administration.platform.domain.repository.DictRepository;
-import org.apollo.oauth.administration.platform.infrastructure.entity.Dict;
-import org.apollo.oauth.administration.platform.domain.model.ProtectionOwnerType;
-import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
+import org.apollo.oauth.administration.principal.infrastructure.entity.OrganizationGroup;
 import org.apollo.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
-import org.apollo.oauth.administration.shared.infrastructure.utils.StreamUtils;
-import org.apollo.protection.sdk.spring.ProtectedOperation;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -59,10 +44,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class OrganizationServiceImpl implements OrganizationService {
 
     private final OrganizationRepository organizationRepository;
-    private final UserRepository userRepository;
-    private final DictRepository dictRepository;
+    private final OrganizationGroupRepository organizationGroupRepository;
     private final ExtendedAttributeService extendedAttributeService;
-    private final RBACExecutorFactory rbacExecutorFactory;
     private final PrincipalDefaultsService principalDefaultsService;
 
     /**
@@ -395,10 +378,10 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         organizationSaveDto.setId(null);
         String organizationType = organizationSaveDto.getOrganizationType();
-        Dict dict = dictRepository.getOne(new LambdaQueryWrapper<Dict>()
-                .eq(Dict::getDataType, "organizationType")
-                .eq(Dict::getDataValue, organizationType));
-        ArgumentAssert.notNull(dict, "组织类型不合法");
+        long count = organizationGroupRepository.count(new LambdaQueryWrapper<OrganizationGroup>()
+                .eq(OrganizationGroup::getCode, organizationType)
+                .eq(OrganizationGroup::getStatus, Boolean.TRUE));
+        ArgumentAssert.isTrue(count > 0, "组织类型不合法");
     }
 
     /**
