@@ -1,0 +1,39 @@
+# KingbaseES 真机演练启动 profile：-Dspring.profiles.active=kingbase
+# 与 local 的差异：
+# 1) 主配置前缀切换为 spark-iam-server-kingbase——数据源在主 dataId（Nacos 主配置优先级
+#    高于 shared-configs，shared 覆盖不了它），金仓数据源声明在独立 dataId 里；
+# 2) loadbalancer.zone 独立，dev/local 消费者不会路由到演练实例。
+nacos:
+  url: 127.0.0.1:8848
+  namespace: 998b79c4-8597-47ac-851b-b459f2428ad6
+  group: DEFAULT_GROUP
+  username: nacos
+  password: nacos
+loadbalancer:
+  zone: kingbase
+spring:
+  cloud:
+    nacos:
+      config:
+        prefix: spark-iam-server-kingbase
+# OSS凭据由页面录入并加密入库；根密钥来源由Nacos配置提供。
+apollo:
+  oss:
+    bucket-check:
+      enabled: true
+      poll-interval-ms: 5000
+    publication:
+      enabled: true
+      poll-interval-ms: 5000
+    upload-cleanup:
+      interval-ms: 60000
+    runtime:
+      # 演练期关闭 OSS 运行时：快照凭据在金仓上的读取失败被安全口径吞掉（仅 CREDENTIAL_DATABASE_READ_FAILED），
+      # 根因待专项排查；文件操作在演练环境不可用，业务库链路不受影响。
+      enabled: false
+      environment: dev
+      data-id: spark-oss-config.yaml
+logging:
+  file:
+    enabled: true
+    path: logs

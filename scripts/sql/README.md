@@ -2,7 +2,7 @@
 
 `scripts/sql/v1/` 是已冻结的历史脚本集，只维护一种方言：**MySQL**；既有执行记录与顺序保持不变。
 新增公开账号能力位于 [v2/](v2/README.md)，同步维护 **MySQL / PostgreSQL** 增量脚本。
-v2 不提供 PostgreSQL 全库基线，不能据此推断完整宿主已兼容；KingbaseES 仍须独立验证。
+v2 不提供 PostgreSQL 全库基线；KingbaseES 走 PG 兼容路线，生产全量基线为 `scripts/apollo_iam_prod_kingbase.sql`（2026-10-29 已在 KingbaseES V8R6 真机完成导入与应用启动验证，OSS 表数据清空待管理面重新配置），金仓增量能力仍须按各方言独立验证。
 不保留旧仓库的迁移目录、旧脚本或重放路径。
 
 ## 目录结构
