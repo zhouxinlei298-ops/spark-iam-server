@@ -4,6 +4,7 @@ import com.github.sparkzxl.iam.server.client.DefaultClientSecretVerifier;
 import com.github.sparkzxl.iam.server.client.InMemoryRegisteredClientRepository;
 import com.github.sparkzxl.iam.server.client.RegisteredClient;
 import com.github.sparkzxl.iam.server.client.auth.ClientSecretPostAuthenticationProvider;
+import com.github.sparkzxl.iam.server.client.auth.DelegatingClientAuthenticationProvider;
 import com.github.sparkzxl.iam.server.event.AuthorizationServerEventPublisher;
 import com.github.sparkzxl.iam.spring.web.server.AuthorizationServerWebCoreInfrastructureFactory;
 import com.github.sparkzxl.iam.spring.web.server.token.TokenEndpointRenderer;
@@ -146,7 +147,7 @@ class RegisteredResourceContractControllerTest {
                     .tokenEndpointRenderer(rendering.apolloIamResponsePolicies(
                             rendering.apolloProtocolErrorCatalog()));
             this.controller = new RegisteredResourceContractController(service,
-                    new com.github.sparkzxl.iam.server.client.auth.DelegatingClientAuthenticationProvider(
+                    new DelegatingClientAuthenticationProvider(
                             java.util.Arrays.asList(
                                     new com.github.sparkzxl.iam.server.client.auth.ClientSecretBasicAuthenticationProvider(
                                             clients, new DefaultClientSecretVerifier(false, true)),

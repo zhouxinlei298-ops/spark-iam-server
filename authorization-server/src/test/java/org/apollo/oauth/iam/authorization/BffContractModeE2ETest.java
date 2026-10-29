@@ -1,5 +1,6 @@
 package org.apollo.oauth.iam.authorization;
 
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.github.sparkzxl.iam.core.exception.IamException;
 import com.github.sparkzxl.iam.oauth2.client.contract.ResourceContractClient;
 import com.github.sparkzxl.iam.oauth2.client.error.OAuth2ClientException;
@@ -20,6 +21,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -76,8 +79,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
                 "spark-iam.oauth2.resource-contract.contracts[0].registration-id=master",
                 "spark-iam.oauth2.resource-contract.contracts[0].auth-transport=post"
         })
-@org.springframework.test.context.ActiveProfiles("local")
-@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
+@ActiveProfiles("local")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @EnabledIfEnvironmentVariable(named = "APOLLO_IAM_CONTRACT_E2E", matches = "true")
 class BffContractModeE2ETest {
 
@@ -105,6 +108,9 @@ class BffContractModeE2ETest {
         // 这里补齐验证所需的资源目录行、资源绑定与一条已知明文的 ACTIVE 凭证行
         try (Connection connection = DriverManager.getConnection(JDBC_URL, "root", "123456");
              Statement statement = connection.createStatement()) {
+            long resourceId = IdWorker.getId();
+            long bindingId = IdWorker.getId();
+            long secretId = IdWorker.getId();
             statement.execute("DELETE FROM sys_application_resource_binding WHERE app_id='master'"
                     + " AND resource_indicator='" + RESOURCE + "'");
             statement.execute("DELETE FROM sys_api_resource WHERE resource_indicator='" + RESOURCE + "'");
@@ -119,15 +125,15 @@ class BffContractModeE2ETest {
                     + "'authorization_code refresh_token client_credentials' WHERE app_id='master'");
             statement.execute("INSERT INTO sys_api_resource (id, tenant_id, resource_indicator,"
                     + " display_name, resource_type, resource_scope, enabled, version, created_at)"
-                    + " VALUES (90071992547400001, '" + TENANT + "', '" + RESOURCE + "', '" + DISPLAY_NAME
+                    + " VALUES ('" + resourceId + "', '" + TENANT + "', '" + RESOURCE + "', '" + DISPLAY_NAME
                     + "', 'http', 'TENANT', 1, 1, NOW())");
             statement.execute("INSERT INTO sys_application_resource_binding (id, tenant_id, app_id,"
                     + " resource_indicator, audience, enabled, version, created_at)"
-                    + " VALUES (90071992547400002, '" + TENANT + "', 'master', '" + RESOURCE + "', '"
+                    + " VALUES ('" + bindingId + "', '" + TENANT + "', 'master', '" + RESOURCE + "', '"
                     + AUDIENCE + "', 1, 1, NOW())");
             statement.execute("INSERT INTO sys_application_client_secret (id, tenant_id, app_id,"
                     + " secret_hash, secret_hint, status, issued_at, created_at)"
-                    + " VALUES (90071992547400003, '" + TENANT + "', 'master', '"
+                    + " VALUES ('" + secretId + "', '" + TENANT + "', 'master', '"
                     + DefaultClientSecretVerifier.sha256(SECRET) + "', 'contract-e2e', 'ACTIVE', NOW(), NOW())");
         }
     }

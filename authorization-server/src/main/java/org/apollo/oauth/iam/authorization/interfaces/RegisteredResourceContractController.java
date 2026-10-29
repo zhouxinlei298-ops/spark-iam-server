@@ -4,6 +4,8 @@ import com.github.sparkzxl.iam.core.exception.IamException;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.server.client.RegisteredClient;
 import com.github.sparkzxl.iam.server.error.AuthorizationServerException;
+import com.github.sparkzxl.iam.server.client.auth.DelegatingClientAuthenticationProvider;
+import com.github.sparkzxl.iam.oauth2.client.contract.ResourceContractClient;
 import com.github.sparkzxl.iam.server.event.AuthorizationServerEventPublisher;
 import com.github.sparkzxl.iam.spring.web.server.token.TokenEndpointRenderer;
 import java.util.Map;
@@ -51,8 +53,7 @@ public class RegisteredResourceContractController {
      * @param tokenRenderer                token 协议渲染器
      */
     public RegisteredResourceContractController(RegisteredResourceContractService contractService,
-                                                com.github.sparkzxl.iam.server.client.auth.DelegatingClientAuthenticationProvider
-                                                        clientAuthenticationProvider,
+                                                DelegatingClientAuthenticationProvider clientAuthenticationProvider,
                                                 AuthorizationServerEventPublisher eventPublisher,
                                                 TokenEndpointRenderer tokenRenderer) {
         this.contractService = contractService;
