@@ -13,6 +13,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.Base64;
 import java.util.Collections;
@@ -102,6 +103,11 @@ class BffContractModeE2ETest {
     @Autowired
     private TestRestTemplate restTemplate;
 
+    /** 种子期改动的凭证行 id：撤回时按 id 精确恢复，不触碰轮换期本就处于 RETIRING 的无关行。 */
+    private static final java.util.List<Long> flippedSecretIds = new java.util.ArrayList<>();
+    /** 种子前的 master grant_types 原值：撤回时精确恢复。 */
+    private static String originalGrantTypes;
+
     @BeforeAll
     static void seedMasterBinding() throws Exception {
         // 检查表第①步：master 的 protocol profile 行已存在（enabled / apollo-projected），
@@ -116,10 +122,26 @@ class BffContractModeE2ETest {
             statement.execute("DELETE FROM sys_api_resource WHERE resource_indicator='" + RESOURCE + "'");
             statement.execute("DELETE FROM sys_application_client_secret WHERE app_id='master'"
                     + " AND secret_hint='contract-e2e'");
+            // 快照原值（按 id/值精确恢复，避免误动轮换期本就 RETIRING 的无关凭证行）
+            try (ResultSet rs = statement.executeQuery(
+                    "SELECT id FROM sys_application_client_secret"
+                    + " WHERE app_id='master' AND status='ACTIVE'")) {
+                while (rs.next()) {
+                    flippedSecretIds.add(rs.getLong(1));
+                }
+            }
+            try (ResultSet rs = statement.executeQuery(
+                    "SELECT grant_types FROM sys_application_client WHERE app_id='master'")) {
+                if (rs.next()) {
+                    originalGrantTypes = rs.getString(1);
+                }
+            }
             // uk_app_active_secret 限制每 app 仅一条 ACTIVE：原条临时转 RETIRING（仍在可用集合，
-            // 契约拉取窗口内 master 原凭证不失效），撤回时恢复
-            statement.execute("UPDATE sys_application_client_secret SET status='RETIRING'"
-                    + " WHERE app_id='master' AND status='ACTIVE'");
+            // 契约拉取窗口内 master 原凭证不失效），撤回时按 id 恢复
+            for (Long id : flippedSecretIds) {
+                statement.execute("UPDATE sys_application_client_secret SET status='RETIRING'"
+                        + " WHERE id=" + id);
+            }
             // 验证期临时补充 client_credentials grant：准入探针与注入签发需要（撤回时恢复原值）
             statement.execute("UPDATE sys_application_client SET grant_types="
                     + "'authorization_code refresh_token client_credentials' WHERE app_id='master'");
@@ -141,6 +163,7 @@ class BffContractModeE2ETest {
     @AfterAll
     static void withdrawMasterBinding() throws Exception {
         // 检查表要求：验证完成后撤回绑定与全部验证期种子行，master 回到接入前状态
+        // （凭证与 grant_types 按种子期快照精确恢复，不用状态值盲扫）
         try (Connection connection = DriverManager.getConnection(JDBC_URL, "root", "123456");
              Statement statement = connection.createStatement()) {
             statement.execute("DELETE FROM sys_application_resource_binding WHERE app_id='master'"
@@ -148,10 +171,14 @@ class BffContractModeE2ETest {
             statement.execute("DELETE FROM sys_api_resource WHERE resource_indicator='" + RESOURCE + "'");
             statement.execute("DELETE FROM sys_application_client_secret WHERE app_id='master'"
                     + " AND secret_hint='contract-e2e'");
-            statement.execute("UPDATE sys_application_client_secret SET status='ACTIVE'"
-                    + " WHERE app_id='master' AND status='RETIRING'");
-            statement.execute("UPDATE sys_application_client SET grant_types="
-                    + "'authorization_code refresh_token' WHERE app_id='master'");
+            for (Long id : flippedSecretIds) {
+                statement.execute("UPDATE sys_application_client_secret SET status='ACTIVE'"
+                        + " WHERE id=" + id);
+            }
+            if (originalGrantTypes != null) {
+                statement.execute("UPDATE sys_application_client SET grant_types='"
+                        + originalGrantTypes.replace("'", "''") + "' WHERE app_id='master'");
+            }
         }
     }
 
