@@ -19,10 +19,10 @@ updateRecoveryPassword 通过显式租户专用 Mapper 的 BaseMapper.update(nul
 
 ## MySQL / PostgreSQL
 
-- PublicAccountDatabaseConfiguration 使用 JDBC 元数据映射 MySQL -> mysql、PostgreSQL -> postgresql，MyBatis 自动装配消费 DatabaseIdProvider。
+- 公开账号 SQL 不再使用 MyBatis databaseId 或 DatabaseIdProvider（2026-10-29 起 `PublicAccountDatabaseConfiguration` 已删除）；改密、快照读取、操作记录预留及撤销待办全部为无 databaseId 的通用语句。
 - 两库均由 Java `String.equals` 严格比较持久化渠道快照，通用 SQL 用原版本 CAS 保证并发变化拒绝；业务应用层无数据库产品分支。
 - 恢复查询和更新的 email_verified/status 使用布尔参数；逻辑删除遵循 bootstrap-mybatis.yaml 的 logic-delete-value=1、logic-not-delete-value=0，由 @TableLogic 自动生成。隔离双库的 is_delete 使用数值 SMALLINT 映射 Boolean，其他状态仍为 BOOLEAN；PostgreSQL 物理 BOOLEAN 删除列不能直接使用框架生成的 =0 条件，不能将此前手写 FALSE 的测试基线当作该配置的兼容证据。
-- 改密与快照读取均采用无 databaseId 的通用 SQL，不依赖列排序规则或数据库转换函数。操作记录和撤销待办仍有必要的方言隔离；未知数据库不因此获得完整宿主支持。
+- 改密、快照读取、操作记录预留与撤销待办均采用无 databaseId 的通用 SQL，不依赖列排序规则、数据库转换函数或 `ON DUPLICATE KEY`/`ON CONFLICT` 方言分支；并发首预留由联合主键重复键异常在 `PublicAccountOperationJournalImpl` 事务边界外仲裁。KingbaseES 等其他数据库不因此获得完整宿主支持，仍需按双库验收流程独立验证。
 - PostgreSQL JDBC 当前仅作为测试依赖。生产驱动、完整目标结构、迁移、其余 Mapper、数据保护和宿主启动尚未验证；本次测试不能作为全项目 PostgreSQL 接受证据。
 
 ## 本地测试方式
@@ -128,3 +128,12 @@ LIMIT 只约束返回数量和批次工作量，不是数据库执行时间或�
 专用映射 ExplicitTenantUser 继承 User 字段及注解，单独注册实体到 Mapper 的关联，防止显式租户 Mapper 抢占普通 User 的框架注册。专用 Mapper 忽略隐式租户拦截，每个业务方法仍显式绑定可信 tenant；普通 UserMapper 的租户拦截保持。新增注册顺序回归固定该边界。
 
 原生 SQL 注入方法不消费仅有 @Options 的缓存声明。ExplicitTenantUserQueryInterceptor 通过现有 InnerInterceptor 扩展点，仅在专用 selectList 前清理一级缓存；专用 namespace 不启用二级缓存。在线世代查询继续 NOT_SUPPORTED，禁止使用外层事务旧快照。改密仍使用 Wrapper 中显式版本 CAS 和同条凭据世代递增，实体参数为空，避免 @Version 重复递增。
+
+
+## 通用预留语句与 KingbaseES 目标（2026-10-29）
+
+移除操作记录 `reserve` 的 MySQL `ON DUPLICATE KEY UPDATE` 与 PostgreSQL `ON CONFLICT DO NOTHING` 双方言分支，合并为一条通用插入语句；并发首预留由联合主键重复键异常在 `PublicAccountOperationTransactions` 的 `REQUIRES_NEW` 事务边界外捕获仲裁，先经 `findOperation` 幂等跳过已存在的绑定，败者的失败事务回滚且不覆盖原证明。`PublicAccountDatabaseConfiguration` 与 DatabaseIdProvider 随之删除，公开账号 Mapper 不再按数据库产品选择语句。
+
+同批将 `sys_user_verification_credential`、`sys_recovery_code`、`sys_application_client_scope`、`sys_application_client_secret`、`sys_application_verification_policy` 五个实体的主键由 `IdType.AUTO` 改为 `IdType.ASSIGN_ID`，主键由应用侧生成；目标数据库 DDL 不再需要自增/identity 列，`BIGINT` 主键即可。
+
+该改动为 KingbaseES（PostgreSQL 兼容模式）发布清除 Mapper 层方言分支，但通用语句可执行不等于宿主已兼容：金仓需要独立完成 Nacos `mybatis-plus.data.db-type: kingbase_es` 配置、真实金仓实例上的双库验收矩阵与全量基线迁移，未验证前不宣称支持。

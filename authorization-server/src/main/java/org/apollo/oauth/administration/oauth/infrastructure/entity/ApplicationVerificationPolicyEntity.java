@@ -30,7 +30,7 @@ import lombok.experimental.Accessors;
 public class ApplicationVerificationPolicyEntity implements Serializable {
 
     private static final long serialVersionUID = 6696873919617110566L;
-    @TableId(value = "id", type = IdType.AUTO)
+    @TableId(value = "id", type = IdType.ASSIGN_ID)
     @ApiModelProperty("主键ID")
     private Long id;
 

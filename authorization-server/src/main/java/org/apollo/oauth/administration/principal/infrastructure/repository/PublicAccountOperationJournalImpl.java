@@ -6,6 +6,7 @@ import org.apollo.oauth.administration.principal.application.port.PublicAccountO
 import org.apollo.oauth.administration.principal.application.service.PublicAccountRequestVerifier;
 import org.apollo.oauth.administration.principal.infrastructure.entity.PublicAccountOperation;
 import org.apollo.oauth.administration.principal.infrastructure.mapper.PublicAccountOperationMapper;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -17,6 +18,7 @@ import java.util.function.LongFunction;
  *
  * <p>执行版本只在取得数据库行锁后递增；不释放行锁再授权工作者，不做 Redis 租约接管。
  * 停顿的执行者持锁期间其他执行者必须等待或超时，不能强行越过锁继续写入。
+ * 预留使用各数据库通用的插入语句，并发首预留由联合主键重复键仲裁，不按数据库产品分支。
  * 回调抛异常时业务与结果一起回滚，已提交的预留保留供同一绑定受控重试。</p>
  *
  * @author zhouxinlei
@@ -51,7 +53,13 @@ public class PublicAccountOperationJournalImpl implements PublicAccountOperation
         if (command.getHardExpiresAt() <= System.currentTimeMillis()) {
             throw new IllegalStateException("public account operation rejected or expired");
         }
-        transactions.reserve(command);
+        if (mapper.findOperation(command.getTenant(), command.getPurpose(), command.getFlowId()) == null) {
+            try {
+                transactions.reserve(command);
+            } catch (DuplicateKeyException raced) {
+                // 并发首预留由联合主键仲裁：败者的预留事务回滚，原证明与截止时间保持不变，交给 commit 校验材料。
+            }
+        }
         return transactions.commit(command, mutation);
     }
 

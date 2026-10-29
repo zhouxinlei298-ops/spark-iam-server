@@ -13,14 +13,9 @@
              #{command.verifierVersion}, #{salt}, #{verifier}, #{now}, #{now}, #{command.hardExpiresAt})
     </sql>
 
-    <!-- 冲突只保留原记录，绝不覆盖证明或截止时间；未知数据库没有对应语句。 -->
-    <insert id="reserve" databaseId="mysql">
+    <!-- 通用插入完成首次预留；并发冲突由联合主键以重复键异常仲裁，绝不覆盖原绑定。 -->
+    <insert id="reserve">
         <include refid="reservation"/>
-        ON DUPLICATE KEY UPDATE tenant_id = tenant_id
-    </insert>
-    <insert id="reserve" databaseId="postgresql">
-        <include refid="reservation"/>
-        ON CONFLICT (tenant_id, purpose, flow_id) DO NOTHING
     </insert>
 
     <!-- 读取不可变请求证明；后续 advance 通过执行版本与状态条件仲裁业务执行权。 -->

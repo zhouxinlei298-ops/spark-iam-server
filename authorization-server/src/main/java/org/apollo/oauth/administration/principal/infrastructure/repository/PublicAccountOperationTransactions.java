@@ -38,7 +38,7 @@ public class PublicAccountOperationTransactions {
     }
 
     /**
-     * 独立提交固定请求预留；重复键处理仍由 Mapper 保证，不覆盖原绑定。
+     * 独立提交固定请求预留；并发重复键异常随事务回滚向上抛出，由 Journal 仲裁，不覆盖原绑定。
      *
      * @param command 已验证的可信操作绑定
      */

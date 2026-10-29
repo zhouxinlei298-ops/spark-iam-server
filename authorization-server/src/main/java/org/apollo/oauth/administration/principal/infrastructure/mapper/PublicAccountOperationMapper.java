@@ -10,7 +10,8 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.PublicAcc
 
 /**
  * 公开账号操作记录专用 Mapper；每条语句显式绑定可信租户与完整联合键。
- * databaseId 隔离方言，未知数据库无预留语句；接口不暴露通用单主键或任意条件 CRUD。
+ * 全部语句采用 MySQL/PostgreSQL/KingbaseES 共同支持的通用 SQL，不按数据库产品分支；
+ * 接口不暴露通用单主键或任意条件 CRUD。
  *
  * @author zhouxinlei
  * @since 2026-10-19
@@ -18,19 +19,18 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.PublicAcc
 @Mapper
 public interface PublicAccountOperationMapper {
     /**
-     * 首次预留固定证明及截止时间；冲突绝不覆盖绑定。
+     * 首次预留固定证明及截止时间；并发冲突以重复键异常失败，由调用方仲裁，绝不覆盖原绑定。
      *
      * @param command  已获流程授权且固定请求比较材料的操作绑定
      * @param salt     固定随机盐的 Base64 编码
      * @param verifier 固定请求比较值的 Base64 编码
      * @param now      当前 UTC Unix 毫秒
-     * @return 数据库报告的影响行数，不得据此判断是否首次预留
      */
     @InterceptorIgnore(tenantLine = "true")
-    int reserve(@Param("command") PublicAccountOperationCommand command,
-                @Param("salt") String salt,
-                @Param("verifier") String verifier,
-                @Param("now") long now);
+    void reserve(@Param("command") PublicAccountOperationCommand command,
+                 @Param("salt") String salt,
+                 @Param("verifier") String verifier,
+                 @Param("now") long now);
 
     /**
      * 读取操作快照；后续版本 CAS 在同一业务事务执行，继承事务剩余超时。

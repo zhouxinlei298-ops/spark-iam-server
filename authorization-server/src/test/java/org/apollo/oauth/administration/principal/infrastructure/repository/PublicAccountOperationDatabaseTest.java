@@ -25,7 +25,6 @@ import org.apollo.oauth.administration.principal.application.model.PublicAccount
 import org.apollo.oauth.administration.principal.application.model.PublicAccountOperationResult;
 import org.apollo.oauth.administration.principal.application.service.PublicAccountRequestVerifier;
 import org.apollo.oauth.administration.principal.domain.repository.UserRepository;
-import org.apollo.oauth.administration.principal.infrastructure.config.PublicAccountDatabaseConfiguration;
 import org.apollo.oauth.administration.principal.infrastructure.config.PublicAccountOperationProperties;
 import org.apollo.oauth.administration.principal.infrastructure.mapper.PublicAccountOperationMapper;
 import org.apollo.oauth.administration.principal.infrastructure.mapper.PublicPasswordResetRevocationMapper;
@@ -102,7 +101,6 @@ abstract class PublicAccountOperationDatabaseTest {
         config.setMapUnderscoreToCamelCase(true);
         config.setLogImpl(NoLoggingImpl.class);
         config.setEnvironment(new Environment("isolated", new SpringManagedTransactionFactory(), dataSource));
-        config.setDatabaseId(new PublicAccountDatabaseConfiguration().publicAccountDatabaseIdProvider().getDatabaseId(dataSource));
         // 故意提供不匹配的隐式租户，确认专用 SQL 和 MP 普通增查均只使用可信显式绑定。
         com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor tenantPlugin =
                 new com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor();
@@ -1116,16 +1114,21 @@ abstract class PublicAccountOperationDatabaseTest {
     }
 
     @Test
-    void unknownDatabaseHasNoReservationFallback() throws Exception {
-        MybatisConfiguration config = new MybatisConfiguration();
-        config.setDatabaseId("unsupported");
-        config.addMapper(PublicAccountOperationMapper.class);
-        String resource = "mapper/PublicAccountOperationMapper.xml";
-        try (java.io.InputStream input = org.apache.ibatis.io.Resources.getResourceAsStream(resource)) {
-            new org.apache.ibatis.builder.xml.XMLMapperBuilder(input, config, resource, config.getSqlFragments()).parse();
+    void universalReservationBindsEveryDatabaseProduct() throws Exception {
+        for (String databaseId : new String[]{"mysql", "postgresql", "unsupported", null}) {
+            MybatisConfiguration config = new MybatisConfiguration();
+            if (databaseId != null) {
+                config.setDatabaseId(databaseId);
+            }
+            config.addMapper(PublicAccountOperationMapper.class);
+            String resource = "mapper/PublicAccountOperationMapper.xml";
+            try (java.io.InputStream input = org.apache.ibatis.io.Resources.getResourceAsStream(resource)) {
+                new org.apache.ibatis.builder.xml.XMLMapperBuilder(input, config, resource, config.getSqlFragments()).parse();
+            }
+            String statement = PublicAccountOperationMapper.class.getName() + ".reserve";
+            assertThat(config.hasStatement(statement, false))
+                    .as("通用预留语句必须在 databaseId=%s 下绑定", databaseId)
+                    .isTrue();
         }
-        String statement = PublicAccountOperationMapper.class.getName() + ".reserve";
-        assertThat(config.hasStatement(statement, false)).isFalse();
-        assertThatThrownBy(() -> config.getMappedStatement(statement)).isInstanceOf(IllegalArgumentException.class);
     }
 }

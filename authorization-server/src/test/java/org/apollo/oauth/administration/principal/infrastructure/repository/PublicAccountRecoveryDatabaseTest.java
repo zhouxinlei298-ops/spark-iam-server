@@ -81,9 +81,6 @@ abstract class PublicAccountRecoveryDatabaseTest {
         configuration.setLogImpl(NoLoggingImpl.class);
         configuration.setEnvironment(new Environment("isolated", new org.mybatis.spring.transaction.SpringManagedTransactionFactory(),
                 new UnpooledDataSource(mysql ? "com.mysql.cj.jdbc.Driver" : "org.postgresql.Driver", url, user, "")));
-        configuration.setDatabaseId(new org.apollo.oauth.administration.principal.infrastructure.config
-                .PublicAccountDatabaseConfiguration().publicAccountDatabaseIdProvider()
-                .getDatabaseId(configuration.getEnvironment().getDataSource()));
         com.baomidou.mybatisplus.core.config.GlobalConfig global = com.baomidou.mybatisplus.core.toolkit.GlobalConfigUtils.getGlobalConfig(configuration);
         global.getDbConfig().setLogicDeleteValue("1");
         global.getDbConfig().setLogicNotDeleteValue("0");

@@ -47,4 +47,8 @@ Redis 流程门禁与 MySQL/PostgreSQL 业务提交不能原子提交；网络�
 
 ## 2026-10-19 实现进展
 
-操作记录基础实现使用 MyBatis-Plus Mapper 和同数据源 Spring 事务；预留的首次请求绑定单独提交，业务与完成结果在第二个版本条件更新事务中提交。Mapper 使用 databaseId 隔离预留方言，未知产品拒绝。该基础尚未接入 Redis PROCESSING 及浏览器恢复，不能视为端到端幂等完成；外部撤销和投递不在此本地事务的原子保证内。
+操作记录基础实现使用 MyBatis-Plus Mapper 和同数据源 Spring 事务；预留的首次请求绑定单独提交，业务与完成结果在第二个版本条件更新事务中提交。该基础尚未接入 Redis PROCESSING 及浏览器恢复，不能视为端到端幂等完成；外部撤销和投递不在此本地事务的原子保证内。
+
+## 2026-10-29 预留语句通用化
+
+预留不再使用 databaseId 区分 MySQL/PostgreSQL 的 `ON DUPLICATE KEY`/`ON CONFLICT` 方言，改为通用插入语句；并发首预留由联合主键重复键异常在 `PublicAccountOperationTransactions` 事务边界外仲裁，已有绑定先经 `findOperation` 幂等跳过，绝不覆盖原证明或截止时间。`PublicAccountDatabaseConfiguration` 已删除。决策依据：跨数据库实现优先通用 SQL，方言隔离仅保留给确有必要的场景；KingbaseES 作为发布目标需独立完成 db-type 配置与双库验收，通用语句可执行不构成兼容证据。

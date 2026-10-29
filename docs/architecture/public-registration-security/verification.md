@@ -466,3 +466,10 @@ JDK 8、离线 `local-framework-source`，显式开启 E2E 后定向新用例 **
 
 - Redis Cluster 专项（R5-1）：本机仅单机 Redis，hash tag 单槽设计以单元测试与代码审查为准，真实 Cluster 行为（多键同槽、故障转移）标记为环境受限未验证。
 - 真实多实例并发、生产邮件假实现的配额行为、目标环境容量：属 R6/发布批次。
+
+
+## 预留语句通用化与主键生成统一（2026-10-29）
+
+- `PublicAccountOperationMapper.reserve` 由 MySQL `ON DUPLICATE KEY UPDATE` / PostgreSQL `ON CONFLICT DO NOTHING` 双 databaseId 分支合并为一条通用插入语句；并发首预留由联合主键重复键异常在 `PublicAccountOperationTransactions`（`REQUIRES_NEW`）事务边界外仲裁，`PublicAccountOperationJournalImpl` 先以 `findOperation` 幂等跳过已有绑定。`PublicAccountDatabaseConfiguration` 与 DatabaseIdProvider 删除；公开账号 Mapper 不再按数据库产品选择语句，两套真实数据库矩阵测试的 databaseId 装配同步移除。
+- `sys_user_verification_credential`、`sys_recovery_code`、`sys_application_client_scope`、`sys_application_client_secret`、`sys_application_verification_policy` 五实体主键 `IdType.AUTO` → `IdType.ASSIGN_ID`，与全仓其余 98 个实体一致；目标库 DDL 不再依赖自增/identity 列。
+- 动机：KingbaseES（PostgreSQL 兼容模式）发布目标。金仓驱动 `getDatabaseProductName()` 返回 `KingbaseES`，原 Provider 映射下 databaseId 为 null，`reserve` 无可绑定语句；通用化后 Mapper 层不再有该类产品分支。宿主级兼容仍需 Nacos `mybatis-plus.data.db-type: kingbase_es`、真实金仓实例双库验收矩阵与全量基线迁移，本轮未在金仓上执行，不构成兼容证据。
