@@ -63,11 +63,15 @@ APOLLO_LOCAL_KEYRING_SMOKE=true APOLLO_UCENTER_PROTECTION_E2E=false mvn -o -pl a
 
 该用例不会启动 UserCenterApplication，也不代表真实业务验收。
 
+> 可执行 jar 名称说明：`authorization-server` 的 `finalName` 已从 `apollo-user-center` 变更为
+`spark-iam-server`（ADR-0007 模块统一）。其他带日期的发布/验收文档中出现的 `apollo-user-center.jar`
+属于当日构建的历史记录，不随更名改写。
+
 4. 从 IDE 启动主应用，或在环境变量已注入的终端构建并运行：
 
 ```bash
 APOLLO_UCENTER_PROTECTION_E2E=false mvn -o -pl authorization-server -am package -DskipTests
-java -jar authorization-server/target/apollo-user-center.jar --spring.profiles.active=local --apollo.security.keyring.validate-on-startup=true
+java -jar authorization-server/target/spark-iam-server.jar --spring.profiles.active=local --apollo.security.keyring.validate-on-startup=true
 ```
 
 5. 启动前端代理并核对 `.env.development` 指向本地后端：

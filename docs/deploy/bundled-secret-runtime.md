@@ -1,5 +1,10 @@
 # 临时随 JAR 打包密钥
 
+> **状态：已废弃（2026-10-30 确认失效）。** POM 中的 `secret/` 资源块已移除，仓库根目录 `secret/`
+> 已不存在，本文描述的构建与运行方式不再可用。新部署一律使用
+> [镜像密钥挂载契约](security-image-mount-contract.md) 与
+> [security-materials-runbook.md](security-materials-runbook.md) 的挂载形态；本文仅作历史参考保留。
+
 当前镜像由外部平台使用 authorization-server 的 JAR 构建。无需修改 Dockerfile：Maven 将仓库根目录 secret/ 中的签名私钥和匹配的 KEK 文件原样复制到 JAR 的 BOOT-INF/classes/secret/。
 
 构建前需要提供 secret/apollo-protection-signing.key 和 secret/unwrapping-key-v1-dev.bin、secret/unwrapping-key-v1-test.bin；后者是原始 KEK 字节，禁止文本过滤或 Base64 转换。密钥内容不要写入日志或文档。

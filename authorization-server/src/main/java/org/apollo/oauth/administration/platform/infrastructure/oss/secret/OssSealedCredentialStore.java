@@ -147,6 +147,16 @@ public class OssSealedCredentialStore implements OssSecretResolver {
                 return OssErrorCodeEnum.CREDENTIAL_KEYRING_MISSING;
             case SOURCE_UNAVAILABLE:
                 return OssErrorCodeEnum.CREDENTIAL_KEYRING_SOURCE_UNAVAILABLE;
+            case SOURCE_ABSENT:
+            case SYMLINK_COMPONENT:
+            case NOT_REGULAR_FILE:
+            case SIZE_LIMIT:
+            case OWNER_MISMATCH:
+            case HOME_OWNER_UNRESOLVABLE:
+            case PERMISSION_TOO_OPEN:
+            case UNSTABLE_SOURCE:
+                // 文件来源细分分类对外部 OSS 契约仍归并为来源不可用，细节只留在日志。
+                return OssErrorCodeEnum.CREDENTIAL_KEYRING_SOURCE_UNAVAILABLE;
             case INVALID_FORMAT:
                 return OssErrorCodeEnum.CREDENTIAL_KEYRING_INVALID_FORMAT;
             case INVALID_LENGTH:

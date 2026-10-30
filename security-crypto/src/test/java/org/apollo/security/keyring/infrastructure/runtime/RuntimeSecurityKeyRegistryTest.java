@@ -330,11 +330,75 @@ class RuntimeSecurityKeyRegistryTest {
         assertArrayEquals(Base64.getDecoder().decode(encoded), resolver.resolve("file:" + file));
         Path link = directory.resolve("link");
         Files.createSymbolicLink(link, file);
-        assertThrows(SecurityKeyException.class, () -> resolver.resolve("file:" + link));
+        assertEquals(
+                SecurityKeyException.Code.SYMLINK_COMPONENT,
+                assertThrows(SecurityKeyException.class, () -> resolver.resolve("file:" + link))
+                        .code());
         Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-r-----"));
-        assertThrows(SecurityKeyException.class, () -> resolver.resolve("file:" + file));
+        assertEquals(
+                SecurityKeyException.Code.PERMISSION_TOO_OPEN,
+                assertThrows(SecurityKeyException.class, () -> resolver.resolve("file:" + file))
+                        .code());
         Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
         Files.write(file, new byte[129]);
-        assertThrows(SecurityKeyException.class, () -> resolver.resolve("file:" + file));
+        assertEquals(
+                SecurityKeyException.Code.SIZE_LIMIT,
+                assertThrows(SecurityKeyException.class, () -> resolver.resolve("file:" + file))
+                        .code());
+    }
+
+    @Test
+    void fileSourceRejectionsNameTheOperableReason() throws Exception {
+        String encoded = material(5, 32);
+        SecurityKeyMaterialRefResolver resolver =
+                new SecurityKeyMaterialRefResolver(new MockEnvironment(), name -> null);
+        directory = directory.toRealPath();
+        SecurityKeyException absentFailure =
+                assertThrows(
+                        SecurityKeyException.class,
+                        () -> resolver.resolve("file:" + directory.resolve("missing-v1.key")));
+        assertEquals(SecurityKeyException.Code.SOURCE_ABSENT, absentFailure.code());
+        assertTrue(absentFailure.getMessage().contains("missing-v1.key"));
+        assertFalse(absentFailure.getMessage().contains(encoded));
+
+        Path real = Files.createDirectories(directory.resolve("real"));
+        Path key = real.resolve("verification-v1.key");
+        Files.write(key, (encoded + "\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        Files.setPosixFilePermissions(key, PosixFilePermissions.fromString("rw-------"));
+        Path alias = Files.createSymbolicLink(directory.resolve("alias"), real);
+        assertEquals(
+                SecurityKeyException.Code.SYMLINK_COMPONENT,
+                codeOf(resolver, "file:" + alias.resolve("verification-v1.key")));
+        Path finalLink = Files.createSymbolicLink(directory.resolve("link.key"), key);
+        assertEquals(
+                SecurityKeyException.Code.SYMLINK_COMPONENT,
+                codeOf(resolver, "file:" + finalLink));
+        assertEquals(
+                SecurityKeyException.Code.NOT_REGULAR_FILE, codeOf(resolver, "file:" + real));
+
+        Path empty = directory.resolve("empty.key");
+        Files.write(empty, new byte[0]);
+        Files.setPosixFilePermissions(empty, PosixFilePermissions.fromString("rw-------"));
+        assertEquals(SecurityKeyException.Code.SIZE_LIMIT, codeOf(resolver, "file:" + empty));
+
+        Path valid = directory.resolve("valid.key");
+        Files.write(valid, (encoded + "\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        Files.setPosixFilePermissions(valid, PosixFilePermissions.fromString("rw-------"));
+        String originalHome = System.getProperty("user.home");
+        System.setProperty("user.home", directory.resolve("no-such-home").toString());
+        try {
+            assertEquals(
+                    SecurityKeyException.Code.HOME_OWNER_UNRESOLVABLE,
+                    codeOf(resolver, "file:" + valid));
+        } finally {
+            System.setProperty("user.home", originalHome);
+        }
+        assertArrayEquals(
+                Base64.getDecoder().decode(encoded), resolver.resolve("file:" + valid));
+    }
+
+    private static SecurityKeyException.Code codeOf(
+            SecurityKeyMaterialRefResolver resolver, String ref) {
+        return assertThrows(SecurityKeyException.class, () -> resolver.resolve(ref)).code();
     }
 }
