@@ -44,6 +44,12 @@ public class ApplicationProtocolProfileVO implements Serializable {
     @ApiModelProperty("profile 配置版本")
     private long profileVersion;
 
+    @ApiModelProperty("是否为受信内省调用方")
+    private boolean introspectionCallerTrusted;
+
+    @ApiModelProperty("是否允许受信方内省本应用令牌")
+    private boolean introspectionExposable;
+
     @ApiModelProperty("该应用当前有效的资源受众绑定")
     private List<ResourceBindingVO> resources = new ArrayList<>();
 

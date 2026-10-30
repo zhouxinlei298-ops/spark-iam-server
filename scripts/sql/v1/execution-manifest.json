@@ -82,6 +82,12 @@
           "file": "0011-application-global-app-id-mysql.sql",
           "executionClass": "REQUIRED",
           "gate": "Maintenance window without application writes. All-row global duplicates, invalid IDs, orphan client/profile rows and tenant mismatches must be empty. Install and verify the global app_id unique index before deploying optional custom IDs. Never reassign or delete historical IDs automatically."
+        },
+        {
+          "step": 12,
+          "file": "0012-application-introspection-scope-mysql.sql",
+          "executionClass": "REQUIRED",
+          "gate": "Maintenance window; verify seed rows and zero non-seed flags before deployment."
         }
       ]
     }

@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.oauth.application.model.ApiResourceSaveDT
 import org.apollo.oauth.administration.oauth.application.model.ApiResourceStatusDTO;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationResourceBindingSaveDTO;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationProtocolProfileVO;
+import org.apollo.oauth.administration.oauth.application.model.ApplicationIntrospectionScopeSaveDTO;
 import org.apollo.oauth.administration.oauth.application.service.ApplicationResourceCatalogService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -59,6 +60,15 @@ public class ApplicationResourceCatalogController {
     @GetMapping("/profile/{appId}")
     public ApplicationProtocolProfileVO protocolProfile(@PathVariable("appId") String appId) {
         return applicationResourceCatalogService.protocolProfile(appId);
+    }
+
+    /** CAS 保存应用内省范围登记，沿用管理操作审计链。 */
+    @ApiOperation(value = "保存应用内省范围登记", httpMethod = "POST", response = String.class)
+    @HttpRequestLog(value = "保存应用内省范围登记")
+    @OptLogRecord(category = "应用协议档案", template = "变更应用「#{[appId]}」内省范围登记")
+    @PostMapping("/profile/introspection-scope")
+    public String saveIntrospectionScope(@RequestBody ApplicationIntrospectionScopeSaveDTO dto) {
+        return applicationResourceCatalogService.saveIntrospectionScope(dto);
     }
 
     /**

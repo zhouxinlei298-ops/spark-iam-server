@@ -9,6 +9,8 @@ import com.github.sparkzxl.iam.server.token.storage.AuthorizationStorageProjecti
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
+import org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileQuery;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -28,7 +30,7 @@ import org.apache.commons.lang3.StringUtils;
  *       而不是由授权服务器替它猜一个受众。</li>
  * </ul>
  *
- * <p>只对 {@code iam.introspection.scope.trusted-callers} 内的调用方附加字段：字段是给受信
+ * <p>只对 {@code 协议档案 introspection_caller_trusted} 内的调用方附加字段：字段是给受信
  * 资源服务器做绑定用的，不应无条件广播给所有能自省自己令牌的客户端。字段名必须已在宿主
  * {@code IamResponsePolicies} 的内省活跃扩展注册表中登记，否则渲染层按契约拒绝。</p>
  *
@@ -54,17 +56,20 @@ public class ApolloIntrospectionFieldContributor implements TokenIntrospectionFi
 
     private final RegisteredClientRepository registeredClientRepository;
     private final ApolloIntrospectionScopeProperties properties;
+    private final ApplicationProtocolProfileQuery profileQuery;
 
     /**
      * 创建内省扩展字段贡献实现
      *
      * @param registeredClientRepository 注册客户端仓库（租户来源）
-     * @param properties                 内省范围配置（提供受信调用方白名单）
+     * @param properties                 内省范围配置（提供受信调用方登记标志）
      */
     public ApolloIntrospectionFieldContributor(RegisteredClientRepository registeredClientRepository,
-                                               ApolloIntrospectionScopeProperties properties) {
+                                               ApolloIntrospectionScopeProperties properties,
+                                               ApplicationProtocolProfileQuery profileQuery) {
         this.registeredClientRepository = registeredClientRepository;
         this.properties = properties;
+        this.profileQuery = profileQuery;
     }
 
     @Override
@@ -85,9 +90,10 @@ public class ApolloIntrospectionFieldContributor implements TokenIntrospectionFi
     }
 
     private boolean isTrustedCaller(String callerClientId) {
-        return StringUtils.isNotBlank(callerClientId)
-                && properties.getTrustedCallers() != null
-                && properties.getTrustedCallers().contains(callerClientId);
+        return StringUtils.isNotBlank(callerClientId) && profileQuery != null
+                && profileQuery.findByAppId(callerClientId)
+                .map(org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileSnapshot::isIntrospectionCallerTrusted)
+                .orElse(false);
     }
 
     private String tenantIdOf(String clientId) {

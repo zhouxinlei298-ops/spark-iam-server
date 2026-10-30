@@ -6,6 +6,7 @@ import org.apollo.oauth.administration.oauth.application.model.ApiResourceSaveDT
 import org.apollo.oauth.administration.oauth.application.model.ApplicationResourceBindingSaveDTO;
 import org.apollo.oauth.administration.oauth.application.model.ApiResourceVO;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationProtocolProfileVO;
+import org.apollo.oauth.administration.oauth.application.model.ApplicationIntrospectionScopeSaveDTO;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApiResource;
 
 /**
@@ -85,4 +86,6 @@ public interface ApplicationResourceCatalogService {
      * @return 规范化后的资源 URI
      */
     String removeBinding(String appId, String resourceIndicator);
+    /** CAS 保存内省登记并返回应用标识。 */
+    String saveIntrospectionScope(ApplicationIntrospectionScopeSaveDTO dto);
 }

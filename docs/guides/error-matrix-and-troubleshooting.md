@@ -79,7 +79,7 @@ HTTP 默认只允许 loopback；不缓存结果、不记录 token、不把 HTTP 
 | 线索 | 含义 | 在哪里 |
 | --- | --- | --- |
 | `Introspection scope policy failed (fail-closed): caller=..., target=...` | 内省策略内部异常，已收敛为 `active=false` | 授权服务器 error 日志 |
-| 内省审计结果枚举 | `SAME_TENANT`、`CLIENT_ALLOW_LIST`、`TENANT_MISMATCH`、`OUTSIDE_SCOPE`、`UNKNOWN_CLIENT`、`RATE_LIMITED`、`CALLER_AUDIENCE_MATCH`、`AUDIENCE_MISMATCH` | 审计记录；按枚举白名单统计的看板需同步新增项 |
+| 内省审计结果枚举 | `CLIENT_ALLOW_LIST`、`OUTSIDE_SCOPE`、`RATE_LIMITED`、`CALLER_AUDIENCE_MATCH`、`AUDIENCE_MISMATCH` | 审计记录；按枚举白名单统计的看板需同步新增项 |
 | `@OptLogRecord` 操作日志 | 资源目录/资源绑定的写入动作（登记、状态变更、绑定、解绑） | 操作日志（本轮不新增审计事件） |
 | 客户端认证失败事件 | PAR 与 token 端点共用 | 与 `/oauth/token` 相同的安全事件流 |
 | golden 向量差异 | Discovery/JWKS/错误体形状变化 | `OAuth2ProtocolMvcGoldenTest`（两线都有） |

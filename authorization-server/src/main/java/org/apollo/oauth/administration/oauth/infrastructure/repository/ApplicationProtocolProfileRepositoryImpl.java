@@ -94,7 +94,9 @@ public class ApplicationProtocolProfileRepositoryImpl implements ApplicationProt
             }
             return Optional.of(new ApplicationProtocolProfileSnapshot(row.getAppId(), row.getTenantId(),
                     ApplicationProtocolProfileType.fromValue(row.getProtocolProfile()),
-                    row.getProfileVersion() == null ? 0 : row.getProfileVersion(), resources));
+                    row.getProfileVersion() == null ? 0 : row.getProfileVersion(), resources,
+                    Boolean.TRUE.equals(row.getIntrospectionCallerTrusted()),
+                    Boolean.TRUE.equals(row.getIntrospectionExposable())));
         } catch (IllegalArgumentException exception) {
             return Optional.empty();
         }
@@ -286,6 +288,23 @@ public class ApplicationProtocolProfileRepositoryImpl implements ApplicationProt
                 .<ApplicationResourceBinding>lambdaQuery()
                 .eq(ApplicationResourceBinding::getAppId, appId.trim())
                 .eq(ApplicationResourceBinding::getResourceIndicator, indicator));
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public void saveIntrospectionScope(String appId, String tenantId, boolean trusted,
+            boolean exposable, long expectedVersion, Long actor) {
+        ApplicationProtocolProfile profile = profileMapper.findForProtocol(appId);
+        if (profile == null || !Boolean.TRUE.equals(profile.getEnabled())
+                || !appId.equals(profile.getAppId()) || !tenantId.equals(profile.getTenantId())) {
+            throw new IllegalArgumentException("Application protocol profile is not registered in current tenant");
+        }
+        requireVersion(profile.getProfileVersion(), expectedVersion, "Profile");
+        if (profileMapper.saveIntrospectionScope(appId, tenantId, trusted, exposable,
+                expectedVersion, actor) != 1) {
+            throw new IllegalArgumentException("Profile version conflict; reload before saving");
+        }
     }
 
     private static void requireVersion(Long current, Long expected, String subject) {

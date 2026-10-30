@@ -30,7 +30,9 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import org.apollo.oauth.administration.shared.contract.application.*;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -64,7 +66,7 @@ class ApolloIntrospectionHttpContractTest {
     private static final String RESOURCE = "https://api.example.com/orders";
 
     @Test
-    void trustedCallerGetsTenantAudienceAndSubjectForSameTenantToken() {
+    void trustedCallerGetsTenantAudienceAndSubjectForExposableTarget() {
         Fixture fixture = new Fixture();
         fixture.saveAuthorization(SAME_CLIENT, TENANT_A, "token-same-tenant", RESOURCE, false);
 
@@ -124,9 +126,9 @@ class ApolloIntrospectionHttpContractTest {
     }
 
     @Test
-    void callerOutsideTheWhitelistFallsBackToSameClientSemantics() {
+    void untrustedCallerFallsBackToSameClientSemantics() {
         Fixture fixture = new Fixture();
-        fixture.properties.setTrustedCallers(Collections.singletonList("another-caller"));
+        fixture.profiles.put(TRUSTED_CALLER, fixture.snapshot("another-caller", false, false));
         fixture.saveAuthorization(SAME_CLIENT, TENANT_A, "token-1", RESOURCE, false);
 
         Map<String, Object> body = fixture.introspect(TRUSTED_CALLER, TRUSTED_SECRET, "token-1");
@@ -135,9 +137,10 @@ class ApolloIntrospectionHttpContractTest {
     }
 
     @Test
-    void clientAllowListTightensTheDefaultSameTenantScope() {
+    void onlyExposableTargetsAreIntrospectableForTrustedCallers() {
         Fixture fixture = new Fixture();
-        fixture.properties.setClientAllowList(Collections.singletonList("allowed-client"));
+        fixture.profiles.put(SAME_CLIENT, fixture.snapshot(SAME_CLIENT, false, false));
+        fixture.profiles.put("allowed-client", fixture.snapshot("allowed-client", false, true));
         fixture.saveAuthorization(SAME_CLIENT, TENANT_A, "token-not-listed", RESOURCE, false);
         fixture.saveAuthorization("allowed-client", TENANT_A, "token-listed", RESOURCE, false);
 
@@ -166,7 +169,7 @@ class ApolloIntrospectionHttpContractTest {
 
         fixture.introspect(TRUSTED_CALLER, TRUSTED_SECRET, "token-audit");
 
-        assertEquals(Collections.singletonList(ApolloIntrospectionScopeOutcome.SAME_TENANT),
+        assertEquals(Collections.singletonList(ApolloIntrospectionScopeOutcome.CLIENT_ALLOW_LIST),
                 fixture.auditOutcomes);
         assertTrue(fixture.auditedTargets.contains(SAME_CLIENT));
         assertFalse(fixture.auditedTargets.contains("token-audit"));
@@ -218,6 +221,7 @@ class ApolloIntrospectionHttpContractTest {
         private final InMemoryAuthorizationService authorizationService = new InMemoryAuthorizationService();
         private final InMemoryRegisteredClientRepository clients;
         private final ApolloIntrospectionScopeProperties properties = properties();
+        private final Map<String, ApplicationProtocolProfileSnapshot> profiles = new java.util.HashMap<>();
         private final RecordingRateLimiter rateLimiter = new RecordingRateLimiter();
         private final RecordingAuditRecorder audit = new RecordingAuditRecorder();
         private final List<ApolloIntrospectionScopeOutcome> auditOutcomes;
@@ -231,12 +235,16 @@ class ApolloIntrospectionHttpContractTest {
                     client(CROSS_TENANT_CLIENT, "cross-tenant-secret", TENANT_B),
                     client("allowed-client", "allowed-secret", TENANT_A)));
             this.auditOutcomes = audit.outcomes;
+            profiles.put(TRUSTED_CALLER, snapshot(TRUSTED_CALLER, true, false));
+            profiles.put(SAME_CLIENT, snapshot(SAME_CLIENT, false, true));
+            profiles.put(CROSS_TENANT_CLIENT, snapshot(CROSS_TENANT_CLIENT, false, false));
+            profiles.put("allowed-client", snapshot("allowed-client", false, true));
             this.auditedTargets = audit.targets;
             ApolloTenantIntrospectionScopePolicy scopePolicy = new ApolloTenantIntrospectionScopePolicy(
-                    clients, properties, rateLimiter, audit);
+                    clients, properties, rateLimiter, audit, id -> Optional.ofNullable(profiles.get(id)));
             TokenIntrospectionHandler handler = new TokenIntrospectionHandler(
                     authorizationService, null, scopePolicy);
-            handler.setFieldContributor(new ApolloIntrospectionFieldContributor(clients, properties));
+            handler.setFieldContributor(new ApolloIntrospectionFieldContributor(clients, properties, id -> Optional.ofNullable(profiles.get(id))));
             IamResponsePoliciesHolder holder = new IamResponsePoliciesHolder();
             this.controller = new OAuth2TokenIntrospectionEndpointController(handler,
                     new ClientSecretPostAuthenticationProvider(clients, new DefaultClientSecretVerifier(false, true)),
@@ -246,6 +254,11 @@ class ApolloIntrospectionHttpContractTest {
                     AuthorizationServerEventPublisher.NO_OP,
                     new IntrospectionEndpointRenderer(holder.policies()),
                     AuthorizationServerWebCoreInfrastructureFactory.tokenEndpointRenderer(holder.policies()));
+        }
+
+        private ApplicationProtocolProfileSnapshot snapshot(String appId, boolean trusted, boolean exposable) {
+            return new ApplicationProtocolProfileSnapshot(appId, "tenant", ApplicationProtocolProfileType.APOLLO_PROJECTED,
+                    1L, Collections.emptyList(), trusted, exposable);
         }
 
         private void saveAuthorization(String clientId, String tenantId, String token,
@@ -298,7 +311,6 @@ class ApolloIntrospectionHttpContractTest {
         private static ApolloIntrospectionScopeProperties properties() {
             ApolloIntrospectionScopeProperties properties = new ApolloIntrospectionScopeProperties();
             properties.setEnabled(true);
-            properties.setTrustedCallers(Collections.singletonList(TRUSTED_CALLER));
             return properties;
         }
 

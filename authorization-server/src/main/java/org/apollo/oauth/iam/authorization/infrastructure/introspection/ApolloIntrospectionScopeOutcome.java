@@ -15,12 +15,7 @@ package org.apollo.oauth.iam.authorization.infrastructure.introspection;
 public enum ApolloIntrospectionScopeOutcome {
 
     /**
-     * 调用方与令牌同租户，命中默认范围。
-     */
-    SAME_TENANT(true),
-
-    /**
-     * 命中显式 client 允许集合。
+     * 目标应用内省范围登记放行（保留历史审计枚举名）。
      */
     CLIENT_ALLOW_LIST(true),
 
@@ -35,17 +30,7 @@ public enum ApolloIntrospectionScopeOutcome {
     AUDIENCE_MISMATCH(false),
 
     /**
-     * 跨租户，超出默认范围。
-     */
-    TENANT_MISMATCH(false),
-
-    /**
-     * 令牌所属客户端未登记或缺少租户属性，无法判定范围。
-     */
-    UNKNOWN_CLIENT(false),
-
-    /**
-     * 目标客户端不在显式允许集合内。
+     * 目标应用未登记允许被内省。
      */
     OUTSIDE_SCOPE(false),
 

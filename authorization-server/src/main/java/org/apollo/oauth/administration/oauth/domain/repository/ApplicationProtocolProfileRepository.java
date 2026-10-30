@@ -88,5 +88,8 @@ public interface ApplicationProtocolProfileRepository extends ApplicationProtoco
      * @return 启用状态的绑定数量
      */
     long countEnabledBindings(String resourceIndicator);
+    /** 保存当前租户应用内省登记；版本冲突失败关闭。 */
+    void saveIntrospectionScope(String appId, String tenantId, boolean trusted,
+            boolean exposable, long expectedVersion, Long actor);
 }
 

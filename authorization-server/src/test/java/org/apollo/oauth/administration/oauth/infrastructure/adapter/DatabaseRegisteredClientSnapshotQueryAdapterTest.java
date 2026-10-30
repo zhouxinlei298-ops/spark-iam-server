@@ -80,7 +80,7 @@ class DatabaseRegisteredClientSnapshotQueryAdapterTest {
                                         null, 1L),
                                 new org.apollo.oauth.administration.shared.contract.application
                                         .ApplicationResourceBindingSnapshot("https://api.example.test/refunds",
-                                        "https://audience.example.test", 2L)))));
+                                        "https://audience.example.test", 2L)), false, false)));
         when(applicationClientRepository.getByAppIdForProtocol("service")).thenReturn(
                 new ApplicationClient().setAppId("service").setTenantId("tenant-a")
                         .setAvailable(Boolean.TRUE).setGrantTypes("client_credentials")

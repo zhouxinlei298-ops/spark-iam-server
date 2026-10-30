@@ -11,7 +11,7 @@ import org.apollo.oauth.administration.shared.contract.application.ApplicationPr
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.List;
+import java.util.Optional;
 
 /**
  * <p>
@@ -21,12 +21,12 @@ import java.util.List;
  * <p>判定顺序（每一层都 fail-closed）：</p>
  *
  * <ol>
- *   <li>调用方不在受信白名单 → 回落框架默认「同 client」；跨客户端一律拒绝，行为与现状一致；</li>
+ *   <li>调用方未登记为受信内省调用方（{@code introspection_caller_trusted=1}）→ 回落框架默认
+ *       「同 client」；跨客户端一律拒绝，行为与现状一致；</li>
  *   <li>调用方与令牌同 client → 允许（本来就属于默认范围）；</li>
  *   <li>跨客户端自省单独限流，超限或限流组件不可用 → 拒绝；</li>
- *   <li>{@code iam.introspection.scope.client-allow-list} 非空 → 只认该集合（更紧）；</li>
- *   <li>否则按「同租户」判定，租户取自 {@link RegisteredClient#attributes()} 的 {@code tenant_id}；
- *       任一侧缺失或客户端未登记 → 拒绝。</li>
+ *   <li>目标应用登记允许被内省（{@code introspection_exposable=1}）→ 登记放行；</li>
+ *   <li>否则（未登记、登记为 0、或协议档案缺失/停用）→ 拒绝，不再按同租户隐式放行。</li>
  * </ol>
  *
  * <p>判定结果只进入审计与日志：不允许与未知令牌在协议上不可区分（RFC 7662 §2.2）。
@@ -106,9 +106,10 @@ public class ApolloTenantIntrospectionScopePolicy implements TokenIntrospectionS
     /**
      * 基于完整授权上下文判定；在原有判定之后追加可选的"caller 命中 token 受众"依据。
      *
-     * <p>顺序保持不变：白名单外回落默认同 client → 同 client 放行 → 限流 → allow-list（更紧）→
-     * 同租户。仅当 allow-list 未命中且 {@code caller-audience-match} 开启时，才额外检查调用方是否
-     * 绑定了该 token 的授权资源；命中即放行，仍写审计与计数。任何异常一律 fail-closed。</p>
+     * <p>顺序保持不变：调用方未受信 → 回落默认同 client；同 client 放行 → 限流 → 目标
+     * {@code introspection_exposable} 登记放行；未登记或为 0 一律拒绝。仅当目标未登记放行且
+     * {@code caller-audience-match} 开启时，才额外检查调用方是否绑定了该 token 的授权资源；
+     * 命中即放行，仍写审计与计数。任何异常一律 fail-closed。</p>
      *
      * @param context 内省判定上下文（服务端事实）
      * @return 允许时返回 {@code true}
@@ -128,9 +129,7 @@ public class ApolloTenantIntrospectionScopePolicy implements TokenIntrospectionS
                     || StringUtils.isBlank(context.authorizedResource())) {
                 return false;
             }
-            List<String> clientAllowList = properties.getClientAllowList();
-            if (clientAllowList != null && !clientAllowList.isEmpty()) {
-                // 显式 allow-list 是更紧的分区：配了就只认该集合，受众匹配不得把它放宽。
+            if (profileOf(context.tokenClientId()).map(org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileSnapshot::isIntrospectionExposable).orElse(false)) {
                 return false;
             }
             if (!audienceMatch(context)) {
@@ -186,33 +185,33 @@ public class ApolloTenantIntrospectionScopePolicy implements TokenIntrospectionS
             auditRecorder.record(callerClientId, null, tokenClientId, null, outcome);
             return false;
         }
+        Optional<org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileSnapshot> target =
+                profileOf(tokenClientId);
         String callerTenantId = tenantIdOf(callerClientId);
         String tokenTenantId = tenantIdOf(tokenClientId);
-        ApolloIntrospectionScopeOutcome outcome = resolveOutcome(callerTenantId, tokenTenantId, tokenClientId);
+        ApolloIntrospectionScopeOutcome outcome = target
+                .filter(org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileSnapshot::isIntrospectionExposable)
+                .map(ignored -> ApolloIntrospectionScopeOutcome.CLIENT_ALLOW_LIST)
+                .orElse(ApolloIntrospectionScopeOutcome.OUTSIDE_SCOPE);
         auditRecorder.record(callerClientId, callerTenantId, tokenClientId, tokenTenantId, outcome);
         return outcome.allowed();
     }
 
-    private ApolloIntrospectionScopeOutcome resolveOutcome(String callerTenantId, String tokenTenantId,
-                                                           String tokenClientId) {
-        List<String> clientAllowList = properties.getClientAllowList();
-        if (clientAllowList != null && !clientAllowList.isEmpty()) {
-            return clientAllowList.contains(tokenClientId)
-                    ? ApolloIntrospectionScopeOutcome.CLIENT_ALLOW_LIST
-                    : ApolloIntrospectionScopeOutcome.OUTSIDE_SCOPE;
+    private boolean isTrustedCaller(String callerClientId) {
+        if (StringUtils.isBlank(callerClientId) || applicationProtocolProfileQuery == null) {
+            return false;
         }
-        if (StringUtils.isBlank(tokenTenantId) || StringUtils.isBlank(callerTenantId)) {
-            return ApolloIntrospectionScopeOutcome.UNKNOWN_CLIENT;
-        }
-        return callerTenantId.equals(tokenTenantId)
-                ? ApolloIntrospectionScopeOutcome.SAME_TENANT
-                : ApolloIntrospectionScopeOutcome.TENANT_MISMATCH;
+        return profileOf(callerClientId)
+                .map(org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileSnapshot::isIntrospectionCallerTrusted)
+                .orElse(false);
     }
 
-    private boolean isTrustedCaller(String callerClientId) {
-        List<String> trustedCallers = properties.getTrustedCallers();
-        return StringUtils.isNotBlank(callerClientId)
-                && trustedCallers != null && trustedCallers.contains(callerClientId);
+    private Optional<org.apollo.oauth.administration.shared.contract.application.ApplicationProtocolProfileSnapshot>
+    profileOf(String appId) {
+        if (applicationProtocolProfileQuery == null || StringUtils.isBlank(appId)) {
+            return Optional.empty();
+        }
+        return applicationProtocolProfileQuery.findByAppId(appId);
     }
 
     private String tenantIdOf(String clientId) {

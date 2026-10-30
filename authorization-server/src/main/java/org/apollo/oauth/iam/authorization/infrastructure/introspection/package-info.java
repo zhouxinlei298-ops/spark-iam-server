@@ -1,7 +1,7 @@
 /**
  * <p>
- * 内省范围授权策略的宿主实现：调用方白名单、范围模型（同租户 / 显式 client 集合）、
- * 跨客户端限流与审计。
+ * 内省范围授权策略的宿主实现：调用方受信登记（{@code introspection_caller_trusted}）与
+ * 目标可内省登记（{@code introspection_exposable}）、跨客户端限流与审计。
  * </p>
  *
  * <p>框架只提供策略端口与 fail-closed 默认值（同 client）；本包提供「谁可以自省谁」的登记判定，

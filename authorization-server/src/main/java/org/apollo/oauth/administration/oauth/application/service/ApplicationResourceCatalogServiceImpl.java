@@ -10,6 +10,7 @@ import org.apollo.oauth.administration.oauth.application.model.ApiResourceVO;
 import org.apollo.oauth.administration.oauth.application.model.ApiResourceSaveDTO;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationResourceBindingSaveDTO;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationProtocolProfileVO;
+import org.apollo.oauth.administration.oauth.application.model.ApplicationIntrospectionScopeSaveDTO;
 import org.apollo.oauth.administration.oauth.domain.repository.ApplicationProtocolProfileRepository;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApiResource;
 import org.apollo.oauth.administration.oauth.infrastructure.mapper.ApiResourceMapper;
@@ -39,6 +40,7 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
 
     private final ApplicationProtocolProfileRepository applicationProtocolProfileRepository;
     private final ApiResourceMapper apiResourceMapper;
+    private final org.apollo.oauth.administration.shared.application.port.AuthenticatedUserContext userContext;
     private final CurrentTenantProvider currentTenantProvider;
     private final org.apollo.oauth.administration.oauth.infrastructure.config.ResourceCatalogProperties resourceCatalogProperties;
     private final org.apollo.oauth.administration.shared.contract.application.ProtocolPlaneAudiencePolicyReader
@@ -58,12 +60,14 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
             CurrentTenantProvider currentTenantProvider,
             org.apollo.oauth.administration.oauth.infrastructure.config.ResourceCatalogProperties resourceCatalogProperties,
             org.apollo.oauth.administration.shared.contract.application.ProtocolPlaneAudiencePolicyReader
-            audiencePolicyReader) {
+            audiencePolicyReader,
+            org.apollo.oauth.administration.shared.application.port.AuthenticatedUserContext userContext) {
         this.applicationProtocolProfileRepository = applicationProtocolProfileRepository;
         this.apiResourceMapper = apiResourceMapper;
         this.currentTenantProvider = currentTenantProvider;
         this.resourceCatalogProperties = resourceCatalogProperties;
         this.audiencePolicyReader = audiencePolicyReader;
+        this.userContext = userContext;
     }
 
     @Override
@@ -84,6 +88,8 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
         vo.setProtocolProfile(profile.getProtocolProfile().value());
         vo.setAudiencePolicy(audiencePolicyReader.audiencePolicyValue());
         vo.setProfileVersion(profile.getProfileVersion());
+        vo.setIntrospectionCallerTrusted(profile.isIntrospectionCallerTrusted());
+        vo.setIntrospectionExposable(profile.isIntrospectionExposable());
         List<ApplicationProtocolProfileVO.ResourceBindingVO> resources = new ArrayList<>();
         for (ApplicationResourceBindingSnapshot binding : profile.getResources()) {
             ApplicationProtocolProfileVO.ResourceBindingVO item =
@@ -180,6 +186,19 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
                 expectedVersion);
         return org.apollo.oauth.administration.shared.contract.application.ProtocolResourceUri
                 .normalize(resourceIndicator);
+    }
+
+    @Override
+    public String saveIntrospectionScope(ApplicationIntrospectionScopeSaveDTO dto) {
+        if (dto == null || StringUtils.isBlank(dto.getAppId())
+                || dto.getIntrospectionCallerTrusted() == null || dto.getIntrospectionExposable() == null
+                || dto.getExpectedVersion() == null || dto.getExpectedVersion() < 1) {
+            throw new IllegalArgumentException("Application, explicit introspection flags and expectedVersion are required");
+        }
+        applicationProtocolProfileRepository.saveIntrospectionScope(dto.getAppId(),
+                userContext.requiredTenantId(), dto.getIntrospectionCallerTrusted(),
+                dto.getIntrospectionExposable(), dto.getExpectedVersion(), userContext.requiredUserId());
+        return dto.getAppId();
     }
 
     @Override

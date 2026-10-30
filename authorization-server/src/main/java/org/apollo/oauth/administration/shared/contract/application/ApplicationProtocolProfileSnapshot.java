@@ -23,6 +23,8 @@ public final class ApplicationProtocolProfileSnapshot {
     private final ApplicationProtocolProfileType protocolProfile;
     private final long profileVersion;
     private final List<ApplicationResourceBindingSnapshot> resources;
+    private final boolean introspectionCallerTrusted;
+    private final boolean introspectionExposable;
 
     /**
      * 创建已经过准入校验的快照。
@@ -31,11 +33,14 @@ public final class ApplicationProtocolProfileSnapshot {
      * @param protocolProfile 显式 profile
      * @param profileVersion profile 版本
      * @param resources 有效资源绑定
+     * @param introspectionCallerTrusted 是否为受信内省调用方
+     * @param introspectionExposable 是否允许受信方内省
      * @throws IllegalArgumentException 必填项、版本或资源集合非法时抛出
      */
     public ApplicationProtocolProfileSnapshot(String appId, String tenantId,
             ApplicationProtocolProfileType protocolProfile, long profileVersion,
-            List<ApplicationResourceBindingSnapshot> resources) {
+            List<ApplicationResourceBindingSnapshot> resources,
+            boolean introspectionCallerTrusted, boolean introspectionExposable) {
         if (appId == null || appId.trim().isEmpty() || tenantId == null || tenantId.trim().isEmpty()
                 || protocolProfile == null || profileVersion < 1 || resources == null) {
             throw new IllegalArgumentException("Invalid application protocol profile snapshot");
@@ -46,6 +51,8 @@ public final class ApplicationProtocolProfileSnapshot {
                 throw new IllegalArgumentException("Invalid or duplicate resource binding");
             }
         }
+        this.introspectionCallerTrusted = introspectionCallerTrusted;
+        this.introspectionExposable = introspectionExposable;
         this.appId = appId;
         this.tenantId = tenantId;
         this.protocolProfile = protocolProfile;

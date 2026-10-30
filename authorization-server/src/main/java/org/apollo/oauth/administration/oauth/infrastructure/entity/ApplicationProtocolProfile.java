@@ -55,6 +55,12 @@ public class ApplicationProtocolProfile implements Serializable {
     @TableField("profile_version")
     private Long profileVersion;
 
+    @ApiModelProperty("是否为受信内省调用方")
+    private Boolean introspectionCallerTrusted;
+
+    @ApiModelProperty("是否允许受信方内省本应用令牌")
+    private Boolean introspectionExposable;
+
     @ApiModelProperty("创建时间")
     @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;

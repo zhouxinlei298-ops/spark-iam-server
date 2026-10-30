@@ -5,7 +5,7 @@ package org.apollo.oauth.iam.authorization.infrastructure.introspection;
  * 跨客户端内省限流扩展点。
  * </p>
  *
- * <p>只有跨越默认范围（调用方与令牌不同 client）且调用方在受信白名单内的判定才受限流约束，
+ * <p>只有跨越默认范围（调用方与令牌不同 client）且调用方已登记为受信（{@code introspection_caller_trusted=1}）的判定才受限流约束，
  * 用于抑制「把受信调用方变成 token 扫描 oracle」的风险（RFC 7662 §2.1 / §4）。
  * 实现必须在自身不可用时回答 {@code false}（fail-closed）。</p>
  *

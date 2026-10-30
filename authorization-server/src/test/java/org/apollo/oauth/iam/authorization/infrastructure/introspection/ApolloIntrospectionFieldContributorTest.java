@@ -13,6 +13,8 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
+import org.apollo.oauth.administration.shared.contract.application.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -31,13 +33,14 @@ class ApolloIntrospectionFieldContributorTest {
 
     private final Map<String, RegisteredClient> clients = new HashMap<>();
     private ApolloIntrospectionScopeProperties properties;
+    private final Map<String, ApplicationProtocolProfileSnapshot> profiles = new HashMap<>();
 
     @BeforeEach
     void setUp() {
         registerClient("third-party-client", "zj-platform");
         properties = new ApolloIntrospectionScopeProperties();
         properties.setEnabled(true);
-        properties.setTrustedCallers(Collections.singletonList(CALLER));
+        profiles.put(CALLER, new ApplicationProtocolProfileSnapshot(CALLER,"t1",ApplicationProtocolProfileType.APOLLO_PROJECTED,1L,Collections.emptyList(),true,false));
     }
 
     @Test
@@ -89,7 +92,7 @@ class ApolloIntrospectionFieldContributorTest {
     }
 
     private ApolloIntrospectionFieldContributor contributor() {
-        return new ApolloIntrospectionFieldContributor(clientRepository(), properties);
+        return new ApolloIntrospectionFieldContributor(clientRepository(), properties, id -> Optional.ofNullable(profiles.get(id)));
     }
 
     private RegisteredClientRepository clientRepository() {

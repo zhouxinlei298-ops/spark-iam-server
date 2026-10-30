@@ -20,11 +20,11 @@ class ApplicationProtocolProfileSnapshotTest {
         ApplicationResourceBindingSnapshot binding = new ApplicationResourceBindingSnapshot("https://api.example.com/orders", null, 1);
         assertThat(binding.getAudience()).isEqualTo(binding.getResourceIndicator());
         ApplicationProtocolProfileSnapshot snapshot = new ApplicationProtocolProfileSnapshot("app", "tenant",
-                ApplicationProtocolProfileType.APOLLO_PROJECTED, 1, Collections.singletonList(binding));
+                ApplicationProtocolProfileType.APOLLO_PROJECTED, 1, Collections.singletonList(binding), false, false);
         assertThatThrownBy(() -> snapshot.getResources().clear()).isInstanceOf(UnsupportedOperationException.class);
         assertThatThrownBy(() -> new ApplicationResourceBindingSnapshot("/relative", "orders", 1))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new ApplicationProtocolProfileSnapshot("app", "tenant", null, 1, Collections.emptyList()))
+        assertThatThrownBy(() -> new ApplicationProtocolProfileSnapshot("app", "tenant", null, 1, Collections.emptyList(), false, false))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

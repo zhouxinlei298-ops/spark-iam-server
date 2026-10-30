@@ -166,4 +166,49 @@ class ApplicationProtocolProfileRepositoryImplTest {
                 org.mockito.ArgumentMatchers.eq(1L));
         assertThat(id.getValue()).isPositive();
     }
+
+    @Test
+    void introspectionScopeSaveRejectsStaleExpectedVersionBeforeTouchingMapper() {
+        when(profiles.findForProtocol("app")).thenReturn(profile);
+        assertThatThrownBy(() -> repository.saveIntrospectionScope("app", "t1", true, true, 2L, 9L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("version conflict");
+        verify(profiles, never()).saveIntrospectionScope(anyString(), anyString(), anyBoolean(),
+                anyBoolean(), anyLong(), any());
+    }
+
+    @Test
+    void introspectionScopeSaveRejectsConcurrentUpdateWhenCasMisses() {
+        when(profiles.findForProtocol("app")).thenReturn(profile);
+        when(profiles.saveIntrospectionScope("app", "t1", true, true, 1L, 9L)).thenReturn(0);
+        assertThatThrownBy(() -> repository.saveIntrospectionScope("app", "t1", true, true, 1L, 9L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("version conflict");
+    }
+
+    @Test
+    void introspectionScopeSavePersistsFlagsWithCasAndActor() {
+        when(profiles.findForProtocol("app")).thenReturn(profile);
+        when(profiles.saveIntrospectionScope("app", "t1", true, true, 1L, 9L)).thenReturn(1);
+        repository.saveIntrospectionScope("app", "t1", true, true, 1L, 9L);
+        verify(profiles).saveIntrospectionScope("app", "t1", true, true, 1L, 9L);
+    }
+
+    @Test
+    void introspectionScopeSaveRejectsMissingDisabledOrForeignTenantProfile() {
+        when(profiles.findForProtocol("app")).thenReturn(null);
+        assertThatThrownBy(() -> repository.saveIntrospectionScope("app", "t1", true, true, 1L, 9L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not registered");
+        profile.setEnabled(false);
+        when(profiles.findForProtocol("app")).thenReturn(profile);
+        assertThatThrownBy(() -> repository.saveIntrospectionScope("app", "t1", true, true, 1L, 9L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not registered");
+        profile.setEnabled(true);
+        profile.setTenantId("t2");
+        assertThatThrownBy(() -> repository.saveIntrospectionScope("app", "t1", true, true, 1L, 9L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not registered");
+    }
 }

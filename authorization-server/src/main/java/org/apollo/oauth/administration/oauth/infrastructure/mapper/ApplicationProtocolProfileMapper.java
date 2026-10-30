@@ -22,7 +22,9 @@ public interface ApplicationProtocolProfileMapper extends BaseMapper<Application
      * @return 配置行或空
      */
     @InterceptorIgnore(tenantLine = "true")
-    @Select("SELECT p.id,p.tenant_id,p.app_id,p.protocol_profile,(p.enabled=1) AS enabled,p.profile_version "
+    @Select("SELECT p.id,p.tenant_id,p.app_id,p.protocol_profile,(p.enabled=1) AS enabled,p.profile_version, "
+            + "(p.introspection_caller_trusted=1) AS introspection_caller_trusted, "
+            + "(p.introspection_exposable=1) AS introspection_exposable "
             + "FROM sys_application_protocol_profile p JOIN sys_application a ON a.app_id=p.app_id "
             + "AND a.tenant_id=p.tenant_id WHERE a.is_delete=0 AND a.status=1 AND p.app_id=#{appId}")
     ApplicationProtocolProfile findForProtocol(@Param("appId") String appId);
@@ -48,5 +50,15 @@ public interface ApplicationProtocolProfileMapper extends BaseMapper<Application
     @InterceptorIgnore(tenantLine = "true")
     @Delete("DELETE FROM sys_application_protocol_profile WHERE app_id=#{appId} AND tenant_id=#{tenantId}")
     int deleteForApplication(@Param("appId") String appId, @Param("tenantId") String tenantId);
+    /** 按租户及版本原子更新内省登记，返回受影响行数。 */
+    @InterceptorIgnore(tenantLine = "true")
+    @Update("UPDATE sys_application_protocol_profile SET introspection_caller_trusted=#{trusted}, "
+            + "introspection_exposable=#{exposable}, profile_version=profile_version+1, "
+            + "updated_by=#{actor}, updated_at=CURRENT_TIMESTAMP "
+            + "WHERE app_id=#{appId} AND tenant_id=#{tenantId} AND enabled=1 "
+            + "AND profile_version=#{expectedVersion}")
+    int saveIntrospectionScope(@Param("appId") String appId, @Param("tenantId") String tenantId,
+            @Param("trusted") boolean trusted, @Param("exposable") boolean exposable,
+            @Param("expectedVersion") long expectedVersion, @Param("actor") Long actor);
 }
 

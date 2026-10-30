@@ -75,7 +75,9 @@ public class ApolloIntrospectionScopeConfiguration {
     @ConditionalOnProperty(prefix = "iam.introspection.scope", name = "enabled", havingValue = "true")
     public TokenIntrospectionFieldContributor apolloIntrospectionFieldContributor(
             RegisteredClientRepository registeredClientRepository,
-            ApolloIntrospectionScopeProperties properties) {
-        return new ApolloIntrospectionFieldContributor(registeredClientRepository, properties);
+            ApolloIntrospectionScopeProperties properties,
+            ObjectProvider<ApplicationProtocolProfileQuery> profileQueryProvider) {
+        return new ApolloIntrospectionFieldContributor(registeredClientRepository, properties,
+                profileQueryProvider.getIfAvailable());
     }
 }

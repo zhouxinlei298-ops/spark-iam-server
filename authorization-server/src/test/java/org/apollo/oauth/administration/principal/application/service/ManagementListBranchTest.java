@@ -11,6 +11,7 @@ import org.apollo.oauth.administration.principal.application.model.EnterpriseDTO
 import org.apollo.oauth.administration.principal.application.model.OrganizationDTO;
 import org.apollo.oauth.administration.principal.domain.repository.EnterpriseRepository;
 import org.apollo.oauth.administration.principal.domain.repository.OrganizationRepository;
+import org.apollo.oauth.administration.principal.domain.repository.OrganizationGroupRepository;
 import org.apollo.oauth.administration.platform.domain.repository.AreaRepository;
 import org.apollo.oauth.administration.platform.domain.repository.DictRepository;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
@@ -31,10 +32,8 @@ class ManagementListBranchTest {
     @Test
     void managementOrganizationIdListAvoidsUnboundedListByIds() {
         OrganizationRepository repository = mock(OrganizationRepository.class);
-        OrganizationServiceImpl service = new OrganizationServiceImpl(repository, mock(UserRepository.class),
-                mock(DictRepository.class),
-                mock(ExtendedAttributeService.class), mock(RBACExecutorFactory.class),
-                mock(PrincipalDefaultsService.class));
+        OrganizationServiceImpl service = new OrganizationServiceImpl(repository, mock(OrganizationGroupRepository.class),
+                mock(ExtendedAttributeService.class), mock(PrincipalDefaultsService.class));
         OrganizationDTO query = new OrganizationDTO();
         query.setIdList(Arrays.asList(1L, 2L));
         when(repository.list(any(QueryWrapper.class))).thenAnswer(invocation -> {
