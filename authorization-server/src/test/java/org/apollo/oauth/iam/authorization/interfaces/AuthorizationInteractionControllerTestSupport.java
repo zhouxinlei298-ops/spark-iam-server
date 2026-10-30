@@ -49,11 +49,35 @@ final class AuthorizationInteractionControllerTestSupport {
                                                                  .SocialInteractionStateIndex stateIndex,
                                                          SsoSessionEffect ssoSessionEffect,
                                                          ApolloInteractionContextRunner interactionContextRunner) {
+        return forTesting(interactionService, socialInteractionService, stateIndex,
+                ssoSessionEffect, interactionContextRunner, null);
+    }
+
+    /**
+     * 构造带交互完成回执存储的控制器（回执能力关闭时传 null，行为与现状一致）。
+     *
+     * @param interactionService       交互服务
+     * @param socialInteractionService 社交交互服务
+     * @param stateIndex               社交 state 索引
+     * @param ssoSessionEffect         SSO 会话副作用
+     * @param interactionContextRunner 交互上下文执行器
+     * @param completionStore          交互完成回执存储；可为 null
+     * @return 控制器
+     */
+    static AuthorizationInteractionController forTesting(AuthorizationInteractionService interactionService,
+                                                         ApolloSocialInteractionService socialInteractionService,
+                                                         org.apollo.oauth.iam.authorization.domain.repository
+                                                                 .SocialInteractionStateIndex stateIndex,
+                                                         SsoSessionEffect ssoSessionEffect,
+                                                         ApolloInteractionContextRunner interactionContextRunner,
+                                                         org.apollo.oauth.iam.authorization.application.service
+                                                                 .InteractionCompletionStore completionStore) {
         return new AuthorizationInteractionController(interactionService,
                 constantProvider(socialInteractionService),
                 constantProvider(stateIndex),
                 ssoSessionEffect, new AuthorizationInteractionProductResponseAdapter(),
-                interactionContextRunner);
+                interactionContextRunner,
+                constantProvider(completionStore));
     }
 
     /**

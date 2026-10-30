@@ -7,7 +7,10 @@ import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationIntera
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.iam.authorization.application.service.ApolloSocialInteractionService;
+import org.apollo.oauth.iam.authorization.application.service.InteractionCompletionStore;
+import org.apollo.oauth.iam.authorization.domain.model.InteractionCompletion;
 import org.apollo.oauth.iam.authorization.domain.model.SocialInteractionCallbackResult;
 import org.apollo.oauth.iam.authorization.domain.repository.SocialInteractionStateIndex;
 import org.apollo.oauth.iam.authorization.application.exception.AuthorizationInteractionException;
@@ -41,6 +44,7 @@ import java.util.Map;
  * @since 2026-07-18
  */
 @Api(tags = "统一授权交互")
+@Slf4j
 @RestController
 @RequestMapping("/oauth/interactions")
 @ConditionalOnProperty(prefix = "spark-iam", name = "enabled", havingValue = "true")
@@ -52,6 +56,10 @@ public class AuthorizationInteractionController {
     private final SsoSessionEffect ssoSessionEffect;
     private final AuthorizationInteractionProductResponseAdapter productResponseAdapter;
     private final ApolloInteractionContextRunner interactionContextRunner;
+    /**
+     * 交互完成回执存储；回执能力关闭时不装配，resume 行为与现状一致。
+     */
+    private final InteractionCompletionStore completionStore;
 
     /**
      * AuthorizationInteractionController构造器。
@@ -62,19 +70,22 @@ public class AuthorizationInteractionController {
      * @param ssoSessionEffect                 SSO会话Effect参数
      * @param productResponseAdapter           product响应适配器参数
      * @param interactionContextRunner         交互上下文Runner参数
+     * @param completionStoreProvider          交互完成回执存储提供方参数
      */
     public AuthorizationInteractionController(AuthorizationInteractionService interactionService,
                                               ObjectProvider<ApolloSocialInteractionService> socialInteractionServiceProvider,
                                               ObjectProvider<SocialInteractionStateIndex> stateIndexProvider,
                                               SsoSessionEffect ssoSessionEffect,
                                               AuthorizationInteractionProductResponseAdapter productResponseAdapter,
-                                              ApolloInteractionContextRunner interactionContextRunner) {
+                                              ApolloInteractionContextRunner interactionContextRunner,
+                                              ObjectProvider<InteractionCompletionStore> completionStoreProvider) {
         this.interactionService = interactionService;
         this.socialInteractionService = socialInteractionServiceProvider.getIfAvailable();
         this.stateIndex = stateIndexProvider.getIfAvailable();
         this.ssoSessionEffect = ssoSessionEffect;
         this.productResponseAdapter = productResponseAdapter;
         this.interactionContextRunner = interactionContextRunner;
+        this.completionStore = completionStoreProvider.getIfAvailable();
     }
 
     /**
@@ -132,12 +143,38 @@ public class AuthorizationInteractionController {
                     // 尚未完成时执行链会把已认证身份随挑战一起返回，此时建会话会让"验证失败/用户放弃"
                     // 留下已认证会话。缺口由下一次成功的交互恢复补齐。
                     if (!resumeResult.requiresUserInteraction()) {
+                        recordCompletion(interaction, resumeResult);
                         ssoSessionEffect.applyCreate(response, resumeResult.authenticatedIdentity(),
                                 resumeResult.factorEvidence(), resumeResult.rememberMeLifetime());
                     }
                     return resumeResult;
                 });
         productResponseAdapter.write(response, result.response());
+    }
+
+    /**
+     * 记录交互完成回执（通用协议侧能力，默认关闭）。
+     *
+     * <p>回执只含主体、租户与客户端稳定标识，供部署内可信网关查询；写入失败不阻断登录主流程。</p>
+     *
+     * @param interaction 交互上下文
+     * @param result      完成结果
+     */
+    private void recordCompletion(AuthorizationInteractionContext interaction,
+                                  AuthorizationInteractionResumeResult result) {
+        if (completionStore == null || result.authenticatedIdentity() == null
+                || result.authenticatedIdentity().getPrincipal() == null) {
+            return;
+        }
+        try {
+            completionStore.record(new InteractionCompletion(
+                    interaction.interactionId(),
+                    result.authenticatedIdentity().getPrincipal().getSubject(),
+                    result.authenticatedIdentity().getPrincipal().getTenantId(),
+                    interaction.originalRequest() == null ? null : interaction.originalRequest().clientId()));
+        } catch (RuntimeException exception) {
+            log.warn("Interaction completion record failed; gateway policy fallback stays fail-closed", exception);
+        }
     }
 
     /**

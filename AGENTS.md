@@ -62,6 +62,13 @@
 
 - `/oauth/**`、`/bff/**`、`/admin/**` 必须按路由保持协议、安全上下文、Cookie、错误模型和 Filter Chain 隔离；
   同进程部署不代表可以跨边界直接调用内部实现。
+- `POST /oauth/interactions/resume` 完成点挂**交互完成回执**（通用协议侧能力，默认关闭，
+  `spark-iam.interaction-completion.enabled=true` 才装配）：交互以已认证身份完成时记录短 TTL 回执
+  （`interactionId → subject/tenant/clientId`，不含业务语义与认证材料），并提供部署内部查询端点
+  `GET /internal/interaction-completions/{interactionId}`（服务凭据 Bearer + 常量时间比较 ≥32 字节；
+  401 凭据失败 / 404 回执缺失；TTL 内可重复读取）。回执写入失败只记录告警，不阻断登录主流程。
+  本服务**不承载业务策略**：企业认证阻断等业务判定由网关（apollo-iam-server）消费该回执自行执行。
+  社交登录永久排除。
 - 授权服务器只根据已登记客户端、授权策略和可信身份 Snapshot 生成协议结果；资源服务器负责判断 Token 能否访问
   具体业务资源。Scope/Claim 是授权输入，不等于领域对象级权限结论。
 - OAuth 解决委托授权，不等同于用户登录协议。需要认证语义、ID Token 或标准身份 Claim 时必须显式使用 OIDC；
