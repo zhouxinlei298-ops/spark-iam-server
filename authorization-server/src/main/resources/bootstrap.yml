@@ -127,3 +127,11 @@ spark-iam:
       # 客户端资源契约端点（049 计划增量 1）：进入协议边界上下文绑定与安全链放行范围
       additional:
         - /oauth/registered-resources
+  interaction-completion:
+    # 交互完成回执（通用协议侧能力）：resume 完成点记录主体/租户/客户端短 TTL 回执，
+    # 供网关（apollo-iam-server）出站拦截时查询。
+    # 开启顺序硬约束：本能力必须先于 apollo 侧 enterprise-certification-gate.enabled 开启，
+    # 两侧 service-token 同值（apollo 为 ENTERPRISE_CERTIFICATION_GATE_SERVICE_TOKEN）。
+    enabled: ${INTERACTION_COMPLETION_ENABLED:true}
+    service-token: ${INTERACTION_COMPLETION_SERVICE_TOKEN:kJ2RnCssXzNfEQnyXBEfWWeg-VqHXgKyeb58b640-ns}
+    ttl-seconds: 300
