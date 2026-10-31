@@ -19,7 +19,10 @@ import org.apollo.oauth.administration.platform.application.model.OssStorageConf
 import org.apollo.oauth.administration.platform.application.model.OssStorageConfigVO;
 import org.apollo.oauth.administration.platform.application.port.oss.OssPublicationReceipt;
 import org.apollo.oauth.administration.platform.application.service.OssBucketManagementService;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.platform.application.service.OssStorageManagementService;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,6 +49,7 @@ public class OssStorageManagementController {
     private final OssStorageManagementService ossStorageManagementService;
 
     private final OssBucketManagementService ossBucketManagementService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 分页查询存储配置，不返回凭据或密文引用。
@@ -137,8 +141,16 @@ public class OssStorageManagementController {
             httpMethod = "DELETE",
             response = OssPublicationReceiptVO.class)
     @DeleteMapping("/delete")
+    @SensitiveOperationGuarded("OSS_STORAGE_CONFIG_DELETE")
     public OssPublicationReceiptVO deleteOssStorageConfig(
             @RequestParam("id") Long id, @RequestParam("version") Long version) {
+        // 廉价校验前置：存在性在证据消费前确认（版本冲突/被引用校验在服务内，消费后失败=重新验证，已记录）。
+        ArgumentAssert.notNull(ossStorageManagementService.getById(id), "配置不存在");
+        java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
+        params.put("id", String.valueOf(id));
+        params.put("version", String.valueOf(version));
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.OSS_STORAGE_CONFIG_DELETE, String.valueOf(id), params);
         return receipt(ossStorageManagementService.delete(id, version));
     }
 

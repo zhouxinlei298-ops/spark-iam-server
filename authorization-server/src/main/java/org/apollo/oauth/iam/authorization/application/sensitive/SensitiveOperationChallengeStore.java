@@ -73,4 +73,38 @@ public interface SensitiveOperationChallengeStore {
      * @param subject 主体
      */
     void invalidateForSubject(String subject);
+
+    /**
+     * 记录一次主体级验证失败并判断是否触发全局冷却（D9）。
+     *
+     * <p>固定窗口计数；达到阈值时写入冷却标记（冷却期后续验证直接拒绝），
+     * 防"反复建挑战摊薄暴力成本"。</p>
+     *
+     * @param subject          主体
+     * @param threshold        窗口内允许失败次数上限
+     * @param windowMillis     失败计数窗口毫秒
+     * @param cooldownMillis   冷却时长毫秒
+     * @return 本次失败是否触发冷却（true=已进入冷却）
+     * @throws IllegalStateException Redis 不可用时抛出（fail-closed）
+     */
+    boolean recordGlobalFailure(String subject, int threshold, long windowMillis, long cooldownMillis);
+
+    /**
+     * 查询主体是否处于全局验证冷却期（D9）。
+     *
+     * @param subject 主体
+     * @return 冷却中返回 true
+     * @throws IllegalStateException Redis 不可用时抛出（fail-closed）
+     */
+    boolean isCoolingDown(String subject);
+
+    /**
+     * TOTP 凭证级同码防重放（D9）：30 秒窗口内同码只接受一次。
+     *
+     * @param credentialId TOTP 凭证主键
+     * @param code         动态码
+     * @return 首次出现返回 true（占位成功）；窗口内重复返回 false
+     * @throws IllegalStateException Redis 不可用时抛出（fail-closed）
+     */
+    boolean tryAcquireTotpReplayGuard(String credentialId, String code);
 }

@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationClientSecretIssueResult;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationClientSecretView;
 import org.apollo.oauth.administration.oauth.application.service.ApplicationClientSecretService;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationClientSecretIssueDTO;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,6 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ApplicationClientSecretController {
 
     private final ApplicationClientSecretService applicationClientSecretService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 生成。
@@ -45,7 +48,11 @@ public class ApplicationClientSecretController {
     @HttpRequestLog(value = "生成应用客户端密钥")
     @OptLogRecord(bizNo = "#p0.appId", category = "应用客户端密钥", template = "生成应用客户端密钥")
     @PostMapping("/generate")
+    @SensitiveOperationGuarded("CLIENT_SECRET_GENERATE")
     public ApplicationClientSecretIssueResult generate(@Validated @RequestBody ApplicationClientSecretIssueDTO request) {
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.CLIENT_SECRET_GENERATE, request.getAppId(),
+                java.util.Collections.singletonMap("appId", request.getAppId()));
         return applicationClientSecretService.generate(request.getAppId(), request.getExpiresAt());
     }
 
@@ -59,7 +66,13 @@ public class ApplicationClientSecretController {
     @HttpRequestLog(value = "轮换应用客户端密钥")
     @OptLogRecord(bizNo = "#p0.appId", category = "应用客户端密钥", template = "轮换应用客户端密钥")
     @PostMapping("/rotate")
+    @SensitiveOperationGuarded("CLIENT_SECRET_ROTATE")
     public ApplicationClientSecretIssueResult rotate(@Validated @RequestBody ApplicationClientSecretIssueDTO request) {
+        java.util.Map<String, String> guardParams = new java.util.LinkedHashMap<>();
+        guardParams.put("appId", request.getAppId());
+        guardParams.put("expiresAt", request.getExpiresAt() == null ? "" : String.valueOf(request.getExpiresAt()));
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.CLIENT_SECRET_ROTATE, request.getAppId(), guardParams);
         return applicationClientSecretService.rotate(request.getAppId(), request.getExpiresAt());
     }
 
@@ -73,7 +86,11 @@ public class ApplicationClientSecretController {
     @HttpRequestLog(value = "吊销应用客户端密钥")
     @OptLogRecord(bizNo = "#p0", category = "应用客户端密钥", template = "吊销应用客户端密钥")
     @PostMapping("/{id}/revoke")
+    @SensitiveOperationGuarded("CLIENT_SECRET_REVOKE")
     public Boolean revoke(@PathVariable Long id) {
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.CLIENT_SECRET_REVOKE, String.valueOf(id),
+                java.util.Collections.singletonMap("id", String.valueOf(id)));
         return applicationClientSecretService.revoke(id);
     }
 

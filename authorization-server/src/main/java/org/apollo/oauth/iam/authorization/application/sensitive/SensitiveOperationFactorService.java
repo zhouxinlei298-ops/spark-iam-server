@@ -51,6 +51,7 @@ public class SensitiveOperationFactorService {
     private final SmsApiService smsApiService;
     private final SmsCodeService smsCodeService;
     private final MfaContactFacade contactFacade;
+    private final SensitiveOperationChallengeStore challengeStore;
 
     /**
      * 创建步进因子服务。
@@ -61,19 +62,22 @@ public class SensitiveOperationFactorService {
      * @param smsApiService        短信发送服务
      * @param smsCodeService       验证码校验服务
      * @param contactFacade        受控联系方式查询
+     * @param challengeStore       步进挑战存储（TOTP 同码防重放护栏）
      */
     public SensitiveOperationFactorService(UserVerificationCredentialRepository credentialRepository,
                                            VerificationSecretCipher secretCipher,
                                            TotpCodeVerifier totpCodeVerifier,
                                            SmsApiService smsApiService,
                                            SmsCodeService smsCodeService,
-                                           MfaContactFacade contactFacade) {
+                                           MfaContactFacade contactFacade,
+                                           SensitiveOperationChallengeStore challengeStore) {
         this.credentialRepository = credentialRepository;
         this.secretCipher = secretCipher;
         this.totpCodeVerifier = totpCodeVerifier;
         this.smsApiService = smsApiService;
         this.smsCodeService = smsCodeService;
         this.contactFacade = contactFacade;
+        this.challengeStore = challengeStore;
     }
 
     /**
@@ -150,6 +154,11 @@ public class SensitiveOperationFactorService {
             verified = false;
         }
         if (!verified) {
+            credentialRepository.recordFailure(credential.id(), Instant.now());
+            throw invalidCode();
+        }
+        // D9：凭证级最近使用码护栏，30 秒窗口内同码不重复接受（防肩窥重放）。
+        if (!challengeStore.tryAcquireTotpReplayGuard(String.valueOf(credential.id()), code)) {
             credentialRepository.recordFailure(credential.id(), Instant.now());
             throw invalidCode();
         }

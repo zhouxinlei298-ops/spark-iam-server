@@ -11,6 +11,7 @@ import org.apollo.oauth.administration.platform.application.model.OssStorageConf
 import org.apollo.oauth.administration.platform.application.model.OssStorageConfigVO;
 import org.apollo.oauth.administration.platform.application.service.OssBucketManagementService;
 import org.apollo.oauth.administration.platform.application.service.OssStorageManagementService;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.bootstrap.support.advice.OssStorageManagementExceptionAdvice;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
@@ -65,7 +66,7 @@ class OssStorageManagementControllerTest {
                             return page;
                         });
         Page<OssStorageConfigVO> result =
-                new OssStorageManagementController(service, mock(OssBucketManagementService.class))
+                new OssStorageManagementController(service, mock(OssBucketManagementService.class), noOpGuard())
                         .ossStorageConfigPage(1, 10, null);
         String json = new ObjectMapper().writeValueAsString(result);
         assertThat(json)
@@ -88,5 +89,22 @@ class OssStorageManagementControllerTest {
                         Arrays.stream(method.getAnnotation(ExceptionHandler.class).value()))
                 .collect(Collectors.toList());
         assertThat(handledTypes).containsExactly(SecurityException.class);
+    }
+    private static SensitiveOperationGuardPort noOpGuard() {
+        return new SensitiveOperationGuardPort() {
+            @Override
+            public org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket
+                    requireExecutionPermission(String operationType, String operationReference,
+                                               java.util.Map<String, String> params) {
+                return new org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket(
+                        operationType, operationReference, "tenant", "subject", "client", "v1", true);
+            }
+
+            @Override
+            public void reportExecution(
+                    org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket ticket,
+                    boolean succeeded) {
+            }
+        };
     }
 }

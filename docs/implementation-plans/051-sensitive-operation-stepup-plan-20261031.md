@@ -1,7 +1,7 @@
 # 051 敏感操作 MFA 二次验证闭环方案
 
 - 日期：2026-10-31
-- 状态：M1 已实施并验收通过（真实 Redis 集成测试 + 本地真机演练全绿）；M2 待实施
+- 状态：M1+M2 已实施并验收通过（真实 Redis 集成测试 + 本地真机演练 + P0 全量覆盖断言全绿）；**当前灰度档位：audit-only（`spark-iam.sensitive-operation.enforce=false`，缺证据记 AUDIT_ONLY 告警不阻断）**；②-a 暂停点：audit-only 告警清零后等用户确认再切 enforce=true 并固化 enforce-only；M3 待实施
 - M1 提交：spark-iam-server（见本仓提交）、spark-user-web（见该仓提交）
 - 关联：`spark-iam/docs/implementation-plans/041-next-stage-milestones-20261019.md`（"敏感操作要求适当强度的重新验证"既定方向）；`050-introspection-scope-registration-plan-20261029.md`（管理面 CAS 先例）
 - 图：[闭环时序图](../diagrams/051-sensitive-operation-stepup-plan-20261031.drawio) · [交互状态机](../diagrams/051-sensitive-operation-stepup-interaction-20261031.drawio)（均在 [docs/diagrams](../diagrams/)，含 .svg/.png 导出物）
@@ -348,3 +348,37 @@ TTL 兜底：挑战与证据均 5min Redis TTL 自然过期，无需清扫任务
   - 审计出箱实测六类：CHALLENGE_CREATED / VERIFIED / EXECUTED(SUCCESS) / EXECUTED(FAILURE，业务失败) / REJECTED(FACTOR_REQUIRED×2) / REJECTED(EVIDENCE_MISSING)。
   - mfaToken 死字段确认消失（执行请求体仅 id/executorName）。
 - **架构守卫全绿**：routes/configuration/layer/runtime 基线已同步登记（runtime.tsv +6 条 iam→administration 边均带移除条件；layer +2 条工单准备快照边；StageOne 基线 17 不变——守卫端口化到 `administration/shared/application/port` 后管理面控制器零 iam 引用）。
+
+---
+
+## 14. M2 实施记录（2026-10-31）
+
+### 14.1 P0 全量接入落位
+
+- **注册表**：21 场景全部登记（§4.1 枚举原样落地；privateJwk/password 等执行载荷不进 hash；DRIFT 的 categories 以排序逗号串参与哈希）。
+- **执行端点守卫（20 个，全部经 `@SensitiveOperationGuarded` 声明 + ArchUnit 门禁强制守卫调用）**：
+  - ApplicationClientSecretController generate/rotate/revoke
+  - IamSignKeyController publish/activate/retire/revoke
+  - UserController deleteById/deletePhysicalById/resetPassword
+  - TenantInfoController deleteById/bootstrapTenant
+  - ApplicationController.deleteById（先查应用以 appId 作引用，051 §6 既定）
+  - EnterpriseController.deleteById
+  - OssStorageManagementController.deleteOssStorageConfig
+  - DataProtectionAdminController switchMode/createTask
+  - PlatformFlowAdministrationController publishDraft/retireVersion
+  - ClientConfigDriftController.apply
+- **B10 廉价校验前移的逐场景记录**：
+  - 已前移（存在性经既有 getById 在守卫前确认）：USER_DELETE / USER_PHYSICAL_DELETE / USER_PASSWORD_RESET / TENANT_DELETE / APPLICATION_DELETE（含 appId 引用回查）/ ENTERPRISE_DELETE / OSS_STORAGE_CONFIG_DELETE
+  - 已前移（参数级）：CLIENT_SECRET_GENERATE/ROTATE（appId 由 @Validated 保证）、SIGNING_KEY_PUBLISH（keyId/reasonCode，新建型无实体校验）、DATA_PROTECTION_MODE_SWITCH（expectedVersion）/TASK_CREATE（operationType/reasonCode）、PLATFORM_FLOW_PUBLISH/RETIRE（id/flowKey/version）、CLIENT_CONFIG_DRIFT_APPLY（fingerprint）、TENANT_BOOTSTRAP（name）
+  - **接受"消费后失败=重新验证"**（深校验留服务内，逐场景记录）：CLIENT_SECRET 三操作（requireConfidentialApplication）、SIGNING_KEY_ACTIVATE/RETIRE/REVOKE（状态机+版本）、TENANT_BOOTSTRAP（租户唯一性）、ENTERPRISE_DELETE（数据保护清理失败）、OSS_STORAGE_CONFIG_DELETE（版本冲突/被引用）、DATA_PROTECTION_MODE_SWITCH（仅 master 租户）、PLATFORM_FLOW_PUBLISH（DRAFT-only/lockVersion）、PLATFORM_FLOW_RETIRE（当前发布版本禁退役）、CLIENT_CONFIG_DRIFT_APPLY（指纹一致性）
+- **前端接入（12 个文件、14 个入口，全部保留意图确认层 + MFA 身份层）**：ApplicationClientSecret（签发/轮换/吊销）、signing-key（发布/激活/吊销）、user-management（逻辑/物理删除）、UserResetPassword、DeleteConfirmModal（租户删除，保留 typed confirm DELETE）、TenantCreateModal（bootstrap）、application-list / enterprise-list（pageconfig 列表删除——两页动作执行点均在页面手写 deleteData，无组件库改动即达成 B9 扩展）、oss-storage（配置删除）、data-protection（任务创建/模式切换）、platform-flow（发布/退役）、config-drift（一键修复）；runWithMfa 返回 undefined（取消）统一短路成功分支。
+- **CI 一致性**：spark-user-web 新增 `scripts/check-sensitive-operation-scenes.mjs` 并挂入 `lint:check`——断言前端 SENSITIVE_OPERATION_SCENES 与后端 SensitiveOperationType 枚举 21 项一一对应。
+- **D9 安全增强**：主体级全局失败频控（10 次/5min → 冷却 15min + 审计 RATE_LIMITED_COOLDOWN）；TOTP 凭证级最近使用码护栏（30s 窗口同码不重复接受，Redis SETNX）。
+- **D6 最后一个因子守卫**：`VerificationCredentialManagementService.disable` 拒绝使步进可达因子（TOTP/SMS_OTP/WEBAUTHN，Passkey 凭证计入）归零的解绑；恢复码不计（D10）；**简化说明**：守卫对所有用户生效而非仅"持 P0 权限角色"（运行时判定 P0 角色需要跨域权限查询，成本高于收益；对普通用户同样阻止解绑最后一个因子是更严格且安全的一致默认，管理员线下流程不变）。
+
+### 14.2 M2 验收证据
+
+- `SensitiveOperationP0GuardCoverageTest`：真实守卫链（enforce=on、证据恒缺）驱动全部 20 端点 → 一律 SENSITIVE_OPERATION_REQUIRED；存在性校验先于守卫的用户删除场景单独断言（T3）。
+- `SensitiveOperationGuardArchTest`：@SensitiveOperationGuarded 方法必须调用守卫端口 + 注解场景名必须是注册表已登记枚举。
+- 前端：vue-tsc 0 错误、eslint 0 error、生产构建通过、`check:sensitive-operation-scenes` 21↔21 通过。
+- 后端全量回归（含真实 Redis E2E）通过。

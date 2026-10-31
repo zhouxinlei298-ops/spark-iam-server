@@ -14,6 +14,7 @@ import org.apollo.oauth.administration.platform.application.model.PlatformFlowVe
 import org.apollo.oauth.administration.platform.application.service.FlowContentHashRecalculationService;
 import org.apollo.oauth.administration.platform.application.service.FlowMetricsRecorder;
 import org.apollo.oauth.administration.platform.application.service.PlatformFlowAdministrationService;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.bootstrap.support.advice.GlobalExceptionHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,7 +51,7 @@ class PlatformFlowAdministrationControllerTest {
         PlatformFlowAdministrationController controller = new PlatformFlowAdministrationController(
                 service,
                 mock(FlowMetricsRecorder.class),
-                recalculationService);
+                recalculationService, noOpGuard());
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(ResponseResultAdvice.class, GlobalExceptionHandler.class)
                 .addInterceptors(new HandlerInterceptor() {
@@ -205,5 +206,22 @@ class PlatformFlowAdministrationControllerTest {
                         .contentType("application/json")
                         .content("{\"executions\":[],\"lockVersion\":3}"))
                 .andExpect(status().isNotFound());
+    }
+    private static SensitiveOperationGuardPort noOpGuard() {
+        return new SensitiveOperationGuardPort() {
+            @Override
+            public org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket
+                    requireExecutionPermission(String operationType, String operationReference,
+                                               java.util.Map<String, String> params) {
+                return new org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket(
+                        operationType, operationReference, "tenant", "subject", "client", "v1", true);
+            }
+
+            @Override
+            public void reportExecution(
+                    org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket ticket,
+                    boolean succeeded) {
+            }
+        };
     }
 }

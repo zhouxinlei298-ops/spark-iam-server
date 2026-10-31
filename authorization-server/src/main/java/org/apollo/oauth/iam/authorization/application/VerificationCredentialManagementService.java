@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.iam.authorization.application.model.TotpEnrollmentQrMaterial;
+import com.github.sparkzxl.core.support.ArgumentException;
 import org.apollo.oauth.iam.authorization.application.port.CurrentSubjectProvider;
 import org.apollo.oauth.iam.authorization.application.port.SmsCodeService;
 import org.apollo.oauth.iam.authorization.application.port.TotpCodeVerifier;
@@ -18,6 +19,7 @@ import org.apollo.oauth.iam.authorization.application.port.TotpEnrollmentQrGener
 import org.apollo.oauth.iam.authorization.application.port.VerificationSecretCipher;
 import org.apollo.oauth.iam.authorization.domain.model.AuthenticatedSubject;
 import org.apollo.oauth.iam.authorization.domain.model.VerificationCredential;
+import org.apollo.oauth.iam.authorization.domain.repository.PasskeyCredentialRepository;
 import org.apollo.oauth.iam.authorization.domain.repository.UserVerificationCredentialRepository;
 import org.apollo.oauth.sharedkernel.common.PhoneNumberUtil;
 import org.apollo.oauth.administration.platform.application.port.SmsApiService;
@@ -63,6 +65,8 @@ public class VerificationCredentialManagementService {
      * 用户安全活动统一审计发布器。
      */
     private final SecurityActivityAuditPublisher auditPublisher;
+    /** Passkey 凭证仓储（D6 计入步进可达因子）；历史装配无此依赖时允许为空。 */
+    private PasskeyCredentialRepository passkeyCredentialRepository;
 
     /**
      * 创建附加验证凭据管理服务。
@@ -101,6 +105,16 @@ public class VerificationCredentialManagementService {
         this.verificationMethodResolver = Objects.requireNonNull(verificationMethodResolver,
                 "verificationMethodResolver must not be null");
         this.auditPublisher = Objects.requireNonNull(auditPublisher, "auditPublisher must not be null");
+    }
+
+    /**
+     * 注入 Passkey 凭证仓储（D6 计入步进可达因子）。
+     *
+     * @param passkeyCredentialRepository Passkey 凭证仓储
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPasskeyCredentialRepository(PasskeyCredentialRepository passkeyCredentialRepository) {
+        this.passkeyCredentialRepository = passkeyCredentialRepository;
     }
 
     /**
@@ -183,6 +197,7 @@ public class VerificationCredentialManagementService {
     public boolean disable(String method, String instanceId) {
         AuthenticatedSubject subject = subjectProvider.currentSubject();
         VerificationMethod verificationMethod = verificationMethod(method);
+        assertNotLastStepUpFactor(subject, verificationMethod);
         boolean disabled = credentialRepository.disable(subject.tenantId(), subject.userId(), verificationMethod.value(),
                 instanceId(instanceId), now());
         if (disabled) {
@@ -190,6 +205,48 @@ public class VerificationCredentialManagementService {
                     subject);
         }
         return disabled;
+    }
+
+    /**
+     * D6 最后一个生效因子守卫：解绑将使步进可达因子（TOTP/SMS_OTP/WEBAUTHN）归零时直接拒绝。
+     *
+     * <p>恢复码是登录兜底知识因子，不计入步进可达因子（D10）；Passkey 凭证可承载
+     * WEBAUTHN 第二因子，计入。无因子可验的解绑不走验证，走管理员线下流程（D10）。</p>
+     *
+     * @param subject 当前主体
+     * @param method  待停用的验证方法
+     * @throws ArgumentException 解绑后将无任何步进可达因子时抛出
+     */
+    private void assertNotLastStepUpFactor(AuthenticatedSubject subject, VerificationMethod method) {
+        if (!isStepUpFactor(method)) {
+            return;
+        }
+        int remaining = 0;
+        for (VerificationCredential credential : credentialRepository
+                .findByUser(subject.tenantId(), subject.userId())) {
+            if (credential.isActive() && isStepUpValue(credential.method())
+                    && !Objects.equals(credential.method(), method.value())) {
+                remaining++;
+            }
+        }
+        if (passkeyCredentialRepository != null
+                && !passkeyCredentialRepository.findByUser(subject.tenantId(), subject.userId()).isEmpty()) {
+            remaining++;
+        }
+        if (remaining == 0) {
+            throw new ArgumentException("不能停用最后一个生效验证因子，请先绑定其他因子或联系管理员线下处理");
+        }
+    }
+
+    private static boolean isStepUpFactor(VerificationMethod method) {
+        return method == VerificationMethod.TOTP || method == VerificationMethod.SMS_OTP
+                || method == VerificationMethod.WEBAUTHN;
+    }
+
+    private static boolean isStepUpValue(String methodValue) {
+        return VerificationMethod.TOTP.value().equals(methodValue)
+                || VerificationMethod.SMS_OTP.value().equals(methodValue)
+                || VerificationMethod.WEBAUTHN.value().equals(methodValue);
     }
 
     /**

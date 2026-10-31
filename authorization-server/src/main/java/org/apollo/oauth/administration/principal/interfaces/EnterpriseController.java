@@ -16,7 +16,10 @@ import org.apollo.oauth.administration.principal.application.model.EnterpriseDTO
 import org.apollo.oauth.administration.principal.application.model.EnterpriseSaveDTO;
 import org.apollo.oauth.administration.principal.application.model.EnterpriseUpdateDTO;
 import org.apollo.oauth.administration.principal.application.model.EnterpriseVO;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.principal.application.service.EnterpriseService;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -38,6 +41,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class EnterpriseController {
 
     private final EnterpriseService enterpriseService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 企业分页查询。
@@ -146,7 +150,13 @@ public class EnterpriseController {
     @ApiOperation(value = "企业信息表删除", httpMethod = "DELETE", response = Boolean.class)
     @HttpRequestLog(value = "企业信息表删除")
     @DeleteMapping("/delete")
+    @SensitiveOperationGuarded("ENTERPRISE_DELETE")
     public Boolean deleteById(@RequestParam(value = "id") Long id) {
+        // 廉价校验前置：存在性在证据消费前确认（数据保护清理等深校验消费后失败=重新验证，已记录）。
+        ArgumentAssert.notNull(enterpriseService.getById(id), "企业不存在");
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.ENTERPRISE_DELETE, String.valueOf(id),
+                java.util.Collections.singletonMap("id", String.valueOf(id)));
         return enterpriseService.deleteById(id);
     }
 

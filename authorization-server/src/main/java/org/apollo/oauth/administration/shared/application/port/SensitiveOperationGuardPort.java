@@ -23,6 +23,46 @@ public interface SensitiveOperationGuardPort {
      * SQL 工单执行场景名（与后端注册表枚举名一致）。
      */
     String SQL_WORK_ORDER_EXECUTE = "SQL_WORK_ORDER_EXECUTE";
+    /** 客户端密钥签发。 */
+    String CLIENT_SECRET_GENERATE = "CLIENT_SECRET_GENERATE";
+    /** 客户端密钥轮换。 */
+    String CLIENT_SECRET_ROTATE = "CLIENT_SECRET_ROTATE";
+    /** 客户端密钥吊销。 */
+    String CLIENT_SECRET_REVOKE = "CLIENT_SECRET_REVOKE";
+    /** 签名密钥发布。 */
+    String SIGNING_KEY_PUBLISH = "SIGNING_KEY_PUBLISH";
+    /** 签名密钥激活。 */
+    String SIGNING_KEY_ACTIVATE = "SIGNING_KEY_ACTIVATE";
+    /** 签名密钥退役。 */
+    String SIGNING_KEY_RETIRE = "SIGNING_KEY_RETIRE";
+    /** 签名密钥吊销。 */
+    String SIGNING_KEY_REVOKE = "SIGNING_KEY_REVOKE";
+    /** 用户逻辑删除。 */
+    String USER_DELETE = "USER_DELETE";
+    /** 用户物理删除。 */
+    String USER_PHYSICAL_DELETE = "USER_PHYSICAL_DELETE";
+    /** 重置他人密码。 */
+    String USER_PASSWORD_RESET = "USER_PASSWORD_RESET";
+    /** 租户删除。 */
+    String TENANT_DELETE = "TENANT_DELETE";
+    /** 租户聚合初始化。 */
+    String TENANT_BOOTSTRAP = "TENANT_BOOTSTRAP";
+    /** 企业删除。 */
+    String ENTERPRISE_DELETE = "ENTERPRISE_DELETE";
+    /** OSS 存储配置删除。 */
+    String OSS_STORAGE_CONFIG_DELETE = "OSS_STORAGE_CONFIG_DELETE";
+    /** 应用删除。 */
+    String APPLICATION_DELETE = "APPLICATION_DELETE";
+    /** 数据保护模式切换。 */
+    String DATA_PROTECTION_MODE_SWITCH = "DATA_PROTECTION_MODE_SWITCH";
+    /** 数据保护全量任务创建。 */
+    String DATA_PROTECTION_TASK_CREATE = "DATA_PROTECTION_TASK_CREATE";
+    /** 平台认证流发布。 */
+    String PLATFORM_FLOW_PUBLISH = "PLATFORM_FLOW_PUBLISH";
+    /** 平台认证流退役。 */
+    String PLATFORM_FLOW_RETIRE = "PLATFORM_FLOW_RETIRE";
+    /** 客户端配置漂移修复。 */
+    String CLIENT_CONFIG_DRIFT_APPLY = "CLIENT_CONFIG_DRIFT_APPLY";
 
     /**
      * 消费一次性执行证据；灰度 audit-only 下缺证据放行并记告警审计。

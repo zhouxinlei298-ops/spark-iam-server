@@ -22,6 +22,8 @@ import org.apollo.oauth.administration.platform.application.model.PlatformFlowVe
 import org.apollo.oauth.administration.platform.application.service.FlowContentHashRecalculationService;
 import org.apollo.oauth.administration.platform.application.service.FlowMetricsRecorder;
 import org.apollo.oauth.administration.platform.application.service.FlowPublishValidator;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.platform.application.service.PlatformFlowAdministrationService;
 import org.springframework.web.bind.annotation.*;
 
@@ -45,6 +47,7 @@ public class PlatformFlowAdministrationController {
     private final PlatformFlowAdministrationService platformFlowService;
     private final FlowMetricsRecorder metricsRecorder;
     private final FlowContentHashRecalculationService contentHashRecalculationService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 指标。
@@ -318,7 +321,14 @@ public class PlatformFlowAdministrationController {
     @ApiOperation("发布草稿，原子切换当前版本")
     @HttpRequestLog("发布平台 Flow 草稿")
     @PostMapping("/drafts/{id}/publish")
+    @SensitiveOperationGuarded("PLATFORM_FLOW_PUBLISH")
     public Map<String, Object> publishDraft(@PathVariable Long id, @RequestParam(required = false) Integer lockVersion) {
+        // 廉价校验前置：id 非空在证据消费前确认；草稿存在性/DRAFT-only/lockVersion 校验在服务内（消费后失败=重新验证，已记录）。
+        java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
+        params.put("id", String.valueOf(id));
+        params.put("lockVersion", lockVersion == null ? "" : String.valueOf(lockVersion));
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.PLATFORM_FLOW_PUBLISH, String.valueOf(id), params);
         return platformFlowService.publishDraft(id, lockVersion);
     }
 
@@ -332,7 +342,14 @@ public class PlatformFlowAdministrationController {
     @ApiOperation("退役非当前版本")
     @HttpRequestLog("退役平台 Flow 版本")
     @PostMapping("/{flowKey}/versions/{version}/retire")
+    @SensitiveOperationGuarded("PLATFORM_FLOW_RETIRE")
     public Boolean retireVersion(@PathVariable String flowKey, @PathVariable Integer version) {
+        // 廉价校验前置：flowKey/version 非空在证据消费前确认；存在性与当前发布版本禁退役校验在服务内（消费后失败=重新验证，已记录）。
+        java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
+        params.put("flowKey", flowKey);
+        params.put("version", String.valueOf(version));
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.PLATFORM_FLOW_RETIRE, flowKey, params);
         return platformFlowService.retireVersion(flowKey, version);
     }
 

@@ -39,6 +39,9 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
     private static final String ATTEMPTS_SUFFIX = ":attempts";
     private static final String SUBJECT_CHALLENGES_KEY = PREFIX + "subject-challenges:%s";
     private static final String CREATE_RATE_KEY = PREFIX + "create-rate:%s:%s";
+    private static final String GLOBAL_FAILURE_KEY = PREFIX + "global-fail:%s";
+    private static final String GLOBAL_COOLDOWN_KEY = PREFIX + "global-cooldown:%s";
+    private static final String TOTP_REPLAY_KEY = PREFIX + "totp-last:%s:%s";
 
     private static final DefaultRedisScript<Long> SAVE_SCRIPT = saveScript();
     private static final DefaultRedisScript<String> CONSUME_SCRIPT = consumeScript();
@@ -200,6 +203,61 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
                 log.warn("Failed to remove challenge index for subject {}: {}", subject,
                         ex.getMessage());
             }
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean recordGlobalFailure(String subject, int threshold, long windowMillis,
+                                       long cooldownMillis) {
+        String failureKey = String.format(GLOBAL_FAILURE_KEY, subject);
+        Long count;
+        try {
+            count = redisTemplate.execute(CREATE_QUOTA_SCRIPT,
+                    Collections.singletonList(failureKey),
+                    Integer.toString(Integer.MAX_VALUE), Long.toString(windowMillis));
+        } catch (RuntimeException ex) {
+            throw new IllegalStateException("unable to record sensitive operation global failure", ex);
+        }
+        if (count == null || count < threshold) {
+            return false;
+        }
+        try {
+            redisTemplate.opsForValue().set(String.format(GLOBAL_COOLDOWN_KEY, subject), "1",
+                    Duration.ofMillis(cooldownMillis));
+            redisTemplate.delete(failureKey);
+        } catch (RuntimeException ex) {
+            throw new IllegalStateException("unable to mark sensitive operation cooldown", ex);
+        }
+        return true;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean isCoolingDown(String subject) {
+        try {
+            return Boolean.TRUE.equals(redisTemplate.hasKey(String.format(GLOBAL_COOLDOWN_KEY, subject)));
+        } catch (RuntimeException ex) {
+            throw new IllegalStateException("unable to check sensitive operation cooldown", ex);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean tryAcquireTotpReplayGuard(String credentialId, String code) {
+        try {
+            Boolean first = redisTemplate.opsForValue().setIfAbsent(
+                    String.format(TOTP_REPLAY_KEY, credentialId, code), "1",
+                    Duration.ofSeconds(30));
+            return Boolean.TRUE.equals(first);
+        } catch (RuntimeException ex) {
+            throw new IllegalStateException("unable to check totp replay guard", ex);
         }
     }
 

@@ -9,7 +9,10 @@ import org.apollo.oauth.administration.platform.application.model.ClientConfigDr
 import org.apollo.oauth.administration.platform.application.model.ClientConfigDriftPlan;
 import org.apollo.oauth.administration.platform.application.model.ClientConfigDriftRequest;
 import org.apollo.oauth.administration.platform.application.model.ClientConfigDriftScanResult;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.platform.application.service.ClientConfigDriftApplicationService;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -36,14 +39,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class ClientConfigDriftController {
 
     private final ClientConfigDriftApplicationService applicationService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 创建客户端配置漂移 HTTP 接口
      *
      * @param applicationService 应用服务
      */
-    public ClientConfigDriftController(ClientConfigDriftApplicationService applicationService) {
+    public ClientConfigDriftController(ClientConfigDriftApplicationService applicationService,
+                                       SensitiveOperationGuardPort sensitiveOperationGuard) {
         this.applicationService = applicationService;
+        this.sensitiveOperationGuard = sensitiveOperationGuard;
     }
 
     /**
@@ -80,7 +86,17 @@ public class ClientConfigDriftController {
     @ApiOperation(value = "执行漂移修复", httpMethod = "POST", response = ClientConfigDriftApplyResult.class)
     @HttpRequestLog(value = "执行漂移修复")
     @PostMapping("/apply")
+    @SensitiveOperationGuarded("CLIENT_CONFIG_DRIFT_APPLY")
     public ClientConfigDriftApplyResult apply(@Validated @RequestBody ClientConfigDriftApplyRequest request) {
+        // 廉价校验前置：fingerprint 非空在证据消费前确认；指纹一致性（环境变化即拒绝）在服务内（消费后失败=重新验证，已记录）。
+        ArgumentAssert.notBlank(request.getFingerprint(), "fingerprint 不能为空");
+        String categories = request.getCategories() == null ? ""
+                : request.getCategories().stream().sorted().collect(java.util.stream.Collectors.joining(","));
+        java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
+        params.put("fingerprint", request.getFingerprint());
+        params.put("categories", categories);
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.CLIENT_CONFIG_DRIFT_APPLY, request.getFingerprint(), params);
         return applicationService.apply(request);
     }
 }

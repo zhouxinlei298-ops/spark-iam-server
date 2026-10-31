@@ -20,6 +20,7 @@ import org.apollo.oauth.iam.authorization.domain.model.AuthenticatedSubject;
 import org.apollo.oauth.iam.authorization.domain.model.VerificationCredential;
 import org.apollo.oauth.iam.authorization.domain.repository.UserVerificationCredentialRepository;
 import org.apollo.oauth.administration.platform.application.port.SmsApiService;
+import com.github.sparkzxl.core.support.ArgumentException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -27,6 +28,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -200,6 +202,11 @@ class VerificationCredentialManagementServiceTest {
     @Test
     void disableScopesToTenantUserMethodAndInstance() {
         bindSubject();
+        // D6：被停用的 SMS 之外仍有 ACTIVE TOTP，解绑不触达"最后一个因子"守卫。
+        when(credentialRepository.findByUser("tenant-a", 42L))
+                .thenReturn(java.util.Arrays.asList(
+                        credential(7L, "SMS_OTP", "ACTIVE", FIXED_TIMESTAMP, CIPHERTEXT, null),
+                        credential(8L, "TOTP", "ACTIVE", FIXED_TIMESTAMP, CIPHERTEXT, null)));
         when(credentialRepository.disable("tenant-a", 42L, "SMS_OTP", "DEFAULT", FIXED_INSTANT)).thenReturn(true);
 
         assertThat(service().disable("SMS_OTP", null)).isTrue();
@@ -208,6 +215,20 @@ class VerificationCredentialManagementServiceTest {
         verify(auditPublisher).publishSuccess(
                 SecurityActivityAuditPublisher.VERIFICATION_CREDENTIAL_DISABLED,
                 new AuthenticatedSubject(42L, "tenant-a", "web-client", "alice", "Alice"));
+    }
+
+    @Test
+    void disableRejectsWhenItWouldRemoveTheLastStepUpFactor() {
+        bindSubject();
+        // D6：解绑最后一个步进可达因子直接拒绝（恢复码不计，Passkey 仓储缺省不阻断装配）。
+        when(credentialRepository.findByUser("tenant-a", 42L))
+                .thenReturn(Collections.singletonList(
+                        credential(7L, "SMS_OTP", "ACTIVE", FIXED_TIMESTAMP, CIPHERTEXT, null)));
+
+        assertThatThrownBy(() -> service().disable("SMS_OTP", null))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("不能停用最后一个生效验证因子");
+        verify(credentialRepository, never()).disable(anyString(), anyLong(), anyString(), anyString(), any());
     }
 
     @Test

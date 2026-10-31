@@ -11,6 +11,8 @@ import org.apollo.oauth.iam.authorization.application.model.IamSignKeyLifecycleC
 import org.apollo.oauth.iam.authorization.application.model.IamSignKeyLifecycleVO;
 import org.apollo.oauth.iam.authorization.application.model.IamSignKeyPublishCommand;
 import org.apollo.oauth.iam.authorization.application.port.CurrentActorProvider;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.iam.authorization.application.service.IamSignKeyService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.validation.annotation.Validated;
@@ -34,6 +36,7 @@ public class IamSignKeyController {
     private final IamSignKeyService service;
     private final SecurityAuditReferenceHasher referenceHasher;
     private final CurrentActorProvider currentActorProvider;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 创建签名密钥管理控制器。
@@ -44,9 +47,11 @@ public class IamSignKeyController {
      */
     public IamSignKeyController(IamSignKeyService service,
                                 ObjectProvider<SecurityAuditReferenceHasher> referenceHasherProvider,
-                                CurrentActorProvider currentActorProvider) {
+                                CurrentActorProvider currentActorProvider,
+            SensitiveOperationGuardPort sensitiveOperationGuard) {
         this.service = service;
         this.currentActorProvider = currentActorProvider;
+        this.sensitiveOperationGuard = sensitiveOperationGuard;
         SecurityAuditReferenceHasher availableHasher = referenceHasherProvider == null
                 ? null : referenceHasherProvider.getIfAvailable();
         this.referenceHasher = availableHasher == null ? SecurityAuditReferenceHasher.NO_OP : availableHasher;
@@ -64,8 +69,20 @@ public class IamSignKeyController {
      */
     @ApiOperation("发布签名密钥")
     @PostMapping("/publish")
+    @SensitiveOperationGuarded("SIGNING_KEY_PUBLISH")
     public IamSignKeyLifecycleVO publish(@Validated @RequestBody IamSignKeyPublishCommand command) {
+        // 廉价校验前置：命令参数非空在证据消费前确认（发布为新建型操作，无实体存在性校验）。
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.SIGNING_KEY_PUBLISH, command.getKeyId(),
+                publishGuardParams(command));
         return service.publish(command, actorReference(), CorrelationContext.current());
+    }
+
+    private static java.util.Map<String, String> publishGuardParams(IamSignKeyPublishCommand command) {
+        java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
+        params.put("keyId", command.getKeyId());
+        params.put("reasonCode", command.getReasonCode());
+        return params;
     }
 
     /**
@@ -78,8 +95,16 @@ public class IamSignKeyController {
     @ApiOperation("激活签名密钥")
     @HttpRequestLog("激活平台签名密钥")
     @PostMapping("/{id}/activate")
+    @SensitiveOperationGuarded("SIGNING_KEY_ACTIVATE")
     public IamSignKeyLifecycleVO activate(@PathVariable Long id,
                                           @Validated @RequestBody IamSignKeyLifecycleCommand command) {
+        java.util.Map<String, String> guardParams = new java.util.LinkedHashMap<>();
+        guardParams.put("id", String.valueOf(id));
+        guardParams.put("stateVersion",
+                command.getStateVersion() == null ? "" : String.valueOf(command.getStateVersion()));
+        guardParams.put("reasonCode", command.getReasonCode());
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.SIGNING_KEY_ACTIVATE, String.valueOf(id), guardParams);
         return service.activate(id, command, actorReference(), CorrelationContext.current());
     }
 
@@ -93,8 +118,16 @@ public class IamSignKeyController {
     @ApiOperation("退役签名密钥")
     @HttpRequestLog("退役平台签名密钥")
     @PostMapping("/{id}/retire")
+    @SensitiveOperationGuarded("SIGNING_KEY_RETIRE")
     public IamSignKeyLifecycleVO retire(@PathVariable Long id,
                                         @Validated @RequestBody IamSignKeyLifecycleCommand command) {
+        java.util.Map<String, String> guardParams = new java.util.LinkedHashMap<>();
+        guardParams.put("id", String.valueOf(id));
+        guardParams.put("stateVersion",
+                command.getStateVersion() == null ? "" : String.valueOf(command.getStateVersion()));
+        guardParams.put("reasonCode", command.getReasonCode());
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.SIGNING_KEY_RETIRE, String.valueOf(id), guardParams);
         return service.retire(id, command, actorReference(), CorrelationContext.current());
     }
 
@@ -108,10 +141,19 @@ public class IamSignKeyController {
     @ApiOperation("撤销签名密钥")
     @HttpRequestLog("撤销平台签名密钥")
     @PostMapping("/{id}/revoke")
+    @SensitiveOperationGuarded("SIGNING_KEY_REVOKE")
     public IamSignKeyLifecycleVO revoke(@PathVariable Long id,
                                         @Validated @RequestBody IamSignKeyLifecycleCommand command) {
+        java.util.Map<String, String> guardParams = new java.util.LinkedHashMap<>();
+        guardParams.put("id", String.valueOf(id));
+        guardParams.put("stateVersion",
+                command.getStateVersion() == null ? "" : String.valueOf(command.getStateVersion()));
+        guardParams.put("reasonCode", command.getReasonCode());
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.SIGNING_KEY_REVOKE, String.valueOf(id), guardParams);
         return service.revoke(id, command, actorReference(), CorrelationContext.current());
     }
+
 
     /**
      * 列表。

@@ -8,6 +8,7 @@ import org.apollo.oauth.administration.principal.application.model.TenantBootstr
 import org.apollo.oauth.administration.principal.application.model.TenantInfoSaveDTO;
 import org.apollo.oauth.administration.principal.application.service.TenantBootstrapPlanService;
 import org.apollo.oauth.administration.principal.application.service.TenantInfoService;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.administration.platform.application.service.TenantOssBootstrapProvisioner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,7 +48,7 @@ class TenantInfoControllerTest {
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(
                 new TenantInfoController(tenantInfoService, tenantOssBootstrapProvisioner,
-                        tenantBootstrapPlanService)).build();
+                        tenantBootstrapPlanService, noOpGuard())).build();
     }
 
     @Test
@@ -97,5 +98,22 @@ class TenantInfoControllerTest {
                 .andExpect(status().isOk());
         mockMvc.perform(post("/admin/tenant/bootstrap/preview").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isOk());
+    }
+    private static SensitiveOperationGuardPort noOpGuard() {
+        return new SensitiveOperationGuardPort() {
+            @Override
+            public org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket
+                    requireExecutionPermission(String operationType, String operationReference,
+                                               java.util.Map<String, String> params) {
+                return new org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket(
+                        operationType, operationReference, "tenant", "subject", "client", "v1", true);
+            }
+
+            @Override
+            public void reportExecution(
+                    org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket ticket,
+                    boolean succeeded) {
+            }
+        };
     }
 }

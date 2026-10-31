@@ -19,7 +19,10 @@ import org.apollo.oauth.administration.principal.application.model.*;
 import org.apollo.oauth.administration.principal.application.model.UserPageVO;
 import org.apollo.oauth.administration.principal.application.model.UserVO;
 import org.apollo.oauth.administration.principal.application.service.UserConsentQueryService;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.principal.application.service.UserService;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.apollo.oauth.administration.principal.application.model.*;
 import org.apollo.oauth.administration.authentication.application.model.*;
 import org.apollo.oauth.administration.oauth.application.model.*;
@@ -51,6 +54,7 @@ public class UserController {
     private final UserService userService;
     private final UserConsentQueryService userConsentQueryService;
     private final CurrentTenantProvider currentTenantProvider;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 管理端用户分页查询；返回组织数量，不返回RBAC权限快照。
@@ -219,7 +223,14 @@ public class UserController {
     @HttpRequestLog(value = "重置用户密码", request = false)
     @OptLogRecord(bizNo = "#p0.id", category = "用户信息", template = "重置用户密码")
     @PostMapping("/resetPassword")
+    @SensitiveOperationGuarded("USER_PASSWORD_RESET")
     public boolean resetPassword(@Validated @RequestBody UserResetPasswordDTO resetUserPasswordDto) {
+        // 密码值是执行载荷不进 hash；存在性校验在证据消费前完成。
+        ArgumentAssert.notNull(userService.getById(resetUserPasswordDto.getId()), "用户不存在");
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.USER_PASSWORD_RESET,
+                String.valueOf(resetUserPasswordDto.getId()),
+                java.util.Collections.singletonMap("id", String.valueOf(resetUserPasswordDto.getId())));
         return userService.resetPassword(resetUserPasswordDto);
     }
 
@@ -233,7 +244,13 @@ public class UserController {
     @HttpRequestLog(value = "用户信息删除")
     @OptLogRecord(bizNo = "#p0", category = "用户信息", template = "删除用户")
     @DeleteMapping("/delete")
+    @SensitiveOperationGuarded("USER_DELETE")
     public Boolean deleteById(@RequestParam(value = "id") Long id) {
+        // 廉价校验前置：存在性在证据消费前确认（B10/T3）。
+        ArgumentAssert.notNull(userService.getById(id), "用户不存在");
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.USER_DELETE, String.valueOf(id),
+                java.util.Collections.singletonMap("id", String.valueOf(id)));
         return userService.deleteById(id);
     }
 
@@ -247,7 +264,12 @@ public class UserController {
     @HttpRequestLog(value = "用户信息物理删除")
     @OptLogRecord(bizNo = "#p0", category = "用户信息", template = "物理删除用户")
     @DeleteMapping("/deletePhysical")
+    @SensitiveOperationGuarded("USER_PHYSICAL_DELETE")
     public Boolean deletePhysicalById(@RequestParam(value = "id") Long id) {
+        ArgumentAssert.notNull(userService.getById(id), "用户不存在");
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.USER_PHYSICAL_DELETE, String.valueOf(id),
+                java.util.Collections.singletonMap("id", String.valueOf(id)));
         return userService.deletePhysicalById(id);
     }
 

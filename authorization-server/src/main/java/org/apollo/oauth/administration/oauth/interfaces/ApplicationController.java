@@ -15,7 +15,10 @@ import org.apollo.oauth.administration.oauth.application.model.ApplicationDTO;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationSaveDTO;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationUpdateDTO;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationVO;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.oauth.application.service.ApplicationService;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,6 +39,7 @@ import org.springframework.web.bind.annotation.*;
 public class ApplicationController {
 
     private final ApplicationService applicationService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 应用分页查询。
@@ -134,7 +138,15 @@ public class ApplicationController {
     @HttpRequestLog(value = "应用删除")
     @OptLogRecord(bizNo = "#p0", category = "应用", template = "删除应用")
     @DeleteMapping("/delete")
+    @SensitiveOperationGuarded("APPLICATION_DELETE")
     public Boolean deleteById(@RequestParam(value = "id") Long id) {
+        // 廉价校验前置（B10/T3）：先查应用并以 appId 作操作引用（051 §6），证据消费后再执行级联删除。
+        org.apollo.oauth.administration.oauth.application.model.ApplicationVO application =
+                applicationService.getById(id);
+        ArgumentAssert.notNull(application, "应用不存在");
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.APPLICATION_DELETE, application.getAppId(),
+                java.util.Collections.singletonMap("id", String.valueOf(id)));
         return applicationService.deleteById(id);
     }
 

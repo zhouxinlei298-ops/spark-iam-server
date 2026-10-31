@@ -10,7 +10,10 @@ import org.apollo.oauth.administration.platform.application.model.ProtectionMode
 import org.apollo.oauth.administration.platform.application.model.ProtectionModeSwitchDTO;
 import org.apollo.oauth.administration.platform.application.model.ProtectionTaskCreateDTO;
 import org.apollo.oauth.administration.platform.application.model.ProtectionTaskVO;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.platform.application.service.DataProtectionAdminApplicationService;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class DataProtectionAdminController {
 
     private final DataProtectionAdminApplicationService adminApplicationService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 查询运行模式状态。
@@ -54,7 +58,19 @@ public class DataProtectionAdminController {
     @ApiOperation(value = "切换保护运行模式", httpMethod = "POST", response = ProtectionModeStatusVO.class)
     @OptLogRecord(category = "数据保护", template = "切换保护运行模式")
     @PostMapping("/mode/switch")
+    @SensitiveOperationGuarded("DATA_PROTECTION_MODE_SWITCH")
     public ProtectionModeStatusVO switchMode(@RequestBody ProtectionModeSwitchDTO dto) {
+        // 廉价校验前置：expectedVersion 非空在证据消费前确认（仅 master 租户等校验在服务内，消费后失败=重新验证，已记录）。
+        ArgumentAssert.notNull(dto.getExpectedVersion(), "expectedVersion 不能为空");
+        java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
+        params.put("expectedVersion", String.valueOf(dto.getExpectedVersion()));
+        params.put("featureStatus", dto.getFeatureStatus() == null ? "" : dto.getFeatureStatus());
+        params.put("runtimeMode", dto.getRuntimeMode() == null ? "" : dto.getRuntimeMode());
+        params.put("taskId", dto.getTaskId() == null ? "" : dto.getTaskId());
+        String reference = dto.getTaskId() == null || dto.getTaskId().trim().isEmpty()
+                ? "mode-switch" : dto.getTaskId();
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.DATA_PROTECTION_MODE_SWITCH, reference, params);
         return adminApplicationService.switchMode(dto);
     }
 
@@ -67,7 +83,16 @@ public class DataProtectionAdminController {
     @ApiOperation(value = "创建数据保护任务", httpMethod = "POST", response = ProtectionTaskVO.class)
     @OptLogRecord(category = "数据保护", template = "创建数据保护任务「#{[operationType]}」")
     @PostMapping("/tasks")
+    @SensitiveOperationGuarded("DATA_PROTECTION_TASK_CREATE")
     public ProtectionTaskVO createTask(@RequestBody ProtectionTaskCreateDTO dto) {
+        // 廉价校验前置：operationType/reasonCode 非空在证据消费前确认；taskId 由服务端生成，hash 不含。
+        ArgumentAssert.notBlank(dto.getOperationType(), "operationType 不能为空");
+        ArgumentAssert.notBlank(dto.getReasonCode(), "reasonCode 不能为空");
+        java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
+        params.put("operationType", dto.getOperationType());
+        params.put("reasonCode", dto.getReasonCode());
+        sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.DATA_PROTECTION_TASK_CREATE, dto.getOperationType(), params);
         return adminApplicationService.createTask(dto);
     }
 

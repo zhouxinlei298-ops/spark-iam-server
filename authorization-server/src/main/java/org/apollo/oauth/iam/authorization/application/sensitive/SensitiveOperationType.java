@@ -13,7 +13,7 @@ import java.util.Set;
  * 供审计与前端弹窗展示（{@code {reference}} 占位符替换为操作引用）。
  * 新增场景只加枚举行，并同步执行端点守卫、前端场景常量与 CI 一致性断言。</p>
  *
- * <p>M1 仅登记 SQL_WORK_ORDER_EXECUTE；其余 20 个 P0 场景在 M2 按计划补全。</p>
+ * <p>M2 已登记全部 21 个 P0 场景；密钥材料（privateJwk）、密码等执行载荷不进 hash。</p>
  *
  * @author zhouxinlei
  * @since 2026-10-31
@@ -27,7 +27,88 @@ public enum SensitiveOperationType {
      * 不参与操作语义，纳入会因修改执行人信息而作废已验证证据。</p>
      */
     SQL_WORK_ORDER_EXECUTE(Tier.TIER_1, Collections.singletonList("id"),
-            "执行 SQL 工单「{reference}」");
+            "执行 SQL 工单「{reference}」"),
+
+    /** 客户端密钥签发：hashParams 含 appId 与 expiresAt。 */
+    CLIENT_SECRET_GENERATE(Tier.TIER_2, Arrays.asList("appId", "expiresAt"),
+            "签发应用「{reference}」的客户端密钥"),
+
+    /** 客户端密钥轮换。 */
+    CLIENT_SECRET_ROTATE(Tier.TIER_2, Arrays.asList("appId", "expiresAt"),
+            "轮换应用「{reference}」的客户端密钥"),
+
+    /** 客户端密钥吊销：引用为密钥记录主键。 */
+    CLIENT_SECRET_REVOKE(Tier.TIER_2, Collections.singletonList("id"),
+            "吊销客户端密钥记录「{reference}」"),
+
+    /** 签名密钥发布：私钥材料（privateJwk）不进 hash。 */
+    SIGNING_KEY_PUBLISH(Tier.TIER_1, Arrays.asList("keyId", "reasonCode"),
+            "发布签名密钥「{reference}」"),
+
+    /** 签名密钥激活。 */
+    SIGNING_KEY_ACTIVATE(Tier.TIER_1, Arrays.asList("id", "stateVersion", "reasonCode"),
+            "激活签名密钥「{reference}」"),
+
+    /** 签名密钥退役。 */
+    SIGNING_KEY_RETIRE(Tier.TIER_1, Arrays.asList("id", "stateVersion", "reasonCode"),
+            "退役签名密钥「{reference}」"),
+
+    /** 签名密钥吊销。 */
+    SIGNING_KEY_REVOKE(Tier.TIER_1, Arrays.asList("id", "stateVersion", "reasonCode"),
+            "吊销签名密钥「{reference}」"),
+
+    /** 用户逻辑删除。 */
+    USER_DELETE(Tier.TIER_2, Collections.singletonList("id"),
+            "删除用户「{reference}」"),
+
+    /** 用户物理删除。 */
+    USER_PHYSICAL_DELETE(Tier.TIER_2, Collections.singletonList("id"),
+            "物理删除用户「{reference}」"),
+
+    /** 重置他人密码：密码值是执行载荷，不进 hash。 */
+    USER_PASSWORD_RESET(Tier.TIER_2, Collections.singletonList("id"),
+            "重置用户「{reference}」的密码"),
+
+    /** 租户删除。 */
+    TENANT_DELETE(Tier.TIER_1, Collections.singletonList("id"),
+            "删除租户「{reference}」"),
+
+    /** 租户聚合初始化：tenantId 为空时服务端生成，hash 以传入值（可空串）参与。 */
+    TENANT_BOOTSTRAP(Tier.TIER_1, Arrays.asList("tenantId", "name"),
+            "初始化租户「{reference}」"),
+
+    /** 企业删除（物理删 + 数据保护清理，影响该企业认证状态）。 */
+    ENTERPRISE_DELETE(Tier.TIER_2, Collections.singletonList("id"),
+            "删除企业「{reference}」"),
+
+    /** OSS 存储配置删除（purpose 绑定的上传/访问能力失效，配置经 Nacos 发布）。 */
+    OSS_STORAGE_CONFIG_DELETE(Tier.TIER_1, Arrays.asList("id", "version"),
+            "删除 OSS 存储配置「{reference}」"),
+
+    /** 应用删除（级联清除 client/密钥配置/scope 授权，接入方立即断线）。 */
+    APPLICATION_DELETE(Tier.TIER_1, Collections.singletonList("id"),
+            "删除应用「{reference}」"),
+
+    /** 数据保护运行模式切换：全局操作，无单一实体引用。 */
+    DATA_PROTECTION_MODE_SWITCH(Tier.TIER_1,
+            Arrays.asList("expectedVersion", "featureStatus", "runtimeMode", "taskId"),
+            "切换数据保护运行模式"),
+
+    /** 数据保护全量任务创建。 */
+    DATA_PROTECTION_TASK_CREATE(Tier.TIER_1, Arrays.asList("operationType", "reasonCode"),
+            "创建数据保护全量任务（{reference}）"),
+
+    /** 平台默认认证流发布。 */
+    PLATFORM_FLOW_PUBLISH(Tier.TIER_1, Arrays.asList("id", "lockVersion"),
+            "发布平台认证流草稿「{reference}」"),
+
+    /** 平台默认认证流版本退役。 */
+    PLATFORM_FLOW_RETIRE(Tier.TIER_1, Arrays.asList("flowKey", "version"),
+            "退役平台认证流「{reference}」"),
+
+    /** 客户端配置漂移一键修复：categories 以排序逗号串参与 hash。 */
+    CLIENT_CONFIG_DRIFT_APPLY(Tier.TIER_1, Arrays.asList("fingerprint", "categories"),
+            "应用客户端配置漂移修复「{reference}」");
 
     /**
      * 确认强度分级（051 方案 §4.4）。

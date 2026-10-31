@@ -59,6 +59,18 @@ public class SensitiveOperationChallengeService {
      * 挑战创建限流：次数 / 分钟 / 主体（D2 常量）。
      */
     public static final int CREATE_RATE_LIMIT = 5;
+    /**
+     * 主体级全局验证失败阈值：窗口内达到即进入冷却（D9 常量）。
+     */
+    public static final int GLOBAL_FAILURE_THRESHOLD = 10;
+    /**
+     * 全局失败计数窗口：5 分钟。
+     */
+    public static final Duration GLOBAL_FAILURE_WINDOW = Duration.ofMinutes(5);
+    /**
+     * 全局验证冷却时长：15 分钟（D9 常量）。
+     */
+    public static final Duration GLOBAL_COOLDOWN = Duration.ofMinutes(15);
 
     private static final String METHOD_TOTP = "TOTP";
     private static final String METHOD_SMS_OTP = "SMS_OTP";
@@ -216,6 +228,14 @@ public class SensitiveOperationChallengeService {
         String workTenant = currentTenantProvider.currentTenantId();
         String clientId = identityProvider.requiredClientId();
 
+        if (challengeStore.isCoolingDown(subject)) {
+            // D9 全局冷却：跨挑战失败频控，防反复建挑战摊薄暴力成本。
+            auditPublisher.rejected(workTenant, subject, clientId, "UNKNOWN", null,
+                    ApolloSensitiveOperationPolicy.POLICY_VERSION, "RATE_LIMITED_COOLDOWN", false);
+            throw new SensitiveOperationException(
+                    SensitiveOperationErrorCode.SENSITIVE_OPERATION_RATE_LIMITED,
+                    "verification is cooling down");
+        }
         SensitiveOperationChallenge challenge = challengeStore
                 .find(workTenant, subject, challengeId.trim())
                 .orElseThrow(this::challengeExpired);
@@ -246,6 +266,12 @@ public class SensitiveOperationChallengeService {
                         challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
                         "CODE_INVALID_MAX_ATTEMPTS", false);
                 throw challengeExpired();
+            }
+            if (challengeStore.recordGlobalFailure(subject, GLOBAL_FAILURE_THRESHOLD,
+                    GLOBAL_FAILURE_WINDOW.toMillis(), GLOBAL_COOLDOWN.toMillis())) {
+                auditPublisher.rejected(workTenant, subject, clientId, challenge.getOperationType(),
+                        challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
+                        "RATE_LIMITED_COOLDOWN", false);
             }
             throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CODE_INVALID,
                     "verification code is invalid", exception,

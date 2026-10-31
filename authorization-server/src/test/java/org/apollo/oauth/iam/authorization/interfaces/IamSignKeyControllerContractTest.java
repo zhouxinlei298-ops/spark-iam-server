@@ -12,6 +12,7 @@ import org.apollo.oauth.iam.telemetry.infrastructure.security.SecurityAuditRefer
 import org.apollo.oauth.iam.authorization.application.model.IamSignKeyLifecycleCommand;
 import org.apollo.oauth.iam.authorization.application.model.IamSignKeyLifecycleVO;
 import org.apollo.oauth.iam.authorization.application.model.IamSignKeyPublishCommand;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.iam.authorization.application.service.IamSignKeyService;
 import org.apollo.oauth.iam.authorization.infrastructure.security.RequestContextActorProvider;
 import org.junit.jupiter.api.AfterEach;
@@ -57,7 +58,7 @@ class IamSignKeyControllerContractTest {
         SecurityAuditReferenceHasher hasher = new SecurityAuditReferenceHasher(org.apollo.oauth.keyringtest.KeyringTestSupport.audit(
                 Base64.getEncoder().encodeToString(new byte[32])));
         IamSignKeyController controller = new IamSignKeyController(service, provider(hasher),
-                new RequestContextActorProvider());
+                new RequestContextActorProvider(), recordingGuard());
         IamSignKeyPublishCommand publish = new IamSignKeyPublishCommand();
         IamSignKeyLifecycleCommand lifecycle = new IamSignKeyLifecycleCommand();
         String rawActor = "platform-operator-under-test";
@@ -87,7 +88,7 @@ class IamSignKeyControllerContractTest {
     @Test
     void failsClosedWhenTrustedActorContextIsMissing() {
         IamSignKeyController controller = new IamSignKeyController(mock(IamSignKeyService.class),
-                provider(SecurityAuditReferenceHasher.NO_OP), new RequestContextActorProvider());
+                provider(SecurityAuditReferenceHasher.NO_OP), new RequestContextActorProvider(), recordingGuard());
 
         assertThrows(IllegalStateException.class, () -> controller.publish(new IamSignKeyPublishCommand()));
     }
@@ -126,6 +127,23 @@ class IamSignKeyControllerContractTest {
             @Override
             public SecurityAuditReferenceHasher getIfUnique() {
                 return hasher;
+            }
+        };
+    }
+    private static SensitiveOperationGuardPort recordingGuard() {
+        return new SensitiveOperationGuardPort() {
+            @Override
+            public org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket
+                    requireExecutionPermission(String operationType, String operationReference,
+                                               java.util.Map<String, String> params) {
+                return new org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket(
+                        operationType, operationReference, "tenant", "subject", "client", "v1", true);
+            }
+
+            @Override
+            public void reportExecution(
+                    org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket ticket,
+                    boolean succeeded) {
             }
         };
     }
