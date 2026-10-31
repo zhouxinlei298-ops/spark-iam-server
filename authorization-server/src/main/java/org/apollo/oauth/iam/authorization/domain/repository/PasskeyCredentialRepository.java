@@ -30,6 +30,16 @@ public interface PasskeyCredentialRepository {
     List<PasskeyCredential> findByUser(String tenantId, long userId);
 
     /**
+     * 查询用户 ACTIVE 状态的 Passkey 凭据（051 评审修复：D6 最后因子守卫与步进
+     * 可用性只计生效凭据，DISABLED/REVOKED 不再被误计入可达因子）。
+     *
+     * @param tenantId 租户 ID
+     * @param userId   用户 ID
+     * @return ACTIVE 凭据列表
+     */
+    List<PasskeyCredential> findActiveByUser(String tenantId, long userId);
+
+    /**
      * 查询当前用户的管理列表，数据库最多返回500条；完整认证数据继续使用findByUser。
      * @param tenantId 可信租户ID
      * @param userId 当前用户ID

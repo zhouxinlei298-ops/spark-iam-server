@@ -36,8 +36,11 @@ class StageOneArchitectureGuardTest {
     /**
      * Phase 1 机械搬包后暴露的 Administration -> IAM 反向 import 基线（2026-10-18 实测）。
      * 旧 protocol/interaction 口径保持 0；新 authorization/telemetry 口径先冻结，只允许减少。
+     * 2026-10-31 051 评审修复：UserServiceImpl.forgotPassword 接入共享 SmsCodeService
+     * 做短信验证码校验（此前验证码字段从未校验），+1=18；后续随 SmsCodeService 契约
+     * 化（administration.shared.contract）下调。
      */
-    private static final int ADMINISTRATION_IAM_RUNTIME_REFERENCE_BASELINE = 17;
+    private static final int ADMINISTRATION_IAM_RUNTIME_REFERENCE_BASELINE = 18;
     private static final Pattern IMPORT_PATTERN = Pattern.compile(
             "^import org\\.apollo\\.oauth\\.infrastructure\\.(entity|repository)\\.",
             Pattern.MULTILINE);
@@ -63,6 +66,7 @@ class StageOneArchitectureGuardTest {
                     "org.apollo.oauth.administration.principal.application.service.SocialProviderConfigSecretService",
                     "org.apollo.oauth.administration.principal.application.service.SocialProviderConfigServiceImpl",
                     "org.apollo.oauth.administration.principal.application.service.SocialProviderServiceImpl",
+                    "org.apollo.oauth.administration.principal.application.service.UserServiceImpl",
                     "org.apollo.oauth.administration.principal.interfaces.SocialProviderController")));
 
     private static final Path SOURCE_ROOT = resolveSourceRoot();

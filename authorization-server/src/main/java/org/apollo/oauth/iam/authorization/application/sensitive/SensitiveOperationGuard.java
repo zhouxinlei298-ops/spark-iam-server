@@ -18,12 +18,10 @@ import org.springframework.stereotype.Service;
  *
  * <p>Controller 内固定顺序 = 廉价校验（参数/存在性/状态/权限）→
  * {@link #requireExecutionPermission}（原子消费一次性证据）→ 纯副作用。证据按
- * (主体归属租户, 主体, 场景, 引用, 参数哈希) 绑定；缺失 / 已消费 / 参数被改一律拒绝。
- * 禁止反向顺序：先执行后消费 = 执行成功而消费失败即绕过验证（fail-closed 红线）。</p>
- *
- * <p>灰度（§8）：enforce=false 时缺证据只记 AUDIT_ONLY 告警审计并放行；enforce=true
- * 缺证据抛 403。消费成功后由调用方在业务结果上回调 {@link #reportExecution}
- * 补 EXECUTED 审计（含失败）。</p>
+ * (主体归属租户, 主体, 场景, 引用, 参数哈希) 绑定；缺失 / 已消费 / 参数被改一律拒绝
+ * （403，051 ②-a 已固化 enforce-only，无运行期免验证能力）。执行端点经端口
+ * {@link SensitiveOperationGuardPort#executeAndReport} 包裹业务动作补 EXECUTED
+ * 审计（成功与失败都记录）。</p>
  *
  * @author zhouxinlei
  * @since 2026-10-31
@@ -94,7 +92,7 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
         }
         String reason = rejectionReason(homeTenant, subject, type.name(), reference, hash);
         auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
-                ApolloSensitiveOperationPolicy.POLICY_VERSION, reason, false);
+                ApolloSensitiveOperationPolicy.POLICY_VERSION, reason);
         throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_REQUIRED,
                 "verified evidence is required to execute this operation");
     }
@@ -109,7 +107,7 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
         }
         auditPublisher.executed(ticket.getWorkTenant(), ticket.getSubject(), ticket.getClientId(),
                 ticket.getOperationType(), ticket.getOperationReference(),
-                ticket.getPolicyVersion(), succeeded, ticket.isAuditOnlyMissingEvidence());
+                ticket.getPolicyVersion(), succeeded);
     }
 
     private String rejectionReason(String homeTenant, String subject, String operationType,
@@ -135,6 +133,6 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
                                                             String reference, String workTenant,
                                                             String subject, String clientId) {
         return new SensitiveOperationExecutionTicket(type.name(), reference, workTenant, subject,
-                clientId, ApolloSensitiveOperationPolicy.POLICY_VERSION, false);
+                clientId, ApolloSensitiveOperationPolicy.POLICY_VERSION);
     }
 }

@@ -46,6 +46,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 
 /**
  * 用户服务分页与身份自服务契约测试。
@@ -214,10 +215,20 @@ class UserServiceImplTest {
 
     @Test
     void forgotPasswordCarriesTrustedVersionAndReturnsOptimisticConflict() {
+        // 051 评审修复：forgotPassword 服务层校验短信验证码，测试桩校验通过后走原链路。
+        org.apollo.oauth.iam.authorization.application.port.SmsCodeService smsCodeService =
+                mock(org.apollo.oauth.iam.authorization.application.port.SmsCodeService.class);
+        when(smsCodeService.checkVerificationCode(eq("13800001111"), any(), any())).thenReturn(true);
+        UserServiceImpl mfaAwareService = UserServiceTestSupport.newUserServiceWithSmsCode(userRepository,
+                mock(ExtendedAttributeService.class), userRoleRelationRepository,
+                mock(PasswordBlockRepository.class), rbacExecutorFactory,
+                mock(UserCenterProtectionOperations.class), protection,
+                criteriaApplier, currentTenantProvider,
+                mock(ProtectedProjectionLifecycle.class), smsCodeService);
         when(protection.findActiveUsers("13800001111"))
                 .thenReturn(Collections.singletonList(new User().setId(42L).setVersion(9)));
         when(userRepository.updateById(any(User.class))).thenReturn(false);
-        assertThat(userService.forgotPassword(new org.apollo.oauth.administration.principal.application.model.ForgotPasswordDTO()
+        assertThat(mfaAwareService.forgotPassword(new org.apollo.oauth.administration.principal.application.model.ForgotPasswordDTO()
                 .setPhoneNumber("13800001111").setPassword("new-test-password"))).isFalse();
         org.mockito.ArgumentCaptor<User> update=org.mockito.ArgumentCaptor.forClass(User.class);
         verify(userRepository).updateById(update.capture());

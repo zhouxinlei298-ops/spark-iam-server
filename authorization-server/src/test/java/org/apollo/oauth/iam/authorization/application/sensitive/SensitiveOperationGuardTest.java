@@ -1,7 +1,5 @@
 package org.apollo.oauth.iam.authorization.application.sensitive;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -13,7 +11,6 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
 import com.github.sparkzxl.iam.core.context.TenantId;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.core.user.IdentityPrincipal;
@@ -28,28 +25,23 @@ import org.apollo.oauth.administration.shared.application.port.CurrentTenantProv
 import org.apollo.oauth.iam.authorization.application.exception.SensitiveOperationException;
 import org.apollo.oauth.iam.authorization.application.port.AdminAuthenticatedIdentityProvider;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 /**
- * SensitiveOperationGuard 单元测试：enforce 拒绝、audit-only 放行、消费标记与审计。
+ * SensitiveOperationGuard 单元测试：enforce-only 拒绝、三态原因区分、消费标记与审计。
  *
  * @author zhouxinlei
  * @since 2026-10-31
  */
 class SensitiveOperationGuardTest {
-
     private static final String WORK_TENANT = "tenant-work";
     private static final String HOME_TENANT = "tenant-home";
     private static final String SUBJECT = "42";
     private static final String CLIENT_ID = "master";
-
     private ApolloSensitiveOperationConfirmationAdapter confirmationAdapter;
     private SensitiveOperationEvidenceTracker evidenceTracker;
     private SensitiveOperationAuditPublisher auditPublisher;
     private SensitiveOperationGuard guard;
-
     @BeforeEach
     void setUp() {
         confirmationAdapter = mock(ApolloSensitiveOperationConfirmationAdapter.class);
@@ -70,13 +62,11 @@ class SensitiveOperationGuardTest {
         lenient().when(evidenceTracker.marker(anyString(), anyString(), anyString(), anyString()))
                 .thenReturn(null);
     }
-
     private static Map<String, String> params() {
         Map<String, String> params = new HashMap<>();
         params.put("id", "123");
         return params;
     }
-
     @Test
     void rejectsWithoutEvidenceAndAuditsMissing() {
         when(confirmationAdapter.consumeForExecution(any(TenantId.class), anyString(), anyString(),
@@ -87,10 +77,8 @@ class SensitiveOperationGuardTest {
         assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_REQUIRED,
                 exception.getErrorCode());
         verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
-                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("EVIDENCE_MISSING"),
-                eq(false));
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("EVIDENCE_MISSING"));
     }
-
     @Test
     void distinguishesConsumedAndHashMismatch() {
         when(confirmationAdapter.consumeForExecution(any(TenantId.class), anyString(), anyString(),
@@ -104,18 +92,16 @@ class SensitiveOperationGuardTest {
                 () -> guard.requireExecutionPermission(SensitiveOperationType.SQL_WORK_ORDER_EXECUTE.name(),
                         "WO-1", params()));
         verify(auditPublisher).rejected(anyString(), anyString(), anyString(), anyString(),
-                anyString(), anyString(), eq("EVIDENCE_CONSUMED"), eq(false));
-
+                anyString(), anyString(), eq("EVIDENCE_CONSUMED"));
         when(evidenceTracker.marker(anyString(), anyString(), anyString(), anyString()))
                 .thenReturn("MINTED:different-hash");
         SensitiveOperationException mismatch = assertThrows(SensitiveOperationException.class,
                 () -> guard.requireExecutionPermission(SensitiveOperationType.SQL_WORK_ORDER_EXECUTE.name(),
                         "WO-1", params()));
         verify(auditPublisher).rejected(anyString(), anyString(), anyString(), anyString(),
-                anyString(), anyString(), eq("HASH_MISMATCH"), eq(false));
+                anyString(), anyString(), eq("HASH_MISMATCH"));
         assertEquals(consumed.getErrorCode(), mismatch.getErrorCode());
     }
-
     @Test
     void successfulConsumptionMarksStateAndReportsExecution() {
         OperationConfirmationEvidence evidence = new OperationConfirmationEvidence(
@@ -127,11 +113,10 @@ class SensitiveOperationGuardTest {
         SensitiveOperationExecutionTicket ticket =
                 guard.requireExecutionPermission(SensitiveOperationType.SQL_WORK_ORDER_EXECUTE.name(),
                         "WO-1", params());
-        assertFalse(ticket.isAuditOnlyMissingEvidence());
         verify(evidenceTracker).markConsumed(eq(HOME_TENANT), eq(SUBJECT),
                 eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString());
         guard.reportExecution(ticket, false);
         verify(auditPublisher).executed(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
-                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq(false), eq(false));
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq(false));
     }
 }

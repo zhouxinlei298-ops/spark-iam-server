@@ -163,12 +163,18 @@ public enum SensitiveOperationType {
     /**
      * 渲染脱敏摘要。
      *
+     * <p>051 评审修复：引用先做 120 字符截断再替换大括号，落实"渲染前截断"承诺，
+     * 防超长引用经挑战响应与审计事件外泄放大。</p>
+     *
      * @param operationReference 操作引用（服务端数据，渲染前截断防注入展示）
      * @return 展示摘要
      */
     public String renderSummary(String operationReference) {
         String safeReference = operationReference == null ? ""
                 : operationReference.replace("{", "(").replace("}", ")");
+        if (safeReference.length() > 120) {
+            safeReference = safeReference.substring(0, 120) + "…";
+        }
         return summaryTemplate.replace("{reference}", safeReference);
     }
 

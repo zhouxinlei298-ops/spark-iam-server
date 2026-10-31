@@ -1,7 +1,7 @@
 # 051 敏感操作 MFA 二次验证闭环方案
 
 - 日期：2026-10-31
-- 状态：M1+M2+M3 已实施并验收通过；**enforce-only 已固化（②-a 用户裁决，`f4cc0e7`）——缺证据一律 403，无运行期免验证能力（D7）**；D5 审计删除端点已下线（③-e 裁决）、D10/P2 后置评估（③-e 裁决）；真机演练：SQL 工单全链路 + Tier-1 ACR_UNAVAILABLE 拒绝 + enforce-only 拒绝（live）；WebAuthn 浏览器仪式受 IAB 无平台认证器限制（E2E 已验），遗留真实浏览器走查
+- 状态：M1+M2+M3 已实施并验收通过；**enforce-only 已固化（②-a 用户裁决，`f4cc0e7`）——缺证据一律 403，无运行期免验证能力（D7）**；D5 审计删除端点已下线（③-e 裁决）、D10/P2 后置评估（③-e 裁决）；真机演练：SQL 工单全链路 + Tier-1 ACR_UNAVAILABLE 拒绝 + enforce-only 拒绝（live）；**2026-10-31 全量代码评审修复见 §16（2 个绕过端点、Passkey 端到端断链、前端伪报成功等 19 项）**
 - M1 提交：spark-iam-server（见本仓提交）、spark-user-web（见该仓提交）
 - 关联：`spark-iam/docs/implementation-plans/041-next-stage-milestones-20261019.md`（"敏感操作要求适当强度的重新验证"既定方向）；`050-introspection-scope-registration-plan-20261029.md`（管理面 CAS 先例）
 - 图：[闭环时序图](../diagrams/051-sensitive-operation-stepup-plan-20261031.drawio) · [交互状态机](../diagrams/051-sensitive-operation-stepup-interaction-20261031.drawio)（均在 [docs/diagrams](../diagrams/)，含 .svg/.png 导出物）
@@ -392,3 +392,44 @@ TTL 兜底：挑战与证据均 5min Redis TTL 自然过期，无需清扫任务
 - `SensitiveOperationGuardArchTest`：@SensitiveOperationGuarded 方法必须调用守卫端口 + 注解场景名必须是注册表已登记枚举。
 - 前端：vue-tsc 0 错误、eslint 0 error、生产构建通过、`check:sensitive-operation-scenes` 21↔21 通过。
 - 后端全量回归（含真实 Redis E2E）通过。
+
+---
+
+## 16. 代码评审修复记录（2026-10-31，051 全量评审后集中修复）
+
+三路并行代码评审（20 端点守卫落位 / 前端接入 / 治理四块）+ 核心链路逐文件深读，全部 P0/P1 经二次实证后集中修复。按严重度归档：
+
+### 16.1 P0（发布阻断）
+
+1. **`DELETE /admin/user/deleteByIds` 绕过端点下线**（D5 先例：直接下线而非门控）：批量逻辑删用户与 USER_DELETE 同语义，无注解无守卫无存在性校验、前端无调用、Dubbo 未暴露——`UserController.deleteBatchByIds`、`UserService(Impl).deleteBatchByIds` 全链删除，routes.tsv 同步。T5「不为减负新造批量端点」对存量端点同样适用。
+2. **`/admin/user/forgotPassword` 验证码死字段收口**：`ForgotPasswordDTO.verificationCode` 从未被校验（知道手机号即可改任意用户密码，绕短信验证也绕 USER_PASSWORD_RESET 守卫；属 051 前存量缺陷）。因 Dubbo/`/internal` 面向外部消费方需保契约，修复落在服务层——`UserServiceImpl.forgotPassword` 接入 `smsCodeService.checkVerificationCode(..., FORGOT_PASSWORD)`，HTTP/internal/Dubbo 三面同时 fail-closed。FORGOT_PASSWORD 模板已注册但全仓无发送路径，收口后该端点在补发送端点前不可用（方向正确）。
+3. **前端取消伪报成功 ×2**：TenantCreateModal（取消 MFA 后仍报「租户初始化成功」+关向导）、oss-storage（取消后报「删除成功」）——补 `=== undefined` 短路，落实 §14.1「runWithMfa 返回 undefined 统一短路成功分支」验收项。
+4. **M3 Passkey 步进端到端断链三断点同修**：① 后端 `SensitiveOperationVerifyDTO` 对 code 的无条件 `@NotBlank+@Pattern(6位)` 移除，校验下沉服务层按方法判定（WEBAUTHN 以 webauthnAssertion 替代 code）——此前 Passkey 验证请求在 HTTP 层即 400，M3 E2E 走服务层直调未暴露；② 13 个视图补 `@webauthn-verify` 监听（此前 Passkey 按钮零监听者）；③ 前端 `handleMethodChange` 补 WEBAUTHN 透传（此前永远回弹 TOTP）。
+
+### 16.2 P1
+
+5. **CLIENT_SECRET_GENERATE 守卫补 expiresAt**：枚举 hashParams 含 `expiresAt` 而守卫只传 appId——设置到期时间的签发验证成功后必 HASH_MISMATCH（rotate 同场景已正确，属遗漏）。
+6. **D6 Passkey 状态语义修复**：`PasskeyCredentialRepository` 新增 `findActiveByUser`（仅 ACTIVE），守卫与 `SensitiveOperationFactorService.hasPasskey` 双双改用——DISABLED/REVOKED Passkey 不再被误计为可达因子（原缺陷可「先停 Passkey（无守卫）再停 TOTP（守卫误放行）」顺序归零）；`PasskeyManagementService.disable` 补最后因子守卫（与 revoke 同等：无 TOTP/SMS/恢复码/其它生效 Passkey 兜底即拒绝）。
+7. **D6 并发后置复核**：`disable` 前置守卫为 check-then-act，并发停用最后两因子可双双通过；停用成功后复核剩余可达因子，归零即抛出（事务内回滚），仅步进因子承担该语义（恢复码停用不受影响）。
+8. **EXECUTED 审计 19 端点闭环**：`reportExecution` 此前全仓唯一调用方是 WorkOrderController——守卫端口新增 `executeAndReport(ticket, action)` 默认方法（成功/异常补 EXECUTED(true/false)），19 个 M2 端点统一包裹，§4.6 四类事件对所有 P0 场景成立。
+9. **B7 默认部署生效**：BFF 侧 `sensitive-operation-invalidation` 此前缺省关闭且无任何 yml 配置（挂钩点对 null 客户端静默 return）——bootstrap.yml 补默认装配（同 JVM loopback:8701，与 AS 侧同一 env 开关联动、同 token），两挂钩点空客户端改为显式 WARN 留痕。
+
+### 16.3 P2（加固与清理）
+
+10. **门禁收口**：`WorkOrderController.executeSQLById` 补 `@SensitiveOperationGuarded`（M1 首场景此前游离于 ArchUnit/覆盖率门禁外）；`SensitiveOperationGuardArchTest` 增反向规则（注册表每场景必须有 ≥1 标注端点）；覆盖率测试「存在性先于守卫」断言改按消息区分（原 `RuntimeException` 与守卫异常不具区分度）。
+11. **入参上限**：挑战 DTO `operationReference/@Size(256)`、`params/@Size(32)`、verify DTO `webauthnAssertion/@Size(64KB)`；`renderSummary` 落实 120 字符截断（原 javadoc 声称截断未实现）；WebAuthn 断言解析共享静态 ObjectMapper（原逐请求 new）。
+12. **D9 第 5 次失败计入全局计数**：超限短路前先 `recordGlobalFailure`（原顺序漏计一轮，冷却晚到）。
+13. **创建限流前移 + 主体键**：限流先于可达性校验（无因子主体的无限拒绝请求不再向审计出箱灌 REJECTED）；配额键去掉工作租户维度（切租户不再重置配额，与 D9 冷却的主体口径一致）。
+14. **消费脚本清理活跃索引**：`consume` Lua 补 `DEL` 活跃索引键（原 KEYS[2] 传入未用，消费后残留指针）。
+15. **enforce-only 死代码清扫**：`SensitiveOperationExecutionTicket.auditOnlyMissingEvidence` 字段、`AuditPublisher` 的 auditOnly 参数与 AUDIT_ONLY 决策路径、Guard/GuardTest 过期 javadoc 全部移除（POLICY_DECISION 属性保留承载 VERIFIED 的 achievedAcr）。
+16. **③-e 清理欠账**：`LoginLogService(Impl)` 的 deleteById/deleteBatchByIds 死方法按计划移除；`login-log.json` 死删除按钮移除。save/update 端点保留（不在裁决范围），「只增不改不删」表述以本记录修正。
+17. **存量 RETIRING+NULL 永生行**：可用性查询保留 `expires_at IS NULL`（无到期 ACTIVE 密钥所必需），回填 SQL 落发布核对单附录 B（MySQL/KingbaseES 双方言）。
+18. **前端 i18n/文案**：补 `mfa.businessFailed`（原引用缺失键）、`mfa.methodWebauthn`、`mfa.webauthnVerify`（原硬编码中文）、`mfa.webauthnFailed`、`mfa.webauthnMethodTip`；`acrUnavailable` 文案改写（「请重新登录」对无 Passkey 用户无效且误导）；`handleWebAuthnVerify` 补 catch（用户取消仪式静默，其余错误入 errorText）。
+19. **CI 脚本 fail-closed**：`check-sensitive-operation-scenes.mjs` 后端仓缺失分支从 `exit(0)` 改 `exit(1)`。
+
+### 16.4 评审确认非缺陷（记录备查）
+
+- 框架证据键=前缀+digest(operationReference)（无 subject/type 维度）：跨主体消费互烧未消费证据存在，但方向纯 fail-closed（不放大权限），属框架既有语义（051 非目标：不改框架件）。
+- 证据状态标记 TTL(10min) > 证据 TTL(5min)：过期证据报 EVIDENCE_CONSUMED 而非 MISSING——前端文案「已执行或已失效」已覆盖两义。
+- SMS 验证码即焚经共享键存储 Lua compare-and-del 实现（§13.1「存挑战内」的设计偏差已在 M1 记录，实现优于设计：与登录侧统一频控）。
+- 租户级 `TenantFlowAdministrationController.publishDraft`、`deleteDraft`、数据保护 pause/resume/cancel 未入注册表——不在 P0 语义范围，留注册表扩展评审。

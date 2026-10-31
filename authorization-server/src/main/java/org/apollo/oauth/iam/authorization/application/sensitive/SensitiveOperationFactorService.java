@@ -48,6 +48,10 @@ public class SensitiveOperationFactorService {
     /** 步进 WebAuthn 仪式的合成交互标识前缀（interactionId = 前缀 + 步进挑战ID）。 */
     public static final String WEBAUTHN_INTERACTION_PREFIX = "sensitive-op:";
 
+    /** 断言 JSON 解析共享实例（ObjectMapper 对读取操作线程安全，避免逐请求新建）。 */
+    private static final com.fasterxml.jackson.databind.ObjectMapper ASSERTION_MAPPER =
+            new com.fasterxml.jackson.databind.ObjectMapper();
+
     private final UserVerificationCredentialRepository credentialRepository;
     private final VerificationSecretCipher secretCipher;
     private final TotpCodeVerifier totpCodeVerifier;
@@ -114,8 +118,9 @@ public class SensitiveOperationFactorService {
 
     private boolean hasPasskey(String homeTenantId, long userId) {
         try {
+            // 051 评审修复：只计 ACTIVE 凭据，DISABLED/REVOKED 不再被误判为步进可达强因子。
             return passkeyCredentialRepository != null
-                    && !passkeyCredentialRepository.findByUser(homeTenantId, userId).isEmpty();
+                    && !passkeyCredentialRepository.findActiveByUser(homeTenantId, userId).isEmpty();
         } catch (RuntimeException exception) {
             log.warn("Failed to query passkey credentials: {}", exception.getMessage());
             return false;
@@ -172,7 +177,7 @@ public class SensitiveOperationFactorService {
         com.github.sparkzxl.iam.authentication.PasskeyAuthenticationProof proof;
         try {
             com.fasterxml.jackson.databind.JsonNode node =
-                    new com.fasterxml.jackson.databind.ObjectMapper().readTree(assertionJson);
+                    ASSERTION_MAPPER.readTree(assertionJson);
             proof = new com.github.sparkzxl.iam.authentication.PasskeyAuthenticationProof(
                     node.path("challengeId").asText(""), node.path("id").asText(""),
                     node.path("rawId").asText(""), node.path("clientDataJSON").asText(""),

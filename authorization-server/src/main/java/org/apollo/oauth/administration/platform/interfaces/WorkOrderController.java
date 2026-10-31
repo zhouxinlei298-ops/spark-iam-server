@@ -21,6 +21,7 @@ import org.apollo.oauth.administration.platform.application.model.WorkOrderVO;
 import org.apollo.oauth.administration.platform.application.service.WorkOrderExecuteTraceService;
 import org.apollo.oauth.administration.platform.application.service.WorkOrderService;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -144,6 +145,7 @@ public class WorkOrderController {
     @ApiOperation(value = "执行SQL", httpMethod = "POST", response = Boolean.class)
     @HttpRequestLog(value = "执行SQL")
     @PostMapping("/executeSQLById")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.SQL_WORK_ORDER_EXECUTE)
     public Boolean executeSQLById(@Validated @RequestBody WorkOrderExecuteDTO executeDTO) {
         WorkOrderExecutionPreparation preparation =
                 workOrderService.prepareExecution(executeDTO.getId());

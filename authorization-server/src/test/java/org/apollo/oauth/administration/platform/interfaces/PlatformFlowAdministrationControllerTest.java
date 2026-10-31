@@ -214,7 +214,7 @@ class PlatformFlowAdministrationControllerTest {
                     requireExecutionPermission(String operationType, String operationReference,
                                                java.util.Map<String, String> params) {
                 return new org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket(
-                        operationType, operationReference, "tenant", "subject", "client", "v1", true);
+                        operationType, operationReference, "tenant", "subject", "client", "v1");
             }
 
             @Override

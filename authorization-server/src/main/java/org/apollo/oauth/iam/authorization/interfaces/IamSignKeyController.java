@@ -12,6 +12,7 @@ import org.apollo.oauth.iam.authorization.application.model.IamSignKeyLifecycleV
 import org.apollo.oauth.iam.authorization.application.model.IamSignKeyPublishCommand;
 import org.apollo.oauth.iam.authorization.application.port.CurrentActorProvider;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.iam.authorization.application.service.IamSignKeyService;
 import org.springframework.beans.factory.ObjectProvider;
@@ -72,10 +73,10 @@ public class IamSignKeyController {
     @SensitiveOperationGuarded("SIGNING_KEY_PUBLISH")
     public IamSignKeyLifecycleVO publish(@Validated @RequestBody IamSignKeyPublishCommand command) {
         // 廉价校验前置：命令参数非空在证据消费前确认（发布为新建型操作，无实体存在性校验）。
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.SIGNING_KEY_PUBLISH, command.getKeyId(),
                 publishGuardParams(command));
-        return service.publish(command, actorReference(), CorrelationContext.current());
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> service.publish(command, actorReference(), CorrelationContext.current()));
     }
 
     private static java.util.Map<String, String> publishGuardParams(IamSignKeyPublishCommand command) {
@@ -103,9 +104,9 @@ public class IamSignKeyController {
         guardParams.put("stateVersion",
                 command.getStateVersion() == null ? "" : String.valueOf(command.getStateVersion()));
         guardParams.put("reasonCode", command.getReasonCode());
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.SIGNING_KEY_ACTIVATE, String.valueOf(id), guardParams);
-        return service.activate(id, command, actorReference(), CorrelationContext.current());
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> service.activate(id, command, actorReference(), CorrelationContext.current()));
     }
 
     /**
@@ -126,9 +127,9 @@ public class IamSignKeyController {
         guardParams.put("stateVersion",
                 command.getStateVersion() == null ? "" : String.valueOf(command.getStateVersion()));
         guardParams.put("reasonCode", command.getReasonCode());
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.SIGNING_KEY_RETIRE, String.valueOf(id), guardParams);
-        return service.retire(id, command, actorReference(), CorrelationContext.current());
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> service.retire(id, command, actorReference(), CorrelationContext.current()));
     }
 
     /**
@@ -149,9 +150,9 @@ public class IamSignKeyController {
         guardParams.put("stateVersion",
                 command.getStateVersion() == null ? "" : String.valueOf(command.getStateVersion()));
         guardParams.put("reasonCode", command.getReasonCode());
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.SIGNING_KEY_REVOKE, String.valueOf(id), guardParams);
-        return service.revoke(id, command, actorReference(), CorrelationContext.current());
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> service.revoke(id, command, actorReference(), CorrelationContext.current()));
     }
 
 

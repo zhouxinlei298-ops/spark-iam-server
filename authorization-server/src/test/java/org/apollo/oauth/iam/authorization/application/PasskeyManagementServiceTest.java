@@ -1,5 +1,6 @@
 package org.apollo.oauth.iam.authorization.application;
 
+import com.github.sparkzxl.core.support.ArgumentException;
 import com.github.sparkzxl.iam.authentication.VerificationMethod;
 import com.github.sparkzxl.iam.core.context.TenantId;
 import com.github.sparkzxl.iam.core.observability.IamMetricsRecorder;
@@ -45,6 +46,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
@@ -335,6 +337,10 @@ class PasskeyManagementServiceTest {
         bindSubject("tenant-a", "42", "client-a");
         when(credentialRepository.findByUser("tenant-a", 42L))
                 .thenReturn(Collections.singletonList(credential(7L, "ACTIVE")));
+        // D6（051 评审修复）：停用最后一个 Passkey 需要其它步进可达因子兜底（此处为 ACTIVE TOTP）。
+        when(recoveryCodeRepository.countActive("tenant-a", 42L)).thenReturn(0);
+        when(verificationCredentialRepository.findActive("tenant-a", 42L, VerificationMethod.TOTP.value()))
+                .thenReturn(Optional.of(activeVerificationCredential(VerificationMethod.TOTP.value())));
         lifecycleReturns("ACTIVE", "DISABLED");
 
         assertThat(service().disable(7L)).isTrue();
@@ -343,10 +349,44 @@ class PasskeyManagementServiceTest {
     }
 
     @Test
+    void disableAllowsWhenAnotherActivePasskeyRemains() {
+        bindSubject("tenant-a", "42", "client-a");
+        when(credentialRepository.findByUser("tenant-a", 42L))
+                .thenReturn(Arrays.asList(credential(7L, "ACTIVE"), credential(8L, "ACTIVE")));
+        lifecycleReturns("ACTIVE", "DISABLED");
+
+        assertThat(service().disable(7L)).isTrue();
+
+        verifyTargetTransition("ACTIVE", "DISABLED");
+    }
+
+    @Test
+    void disableRejectsRemovingTheLastReachableFactorWithoutAlternative() {
+        bindSubject("tenant-a", "42", "client-a");
+        // D6（051 评审修复）：停用路径此前无最后因子守卫——"先停 Passkey 再停 TOTP"
+        // 可顺序绕过；现在与撤销同等守卫，无 TOTP/SMS/恢复码兜底时拒绝。
+        when(credentialRepository.findByUser("tenant-a", 42L))
+                .thenReturn(Collections.singletonList(credential(7L, "ACTIVE")));
+        when(recoveryCodeRepository.countActive("tenant-a", 42L)).thenReturn(0);
+        when(verificationCredentialRepository.findActive("tenant-a", 42L, VerificationMethod.TOTP.value()))
+                .thenReturn(Optional.empty());
+        when(verificationCredentialRepository.findActive("tenant-a", 42L, VerificationMethod.SMS_OTP.value()))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service().disable(7L))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("不能停用最后一个生效验证因子");
+
+        verifyNoInteractions(lifecycleStore);
+    }
+
+    @Test
     void disableReturnsFalseWhenCredentialChangesBeforeCasUpdate() {
         bindSubject("tenant-a", "42", "client-a");
         when(credentialRepository.findByUser("tenant-a", 42L))
                 .thenReturn(Collections.singletonList(credential(7L, "ACTIVE")));
+        // D6（051 评审修复）：守卫先于生命周期端口，需有其它步进可达因子兜底才能到达 CAS 冲突分支。
+        when(recoveryCodeRepository.countActive("tenant-a", 42L)).thenReturn(1);
         when(lifecycleStore.findOwned(any(TenantId.class), eq("42"), any(byte[].class)))
                 .thenReturn(Optional.of(webAuthnCredential("ACTIVE")));
         when(lifecycleStore.transitionStatus(any(WebAuthnCredentialStatusTransition.class)))

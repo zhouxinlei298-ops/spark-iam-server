@@ -153,6 +153,9 @@ public class BffSessionApplicationService {
 
     private void invalidateSensitiveOperationContextQuietly(String subject) {
         if (sensitiveOperationInvalidationClient == null) {
+            // 051 评审修复：装配缺失时显式留痕，B7 静默失效不再不可见。
+            log.warn("BFF sensitive operation invalidation client is not assembled; "
+                    + "context invalidation skipped (TTL backstop only)");
             return;
         }
         try {

@@ -10,7 +10,6 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
-import com.github.sparkzxl.mybatis.dto.DeleteDTO;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.function.Supplier;
@@ -501,30 +500,4 @@ public class LoginLogServiceImpl implements LoginLogService {
         return LoginLogConvert.INSTANCE.convertLoginLog(loginLogUpdateDto);
     }
 
-    /**
-     * 删除
-     *
-     * @param id id
-     * @return boolean
-     * @author zhouxinlei
-     * @since 2022-12-06
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
-    public boolean deleteById(Long id) {
-        return loginLogRepository.removeById(id);
-    }
-
-    /**
-     * 批量删除
-     *
-     * @param deleteDto 删除入参
-     * @return boolean
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
-    public boolean deleteBatchByIds(DeleteDTO<Long> deleteDto) {
-        ArgumentAssert.notNull(deleteDto.getIds(), "id集合不能为空");
-        return loginLogRepository.removeBatchByIds(deleteDto.getIds());
-    }
 }

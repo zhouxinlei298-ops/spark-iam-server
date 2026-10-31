@@ -61,6 +61,7 @@ class SensitiveOperationGuardArchTest {
                 .withImportOption(new ImportOption.DoNotIncludeTests());
         JavaClasses root = importer.importPackages("org.apollo.oauth");
 
+        java.util.Set<String> annotatedScenes = new java.util.HashSet<>();
         for (JavaMethod method : root.stream()
                 .flatMap(javaClass -> javaClass.getMethods().stream())
                 .collect(java.util.stream.Collectors.toList())) {
@@ -73,7 +74,14 @@ class SensitiveOperationGuardArchTest {
                             + " on " + method.getFullName());
             org.junit.jupiter.api.Assertions.assertTrue(StringUtils.isNotBlank(scene),
                     "empty scene on " + method.getFullName());
+            annotatedScenes.add(scene);
         }
+        // 051 评审补充（反向规则）：注册表每个场景必须至少有一个标注守卫端点，
+        // 防止"注册表加了场景但没有任何执行端点接守卫"的静默缺口（含 M1 首场景脱网教训）。
+        java.util.Set<String> missing = new java.util.HashSet<>(REGISTERED_SCENES);
+        missing.removeAll(annotatedScenes);
+        org.junit.jupiter.api.Assertions.assertTrue(missing.isEmpty(),
+                "Registered scenes without any guarded endpoint: " + missing);
     }
 
     private static com.tngtech.archunit.lang.ArchCondition<JavaMethod> callTheGuard(

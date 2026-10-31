@@ -1,7 +1,6 @@
 package org.apollo.oauth.administration.principal.application.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.sparkzxl.mybatis.dto.DeleteDTO;
 import java.util.List;
 import org.apollo.oauth.administration.principal.application.model.*;
 import org.apollo.oauth.administration.oauth.application.model.*;
@@ -178,14 +177,6 @@ public interface UserService {
      * @return boolean
      */
     boolean deletePhysicalById(Long id);
-
-    /**
-     * 批量删除
-     *
-     * @param deleteDto 删除入参
-     * @return boolean
-     */
-    boolean deleteBatchByIds(DeleteDTO<Long> deleteDto);
 
     /**
      * 修改密码

@@ -16,6 +16,7 @@ import org.apollo.oauth.administration.oauth.application.model.ApplicationSaveDT
 import org.apollo.oauth.administration.oauth.application.model.ApplicationUpdateDTO;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationVO;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.oauth.application.service.ApplicationService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -144,10 +145,10 @@ public class ApplicationController {
         org.apollo.oauth.administration.oauth.application.model.ApplicationVO application =
                 applicationService.getById(id);
         ArgumentAssert.notNull(application, "应用不存在");
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.APPLICATION_DELETE, application.getAppId(),
                 java.util.Collections.singletonMap("id", String.valueOf(id)));
-        return applicationService.deleteById(id);
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> applicationService.deleteById(id));
     }
 
 }

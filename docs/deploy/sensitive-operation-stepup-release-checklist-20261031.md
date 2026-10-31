@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | `spark-iam.sensitive-operation.context-invalidation.enabled` | bootstrap.yml（env 可覆盖） | `true`（默认模板已开） |
 | `spark-iam.sensitive-operation.context-invalidation.service-token` | 同上 | 与 BFF 侧 `spark-iam.bff.sensitive-operation-invalidation.service-token` **同值**，≥32 字节强随机；本地默认值仅限演练，**生产必须 env 覆盖** |
-| `spark-iam.bff.sensitive-operation-invalidation.enabled` / `invalidation-uri` / `service-token` | BFF 配置 | `true` + 指向本实例 `http://<内部地址>:8701/internal/sensitive-operation/context-invalidations`（HTTPS 或 loopback）+ 同值 token |
+| `spark-iam.bff.sensitive-operation-invalidation.enabled` / `invalidation-uri` / `service-token` | BFF 配置 | **bootstrap.yml 默认已装配（051 评审修复，缺省即启用并指向本实例 loopback:8701）**；生产核对 enabled=true、URI 指向本实例（HTTPS 或 loopback）、service-token 与 AS 侧 `SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN` 同值 env 覆盖 |
 | `spark-iam.passkey` RP 配置 / 租户 `tenant_passkey_config` | Nacos / 管理端 | Tier-1 场景要求 mfa-strong（Passkey）；**生产租户必须先配 rp_id/origins 并 enabled**，否则 Tier-1 场景挑战创建直接 ACR_UNAVAILABLE |
 | Redis | 既有 `redis.yaml` | 复用既有依赖；挑战/证据/限流键均带 TTL，双实例 Lua 原子安全；无新单点 |
 
@@ -38,11 +38,12 @@
 ## 4. 发布后验收（全部 live）
 
 - [ ] **Tier-2 全链路（TOTP）**：应用客户端密钥轮换 → MFA 弹窗 → 输码 → 成功；查 `sys_application_client_secret`：旧行 `RETIRING` 且 `expires_at ≈ now+24h`（宽限期生效），新行 `ACTIVE`。
-- [ ] **Tier-1 全链路（Passkey/WEBAUTHN）**：SQL 工单执行 / OSS 配置删除 → WEBAUTHN 步进 → 成功；无 Passkey 账号触发 ACR_UNAVAILABLE（B2 前置拒绝）。
+- [ ] **Tier-1 全链路（Passkey/WEBAUTHN）**：SQL 工单执行 / OSS 配置删除 → WEBAUTHN 弹窗 →「使用 Passkey 验证」按钮触发浏览器仪式 → 成功（051 评审修复后前端链路已通；无 Passkey 账号触发 ACR_UNAVAILABLE，B2 前置拒绝）。
 - [ ] **enforce-only**：curl 直打任一 P0 端点（如 `/admin/work-order/executeSQLById`）→ 403 `SENSITIVE_OPERATION_REQUIRED`。
-- [ ] **审计出箱**：`sys_iam_audit_outbox` 出现 `SENSITIVE_OPERATION_CHALLENGE_CREATED / VERIFIED / EXECUTED / REJECTED`（REJECTED 带 reason_code）。
-- [ ] **B7 上下文作废**：切工作租户 → 原挑战立即失效（重新执行需重新验证）。
-- [ ] **D6 最后因子**：绑定单因子的账号解绑 → 拒绝「不能停用最后一个生效验证因子」。
+- [ ] **审计出箱**：`sys_iam_audit_outbox` 出现 `SENSITIVE_OPERATION_CHALLENGE_CREATED / VERIFIED / EXECUTED / REJECTED`（REJECTED 带 reason_code；051 评审修复后 20 个非工单端点也回调 EXECUTED）。
+- [ ] **B7 上下文作废**：切工作租户 → 原挑战立即失效（重新执行需重新验证）；确认启动日志无「BFF sensitive operation invalidation client is not assembled」告警（051 评审修复后 BFF 侧默认装配，出现该告警=作废未生效仅剩 TTL 兜底）。
+- [ ] **D6 最后因子**：绑定单因子的账号解绑 → 拒绝「不能停用最后一个生效验证因子」；停用唯一 Passkey（无 TOTP/SMS/恢复码兜底）→ 同样拒绝。
+- [ ] **存量密钥回填生效**：附录 B 回填 SQL 执行后，`SELECT COUNT(*) FROM sys_application_client_secret WHERE status='RETIRING' AND expires_at IS NULL` 为 0。
 
 ## 5. 回滚
 
@@ -63,4 +64,21 @@ SELECT
   (SELECT COUNT(DISTINCT p.user_id) FROM sys_passkey_credential p
      JOIN sys_users u ON u.id = p.user_id
      WHERE u.tenant_id = :tenant) AS passkey;
+```
+
+## 附录 B：存量 RETIRING 永生行一次性回填（051 评审补充，随发版执行一次）
+
+M3 宽限期只对「此后轮换」的密钥生效；M3 之前产生的 `RETIRING + expires_at IS NULL` 永生行
+需一次性回填（16 字符对齐 MySQL / KingbaseES 两种方言，按部署库择一执行）：
+
+```sql
+-- MySQL
+UPDATE sys_application_client_secret
+   SET expires_at = DATE_ADD(NOW(), INTERVAL 24 HOUR)
+ WHERE status = 'RETIRING' AND expires_at IS NULL;
+
+-- KingbaseES（V8R6，MySQL 兼容模式下两者皆可）
+UPDATE sys_application_client_secret
+   SET expires_at = CURRENT_TIMESTAMP + INTERVAL '24 hours'
+ WHERE status = 'RETIRING' AND expires_at IS NULL;
 ```

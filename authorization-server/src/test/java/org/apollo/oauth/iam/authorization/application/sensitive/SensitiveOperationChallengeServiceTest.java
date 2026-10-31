@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -88,7 +89,7 @@ class SensitiveOperationChallengeServiceTest {
                         HOME_TENANT, CLIENT_ID, "PASSWORD",
                         Collections.singleton(com.github.sparkzxl.iam.core.assurance.FactorCategory.KNOWLEDGE),
                         false, NOW.minusSeconds(60))));
-        lenient().when(challengeStore.tryAcquireCreateQuota(anyString(), anyString(), anyInt(),
+        lenient().when(challengeStore.tryAcquireCreateQuota(anyString(), anyInt(),
                 anyLong())).thenReturn(true);
         lenient().when(challengeStore.find(anyString(), anyString(), anyString()))
                 .thenReturn(Optional.of(challenge("TOTP")));
@@ -122,8 +123,7 @@ class SensitiveOperationChallengeServiceTest {
         assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_FACTOR_REQUIRED,
                 exception.getErrorCode());
         verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
-                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("FACTOR_REQUIRED"),
-                eq(false));
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("FACTOR_REQUIRED"));
         verify(challengeStore, never()).save(any());
     }
 
@@ -135,20 +135,19 @@ class SensitiveOperationChallengeServiceTest {
         assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
                 exception.getErrorCode());
         verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
-                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("ACR_UNAVAILABLE"),
-                eq(false));
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("ACR_UNAVAILABLE"));
     }
 
     @Test
     void createIsRateLimitedAfterQuotaIsExhausted() {
-        when(challengeStore.tryAcquireCreateQuota(anyString(), anyString(), anyInt(), anyLong()))
+        when(challengeStore.tryAcquireCreateQuota(anyString(), anyInt(), anyLong()))
                 .thenReturn(false);
         SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
                 () -> service.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-1", params(), null));
         assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_RATE_LIMITED,
                 exception.getErrorCode());
         verify(auditPublisher).rejected(anyString(), anyString(), anyString(), anyString(),
-                anyString(), anyString(), eq("RATE_LIMITED"), eq(false));
+                anyString(), anyString(), eq("RATE_LIMITED"));
     }
 
     @Test
@@ -211,7 +210,41 @@ class SensitiveOperationChallengeServiceTest {
         assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CHALLENGE_EXPIRED,
                 fifth.getErrorCode());
         verify(auditPublisher).rejected(anyString(), anyString(), anyString(), anyString(),
-                anyString(), anyString(), eq("CODE_INVALID_MAX_ATTEMPTS"), eq(false));
+                anyString(), anyString(), eq("CODE_INVALID_MAX_ATTEMPTS"));
+        // 051 评审修复：第 5 次失败也计入 D9 全局失败计数（此前超限短路漏计一轮）。
+        verify(challengeStore, times(2)).recordGlobalFailure(eq(SUBJECT), anyInt(), anyLong(), anyLong());
+    }
+
+    @Test
+    void verifyWebAuthnDoesNotRequireSixDigitCode() {
+        // 051 评审修复：WEBAUTHN 以断言替代验证码——空 code 不再被 6 位校验拦截
+        //（此前 DTO @NotBlank/@Pattern 使 Passkey 验证请求在 HTTP 层即 400）。
+        SensitiveOperationChallenge webauthnChallenge = new SensitiveOperationChallenge("challenge-1",
+                WORK_TENANT, SUBJECT, "SQL_WORK_ORDER_EXECUTE", "WO-1", params(), "hash",
+                new LinkedHashSet<>(java.util.Arrays.asList("TOTP", "WEBAUTHN")), "WEBAUTHN",
+                "执行 SQL 工单「WO-1」", NOW.minusSeconds(10), NOW.plusSeconds(290));
+        when(challengeStore.find(anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(webauthnChallenge));
+        when(challengeStore.consume(anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(webauthnChallenge));
+        when(factorService.verifyWebAuthn(anyString(), anyString(), anyString(), any(),
+                eq("challenge-1"), anyString())).thenReturn(possessionEvidence("WEBAUTHN"));
+        OperationConfirmationEvidence confirmation = new OperationConfirmationEvidence(
+                com.github.sparkzxl.iam.core.context.TenantId.of(HOME_TENANT), SUBJECT,
+                "SQL_WORK_ORDER_EXECUTE", "WO-1", "hash", "urn:spark-iam:acr:mfa-strong",
+                new LinkedHashSet<>(Collections.singletonList("WEBAUTHN")), NOW, NOW.plusSeconds(300),
+                "apollo-sensitive-operation-v1");
+        when(confirmationAdapter.confirm(any(), any(), any(), any())).thenReturn(confirmation);
+
+        SensitiveOperationChallengeService.SensitiveOperationVerifyView view =
+                service.verifyChallenge("challenge-1", "WEBAUTHN", "", "{\"id\":\"k\"}");
+
+        assertTrue(view.isVerified());
+        assertEquals("urn:spark-iam:acr:mfa-strong", view.getAchievedAcr());
+        verify(factorService).verifyWebAuthn(anyString(), anyString(), anyString(), any(),
+                eq("challenge-1"), eq("{\"id\":\"k\"}"));
+        verify(factorService, never()).verifyTotp(anyString(), anyLong(), anyString(), anyString(),
+                anyString());
     }
 
     @Test

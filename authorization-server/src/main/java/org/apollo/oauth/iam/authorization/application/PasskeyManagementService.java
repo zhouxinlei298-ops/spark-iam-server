@@ -1,5 +1,6 @@
 package org.apollo.oauth.iam.authorization.application;
 
+import com.github.sparkzxl.core.support.ArgumentException;
 import com.github.sparkzxl.iam.authentication.VerificationMethod;
 import com.github.sparkzxl.iam.core.context.TenantId;
 import com.github.sparkzxl.iam.webauthn.WebAuthnCeremonyService;
@@ -187,6 +188,14 @@ public class PasskeyManagementService {
         PasskeyCredential target = manageableCredential(current, id);
         if (target == null || !PasskeyCredential.STATUS_ACTIVE.equals(target.status())) {
             return false;
+        }
+        // D6（051 评审修复）：停用与撤销同等守卫——没有其它步进可达因子（TOTP/SMS_OTP 或
+        // 其它生效 Passkey）时拒绝停用最后一个生效 Passkey，堵住"先停 Passkey 再停 TOTP"
+        // 顺序绕过最后因子守卫的路径。
+        if (!new PasskeyCredentialInventory(credentialRepository.findByUser(
+                current.tenantId(), current.userId()))
+                .canRevoke(target, hasAlternativeRecoveryMethod(current))) {
+            throw new ArgumentException("不能停用最后一个生效验证因子，请先绑定其他因子或联系管理员线下处理");
         }
         return transition(current, target, WebAuthnCredentialLifecycleAction.DISABLE,
                 PasskeyCredential.STATUS_DISABLED);

@@ -1,7 +1,6 @@
 package org.apollo.oauth.administration.platform.application.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.sparkzxl.mybatis.dto.DeleteDTO;
 import java.util.List;
 import org.apollo.oauth.administration.platform.application.model.LoginLogDTO;
 import org.apollo.oauth.administration.platform.application.model.LoginLogSaveDTO;
@@ -106,22 +105,5 @@ public interface LoginLogService {
      * @return boolean
      */
     boolean updateById(LoginLogUpdateDTO loginLogUpdateDto);
-
-
-    /**
-     * 根据id删除登录日志
-     *
-     * @param id id
-     * @return boolean
-     */
-    boolean deleteById(Long id);
-
-    /**
-     * 批量删除
-     *
-     * @param deleteDto 删除入参
-     * @return boolean
-     */
-    boolean deleteBatchByIds(DeleteDTO<Long> deleteDto);
 
 }

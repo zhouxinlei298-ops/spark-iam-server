@@ -2,6 +2,7 @@ package org.apollo.oauth.architecture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -129,7 +130,11 @@ class SensitiveOperationP0GuardCoverageTest {
         when(userService.getById(anyLong())).thenReturn(null);
         UserController controller = new UserController(userService, mock(org.apollo.oauth.administration.principal.application.service.UserConsentQueryService.class), currentTenantProvider, guard);
         // 存在性校验先于守卫（T3）：用户不存在时以业务校验失败拒绝，不触发守卫异常。
-        assertThrows(RuntimeException.class, () -> controller.deleteById(1L));
+        // 051 评审修正：按消息断言而非宽泛的 RuntimeException，守卫自身异常不具区分度。
+        RuntimeException missingUser = assertThrows(RuntimeException.class,
+                () -> controller.deleteById(1L));
+        assertTrue(String.valueOf(missingUser.getMessage()).contains("用户不存在"),
+                "expected existence-check failure before the guard, got: " + missingUser);
         when(userService.getById(anyLong())).thenReturn(new UserVO());
         assertRequired(() -> controller.deleteById(1L));
         assertRequired(() -> controller.deletePhysicalById(1L));

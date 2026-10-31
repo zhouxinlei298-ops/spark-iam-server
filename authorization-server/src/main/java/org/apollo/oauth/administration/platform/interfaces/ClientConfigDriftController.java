@@ -10,6 +10,7 @@ import org.apollo.oauth.administration.platform.application.model.ClientConfigDr
 import org.apollo.oauth.administration.platform.application.model.ClientConfigDriftRequest;
 import org.apollo.oauth.administration.platform.application.model.ClientConfigDriftScanResult;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.platform.application.service.ClientConfigDriftApplicationService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -95,8 +96,8 @@ public class ClientConfigDriftController {
         java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
         params.put("fingerprint", request.getFingerprint());
         params.put("categories", categories);
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.CLIENT_CONFIG_DRIFT_APPLY, request.getFingerprint(), params);
-        return applicationService.apply(request);
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> applicationService.apply(request));
     }
 }

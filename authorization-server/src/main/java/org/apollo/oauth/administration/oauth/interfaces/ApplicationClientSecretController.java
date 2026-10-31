@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationClientSecretIssueResult;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationClientSecretView;
 import org.apollo.oauth.administration.oauth.application.service.ApplicationClientSecretService;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationClientSecretIssueDTO;
@@ -50,10 +51,14 @@ public class ApplicationClientSecretController {
     @PostMapping("/generate")
     @SensitiveOperationGuarded("CLIENT_SECRET_GENERATE")
     public ApplicationClientSecretIssueResult generate(@Validated @RequestBody ApplicationClientSecretIssueDTO request) {
-        sensitiveOperationGuard.requireExecutionPermission(
-                SensitiveOperationGuardPort.CLIENT_SECRET_GENERATE, request.getAppId(),
-                java.util.Collections.singletonMap("appId", request.getAppId()));
-        return applicationClientSecretService.generate(request.getAppId(), request.getExpiresAt());
+        // 051 评审修复：expiresAt 参与注册表哈希，遗漏会使"设置到期时间"的签发验证后必失配。
+        java.util.Map<String, String> guardParams = new java.util.LinkedHashMap<>();
+        guardParams.put("appId", request.getAppId());
+        guardParams.put("expiresAt", request.getExpiresAt() == null ? "" : String.valueOf(request.getExpiresAt()));
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.CLIENT_SECRET_GENERATE, request.getAppId(), guardParams);
+        return sensitiveOperationGuard.executeAndReport(ticket,
+                () -> applicationClientSecretService.generate(request.getAppId(), request.getExpiresAt()));
     }
 
     /**
@@ -71,9 +76,10 @@ public class ApplicationClientSecretController {
         java.util.Map<String, String> guardParams = new java.util.LinkedHashMap<>();
         guardParams.put("appId", request.getAppId());
         guardParams.put("expiresAt", request.getExpiresAt() == null ? "" : String.valueOf(request.getExpiresAt()));
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.CLIENT_SECRET_ROTATE, request.getAppId(), guardParams);
-        return applicationClientSecretService.rotate(request.getAppId(), request.getExpiresAt());
+        return sensitiveOperationGuard.executeAndReport(ticket,
+                () -> applicationClientSecretService.rotate(request.getAppId(), request.getExpiresAt()));
     }
 
     /**
@@ -88,10 +94,11 @@ public class ApplicationClientSecretController {
     @PostMapping("/{id}/revoke")
     @SensitiveOperationGuarded("CLIENT_SECRET_REVOKE")
     public Boolean revoke(@PathVariable Long id) {
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.CLIENT_SECRET_REVOKE, String.valueOf(id),
                 java.util.Collections.singletonMap("id", String.valueOf(id)));
-        return applicationClientSecretService.revoke(id);
+        return sensitiveOperationGuard.executeAndReport(ticket,
+                () -> applicationClientSecretService.revoke(id));
     }
 
     /**

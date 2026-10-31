@@ -58,14 +58,16 @@ public interface SensitiveOperationChallengeStore {
     /**
      * 尝试占用一次挑战创建额度；超限返回 false。
      *
-     * @param tenantId    工作租户
-     * @param subject     主体
-     * @param limit       窗口内允许次数
+     * <p>051 评审修复：额度键只按主体（不含工作租户）——切租户不应重置配额，
+     * 与 D9 全局失败冷却的主体口径一致。</p>
+     *
+     * @param subject      主体
+     * @param limit        窗口内允许次数
      * @param windowMillis 计数窗口毫秒
      * @return 允许创建返回 true；超限返回 false
      * @throws IllegalStateException Redis 不可用时抛出（fail-closed）
      */
-    boolean tryAcquireCreateQuota(String tenantId, String subject, int limit, long windowMillis);
+    boolean tryAcquireCreateQuota(String subject, int limit, long windowMillis);
 
     /**
      * 作废该主体全部活跃挑战（任意工作租户），用于工作租户切换与登出（B7）。

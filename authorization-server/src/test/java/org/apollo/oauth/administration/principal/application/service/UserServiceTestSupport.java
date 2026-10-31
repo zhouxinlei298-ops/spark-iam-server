@@ -29,6 +29,28 @@ final class UserServiceTestSupport {
     private UserServiceTestSupport() {
     }
 
+    /** forgotPassword 短信校验分支专用：显式传入 SmsCodeService 桩。 */
+    static UserServiceImpl newUserServiceWithSmsCode(UserRepository userRepository,
+                                                     ExtendedAttributeService extendedAttributeService,
+                                                     UserRoleRelationRepository userRoleRelationRepository,
+                                                     PasswordBlockRepository passwordBlockRepository,
+                                                     RBACExecutorFactory rbacExecutorFactory,
+                                                     UserCenterProtectionOperations userCenterProtectionOperations,
+                                                     UserProtectionService userProtectionService,
+                                                     ProtectedQueryCriteriaApplier<QueryWrapper<?>> protectedQueryCriteriaApplier,
+                                                     CurrentTenantProvider currentTenantProvider,
+                                                     ProtectedProjectionLifecycle protectedProjectionLifecycle,
+                                                     org.apollo.oauth.iam.authorization.application.port.SmsCodeService smsCodeService) {
+        return new UserServiceImpl(userRepository, extendedAttributeService, userRoleRelationRepository,
+                passwordBlockRepository, mock(PasswordPolicyValidator.class), rbacExecutorFactory,
+                userCenterProtectionOperations, userProtectionService, protectedQueryCriteriaApplier,
+                currentTenantProvider, protectedProjectionLifecycle, new RBACDataQueryValidator(),
+                new UserPageRelationSnapshotLoader(userRoleRelationRepository),
+                new OrganizationCountEnhancer(),
+                new RBACDataPageAssemblerFactory(Collections.emptyList()),
+                smsCodeService);
+    }
+
     static UserServiceImpl newUserService(UserRepository userRepository,
                                           ExtendedAttributeService extendedAttributeService,
                                           UserRoleRelationRepository userRoleRelationRepository,
@@ -45,7 +67,8 @@ final class UserServiceTestSupport {
                 currentTenantProvider, protectedProjectionLifecycle, new RBACDataQueryValidator(),
                 new UserPageRelationSnapshotLoader(userRoleRelationRepository),
                 new OrganizationCountEnhancer(),
-                new RBACDataPageAssemblerFactory(Collections.emptyList()));
+                new RBACDataPageAssemblerFactory(Collections.emptyList()),
+                mock(org.apollo.oauth.iam.authorization.application.port.SmsCodeService.class));
     }
 
     static UserServiceImpl newUserService(UserRepository userRepository,
@@ -64,6 +87,7 @@ final class UserServiceTestSupport {
                 userCenterProtectionOperations, userProtectionService, protectedQueryCriteriaApplier,
                 currentTenantProvider, protectedProjectionLifecycle, new RBACDataQueryValidator(),
                 new UserPageRelationSnapshotLoader(userRoleRelationRepository),
-                new OrganizationCountEnhancer(), rbacDataPageAssemblerFactory);
+                new OrganizationCountEnhancer(), rbacDataPageAssemblerFactory,
+                mock(org.apollo.oauth.iam.authorization.application.port.SmsCodeService.class));
     }
 }

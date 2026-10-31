@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import com.github.sparkzxl.log.annotation.OptLogRecord;
-import com.github.sparkzxl.mybatis.dto.DeleteDTO;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
@@ -20,6 +19,7 @@ import org.apollo.oauth.administration.principal.application.model.UserPageVO;
 import org.apollo.oauth.administration.principal.application.model.UserVO;
 import org.apollo.oauth.administration.principal.application.service.UserConsentQueryService;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.principal.application.service.UserService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -227,11 +227,11 @@ public class UserController {
     public boolean resetPassword(@Validated @RequestBody UserResetPasswordDTO resetUserPasswordDto) {
         // 密码值是执行载荷不进 hash；存在性校验在证据消费前完成。
         ArgumentAssert.notNull(userService.getById(resetUserPasswordDto.getId()), "用户不存在");
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.USER_PASSWORD_RESET,
                 String.valueOf(resetUserPasswordDto.getId()),
                 java.util.Collections.singletonMap("id", String.valueOf(resetUserPasswordDto.getId())));
-        return userService.resetPassword(resetUserPasswordDto);
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> userService.resetPassword(resetUserPasswordDto));
     }
 
     /**
@@ -248,10 +248,10 @@ public class UserController {
     public Boolean deleteById(@RequestParam(value = "id") Long id) {
         // 廉价校验前置：存在性在证据消费前确认（B10/T3）。
         ArgumentAssert.notNull(userService.getById(id), "用户不存在");
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.USER_DELETE, String.valueOf(id),
                 java.util.Collections.singletonMap("id", String.valueOf(id)));
-        return userService.deleteById(id);
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> userService.deleteById(id));
     }
 
     /**
@@ -267,24 +267,10 @@ public class UserController {
     @SensitiveOperationGuarded("USER_PHYSICAL_DELETE")
     public Boolean deletePhysicalById(@RequestParam(value = "id") Long id) {
         ArgumentAssert.notNull(userService.getById(id), "用户不存在");
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.USER_PHYSICAL_DELETE, String.valueOf(id),
                 java.util.Collections.singletonMap("id", String.valueOf(id)));
-        return userService.deletePhysicalById(id);
-    }
-
-    /**
-     * 删除批量ID。
-     *
-     * @param deleteDto 删除请求参数
-     * @return 是否成功
-     */
-    @ApiOperation(value = "用户信息批量删除", httpMethod = "DELETE", response = Boolean.class)
-    @HttpRequestLog(value = "用户信息批量删除")
-    @OptLogRecord(category = "用户信息", template = "批量删除用户")
-    @DeleteMapping("/deleteByIds")
-    public Boolean deleteBatchByIds(@RequestBody DeleteDTO<Long> deleteDto) {
-        return userService.deleteBatchByIds(deleteDto);
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> userService.deletePhysicalById(id));
     }
 
 }

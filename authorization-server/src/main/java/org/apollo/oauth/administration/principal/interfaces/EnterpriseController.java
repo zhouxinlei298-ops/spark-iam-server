@@ -17,6 +17,7 @@ import org.apollo.oauth.administration.principal.application.model.EnterpriseSav
 import org.apollo.oauth.administration.principal.application.model.EnterpriseUpdateDTO;
 import org.apollo.oauth.administration.principal.application.model.EnterpriseVO;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.principal.application.service.EnterpriseService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -154,10 +155,10 @@ public class EnterpriseController {
     public Boolean deleteById(@RequestParam(value = "id") Long id) {
         // 廉价校验前置：存在性在证据消费前确认（数据保护清理等深校验消费后失败=重新验证，已记录）。
         ArgumentAssert.notNull(enterpriseService.getById(id), "企业不存在");
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.ENTERPRISE_DELETE, String.valueOf(id),
                 java.util.Collections.singletonMap("id", String.valueOf(id)));
-        return enterpriseService.deleteById(id);
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> enterpriseService.deleteById(id));
     }
 
     /**

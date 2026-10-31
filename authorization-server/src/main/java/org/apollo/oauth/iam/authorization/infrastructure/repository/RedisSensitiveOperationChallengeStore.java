@@ -38,7 +38,7 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
     private static final String ACTIVE_INDEX_KEY = PREFIX + "active:%s:%s:%s:%s";
     private static final String ATTEMPTS_SUFFIX = ":attempts";
     private static final String SUBJECT_CHALLENGES_KEY = PREFIX + "subject-challenges:%s";
-    private static final String CREATE_RATE_KEY = PREFIX + "create-rate:%s:%s";
+    private static final String CREATE_RATE_KEY = PREFIX + "create-rate:%s";
     private static final String GLOBAL_FAILURE_KEY = PREFIX + "global-fail:%s";
     private static final String GLOBAL_COOLDOWN_KEY = PREFIX + "global-cooldown:%s";
     private static final String TOTP_REPLAY_KEY = PREFIX + "totp-last:%s:%s";
@@ -154,12 +154,12 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
      * {@inheritDoc}
      */
     @Override
-    public boolean tryAcquireCreateQuota(String tenantId, String subject, int limit,
+    public boolean tryAcquireCreateQuota(String subject, int limit,
                                          long windowMillis) {
         Long current;
         try {
             current = redisTemplate.execute(CREATE_QUOTA_SCRIPT,
-                    Collections.singletonList(String.format(CREATE_RATE_KEY, tenantId, subject)),
+                    Collections.singletonList(String.format(CREATE_RATE_KEY, subject)),
                     Integer.toString(limit), Long.toString(windowMillis));
         } catch (RuntimeException ex) {
             throw new IllegalStateException("unable to check sensitive operation create quota", ex);
@@ -379,6 +379,7 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
                 "local value = redis.call('GET', KEYS[1]); "
                         + "if not value then return nil; end; "
                         + "redis.call('DEL', KEYS[1]); "
+                        + "redis.call('DEL', KEYS[2]); "
                         + "redis.call('DEL', KEYS[3]); "
                         + "redis.call('SREM', KEYS[4], KEYS[1]); "
                         + "return value;");

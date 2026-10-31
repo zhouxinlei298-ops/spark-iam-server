@@ -35,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -232,6 +233,66 @@ class VerificationCredentialManagementServiceTest {
     }
 
     @Test
+    void disableAllowsWhenAnActivePasskeyRemains() {
+        bindSubject();
+        // D6（051 评审修复）：ACTIVE Passkey 计入步进可达因子，最后一个 TOTP 可停用。
+        when(credentialRepository.findByUser("tenant-a", 42L))
+                .thenReturn(Collections.singletonList(
+                        credential(7L, "TOTP", "ACTIVE", FIXED_TIMESTAMP, CIPHERTEXT, null)));
+        when(passkeyCredentialRepository.findActiveByUser("tenant-a", 42L))
+                .thenReturn(Collections.singletonList(activePasskey()));
+        when(credentialRepository.disable("tenant-a", 42L, "TOTP", "DEFAULT", FIXED_INSTANT)).thenReturn(true);
+
+        assertThat(serviceWithPasskeys().disable("TOTP", null)).isTrue();
+
+        // 前置守卫与后置复核各查一次 ACTIVE Passkey。
+        verify(passkeyCredentialRepository, times(2)).findActiveByUser("tenant-a", 42L);
+        // 051 评审修复回归：守卫必须按 ACTIVE 状态计数，不允许回退到不分状态的 findByUser。
+        verify(passkeyCredentialRepository, never()).findByUser(anyString(), anyLong());
+        verify(auditPublisher).publishSuccess(
+                SecurityActivityAuditPublisher.VERIFICATION_CREDENTIAL_DISABLED,
+                new AuthenticatedSubject(42L, "tenant-a", "web-client", "alice", "Alice"));
+    }
+
+    @Test
+    void disableRejectsWhenOnlyADisabledPasskeyRemains() {
+        bindSubject();
+        // D6（051 评审修复）：DISABLED Passkey 不再被误计为可达因子——否则
+        // "先停 Passkey（无守卫）再停 TOTP"可顺序绕过最后因子守卫。
+        when(credentialRepository.findByUser("tenant-a", 42L))
+                .thenReturn(Collections.singletonList(
+                        credential(7L, "TOTP", "ACTIVE", FIXED_TIMESTAMP, CIPHERTEXT, null)));
+        when(passkeyCredentialRepository.findActiveByUser("tenant-a", 42L))
+                .thenReturn(Collections.emptyList());
+
+        assertThatThrownBy(() -> serviceWithPasskeys().disable("TOTP", null))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("不能停用最后一个生效验证因子");
+        verify(credentialRepository, never()).disable(anyString(), anyLong(), anyString(), anyString(), any());
+    }
+
+    @Test
+    void disableRollsBackWhenConcurrentDisableLeavesZeroFactors() {
+        bindSubject();
+        // D6 并发后置复核：前置守卫通过（解绑时另一因子仍 ACTIVE），停用落库后
+        // 复核发现归零即抛出（事务回滚），并发双解绑不再能把步进可达因子清零。
+        when(credentialRepository.findByUser("tenant-a", 42L))
+                .thenReturn(java.util.Arrays.asList(
+                        credential(7L, "TOTP", "ACTIVE", FIXED_TIMESTAMP, CIPHERTEXT, null),
+                        credential(8L, "SMS_OTP", "ACTIVE", FIXED_TIMESTAMP, CIPHERTEXT, null)))
+                .thenReturn(java.util.Arrays.asList(
+                        credential(7L, "TOTP", "DISABLED", FIXED_TIMESTAMP, CIPHERTEXT, null),
+                        credential(8L, "SMS_OTP", "DISABLED", FIXED_TIMESTAMP, CIPHERTEXT, null)));
+        when(credentialRepository.disable("tenant-a", 42L, "SMS_OTP", "DEFAULT", FIXED_INSTANT)).thenReturn(true);
+
+        assertThatThrownBy(() -> service().disable("SMS_OTP", null))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("不能停用最后一个生效验证因子");
+        verify(auditPublisher, never()).publishSuccess(
+                eq(SecurityActivityAuditPublisher.VERIFICATION_CREDENTIAL_DISABLED), any());
+    }
+
+    @Test
     void disableRejectsRecoveryCodesAndUnknownMethods() {
         bindSubject();
 
@@ -342,12 +403,22 @@ class VerificationCredentialManagementServiceTest {
         verifyNoInteractions(smsCodeService, secretCipher);
     }
 
+    @Mock
+    private org.apollo.oauth.iam.authorization.domain.repository.PasskeyCredentialRepository passkeyCredentialRepository;
+
     private VerificationCredentialManagementService service() {
         return new VerificationCredentialManagementService(subjectProvider, qrGenerator, secretCipher,
                 totpCodeVerifier, credentialRepository, smsApiService, smsCodeService,
                 Clock.fixed(FIXED_INSTANT, ZoneId.systemDefault()),
                 new VerificationMethodResolver(new VerificationMethodRegistry(Collections.emptyList())),
                 auditPublisher);
+    }
+
+    /** 注入 Passkey 仓储（生产经 setter 可选装配）的 D6 分支专用构造。 */
+    private VerificationCredentialManagementService serviceWithPasskeys() {
+        VerificationCredentialManagementService instance = service();
+        instance.setPasskeyCredentialRepository(passkeyCredentialRepository);
+        return instance;
     }
 
     private void bindSubject() {
@@ -361,6 +432,13 @@ class VerificationCredentialManagementServiceTest {
 
     private static VerificationCredential pendingSms() {
         return credential(9L, "SMS_OTP", "DISABLED", null, null, CIPHERTEXT);
+    }
+
+    private static org.apollo.oauth.iam.authorization.domain.model.PasskeyCredential activePasskey() {
+        return new org.apollo.oauth.iam.authorization.domain.model.PasskeyCredential(21L, "tenant-a", 42L,
+                "Y3JlZGVudGlhbC1h", "Laptop", "login.example.com",
+                org.apollo.oauth.iam.authorization.domain.model.PasskeyCredential.STATUS_ACTIVE,
+                FIXED_TIMESTAMP, FIXED_TIMESTAMP, true, true, false, null, null, null, null, null);
     }
 
     private static VerificationCredential credential(long id, String method, String status,

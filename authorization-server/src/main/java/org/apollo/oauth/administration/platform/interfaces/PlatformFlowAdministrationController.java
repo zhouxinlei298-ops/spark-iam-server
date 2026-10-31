@@ -23,6 +23,7 @@ import org.apollo.oauth.administration.platform.application.service.FlowContentH
 import org.apollo.oauth.administration.platform.application.service.FlowMetricsRecorder;
 import org.apollo.oauth.administration.platform.application.service.FlowPublishValidator;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.platform.application.service.PlatformFlowAdministrationService;
 import org.springframework.web.bind.annotation.*;
@@ -327,9 +328,9 @@ public class PlatformFlowAdministrationController {
         java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
         params.put("id", String.valueOf(id));
         params.put("lockVersion", lockVersion == null ? "" : String.valueOf(lockVersion));
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.PLATFORM_FLOW_PUBLISH, String.valueOf(id), params);
-        return platformFlowService.publishDraft(id, lockVersion);
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> platformFlowService.publishDraft(id, lockVersion));
     }
 
     /**
@@ -348,9 +349,9 @@ public class PlatformFlowAdministrationController {
         java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
         params.put("flowKey", flowKey);
         params.put("version", String.valueOf(version));
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.PLATFORM_FLOW_RETIRE, flowKey, params);
-        return platformFlowService.retireVersion(flowKey, version);
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> platformFlowService.retireVersion(flowKey, version));
     }
 
 }

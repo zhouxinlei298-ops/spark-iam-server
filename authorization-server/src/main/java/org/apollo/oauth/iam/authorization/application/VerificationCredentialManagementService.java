@@ -201,6 +201,12 @@ public class VerificationCredentialManagementService {
         boolean disabled = credentialRepository.disable(subject.tenantId(), subject.userId(), verificationMethod.value(),
                 instanceId(instanceId), now());
         if (disabled) {
+            if (isStepUpFactor(verificationMethod)) {
+                // D6 并发后置复核：check-then-act 窗口内两个解绑可同时通过前置守卫，
+                // 停用成功后复核剩余可达因子，归零即抛出回滚，避免并发解绑使因子清零。
+                // 仅步进因子需要复核（恢复码停用不承担 D6 语义）。
+                assertHasRemainingStepUpFactor(subject);
+            }
             auditPublisher.publishSuccess(SecurityActivityAuditPublisher.VERIFICATION_CREDENTIAL_DISABLED,
                     subject);
         }
@@ -221,21 +227,38 @@ public class VerificationCredentialManagementService {
         if (!isStepUpFactor(method)) {
             return;
         }
+        if (countRemainingStepUpFactors(subject, method.value()) == 0) {
+            throw new ArgumentException("不能停用最后一个生效验证因子，请先绑定其他因子或联系管理员线下处理");
+        }
+    }
+
+    /**
+     * D6 后置复核：不区分待停用方法，统计当前剩余步进可达因子（并发窗口收口）。
+     *
+     * @param subject 当前主体
+     * @throws ArgumentException 剩余步进可达因子为零时抛出
+     */
+    private void assertHasRemainingStepUpFactor(AuthenticatedSubject subject) {
+        if (countRemainingStepUpFactors(subject, null) == 0) {
+            throw new ArgumentException("不能停用最后一个生效验证因子，请先绑定其他因子或联系管理员线下处理");
+        }
+    }
+
+    private int countRemainingStepUpFactors(AuthenticatedSubject subject, String excludedMethod) {
         int remaining = 0;
         for (VerificationCredential credential : credentialRepository
                 .findByUser(subject.tenantId(), subject.userId())) {
             if (credential.isActive() && isStepUpValue(credential.method())
-                    && !Objects.equals(credential.method(), method.value())) {
+                    && !Objects.equals(credential.method(), excludedMethod)) {
                 remaining++;
             }
         }
         if (passkeyCredentialRepository != null
-                && !passkeyCredentialRepository.findByUser(subject.tenantId(), subject.userId()).isEmpty()) {
+                && !passkeyCredentialRepository.findActiveByUser(subject.tenantId(),
+                        subject.userId()).isEmpty()) {
             remaining++;
         }
-        if (remaining == 0) {
-            throw new ArgumentException("不能停用最后一个生效验证因子，请先绑定其他因子或联系管理员线下处理");
-        }
+        return remaining;
     }
 
     private static boolean isStepUpFactor(VerificationMethod method) {

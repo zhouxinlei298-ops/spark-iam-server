@@ -65,13 +65,13 @@ public interface SensitiveOperationGuardPort {
     String CLIENT_CONFIG_DRIFT_APPLY = "CLIENT_CONFIG_DRIFT_APPLY";
 
     /**
-     * 消费一次性执行证据；灰度 audit-only 下缺证据放行并记告警审计。
+     * 消费一次性执行证据（enforce-only：缺证据 / 已消费 / 参数被改一律拒绝）。
      *
      * @param operationType      场景名（注册表枚举名）
      * @param operationReference 操作引用
      * @param params             请求参数（实现按注册表声明重算哈希）
-     * @return 执行凭据（audit-only 缺证据时 auditOnly 为 true，调用方仍须回调 reportExecution）
-     * @throws SensitiveOperationException enforce 模式缺证据 / 已消费 / 参数被改时抛出
+     * @return 执行凭据，调用方应经 {@link #executeAndReport} 包裹业务动作以补 EXECUTED 审计
+     * @throws SensitiveOperationException 缺证据 / 已消费 / 参数被改时抛出
      *         （宿主统一异常，由管理面全局异常处理器渲染）
      */
     SensitiveOperationExecutionTicket requireExecutionPermission(String operationType,
@@ -85,4 +85,28 @@ public interface SensitiveOperationGuardPort {
      * @param succeeded 业务执行是否成功
      */
     void reportExecution(SensitiveOperationExecutionTicket ticket, boolean succeeded);
+
+    /**
+     * 以执行凭据包裹业务动作并自动补 EXECUTED 审计（051 方案 §4.6 G3）。
+     *
+     * <p>动作正常返回补 EXECUTED(true)，抛出 RuntimeException 补 EXECUTED(false) 后原样
+     * 传播。管理面执行端点（T3 顺序的证据消费之后、纯副作用阶段）统一使用本方法，
+     * 避免逐端点手写 try/catch 回调遗漏。</p>
+     *
+     * @param ticket requireExecutionPermission 返回的执行凭据
+     * @param action 业务动作（消费后阶段，应只含纯副作用）
+     * @param <T>    动作返回类型
+     * @return 动作返回值
+     */
+    default <T> T executeAndReport(SensitiveOperationExecutionTicket ticket,
+                                   java.util.function.Supplier<T> action) {
+        try {
+            T result = action.get();
+            reportExecution(ticket, true);
+            return result;
+        } catch (RuntimeException exception) {
+            reportExecution(ticket, false);
+            throw exception;
+        }
+    }
 }

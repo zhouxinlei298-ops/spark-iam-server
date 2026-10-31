@@ -152,11 +152,23 @@ public class SensitiveOperationChallengeService {
 
         SensitiveOperationRequirement requirement = policy.evaluate(type, reference);
 
+        // 051 评审修复：创建限流前置于可达性校验——无因子主体的无限拒绝请求不再绕过
+        // 配额向审计出箱灌 REJECTED 事件；首个 5 次请求内 FACTOR_REQUIRED/ACR_UNAVAILABLE
+        // 语义不变，超限后统一 429。
+        if (!challengeStore.tryAcquireCreateQuota(subject, CREATE_RATE_LIMIT,
+                Duration.ofMinutes(1).toMillis())) {
+            auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
+                    requirement.policyVersion(), "RATE_LIMITED");
+            throw new SensitiveOperationException(
+                    SensitiveOperationErrorCode.SENSITIVE_OPERATION_RATE_LIMITED,
+                    "challenge creation is rate limited");
+        }
+
         Set<String> available = factorService.availablePossessionMethods(homeTenant, userId);
         Set<String> possession = orderedIntersection(available, requirement.allowedMethods());
         if (possession.isEmpty()) {
             auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
-                    requirement.policyVersion(), "FACTOR_REQUIRED", false);
+                    requirement.policyVersion(), "FACTOR_REQUIRED");
             throw new SensitiveOperationException(
                     SensitiveOperationErrorCode.SENSITIVE_OPERATION_FACTOR_REQUIRED,
                     "no usable verification factor is bound");
@@ -171,19 +183,10 @@ public class SensitiveOperationChallengeService {
                 ? possession.contains(METHOD_WEBAUTHN) : true;
         if (!knowledgeAvailable || !sessionFresh || !strongReachable) {
             auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
-                    requirement.policyVersion(), "ACR_UNAVAILABLE", false);
+                    requirement.policyVersion(), "ACR_UNAVAILABLE");
             throw new SensitiveOperationException(
                     SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
                     "required assurance is unreachable for the current session");
-        }
-
-        if (!challengeStore.tryAcquireCreateQuota(workTenant, subject, CREATE_RATE_LIMIT,
-                Duration.ofMinutes(1).toMillis())) {
-            auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
-                    requirement.policyVersion(), "RATE_LIMITED", false);
-            throw new SensitiveOperationException(
-                    SensitiveOperationErrorCode.SENSITIVE_OPERATION_RATE_LIMITED,
-                    "challenge creation is rate limited");
         }
 
         String defaultMethod = possession.contains(preferredMethod) ? preferredMethod
@@ -211,7 +214,7 @@ public class SensitiveOperationChallengeService {
                 possession.remove(METHOD_WEBAUTHN);
                 if (possession.isEmpty()) {
                     auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
-                            requirement.policyVersion(), "FACTOR_REQUIRED", false);
+                            requirement.policyVersion(), "FACTOR_REQUIRED");
                     throw new SensitiveOperationException(
                             SensitiveOperationErrorCode.SENSITIVE_OPERATION_FACTOR_REQUIRED,
                             "no usable verification factor is bound");
@@ -245,10 +248,9 @@ public class SensitiveOperationChallengeService {
      */
     public SensitiveOperationVerifyView verifyChallenge(String challengeId, String method,
                                                         String code, String assertionJson) {
-        if (challengeId == null || challengeId.trim().isEmpty() || code == null
-                || !code.trim().matches("[0-9]{6}")) {
+        if (challengeId == null || challengeId.trim().isEmpty()) {
             throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
-                    "challenge id and six-digit code are required");
+                    "challenge id is required");
         }
         AuthenticatedIdentity identity = identityProvider.requiredIdentity();
         String homeTenant = identity.principal().tenantId();
@@ -259,7 +261,7 @@ public class SensitiveOperationChallengeService {
         if (challengeStore.isCoolingDown(subject)) {
             // D9 全局冷却：跨挑战失败频控，防反复建挑战摊薄暴力成本。
             auditPublisher.rejected(workTenant, subject, clientId, "UNKNOWN", null,
-                    ApolloSensitiveOperationPolicy.POLICY_VERSION, "RATE_LIMITED_COOLDOWN", false);
+                    ApolloSensitiveOperationPolicy.POLICY_VERSION, "RATE_LIMITED_COOLDOWN");
             throw new SensitiveOperationException(
                     SensitiveOperationErrorCode.SENSITIVE_OPERATION_RATE_LIMITED,
                     "verification is cooling down");
@@ -272,6 +274,17 @@ public class SensitiveOperationChallengeService {
         if (!challenge.getMethods().contains(selectedMethod)) {
             throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
                     "verification method is not available for this challenge");
+        }
+        // 051 评审修复：code 按方法校验——WEBAUTHN 以断言替代验证码（DTO 不再无条件强校验
+        // 6 位码），其余方法仍必须为 6 位数字。
+        if (METHOD_WEBAUTHN.equals(selectedMethod)) {
+            if (assertionJson == null || assertionJson.trim().isEmpty()) {
+                throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                        "webauthn assertion is required");
+            }
+        } else if (code == null || !code.trim().matches("[0-9]{6}")) {
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                    "challenge id and six-digit code are required");
         }
 
         Instant now = Instant.now(clock);
@@ -299,17 +312,19 @@ public class SensitiveOperationChallengeService {
             }
             int attempts = challengeStore.recordFailedAttempt(workTenant, subject,
                     challenge.getChallengeId(), MAX_ATTEMPTS);
-            if (attempts >= MAX_ATTEMPTS) {
-                auditPublisher.rejected(workTenant, subject, clientId, challenge.getOperationType(),
-                        challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
-                        "CODE_INVALID_MAX_ATTEMPTS", false);
-                throw challengeExpired();
-            }
+            // 051 评审修复：D9 全局失败计数先于超限短路——此前第 5 次失败不计入全局
+            // 计数，跨挑战摊薄暴力成本的计算存在一轮缺口。
             if (challengeStore.recordGlobalFailure(subject, GLOBAL_FAILURE_THRESHOLD,
                     GLOBAL_FAILURE_WINDOW.toMillis(), GLOBAL_COOLDOWN.toMillis())) {
                 auditPublisher.rejected(workTenant, subject, clientId, challenge.getOperationType(),
                         challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
-                        "RATE_LIMITED_COOLDOWN", false);
+                        "RATE_LIMITED_COOLDOWN");
+            }
+            if (attempts >= MAX_ATTEMPTS) {
+                auditPublisher.rejected(workTenant, subject, clientId, challenge.getOperationType(),
+                        challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
+                        "CODE_INVALID_MAX_ATTEMPTS");
+                throw challengeExpired();
             }
             throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CODE_INVALID,
                     "verification code is invalid", exception,
@@ -348,7 +363,7 @@ public class SensitiveOperationChallengeService {
                     exception.getMessage());
             auditPublisher.rejected(workTenant, subject, clientId, consumed.getOperationType(),
                     consumed.getOperationReference(), requirement.policyVersion(),
-                    "CONFIRMATION_FAILED", false);
+                    "CONFIRMATION_FAILED");
             throw challengeExpired();
         }
         evidenceTracker.record(subject, consumed.getOperationReference(),

@@ -8,7 +8,6 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.support.LoginExpireException;
 import com.github.sparkzxl.core.util.ArgumentAssert;
-import com.github.sparkzxl.mybatis.dto.DeleteDTO;
 import com.google.common.collect.Lists;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -42,6 +41,8 @@ import org.apollo.oauth.administration.principal.domain.query.RbacDataCriteria;
 import org.apollo.oauth.administration.platform.application.service.UserProtectionService;
 import org.apollo.oauth.administration.platform.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.platform.domain.model.ProtectionOwnerType;
+import org.apollo.oauth.administration.platform.domain.model.SmsTemplateEnum;
+import org.apollo.oauth.iam.authorization.application.port.SmsCodeService;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
 import org.apollo.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
@@ -91,6 +92,7 @@ public class UserServiceImpl implements UserService {
     private final UserPageRelationSnapshotLoader userPageRelationSnapshotLoader;
     private final OrganizationCountEnhancer organizationCountEnhancer;
     private final RBACDataPageAssemblerFactory rbacDataPageAssemblerFactory;
+    private final SmsCodeService smsCodeService;
 
     /**
      * 管理端普通用户分页；只统计组织数量，不加载RBAC快照。
@@ -972,33 +974,6 @@ public class UserServiceImpl implements UserService {
                 .eq(UserRoleRelation::getUserId, id));
     }
 
-    /**
-     * 批量删除
-     *
-     * @param deleteDto 删除入参
-     * @return boolean
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
-    public boolean deleteBatchByIds(DeleteDTO<Long> deleteDto) {
-        List<Long> ids = deleteDto.getIds();
-        ArgumentAssert.notNull(ids, "id集合不能为空");
-        List<User> users = userRepository.listByIds(ids);
-        boolean removed = userRepository.removeByIds(ids);
-        if (removed) {
-            for (User user : users) {
-                userCenterProtectionOperations.removeProtected(user.getTenantId(), ProtectionOwnerType.Code.USER, user.getId());
-            }
-            extendedAttributeService.deleteByOwnerIds(AttributeSubjectType.USER.getCode(), ids);
-            userRoleRelationRepository.remove(new LambdaQueryWrapper<UserRoleRelation>()
-                    .in(UserRoleRelation::getUserId, ids));
-        }
-        return removed;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public boolean changePassword(UserPasswordDTO userPasswordDto) {
@@ -1016,6 +991,12 @@ public class UserServiceImpl implements UserService {
      */
     @Override
     public boolean forgotPassword(ForgotPasswordDTO forgotPasswordDto) {
+        // 051 评审修复：verificationCode 此前从未被校验（知道手机号即可改任意用户密码），
+        // 统一在服务层校验短信验证码，HTTP/internal/Dubbo 三个暴露面同时收口，fail-closed。
+        ArgumentAssert.isTrue(smsCodeService.checkVerificationCode(
+                        forgotPasswordDto.getPhoneNumber(), forgotPasswordDto.getVerificationCode(),
+                        SmsTemplateEnum.FORGOT_PASSWORD),
+                "短信验证码错误或已过期");
         User user = userProtectionService.findActiveUsers(forgotPasswordDto.getPhoneNumber()).stream().findFirst().orElse(null);
         ArgumentAssert.notNull(user, "手机号对应的用户不存在");
         String encodePassword = PasswordUtils.encodePassword(forgotPasswordDto.getPassword());

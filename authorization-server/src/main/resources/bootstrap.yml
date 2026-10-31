@@ -142,3 +142,11 @@ spark-iam:
       # 两侧 service-token 同值（BFF 为 SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN）。
       enabled: ${SENSITIVE_OPERATION_CONTEXT_INVALIDATION_ENABLED:true}
       service-token: ${SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN:kJ2RnCssXzNfEQnyXBEfWWeg-VqHXgKyeb58b640-ns}
+  bff:
+    sensitive-operation-invalidation:
+      # 051 评审修复：BFF 侧作废客户端此前缺省关闭且无任何 yml 配置，B7 在默认部署下
+      # 静默失效（仅剩 TTL 兜底）。同 JVM 部署默认指向本实例 loopback，随 AS 侧同一 env
+      # 开关联动启停；生产必须以 env 覆盖 service-token（与 AS 侧同值）。
+      enabled: ${SENSITIVE_OPERATION_CONTEXT_INVALIDATION_ENABLED:true}
+      invalidation-uri: ${SENSITIVE_OPERATION_BFF_INVALIDATION_URI:http://127.0.0.1:8701/internal/sensitive-operation/context-invalidations}
+      service-token: ${SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN:kJ2RnCssXzNfEQnyXBEfWWeg-VqHXgKyeb58b640-ns}

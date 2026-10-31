@@ -11,6 +11,7 @@ import org.apollo.oauth.administration.platform.application.model.ProtectionMode
 import org.apollo.oauth.administration.platform.application.model.ProtectionTaskCreateDTO;
 import org.apollo.oauth.administration.platform.application.model.ProtectionTaskVO;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.platform.application.service.DataProtectionAdminApplicationService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -69,9 +70,9 @@ public class DataProtectionAdminController {
         params.put("taskId", dto.getTaskId() == null ? "" : dto.getTaskId());
         String reference = dto.getTaskId() == null || dto.getTaskId().trim().isEmpty()
                 ? "mode-switch" : dto.getTaskId();
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.DATA_PROTECTION_MODE_SWITCH, reference, params);
-        return adminApplicationService.switchMode(dto);
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> adminApplicationService.switchMode(dto));
     }
 
     /**
@@ -91,9 +92,9 @@ public class DataProtectionAdminController {
         java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
         params.put("operationType", dto.getOperationType());
         params.put("reasonCode", dto.getReasonCode());
-        sensitiveOperationGuard.requireExecutionPermission(
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.DATA_PROTECTION_TASK_CREATE, dto.getOperationType(), params);
-        return adminApplicationService.createTask(dto);
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> adminApplicationService.createTask(dto));
     }
 
     /**
