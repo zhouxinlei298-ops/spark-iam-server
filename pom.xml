@@ -52,26 +52,6 @@
         </profile>
     </profiles>
 
-    <distributionManagement>
-        <repository>
-            <id>hznexus-releases</id>
-            <url>http://t.cngongbao.com:10003/repository/maven-releases/</url>
-        </repository>
-        <snapshotRepository>
-            <id>hznexus-snapshots</id>
-            <url>http://t.cngongbao.com:10003/repository/maven-snapshots/</url>
-        </snapshotRepository>
-    </distributionManagement>
-
-    <repositories>
-        <!--私服仓库-->
-        <repository>
-            <id>hznexus-releases</id>
-            <name>Nexus repository</name>
-            <url>http://t.cngongbao.com:10003/repository/maven-public/</url>
-        </repository>
-    </repositories>
-
     <dependencies>
         <dependency>
             <groupId>org.projectlombok</groupId>
