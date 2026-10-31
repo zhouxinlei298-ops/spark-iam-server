@@ -64,12 +64,5 @@ public interface FlowResolutionAuditService {
     boolean updateById(FlowResolutionAuditUpdateDTO flowResolutionAuditUpdateDto);
 
 
-    /**
-     * 根据id删除Flow解析审计
-     *
-     * @param id id
-     * @return boolean
-     */
-    boolean deleteById(Long id);
 
 }

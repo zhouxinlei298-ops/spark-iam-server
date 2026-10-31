@@ -72,7 +72,7 @@ class SensitiveOperationControllerTest {
 
     @Test
     void missingEvidenceIs403WithStableErrorCode() throws Exception {
-        when(challengeService.verifyChallenge(anyString(), any(), any()))
+        when(challengeService.verifyChallenge(anyString(), any(), any(), any()))
                 .thenThrow(new SensitiveOperationException(
                         SensitiveOperationErrorCode.SENSITIVE_OPERATION_REQUIRED, "missing"));
         mockMvc.perform(post("/admin/sensitive-operation/challenges/challenge-1/verify")
@@ -87,7 +87,7 @@ class SensitiveOperationControllerTest {
     void invalidCodeIs400WithRemainingAttempts() throws Exception {
         java.util.Map<String, Object> details = new java.util.LinkedHashMap<>();
         details.put("remainingAttempts", 3);
-        when(challengeService.verifyChallenge(anyString(), any(), any()))
+        when(challengeService.verifyChallenge(anyString(), any(), any(), any()))
                 .thenThrow(new SensitiveOperationException(
                         SensitiveOperationErrorCode.SENSITIVE_OPERATION_CODE_INVALID, "invalid",
                         null, details));
@@ -101,7 +101,7 @@ class SensitiveOperationControllerTest {
 
     @Test
     void expiredChallengeIs410AndRateLimitIs429() throws Exception {
-        when(challengeService.verifyChallenge(anyString(), any(), any()))
+        when(challengeService.verifyChallenge(anyString(), any(), any(), any()))
                 .thenThrow(new SensitiveOperationException(
                         SensitiveOperationErrorCode.SENSITIVE_OPERATION_CHALLENGE_EXPIRED, "gone"));
         mockMvc.perform(post("/admin/sensitive-operation/challenges/challenge-1/verify")
@@ -124,6 +124,6 @@ class SensitiveOperationControllerTest {
     private SensitiveOperationChallengeService.SensitiveOperationChallengeView challengeView() {
         return new SensitiveOperationChallengeService.SensitiveOperationChallengeView("challenge-1",
                 new LinkedHashSet<>(java.util.Collections.singletonList("TOTP")), "TOTP",
-                Instant.now().plusSeconds(300), "执行 SQL 工单「WO-1」");
+                Instant.now().plusSeconds(300), "执行 SQL 工单「WO-1」", null);
     }
 }

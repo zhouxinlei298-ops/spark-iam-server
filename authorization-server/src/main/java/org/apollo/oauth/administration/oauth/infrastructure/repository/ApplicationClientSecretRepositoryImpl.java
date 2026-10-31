@@ -49,13 +49,11 @@ public class ApplicationClientSecretRepositoryImpl extends ServiceImpl<Applicati
      * {@inheritDoc}
      */
     @Override
-    public boolean retireActiveByAppId(String appId) {
-        if (appId == null || appId.trim().isEmpty()) {
+    public boolean retireActiveByAppId(String appId, java.time.LocalDateTime graceDeadline) {
+        if (appId == null || appId.trim().isEmpty() || graceDeadline == null) {
             return false;
         }
-        return update(new ApplicationClientSecret().setStatus("RETIRING"),
-                new LambdaUpdateWrapper<ApplicationClientSecret>()
-                        .eq(ApplicationClientSecret::getAppId, appId)
-                        .eq(ApplicationClientSecret::getStatus, "ACTIVE"));
+        // 051 M3：RETIRING 行必有过期时间（max(原值, 宽限截止)），消除 NULL 永生行。
+        return baseMapper.retireActiveWithGracePeriod(appId, graceDeadline) > 0;
     }
 }

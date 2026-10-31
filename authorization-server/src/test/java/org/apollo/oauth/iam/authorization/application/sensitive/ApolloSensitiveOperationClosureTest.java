@@ -24,6 +24,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.Collections;
 import java.util.Optional;
 import org.apollo.oauth.iam.authorization.infrastructure.config.ApolloSensitiveOperationConfiguration;
@@ -178,7 +179,8 @@ class ApolloSensitiveOperationClosureTest {
                 new FactorEvidence("user-1", "tenant-a", "client-a", "PASSWORD",
                         Collections.singleton(FactorCategory.KNOWLEDGE), false, NOW.minusSeconds(30)),
                 new FactorEvidence("user-1", "tenant-a", "client-a", "WEBAUTHN",
-                        Collections.singleton(FactorCategory.POSSESSION), true, NOW.minusSeconds(30)));
+                        new LinkedHashSet<>(java.util.Arrays.asList(FactorCategory.POSSESSION,
+                                FactorCategory.INHERENCE)), true, NOW.minusSeconds(30)));
     }
 
     private AdaptiveAuthenticationRequest adaptiveRequest() {

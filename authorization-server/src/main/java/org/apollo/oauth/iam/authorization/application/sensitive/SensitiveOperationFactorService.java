@@ -44,6 +44,9 @@ public class SensitiveOperationFactorService {
 
     private static final String METHOD_TOTP = "TOTP";
     private static final String METHOD_SMS_OTP = "SMS_OTP";
+    private static final String METHOD_WEBAUTHN = "WEBAUTHN";
+    /** 步进 WebAuthn 仪式的合成交互标识前缀（interactionId = 前缀 + 步进挑战ID）。 */
+    public static final String WEBAUTHN_INTERACTION_PREFIX = "sensitive-op:";
 
     private final UserVerificationCredentialRepository credentialRepository;
     private final VerificationSecretCipher secretCipher;
@@ -52,6 +55,8 @@ public class SensitiveOperationFactorService {
     private final SmsCodeService smsCodeService;
     private final MfaContactFacade contactFacade;
     private final SensitiveOperationChallengeStore challengeStore;
+    private final com.github.sparkzxl.iam.webauthn.WebAuthnVerificationMethodHandler webAuthnHandler;
+    private final org.apollo.oauth.iam.authorization.domain.repository.PasskeyCredentialRepository passkeyCredentialRepository;
 
     /**
      * 创建步进因子服务。
@@ -63,6 +68,8 @@ public class SensitiveOperationFactorService {
      * @param smsCodeService       验证码校验服务
      * @param contactFacade        受控联系方式查询
      * @param challengeStore       步进挑战存储（TOTP 同码防重放护栏）
+     * @param webAuthnHandler      框架 WebAuthn 附加验证处理器（步进仪式复用）
+     * @param passkeyCredentialRepository Passkey 凭证仓储（WEBAUTHN 可用性）
      */
     public SensitiveOperationFactorService(UserVerificationCredentialRepository credentialRepository,
                                            VerificationSecretCipher secretCipher,
@@ -70,7 +77,9 @@ public class SensitiveOperationFactorService {
                                            SmsApiService smsApiService,
                                            SmsCodeService smsCodeService,
                                            MfaContactFacade contactFacade,
-                                           SensitiveOperationChallengeStore challengeStore) {
+                                           SensitiveOperationChallengeStore challengeStore,
+                                           com.github.sparkzxl.iam.webauthn.WebAuthnVerificationMethodHandler webAuthnHandler,
+                                           org.apollo.oauth.iam.authorization.domain.repository.PasskeyCredentialRepository passkeyCredentialRepository) {
         this.credentialRepository = credentialRepository;
         this.secretCipher = secretCipher;
         this.totpCodeVerifier = totpCodeVerifier;
@@ -78,6 +87,8 @@ public class SensitiveOperationFactorService {
         this.smsCodeService = smsCodeService;
         this.contactFacade = contactFacade;
         this.challengeStore = challengeStore;
+        this.webAuthnHandler = webAuthnHandler;
+        this.passkeyCredentialRepository = passkeyCredentialRepository;
     }
 
     /**
@@ -95,7 +106,96 @@ public class SensitiveOperationFactorService {
         if (findActive(homeTenantId, userId, METHOD_SMS_OTP).isPresent()) {
             methods.add(METHOD_SMS_OTP);
         }
+        if (hasPasskey(homeTenantId, userId)) {
+            methods.add(METHOD_WEBAUTHN);
+        }
         return methods;
+    }
+
+    private boolean hasPasskey(String homeTenantId, long userId) {
+        try {
+            return passkeyCredentialRepository != null
+                    && !passkeyCredentialRepository.findByUser(homeTenantId, userId).isEmpty();
+        } catch (RuntimeException exception) {
+            log.warn("Failed to query passkey credentials: {}", exception.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * 发起步进 WebAuthn 仪式：复用框架处理器签发断言选项（挑战字节/RP/allowCredentials）。
+     *
+     * @param homeTenantId 主体归属租户
+     * @param subject      主体标识
+     * @param clientId     客户端标识
+     * @param identity     当前认证身份
+     * @param challengeId  步进挑战ID（合成 interactionId 的一部分）
+     * @return 公开断言选项（challengeId/expiresAt/options），不含任何 secret
+     */
+    public java.util.Map<String, Object> beginWebAuthn(String homeTenantId, String subject, String clientId,
+                                             com.github.sparkzxl.iam.core.user.AuthenticatedIdentity identity,
+                                             String challengeId) {
+        com.github.sparkzxl.iam.authentication.VerificationRequest request = new com.github.sparkzxl.iam.authentication.VerificationRequest(
+                homeTenantId, clientId, WEBAUTHN_INTERACTION_PREFIX + challengeId, identity,
+                beginCommand(), java.time.Instant.now());
+        java.util.Map<String, Object> data = webAuthnHandler.begin(request);
+        Object publicData = data.get(com.github.sparkzxl.iam.webauthn.WebAuthnVerificationMethodHandler.PUBLIC_ATTRIBUTE);
+        if (!(publicData instanceof java.util.Map)) {
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
+                    "webauthn ceremony is unavailable");
+        }
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> options = (java.util.Map<String, Object>) publicData;
+        return options;
+    }
+
+    private static com.github.sparkzxl.iam.authentication.VerificationCommand beginCommand() {
+        return com.github.sparkzxl.iam.authentication.VerificationCommand
+                .begin(com.github.sparkzxl.iam.authentication.VerificationMethod.WEBAUTHN);
+    }
+
+    /**
+     * 校验步进 WebAuthn 断言并产出强持有因子证据（POSSESSION+INHERENCE，strong）。
+     *
+     * @param homeTenantId  主体归属租户
+     * @param subject       主体标识
+     * @param clientId      客户端标识
+     * @param identity      当前认证身份
+     * @param challengeId   步进挑战ID
+     * @param assertionJson 断言 JSON（id/rawId/clientDataJSON/authenticatorData/signature/userHandle）
+     * @return 强持有因子证据
+     * @throws SensitiveOperationException 断言非法或校验失败（CODE_INVALID）时抛出
+     */
+    public FactorEvidence verifyWebAuthn(String homeTenantId, String subject, String clientId,
+                                         com.github.sparkzxl.iam.core.user.AuthenticatedIdentity identity,
+                                         String challengeId, String assertionJson) {
+        com.github.sparkzxl.iam.authentication.PasskeyAuthenticationProof proof;
+        try {
+            com.fasterxml.jackson.databind.JsonNode node =
+                    new com.fasterxml.jackson.databind.ObjectMapper().readTree(assertionJson);
+            proof = new com.github.sparkzxl.iam.authentication.PasskeyAuthenticationProof(
+                    node.path("challengeId").asText(""), node.path("id").asText(""),
+                    node.path("rawId").asText(""), node.path("clientDataJSON").asText(""),
+                    node.path("authenticatorData").asText(""), node.path("signature").asText(""),
+                    node.path("userHandle").asText(null));
+        } catch (java.io.IOException exception) {
+            throw invalidCode();
+        }
+        com.github.sparkzxl.iam.authentication.VerificationRequest request =
+                new com.github.sparkzxl.iam.authentication.VerificationRequest(homeTenantId, clientId,
+                        WEBAUTHN_INTERACTION_PREFIX + challengeId, identity,
+                        com.github.sparkzxl.iam.authentication.VerificationCommand
+                                .complete(com.github.sparkzxl.iam.authentication.VerificationMethod.WEBAUTHN, proof),
+                        java.time.Instant.now());
+        try {
+            webAuthnHandler.verify(request);
+        } catch (RuntimeException exception) {
+            log.info("Sensitive operation WebAuthn assertion rejected: {}", exception.getMessage());
+            throw invalidCode();
+        }
+        return new FactorEvidence(subject, homeTenantId, clientId, METHOD_WEBAUTHN,
+                new java.util.LinkedHashSet<>(java.util.Arrays.asList(FactorCategory.POSSESSION, FactorCategory.INHERENCE)), true,
+                java.time.Instant.now());
     }
 
     /**

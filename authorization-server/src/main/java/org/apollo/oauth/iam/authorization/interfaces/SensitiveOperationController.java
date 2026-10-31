@@ -65,6 +65,7 @@ public class SensitiveOperationController {
         vo.setDefaultMethod(view.getDefaultMethod());
         vo.setExpiresAt(view.getExpiresAt());
         vo.setSummary(view.getSummary());
+        vo.setWebauthnOptions(view.getWebauthnOptions());
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .cacheControl(CacheControl.noStore())
                 .body(vo);
@@ -84,7 +85,8 @@ public class SensitiveOperationController {
             @PathVariable("challengeId") String challengeId,
             @Valid @RequestBody SensitiveOperationVerifyDTO request) {
         SensitiveOperationChallengeService.SensitiveOperationVerifyView view =
-                challengeService.verifyChallenge(challengeId, request.getMethod(), request.getCode());
+                challengeService.verifyChallenge(challengeId, request.getMethod(), request.getCode(),
+                        request.getWebauthnAssertion());
         SensitiveOperationVerifyVO vo = new SensitiveOperationVerifyVO();
         vo.setVerified(view.isVerified());
         vo.setAchievedAcr(view.getAchievedAcr());

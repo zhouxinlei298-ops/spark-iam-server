@@ -132,8 +132,9 @@ class SensitiveOperationRedisLocalE2ETest {
         RedisOperationConfirmationEvidenceStore evidenceStore =
                 new RedisOperationConfirmationEvidenceStore(redisTemplate, objectMapper);
         VerificationMethodRegistry registry = new VerificationMethodRegistry(
-                Collections.singletonList(stubHandler(
-                        com.github.sparkzxl.iam.authentication.VerificationMethod.TOTP)));
+                java.util.Arrays.asList(
+                        stubHandler(com.github.sparkzxl.iam.authentication.VerificationMethod.TOTP),
+                        stubHandler(com.github.sparkzxl.iam.authentication.VerificationMethod.WEBAUTHN)));
         ApolloSensitiveOperationPolicy policy = new ApolloSensitiveOperationPolicy(registry);
         com.github.sparkzxl.iam.server.operation.SensitiveOperationConfirmationService confirmationService =
                 new com.github.sparkzxl.iam.server.operation.SensitiveOperationConfirmationService(policy, evidenceStore,
@@ -175,7 +176,13 @@ class SensitiveOperationRedisLocalE2ETest {
                 identityProvider, currentTenantProvider, properties::isEnforce);
 
         lenient().when(factorService.availablePossessionMethods(eq(HOME_TENANT), anyLong()))
-                .thenReturn(new LinkedHashSet<>(Collections.singletonList("TOTP")));
+                .thenReturn(new LinkedHashSet<>(java.util.Arrays.asList("TOTP", "WEBAUTHN")));
+        lenient().when(factorService.beginWebAuthn(anyString(), anyString(), anyString(), any(), anyString()))
+                .thenReturn(java.util.Collections.singletonMap("options", java.util.Collections.emptyMap()));
+        lenient().when(factorService.verifyWebAuthn(anyString(), anyString(), anyString(), any(), anyString(), anyString()))
+                .thenAnswer(invocation -> new FactorEvidence(SUBJECT, HOME_TENANT, CLIENT_ID, "WEBAUTHN",
+                        new LinkedHashSet<>(java.util.Arrays.asList(FactorCategory.POSSESSION,
+                                FactorCategory.INHERENCE)), true, Instant.now()));
         lenient().when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(
                 Optional.of(new FactorEvidence(SUBJECT, HOME_TENANT, CLIENT_ID, "PASSWORD",
                         Collections.singleton(FactorCategory.KNOWLEDGE), false, Instant.now())));
@@ -227,9 +234,9 @@ class SensitiveOperationRedisLocalE2ETest {
         assertEquals("TOTP", challenge.getDefaultMethod());
 
         SensitiveOperationChallengeService.SensitiveOperationVerifyView verify =
-                challengeService.verifyChallenge(challenge.getChallengeId(), null, "123456");
+                challengeService.verifyChallenge(challenge.getChallengeId(), "WEBAUTHN", "123456", "{\"id\":\"k\"}");
         assertTrue(verify.isVerified());
-        assertEquals("urn:spark-iam:acr:mfa", verify.getAchievedAcr());
+        assertEquals("urn:spark-iam:acr:mfa-strong", verify.getAchievedAcr());
 
         org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket ticket =
                 guard.requireExecutionPermission(SensitiveOperationType.SQL_WORK_ORDER_EXECUTE.name(),
@@ -244,7 +251,7 @@ class SensitiveOperationRedisLocalE2ETest {
 
         // T2 同 challengeId 再验：410（挑战即焚）。
         SensitiveOperationException reverify = assertThrows(SensitiveOperationException.class,
-                () -> challengeService.verifyChallenge(challenge.getChallengeId(), null, "123456"));
+                () -> challengeService.verifyChallenge(challenge.getChallengeId(), "WEBAUTHN", "123456", "{\"id\":\"k\"}"));
         assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CHALLENGE_EXPIRED,
                 reverify.getErrorCode());
 
@@ -265,9 +272,11 @@ class SensitiveOperationRedisLocalE2ETest {
 
     @Test
     void tamperedParamsAreRejectedAsHashMismatchAfterVerification() {
-        challengeService.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-E2E-3", params("123"), null);
+        SensitiveOperationChallengeService.SensitiveOperationChallengeView challenge =
+                challengeService.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-E2E-3", params("123"), null);
         SensitiveOperationChallengeService.SensitiveOperationVerifyView verify =
-                challengeService.verifyChallenge(findChallengeId(), null, "123456");
+                challengeService.verifyChallenge(challenge.getChallengeId(), "WEBAUTHN", "123456",
+                        "{\"id\":\"k\"}");
         assertTrue(verify.isVerified());
         // 改参数重放：换掉 id → hash 失配，证据被框架 GET+DEL 销毁 → 403 HASH_MISMATCH。
         SensitiveOperationException mismatch = assertThrows(SensitiveOperationException.class,
@@ -288,7 +297,7 @@ class SensitiveOperationRedisLocalE2ETest {
         for (int attempt = 1; attempt <= 5; attempt++) {
             SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
                     () -> challengeService.verifyChallenge(challenge.getChallengeId(), "TOTP",
-                            "000000"));
+                            "000000", null));
             if (attempt < 5) {
                 assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CODE_INVALID,
                         exception.getErrorCode());
@@ -314,7 +323,7 @@ class SensitiveOperationRedisLocalE2ETest {
         assertTrue(challengeStore.find(WORK_TENANT, SUBJECT, second.getChallengeId()).isPresent());
         // 旧挑战验证必须失效。
         SensitiveOperationException stale = assertThrows(SensitiveOperationException.class,
-                () -> challengeService.verifyChallenge(first.getChallengeId(), null, "123456"));
+                () -> challengeService.verifyChallenge(first.getChallengeId(), null, "123456", null));
         assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CHALLENGE_EXPIRED,
                 stale.getErrorCode());
     }
@@ -324,7 +333,7 @@ class SensitiveOperationRedisLocalE2ETest {
         SensitiveOperationChallengeService.SensitiveOperationChallengeView challenge =
                 challengeService.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-E2E-6", params("123"),
                         null);
-        challengeService.verifyChallenge(challenge.getChallengeId(), null, "123456");
+        challengeService.verifyChallenge(challenge.getChallengeId(), "WEBAUTHN", "123456", "{\"id\":\"k\"}");
         challengeStore.invalidateForSubject(SUBJECT);
         evidenceTracker.invalidateForSubject(SUBJECT);
         // B7：作废后直打 API 必须被拒（证据被清）。

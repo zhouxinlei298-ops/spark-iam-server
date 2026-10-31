@@ -38,6 +38,8 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String ACTIVE = "ACTIVE";
     private static final String RETIRING = "RETIRING";
+    /** 旧密钥 RETIRING 宽限期小时数（051 §11 缺陷 2 / M3）。 */
+    private static final long RETIRED_GRACE_PERIOD_HOURS = 24;
     private static final String REVOKED = "REVOKED";
 
     private final ApplicationClientSecretRepository applicationClientSecretRepository;
@@ -63,7 +65,9 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public ApplicationClientSecretIssueResult rotate(String appId, LocalDateTime expiresAt) {
         Application application = requireConfidentialApplication(appId);
-        applicationClientSecretRepository.retireActiveByAppId(application.getAppId());
+        // 051 M3：旧密钥 RETIRING 宽限 24h（原到期更晚则保留原到期），到期即失效，不再永生。
+        applicationClientSecretRepository.retireActiveByAppId(application.getAppId(),
+                java.time.LocalDateTime.now().plusHours(RETIRED_GRACE_PERIOD_HOURS));
         return issue(application, expiresAt);
     }
 

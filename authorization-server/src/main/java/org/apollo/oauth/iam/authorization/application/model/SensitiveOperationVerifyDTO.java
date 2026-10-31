@@ -21,7 +21,12 @@ public class SensitiveOperationVerifyDTO {
     private String code;
 
     /**
-     * 验证方法（TOTP / SMS_OTP）；可空时使用挑战默认方法。
+     * 验证方法（TOTP / SMS_OTP / WEBAUTHN）；可空时使用挑战默认方法。
      */
     private String method;
+
+    /**
+     * WebAuthn 断言 JSON（method=WEBAUTHN 时必填，替代 code）。
+     */
+    private String webauthnAssertion;
 }

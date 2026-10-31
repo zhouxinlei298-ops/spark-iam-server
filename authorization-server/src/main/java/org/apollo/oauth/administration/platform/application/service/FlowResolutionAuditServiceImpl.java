@@ -486,9 +486,4 @@ public class FlowResolutionAuditServiceImpl implements FlowResolutionAuditServic
      * @author zhouxinlei
      * @since 2026-08-02 17:37:38
      */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
-    public boolean deleteById(Long id) {
-        return flowResolutionAuditRepository.removeById(id);
-    }
 }

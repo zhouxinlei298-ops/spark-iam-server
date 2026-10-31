@@ -86,8 +86,10 @@ public class ApolloSensitiveOperationPolicy implements SensitiveOperationPolicy 
             throw new IllegalStateException("no confirmation method is reachable");
         }
         String defaultMethod = reachable.contains("TOTP") ? "TOTP" : reachable.iterator().next();
-        // D1：Tier-1 在 Passkey 步进落地前临时以 mfa 级放行，M3 升 mfa-strong。
-        return new SensitiveOperationRequirement(AcrLevel.MFA, reachable, defaultMethod,
+        // D1：Passkey 步进落地后 Tier-1 达成 mfa-strong（WEBAUTHN 强因子）；Tier-2 保持 mfa。
+        AcrLevel requiredAcr = type.tier() == SensitiveOperationType.Tier.TIER_1
+                ? AcrLevel.MFA_STRONG : AcrLevel.MFA;
+        return new SensitiveOperationRequirement(requiredAcr, reachable, defaultMethod,
                 MAX_AUTHENTICATION_AGE, type.renderSummary(operationReference),
                 POLICY_VERSION, "host-policy");
     }

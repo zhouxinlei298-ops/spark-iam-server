@@ -7,6 +7,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClientSecret;
 
 /**
@@ -34,4 +35,21 @@ public interface ApplicationClientSecretMapper extends BaseMapper<ApplicationCli
     List<ApplicationClientSecret> listUsableByAppIdForProtocol(@Param("appId") String appId,
                                                                @Param("now") LocalDateTime now);
 
+    /**
+     * 轮换时将 ACTIVE 行置为 RETIRING 并写入宽限到期时间（051 M3：修复"旧密钥永生"）。
+     *
+     * <p>expires_at 取 max(原值, 宽限截止)：原值为 NULL（永生缺陷行）必填宽限截止。
+     * CASE WHEN 写法为 MySQL / PostgreSQL / KingbaseES / H2 通用，不依赖方言函数。</p>
+     *
+     * @param appId         应用ID
+     * @param graceDeadline 宽限截止时间（now+24h）
+     * @return 受影响行数
+     */
+    @Update("UPDATE sys_application_client_secret SET status = 'RETIRING', expires_at = "
+            + "CASE WHEN expires_at IS NULL THEN #{graceDeadline} "
+            + "WHEN expires_at > #{graceDeadline} THEN expires_at "
+            + "ELSE #{graceDeadline} END "
+            + "WHERE app_id = #{appId} AND status = 'ACTIVE'")
+    int retireActiveWithGracePeriod(@Param("appId") String appId,
+                                    @Param("graceDeadline") LocalDateTime graceDeadline);
 }

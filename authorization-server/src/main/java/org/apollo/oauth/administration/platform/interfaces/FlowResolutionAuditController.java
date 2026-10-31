@@ -108,16 +108,4 @@ public class FlowResolutionAuditController {
         return flowResolutionAuditService.updateById(flowResolutionAuditUpdateDto);
     }
 
-    /**
-     * 删除（按主键）。
-     *
-     * @param id 主键ID
-     * @return 是否成功
-     */
-    @ApiOperation(value = "Flow解析审计删除", httpMethod = "DELETE", response = Boolean.class)
-    @HttpRequestLog(value = "Flow解析审计删除")
-    @DeleteMapping("/delete")
-    public Boolean deleteById(@RequestParam(value = "id") Long id) {
-        return flowResolutionAuditService.deleteById(id);
-    }
 }

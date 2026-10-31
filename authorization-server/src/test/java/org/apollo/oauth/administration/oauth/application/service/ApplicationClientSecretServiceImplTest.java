@@ -18,6 +18,7 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -80,7 +81,14 @@ class ApplicationClientSecretServiceImplTest {
         service.rotate("server-app", null);
 
         InOrder order = inOrder(applicationClientSecretRepository);
-        order.verify(applicationClientSecretRepository).retireActiveByAppId("server-app");
+        org.mockito.ArgumentCaptor<java.time.LocalDateTime> deadline =
+                org.mockito.ArgumentCaptor.forClass(java.time.LocalDateTime.class);
+        order.verify(applicationClientSecretRepository)
+                .retireActiveByAppId(org.mockito.ArgumentMatchers.eq("server-app"), deadline.capture());
+        // 051 M3：宽限截止 = now+24h（允许时钟秒级漂移）。
+        assertThat(deadline.getValue())
+                .isAfter(java.time.LocalDateTime.now().plusHours(23))
+                .isBefore(java.time.LocalDateTime.now().plusHours(25));
         order.verify(applicationClientSecretRepository).save(org.mockito.ArgumentMatchers.any(ApplicationClientSecret.class));
     }
 

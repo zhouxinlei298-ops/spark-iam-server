@@ -123,29 +123,5 @@ public class LoginLogController {
         return loginLogService.updateById(loginLogUpdateDto);
     }
 
-    /**
-     * 删除（按主键）。
-     *
-     * @param id 主键ID
-     * @return 是否成功
-     */
-    @ApiOperation(value = "登录日志删除", httpMethod = "DELETE", response = Boolean.class)
-    @HttpRequestLog(value = "登录日志删除")
-    @DeleteMapping("/delete")
-    public Boolean deleteById(@RequestParam(value = "id") Long id) {
-        return loginLogService.deleteById(id);
-    }
 
-    /**
-     * 删除批量ID。
-     *
-     * @param deleteDto 删除请求参数
-     * @return 是否成功
-     */
-    @ApiOperation(value = "登录日志批量删除", httpMethod = "DELETE", response = Boolean.class)
-    @HttpRequestLog(value = "登录日志批量删除")
-    @DeleteMapping("/deleteByIds")
-    public Boolean deleteBatchByIds(@RequestBody DeleteDTO<Long> deleteDto) {
-        return loginLogService.deleteBatchByIds(deleteDto);
-    }
 }

@@ -33,10 +33,11 @@ public interface ApplicationClientSecretRepository extends IService<ApplicationC
     List<ApplicationClientSecret> listUsableByAppIdForProtocol(String appId, LocalDateTime now);
 
     /**
-     * 退役激活（按应用ID）。
+     * 将应用全部 ACTIVE 密钥置为 RETIRING 并保底宽限截止时间（051 M3）。
      *
-     * @param appId 应用ID
-     * @return 是否成功
+     * @param appId         应用ID
+     * @param graceDeadline 宽限截止时间（now+24h）；原 expires_at 较晚者保留原值，NULL 必填宽限截止
+     * @return 是否有行被更新
      */
-    boolean retireActiveByAppId(String appId);
+    boolean retireActiveByAppId(String appId, java.time.LocalDateTime graceDeadline);
 }

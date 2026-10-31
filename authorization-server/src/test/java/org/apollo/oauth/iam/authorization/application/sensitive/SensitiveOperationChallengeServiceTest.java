@@ -80,7 +80,9 @@ class SensitiveOperationChallengeServiceTest {
         lenient().when(identityProvider.requiredClientId()).thenReturn(CLIENT_ID);
         lenient().when(currentTenantProvider.currentTenantId()).thenReturn(WORK_TENANT);
         lenient().when(factorService.availablePossessionMethods(eq(HOME_TENANT), anyLong()))
-                .thenReturn(new LinkedHashSet<>(Collections.singletonList("TOTP")));
+                .thenReturn(new LinkedHashSet<>(java.util.Arrays.asList("TOTP", "WEBAUTHN")));
+        lenient().when(factorService.beginWebAuthn(anyString(), anyString(), anyString(), any(), anyString()))
+                .thenReturn(java.util.Collections.singletonMap("options", java.util.Collections.emptyMap()));
         lenient().when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(
                 Optional.of(new com.github.sparkzxl.iam.core.assurance.FactorEvidence(SUBJECT,
                         HOME_TENANT, CLIENT_ID, "PASSWORD",
@@ -152,7 +154,7 @@ class SensitiveOperationChallengeServiceTest {
     @Test
     void createSendsSmsAndSendsBeforePersistWhenSmsIsDefault() {
         when(factorService.availablePossessionMethods(eq(HOME_TENANT), anyLong()))
-                .thenReturn(new LinkedHashSet<>(Collections.singletonList("SMS_OTP")));
+                .thenReturn(new LinkedHashSet<>(java.util.Arrays.asList("SMS_OTP", "WEBAUTHN")));
         service.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-1", params(), null);
         verify(factorService).sendSmsCode(eq(HOME_TENANT), anyLong(), eq(SUBJECT));
         ArgumentCaptor<SensitiveOperationChallenge> captor =
@@ -176,7 +178,7 @@ class SensitiveOperationChallengeServiceTest {
         when(confirmationAdapter.confirm(any(), any(), any(), any())).thenReturn(confirmation);
 
         SensitiveOperationChallengeService.SensitiveOperationVerifyView view =
-                service.verifyChallenge("challenge-1", null, "123456");
+                service.verifyChallenge("challenge-1", null, "123456", null);
 
         assertTrue(view.isVerified());
         assertEquals("urn:spark-iam:acr:mfa", view.getAchievedAcr());
@@ -197,7 +199,7 @@ class SensitiveOperationChallengeServiceTest {
                 .thenReturn(4);
 
         SensitiveOperationException fourth = assertThrows(SensitiveOperationException.class,
-                () -> service.verifyChallenge("challenge-1", "TOTP", "000000"));
+                () -> service.verifyChallenge("challenge-1", "TOTP", "000000", null));
         assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CODE_INVALID,
                 fourth.getErrorCode());
         assertEquals(1, fourth.getDetails().get("remainingAttempts"));
@@ -205,7 +207,7 @@ class SensitiveOperationChallengeServiceTest {
         when(challengeStore.recordFailedAttempt(anyString(), anyString(), anyString(), anyInt()))
                 .thenReturn(5);
         SensitiveOperationException fifth = assertThrows(SensitiveOperationException.class,
-                () -> service.verifyChallenge("challenge-1", "TOTP", "000000"));
+                () -> service.verifyChallenge("challenge-1", "TOTP", "000000", null));
         assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CHALLENGE_EXPIRED,
                 fifth.getErrorCode());
         verify(auditPublisher).rejected(anyString(), anyString(), anyString(), anyString(),
@@ -216,7 +218,7 @@ class SensitiveOperationChallengeServiceTest {
     void verifyFailsClosedWhenChallengeIsMissingOrAlreadyConsumed() {
         when(challengeStore.find(anyString(), anyString(), anyString())).thenReturn(Optional.empty());
         SensitiveOperationException missing = assertThrows(SensitiveOperationException.class,
-                () -> service.verifyChallenge("challenge-1", null, "123456"));
+                () -> service.verifyChallenge("challenge-1", null, "123456", null));
         assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CHALLENGE_EXPIRED,
                 missing.getErrorCode());
 
@@ -227,7 +229,7 @@ class SensitiveOperationChallengeServiceTest {
         when(factorService.verifyTotp(anyString(), anyLong(), anyString(), anyString(),
                 eq("123456"))).thenReturn(possessionEvidence("TOTP"));
         SensitiveOperationException consumed = assertThrows(SensitiveOperationException.class,
-                () -> service.verifyChallenge("challenge-1", null, "123456"));
+                () -> service.verifyChallenge("challenge-1", null, "123456", null));
         assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CHALLENGE_EXPIRED,
                 consumed.getErrorCode());
         verify(confirmationAdapter, never()).confirm(any(), any(), any(), any());
@@ -236,7 +238,7 @@ class SensitiveOperationChallengeServiceTest {
     @Test
     void verifyRejectsUnknownMethod() {
         SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
-                () -> service.verifyChallenge("challenge-1", "EMAIL", "123456"));
+                () -> service.verifyChallenge("challenge-1", "EMAIL", "123456", null));
         assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
                 exception.getErrorCode());
     }

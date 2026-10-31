@@ -74,6 +74,7 @@ public class SensitiveOperationChallengeService {
 
     private static final String METHOD_TOTP = "TOTP";
     private static final String METHOD_SMS_OTP = "SMS_OTP";
+    private static final String METHOD_WEBAUTHN = "WEBAUTHN";
 
     private final SensitiveOperationChallengeStore challengeStore;
     private final SensitiveOperationEvidenceTracker evidenceTracker;
@@ -165,7 +166,10 @@ public class SensitiveOperationChallengeService {
                 factorService.knowledgeEvidence(identity, clientId).isPresent();
         boolean sessionFresh = identity.authenticatedAt() != null && Instant.now(clock)
                 .isBefore(identity.authenticatedAt().plus(requirement.maxAuthenticationAge()));
-        if (!knowledgeAvailable || !sessionFresh) {
+        // D1/mfa-strong：Tier-1 需要 WEBAUTHN 强因子；无强因子时输码也必然失败，直接拒绝。
+        boolean strongReachable = requirement.requiredAcr().urn().contains("mfa-strong")
+                ? possession.contains(METHOD_WEBAUTHN) : true;
+        if (!knowledgeAvailable || !sessionFresh || !strongReachable) {
             auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
                     requirement.policyVersion(), "ACR_UNAVAILABLE", false);
             throw new SensitiveOperationException(
@@ -194,8 +198,32 @@ public class SensitiveOperationChallengeService {
             factorService.sendSmsCode(homeTenant, userId, subject);
         }
 
+        // WEBAUTHN 在可用方法内时即时签发断言选项（软降级：仪式配置缺失则剔除该方法）。
+        java.util.Map<String, Object> webauthnOptions = null;
+        String challengeId = UUID.randomUUID().toString();
+        if (possession.contains(METHOD_WEBAUTHN)) {
+            try {
+                webauthnOptions = factorService.beginWebAuthn(homeTenant, subject, clientId,
+                        identity, challengeId);
+            } catch (RuntimeException exception) {
+                log.info("WebAuthn ceremony unavailable for step-up, degrading methods: {}",
+                        exception.getMessage());
+                possession.remove(METHOD_WEBAUTHN);
+                if (possession.isEmpty()) {
+                    auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
+                            requirement.policyVersion(), "FACTOR_REQUIRED", false);
+                    throw new SensitiveOperationException(
+                            SensitiveOperationErrorCode.SENSITIVE_OPERATION_FACTOR_REQUIRED,
+                            "no usable verification factor is bound");
+                }
+                if (METHOD_WEBAUTHN.equals(defaultMethod)) {
+                    defaultMethod = possession.iterator().next();
+                }
+            }
+        }
+
         SensitiveOperationChallenge challenge = new SensitiveOperationChallenge(
-                UUID.randomUUID().toString(), workTenant, subject, type.name(), reference,
+                challengeId, workTenant, subject, type.name(), reference,
                 canonicalParams, operationHash, possession, defaultMethod,
                 type.renderSummary(reference), now, now.plus(CHALLENGE_WINDOW));
         challengeStore.save(challenge);
@@ -203,7 +231,7 @@ public class SensitiveOperationChallengeService {
                 requirement.policyVersion());
         return new SensitiveOperationChallengeView(challenge.getChallengeId(),
                 new LinkedHashSet<>(possession), defaultMethod, challenge.getExpiresAt(),
-                challenge.getSummary());
+                challenge.getSummary(), webauthnOptions);
     }
 
     /**
@@ -216,7 +244,7 @@ public class SensitiveOperationChallengeService {
      * @throws SensitiveOperationException 码错（含剩余次数）、挑战失效等拒绝路径
      */
     public SensitiveOperationVerifyView verifyChallenge(String challengeId, String method,
-                                                        String code) {
+                                                        String code, String assertionJson) {
         if (challengeId == null || challengeId.trim().isEmpty() || code == null
                 || !code.trim().matches("[0-9]{6}")) {
             throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
@@ -249,11 +277,21 @@ public class SensitiveOperationChallengeService {
         Instant now = Instant.now(clock);
         FactorEvidence possession;
         try {
-            possession = METHOD_SMS_OTP.equals(selectedMethod)
-                    ? factorService.verifySms(homeTenant, userId(subject), subject, clientId,
-                            code.trim())
-                    : factorService.verifyTotp(homeTenant, userId(subject), subject, clientId,
-                            code.trim());
+            if (METHOD_WEBAUTHN.equals(selectedMethod)) {
+                if (assertionJson == null || assertionJson.trim().isEmpty()) {
+                    throw new SensitiveOperationException(
+                            SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                            "webauthn assertion is required");
+                }
+                possession = factorService.verifyWebAuthn(homeTenant, subject, clientId, identity,
+                        challenge.getChallengeId(), assertionJson);
+            } else if (METHOD_SMS_OTP.equals(selectedMethod)) {
+                possession = factorService.verifySms(homeTenant, userId(subject), subject, clientId,
+                        code.trim());
+            } else {
+                possession = factorService.verifyTotp(homeTenant, userId(subject), subject, clientId,
+                        code.trim());
+            }
         } catch (SensitiveOperationException exception) {
             if (SensitiveOperationErrorCode.SENSITIVE_OPERATION_CODE_INVALID
                     != exception.getErrorCode()) {
@@ -350,7 +388,7 @@ public class SensitiveOperationChallengeService {
 
     private static Set<String> orderedIntersection(Set<String> available, Set<String> allowed) {
         Set<String> result = new LinkedHashSet<>();
-        for (String method : new String[]{METHOD_TOTP, METHOD_SMS_OTP}) {
+        for (String method : new String[]{METHOD_TOTP, METHOD_SMS_OTP, METHOD_WEBAUTHN}) {
             if (available.contains(method) && allowed.contains(method)) {
                 result.add(method);
             }
@@ -375,15 +413,22 @@ public class SensitiveOperationChallengeService {
         private final String defaultMethod;
         private final Instant expiresAt;
         private final String summary;
+        private final java.util.Map<String, Object> webauthnOptions;
 
         public SensitiveOperationChallengeView(String challengeId, Set<String> methods,
                                                 String defaultMethod, Instant expiresAt,
-                                                String summary) {
+                                                String summary,
+                                                java.util.Map<String, Object> webauthnOptions) {
             this.challengeId = challengeId;
             this.methods = methods;
             this.defaultMethod = defaultMethod;
             this.expiresAt = expiresAt;
             this.summary = summary;
+            this.webauthnOptions = webauthnOptions;
+        }
+
+        public java.util.Map<String, Object> getWebauthnOptions() {
+            return webauthnOptions;
         }
 
         public String getChallengeId() {

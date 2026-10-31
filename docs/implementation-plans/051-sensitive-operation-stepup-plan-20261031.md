@@ -1,7 +1,7 @@
 # 051 敏感操作 MFA 二次验证闭环方案
 
 - 日期：2026-10-31
-- 状态：M1+M2 已实施并验收通过（真实 Redis 集成测试 + 本地真机演练 + P0 全量覆盖断言全绿）；**当前灰度档位：audit-only（`spark-iam.sensitive-operation.enforce=false`，缺证据记 AUDIT_ONLY 告警不阻断）**；②-a 暂停点：audit-only 告警清零后等用户确认再切 enforce=true 并固化 enforce-only；M3 待实施
+- 状态：M1+M2+M3 已实施并验收通过（真实 Redis 集成测试 + 本地真机演练 + P0 全量覆盖断言 + mfa-strong 链路 E2E 全绿）；**当前灰度档位：audit-only（`spark-iam.sensitive-operation.enforce=false`，缺证据记 AUDIT_ONLY 告警不阻断）**；②-a 暂停点：audit-only 告警清零后等用户确认再切 enforce=true 并固化 enforce-only；D5 审计删除端点已下线（③-e 裁决）、D10/P2 后置评估（③-e 裁决）
 - M1 提交：spark-iam-server（见本仓提交）、spark-user-web（见该仓提交）
 - 关联：`spark-iam/docs/implementation-plans/041-next-stage-milestones-20261019.md`（"敏感操作要求适当强度的重新验证"既定方向）；`050-introspection-scope-registration-plan-20261029.md`（管理面 CAS 先例）
 - 图：[闭环时序图](../diagrams/051-sensitive-operation-stepup-plan-20261031.drawio) · [交互状态机](../diagrams/051-sensitive-operation-stepup-interaction-20261031.drawio)（均在 [docs/diagrams](../diagrams/)，含 .svg/.png 导出物）
@@ -376,6 +376,16 @@ TTL 兜底：挑战与证据均 5min Redis TTL 自然过期，无需清扫任务
 - **D9 安全增强**：主体级全局失败频控（10 次/5min → 冷却 15min + 审计 RATE_LIMITED_COOLDOWN）；TOTP 凭证级最近使用码护栏（30s 窗口同码不重复接受，Redis SETNX）。
 - **D6 最后一个因子守卫**：`VerificationCredentialManagementService.disable` 拒绝使步进可达因子（TOTP/SMS_OTP/WEBAUTHN，Passkey 凭证计入）归零的解绑；恢复码不计（D10）；**简化说明**：守卫对所有用户生效而非仅"持 P0 权限角色"（运行时判定 P0 角色需要跨域权限查询，成本高于收益；对普通用户同样阻止解绑最后一个因子是更严格且安全的一致默认，管理员线下流程不变）。
 
+---
+
+## 15. M3 实施记录（2026-10-31）
+
+- **Passkey（WebAuthn）步进仪式（D1 兑现）**：挑战/验证链路支持 WEBAUTHN——`SensitiveOperationFactorService` 复用框架 `WebAuthnVerificationMethodHandler`（合成 `VerificationRequest`，interactionId=`sensitive-op:{challengeId}`）：create 时方法含 WEBAUTHN 即签发断言选项（挑战响应新增 `webauthnOptions`，仪式配置缺失软降级剔除该方法）；verify 携 `method=WEBAUTHN` + `webauthnAssertion`（id/rawId/clientDataJSON/authenticatorData/signature/userHandle）走完整仪式校验，产出 POSSESSION+INHERENCE 强因子证据。**Tier-1 requiredAcr 升 mfa-strong（策略表同步更新）**；创建时强因子可达性前置校验（B2）：无 Passkey 绑定即 ACR_UNAVAILABLE，不让用户输完码才失败。
+- **客户端密钥 RETIRING 宽限期（§11 缺陷 2）**：`retireActiveByAppId(appId, graceDeadline)`——RETIRING 行 `expires_at = CASE WHEN NULL THEN now+24h WHEN 原值更晚 THEN 原值 ELSE now+24h`（CASE WHEN 写法 MySQL/PostgreSQL/KingbaseES/H2 通用），消除 `expires_at IS NULL` 永生行；协议可用性查询（status IN ACTIVE/RETIRING AND expires_at>now）天然使旧密钥 24h 后失效。轮换测试断言宽限截止=now+24h。
+- **typed confirm 实体化（D8）**：租户删除弹窗从固定词 DELETE 升级为输入实体绑定值（租户编码）；全仓仅此一处 typed-confirm 弹窗（已 grep 确认）。
+- **轮换按钮降权（§11 缺陷 3）**：`ApplicationClientSecret.vue` 轮换按钮 primary→default（生成新密钥保持 primary）、弹窗增加影响面告警（旧密钥 24h 宽限 + 接入方切换窗口）与「吊销新密钥即回滚」提示、确认文案改「确认轮换」。
+- **③-e 裁决落地**：D5 审计日志删除端点**直接下线**——移除 `LoginLogController` delete/deleteByIds、`FlowResolutionAuditController` delete 及对应 Service 方法与前端入口（api 函数、pageconfig 删除按钮、页面 handler）；审计日志只增不改不删，抹痕通道关闭。**`MyLoginLogController`（个人自服务登录日志）不在裁决范围，保留现状**。D10/P2（解绑因子步进门控）按裁决后置评估，D6 已守住最后因子。
+- 验收：后端全量回归 + 真实 Redis E2E（mfa-strong 链路：知识因子+WEBAUTHN 强因子 → urn:spark-iam:acr:mfa-strong 断言）全绿；前端 vue-tsc/eslint/构建/场景一致性 21↔21 全绿；routes.tsv 基线同步（两行 delete 后缀移除）。
 ### 14.2 M2 验收证据
 
 - `SensitiveOperationP0GuardCoverageTest`：真实守卫链（enforce=on、证据恒缺）驱动全部 20 端点 → 一律 SENSITIVE_OPERATION_REQUIRED；存在性校验先于守卫的用户删除场景单独断言（T3）。
