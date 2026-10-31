@@ -1,7 +1,7 @@
 # 051 敏感操作 MFA 二次验证闭环方案
 
 - 日期：2026-10-31
-- 状态：M1+M2+M3 已实施并验收通过（真实 Redis 集成测试 + 本地真机演练 + P0 全量覆盖断言 + mfa-strong 链路 E2E 全绿）；**当前灰度档位：audit-only（`spark-iam.sensitive-operation.enforce=false`，缺证据记 AUDIT_ONLY 告警不阻断）**；②-a 暂停点：audit-only 告警清零后等用户确认再切 enforce=true 并固化 enforce-only；D5 审计删除端点已下线（③-e 裁决）、D10/P2 后置评估（③-e 裁决）
+- 状态：M1+M2+M3 已实施并验收通过；**enforce-only 已固化（②-a 用户裁决，`f4cc0e7`）——缺证据一律 403，无运行期免验证能力（D7）**；D5 审计删除端点已下线（③-e 裁决）、D10/P2 后置评估（③-e 裁决）；真机演练：SQL 工单全链路 + Tier-1 ACR_UNAVAILABLE 拒绝 + enforce-only 拒绝（live）；WebAuthn 浏览器仪式受 IAB 无平台认证器限制（E2E 已验），遗留真实浏览器走查
 - M1 提交：spark-iam-server（见本仓提交）、spark-user-web（见该仓提交）
 - 关联：`spark-iam/docs/implementation-plans/041-next-stage-milestones-20261019.md`（"敏感操作要求适当强度的重新验证"既定方向）；`050-introspection-scope-registration-plan-20261029.md`（管理面 CAS 先例）
 - 图：[闭环时序图](../diagrams/051-sensitive-operation-stepup-plan-20261031.drawio) · [交互状态机](../diagrams/051-sensitive-operation-stepup-interaction-20261031.drawio)（均在 [docs/diagrams](../diagrams/)，含 .svg/.png 导出物）
