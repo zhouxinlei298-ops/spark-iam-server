@@ -3,12 +3,14 @@ package org.apollo.oauth.administration.authentication.application.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.github.sparkzxl.cache.service.CacheService;
 import java.util.*;
 import org.apollo.oauth.administration.authentication.application.model.AuthPageAppearanceView;
 import org.apollo.oauth.administration.authentication.domain.repository.TenantAuthPageProfileRepository;
 import org.apollo.oauth.administration.authentication.domain.repository.TenantAuthPageRevisionRepository;
 import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantAuthPageProfile;
 import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantAuthPageRevision;
+import org.apollo.oauth.administration.shared.infrastructure.cache.AuthCacheKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,12 @@ import org.springframework.stereotype.Service;
  * <p>
  * 只读取当前发布指针指向的不可变快照；读取或校验失败时使用平台默认值。
  * </p>
+ * <p>
+ * 配置行与发布快照行按普通实体缓存（与 {@code TenantAuthPolicyProjectionProvider} 同款）：
+ * 已发布租户的公开投影稳态零 SQL；快照行按版本不可变，无需主动失效，
+ * 租户注销由 {@code TenantCacheEvictionService} 按前缀清理；配置行在
+ * 保存草稿/发布/回滚后由 {@code TenantAuthPageApplicationService} 调用 {@link #evictProfileCache(String)}。
+ * 兜底 TTL 只覆盖带外改库；空值不进缓存，未配品牌租户维持每次一行指针查询。</p>
  *
  * @author zhouxinlei
  * @version 1.0
@@ -35,6 +43,7 @@ public class TenantAuthPageAppearanceResolver {
     private final AuthPageSchemaRegistry schemaRegistry;
     private final AuthPageComponentRegistry componentRegistry;
     private final ObjectMapper objectMapper;
+    private final CacheService cacheService;
 
     /**
      * TenantAuthPageAppearanceResolver构造器。
@@ -44,17 +53,20 @@ public class TenantAuthPageAppearanceResolver {
      * @param schemaRegistry     schema注册表参数
      * @param componentRegistry  组件注册表参数
      * @param objectMapper       objectMapper参数
+     * @param cacheService       缓存服务参数
      */
     public TenantAuthPageAppearanceResolver(TenantAuthPageProfileRepository profileRepository,
                                             TenantAuthPageRevisionRepository revisionRepository,
                                             AuthPageSchemaRegistry schemaRegistry,
                                             AuthPageComponentRegistry componentRegistry,
-                                            ObjectMapper objectMapper) {
+                                            ObjectMapper objectMapper,
+                                            CacheService cacheService) {
         this.profileRepository = profileRepository;
         this.revisionRepository = revisionRepository;
         this.schemaRegistry = schemaRegistry;
         this.componentRegistry = componentRegistry;
         this.objectMapper = objectMapper;
+        this.cacheService = cacheService;
     }
 
     private static void ensureMandatorySecurityNotice(Map<String, Object> slots) {
@@ -165,21 +177,42 @@ public class TenantAuthPageAppearanceResolver {
     }
 
     private PublishedSnapshot publishedSnapshot(String tenantId) {
-        TenantAuthPageProfile profile = profileRepository.findByTenantId(tenantId).orElse(null);
+        // 空值不进缓存（cacheNull=false）：未配品牌租户保持每次一行指针查询，与缓存前行为持平。
+        TenantAuthPageProfile profile = cacheService.get(AuthCacheKey.tenantAuthPageProfileKey(tenantId),
+                key -> profileRepository.findByTenantId(tenantId).orElse(null), false);
         if (profile == null || "DISABLED".equals(profile.getStatus()) || profile.getPublishedVersion() == null) {
             return PublishedSnapshot.defaultSnapshot(schemaRegistry.defaults());
         }
-        Optional<TenantAuthPageRevision> revision = revisionRepository
-                .findByTenantIdAndVersion(tenantId, profile.getPublishedVersion());
-        if (!revision.isPresent()) {
+        Integer publishedVersion = profile.getPublishedVersion();
+        TenantAuthPageRevision revision = cacheService.get(
+                AuthCacheKey.tenantAuthPageRevisionKey(tenantId, publishedVersion),
+                key -> revisionRepository.findByTenantIdAndVersion(tenantId, publishedVersion).orElse(null), false);
+        if (revision == null) {
             return PublishedSnapshot.defaultSnapshot(schemaRegistry.defaults());
         }
         try {
-            JsonNode snapshot = objectMapper.readTree(revision.get().getSnapshotJson());
-            return new PublishedSnapshot(revision.get().getVersion(), schemaRegistry.validateAndNormalize(snapshot));
+            JsonNode snapshot = objectMapper.readTree(revision.getSnapshotJson());
+            return new PublishedSnapshot(revision.getVersion(), schemaRegistry.validateAndNormalize(snapshot));
         } catch (Exception exception) {
             log.warn("Invalid published tenant auth page appearance snapshot for tenant {}", tenantId, exception);
             return PublishedSnapshot.defaultSnapshot(schemaRegistry.defaults());
+        }
+    }
+
+    /**
+     * 失效指定租户的认证页配置行缓存。
+     *
+     * <p>保存草稿、发布与回滚后必须调用；失效失败抛出异常，由调用方的写事务回滚——
+     * 陈旧的发布指针比发布失败更危险。</p>
+     *
+     * @param tenantId 租户标识
+     */
+    public void evictProfileCache(String tenantId) {
+        try {
+            cacheService.del(AuthCacheKey.tenantAuthPageProfileKey(tenantId));
+        } catch (RuntimeException exception) {
+            log.error("Failed to evict tenant auth page profile cache | tenantId={}", tenantId, exception);
+            throw exception;
         }
     }
 

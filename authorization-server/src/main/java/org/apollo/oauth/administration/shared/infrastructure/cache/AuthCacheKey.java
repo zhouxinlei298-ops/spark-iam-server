@@ -190,6 +190,17 @@ public final class AuthCacheKey {
     }
 
     /**
+     * 租户认证页发布快照行缓存 key（按版本不可变，无需主动失效；租户注销按前缀清理）。
+     *
+     * @param tenantId 租户标识
+     * @param version  发布版本
+     * @return 缓存 key
+     */
+    public static CacheKey tenantAuthPageRevisionKey(String tenantId, Integer version) {
+        return new TenantAuthPageProfileCacheKeyBuilder().key(tenantId, "revision-" + version);
+    }
+
+    /**
      * Flow 图行缓存 key。
      *
      * @param source       图来源（如 platform-execution / tenant-edge）

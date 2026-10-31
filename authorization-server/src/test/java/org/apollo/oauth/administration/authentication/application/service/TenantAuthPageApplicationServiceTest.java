@@ -93,6 +93,7 @@ class TenantAuthPageApplicationServiceTest {
         assertThat(result.getStatus()).isEqualTo("PUBLISHED");
         assertThat(result.getVersion()).isEqualTo(5);
         verify(revisionRepository, org.mockito.Mockito.never()).save(any(TenantAuthPageRevision.class));
+        org.mockito.Mockito.verify(appearanceResolver).evictProfileCache(TENANT);
     }
 
     @Test
@@ -115,6 +116,7 @@ class TenantAuthPageApplicationServiceTest {
         assertThat(profile.getPublishedVersion()).isEqualTo(4);
         assertThat(profile.getStatus()).isEqualTo("PUBLISHED");
         assertThat(profile.getVersion()).isEqualTo(5);
+        org.mockito.Mockito.verify(appearanceResolver).evictProfileCache(TENANT);
     }
 
     @Test
@@ -164,6 +166,7 @@ class TenantAuthPageApplicationServiceTest {
         assertThat(profile.getVersion()).isEqualTo(6);
         verify(revisionRepository, org.mockito.Mockito.never()).save(any(TenantAuthPageRevision.class));
         verify(revisionRepository, org.mockito.Mockito.never()).updateById(any(TenantAuthPageRevision.class));
+        org.mockito.Mockito.verify(appearanceResolver).evictProfileCache(TENANT);
     }
 
     @Test

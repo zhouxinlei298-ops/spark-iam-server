@@ -171,6 +171,7 @@ public class TenantAuthPageApplicationService {
         } else if (!compareAndSet(profile)) {
             throw new IllegalStateException("认证页品牌草稿已被其他管理员修改，请刷新后重试");
         }
+        appearanceResolver.evictProfileCache(tenantId);
         return view(profile);
     }
 
@@ -204,6 +205,7 @@ public class TenantAuthPageApplicationService {
         if (!compareAndSet(profile)) {
             throw new IllegalStateException("认证页品牌配置已被其他管理员修改，请刷新后重试");
         }
+        appearanceResolver.evictProfileCache(tenantId);
         return revisionView(revision);
     }
 
@@ -268,6 +270,7 @@ public class TenantAuthPageApplicationService {
         if (!compareAndSet(profile)) {
             throw new IllegalStateException("认证页品牌配置已被其他管理员修改，请刷新后重试");
         }
+        appearanceResolver.evictProfileCache(tenantId);
         return view(profile);
     }
 

@@ -1,18 +1,28 @@
 package org.apollo.oauth.administration.authentication.application.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.sparkzxl.cache.service.CacheService;
+import com.github.sparkzxl.core.entity.cache.CacheKey;
 import java.util.Optional;
+import java.util.function.Function;
 import org.apollo.oauth.administration.authentication.application.model.AuthPageAppearanceView;
 import org.apollo.oauth.administration.authentication.domain.repository.TenantAuthPageProfileRepository;
 import org.apollo.oauth.administration.authentication.domain.repository.TenantAuthPageRevisionRepository;
 import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantAuthPageProfile;
 import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantAuthPageRevision;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -31,10 +41,30 @@ class TenantAuthPageAppearanceResolverTest {
     private TenantAuthPageProfileRepository profileRepository;
     @Mock
     private TenantAuthPageRevisionRepository revisionRepository;
+    @Mock
+    private CacheService cacheService;
 
     private TenantAuthPageAppearanceResolver resolver() {
         return new TenantAuthPageAppearanceResolver(profileRepository, revisionRepository,
-                new AuthPageSchemaRegistry(), new AuthPageComponentRegistry(), OBJECT_MAPPER);
+                new AuthPageSchemaRegistry(), new AuthPageComponentRegistry(), OBJECT_MAPPER, cacheService);
+    }
+
+    /** 读穿透语义：缓存未命中时执行 loader（与 CacheService 实现一致），空值不写缓存。 */
+    private void passThroughCache() {
+        when(cacheService.get(any(CacheKey.class), org.mockito.ArgumentMatchers.<Function<CacheKey, Object>>any(), eq(false))).thenAnswer(invocation -> {
+            Function<CacheKey, Object> loader = invocation.getArgument(1);
+            return loader.apply(invocation.getArgument(0));
+        });
+    }
+
+    @BeforeEach
+    void stubCachePassthrough() {
+        // lenient：evict 专属用例不经过 get，避免严格桩误报。
+        org.mockito.Mockito.lenient().when(cacheService.get(any(CacheKey.class), org.mockito.ArgumentMatchers.<Function<CacheKey, Object>>any(), eq(false)))
+                .thenAnswer(invocation -> {
+                    Function<CacheKey, Object> loader = invocation.getArgument(1);
+                    return loader.apply(invocation.getArgument(0));
+                });
     }
 
     @Test
@@ -218,5 +248,41 @@ class TenantAuthPageAppearanceResolverTest {
                 + "\"layout\":{\"variant\":\"SPLIT\",\"background\":{\"kind\":\"PRESET\",\"preset\":\"GRAPHITE\"}},"
                 + "\"content\":{\"zh-CN\":{\"login.title\":\"Data Gateway 登录\",\"login.description\":\"使用统一身份继续\"}}"
                 + "}}";
+    }
+
+    @Test
+    void cachedProfileAndRevisionServeProjectionWithoutRepositoryQueries() {
+        TenantAuthPageProfile profile = new TenantAuthPageProfile()
+                .setTenantId(TENANT)
+                .setStatus("PUBLISHED")
+                .setSchemaVersion("2026-10")
+                .setPublishedVersion(7);
+        TenantAuthPageRevision revision = new TenantAuthPageRevision()
+                .setTenantId(TENANT)
+                .setVersion(7)
+                .setSchemaVersion("2026-10")
+                .setSnapshotJson(snapshot());
+        when(cacheService.get(any(CacheKey.class), org.mockito.ArgumentMatchers.<Function<CacheKey, Object>>any(), eq(false))).thenReturn(profile, revision);
+
+        AuthPageAppearanceView result = resolver().appearance(TENANT, "LOGIN");
+
+        assertThat(result.getVersion()).isEqualTo(7);
+        assertThat(result.getTokens()).containsEntry("primaryColor", "#1d4ed8");
+        verifyNoInteractions(profileRepository, revisionRepository);
+    }
+
+    @Test
+    void evictProfileCacheDelegatesToCacheService() {
+        resolver().evictProfileCache(TENANT);
+
+        verify(cacheService, times(1)).del(any(CacheKey.class));
+    }
+
+    @Test
+    void evictFailurePropagatesSoTheWriteTransactionRollsBack() {
+        org.mockito.Mockito.doThrow(new IllegalStateException("redis unavailable"))
+                .when(cacheService).del(any(CacheKey.class));
+
+        assertThatThrownBy(() -> resolver().evictProfileCache(TENANT)).isInstanceOf(IllegalStateException.class);
     }
 }
