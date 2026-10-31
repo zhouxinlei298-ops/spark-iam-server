@@ -12,7 +12,7 @@
 
 ## Java 工作方式
 
-采用「项目 AGENTS.md + java-development-guide」：本文件规定版本、模块边界和验证命令；Java 编码、重构与评审默认优先加载 `java-development-guide` 规范技能，用规范确定命名、分包分层、异常与响应契约、日志与安全实现，再落到本项目基线。规范源位于 `../java-development-guide/`，按当前决策读取相关章节。
+采用「项目 AGENTS.md + java-development-guide」：本文件规定版本、模块边界和验证命令；Java 编码、重构与评审默认优先加载 `java-development-guide` 规范技能，用规范确定命名、分包分层、异常与响应契约、日志与安全实现，再落到本项目基线。规范源位于 `../../java-development-guide/`，按当前决策读取相关章节。
 
 规范技能与本文件冲突时以本文件为准，但不得以「按需」为由跳过规范。除该规范外不额外串联通用 Java/Spring、架构、测试或部署技能；用户明确要求或任务需要专项能力时再选择对应技能；本项目的图表要求继续适用。
 
