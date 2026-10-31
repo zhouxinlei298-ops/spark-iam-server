@@ -17,6 +17,7 @@
 | 配置部署可信域与 Passkey RP（含 Nacos 变更） | [部署可信域统一与 Passkey RP 配置发布 Runbook](passkey-rp-config-and-trusted-domain-runbook-20260918.md) |
 | 执行 `0035` 删列前的逐项门禁签署 | [0035 删列门禁单](passkey-rp-config-and-trusted-domain-0035-gate-checklist.md) |
 | 接 Administration SDK（Dubbo/HTTP）前后核对宿主运行时前提 | [Administration SDK 运行时契约](administration-sdk-runtime-contract.md) |
+| 为敏感操作 MFA 二次验证（enforce-only）发布做前后端同批、配置、覆盖率与验收核对 | [敏感操作 MFA 发布核对单](sensitive-operation-stepup-release-checklist-20261031.md) |
 | 查看用户分页 RBAC 查询与返回的 SDK 调用方式 | [用户分页 RBAC 查询与返回 SDK 指南](../guides/administration-user-page-rbac-sdk.md) |
 
 ## 环境与状态速查
