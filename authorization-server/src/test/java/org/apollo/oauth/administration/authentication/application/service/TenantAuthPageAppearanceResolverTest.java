@@ -46,7 +46,8 @@ class TenantAuthPageAppearanceResolverTest {
 
     private TenantAuthPageAppearanceResolver resolver() {
         return new TenantAuthPageAppearanceResolver(profileRepository, revisionRepository,
-                new AuthPageSchemaRegistry(), new AuthPageComponentRegistry(), OBJECT_MAPPER, cacheService);
+                new AuthPageSchemaRegistry(), new AuthPageComponentRegistry(), OBJECT_MAPPER, cacheService,
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
     }
 
     /** 读穿透语义：缓存未命中时执行 loader（与 CacheService 实现一致），空值不写缓存。 */

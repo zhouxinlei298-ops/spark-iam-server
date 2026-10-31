@@ -98,5 +98,8 @@ public class AuthPageAppearanceView implements Serializable {
 
         @ApiModelProperty("资产地址；kind=ASSET 时为 /public/auth-assets/{id} 同源受控资产")
         private String assetUrl;
+
+        @ApiModelProperty("暗色主题资产地址；未配置时前端回落 assetUrl")
+        private String darkAssetUrl;
     }
 }

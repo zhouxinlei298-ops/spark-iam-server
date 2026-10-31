@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.github.sparkzxl.cache.service.CacheService;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.util.*;
 import org.apollo.oauth.administration.authentication.application.model.AuthPageAppearanceView;
 import org.apollo.oauth.administration.authentication.domain.repository.TenantAuthPageProfileRepository;
@@ -44,6 +45,7 @@ public class TenantAuthPageAppearanceResolver {
     private final AuthPageComponentRegistry componentRegistry;
     private final ObjectMapper objectMapper;
     private final CacheService cacheService;
+    private final MeterRegistry meterRegistry;
 
     /**
      * TenantAuthPageAppearanceResolver构造器。
@@ -54,19 +56,22 @@ public class TenantAuthPageAppearanceResolver {
      * @param componentRegistry  组件注册表参数
      * @param objectMapper       objectMapper参数
      * @param cacheService       缓存服务参数
+     * @param meterRegistry      指标注册器参数
      */
     public TenantAuthPageAppearanceResolver(TenantAuthPageProfileRepository profileRepository,
                                             TenantAuthPageRevisionRepository revisionRepository,
                                             AuthPageSchemaRegistry schemaRegistry,
                                             AuthPageComponentRegistry componentRegistry,
                                             ObjectMapper objectMapper,
-                                            CacheService cacheService) {
+                                            CacheService cacheService,
+                                            MeterRegistry meterRegistry) {
         this.profileRepository = profileRepository;
         this.revisionRepository = revisionRepository;
         this.schemaRegistry = schemaRegistry;
         this.componentRegistry = componentRegistry;
         this.objectMapper = objectMapper;
         this.cacheService = cacheService;
+        this.meterRegistry = meterRegistry;
     }
 
     private static void ensureMandatorySecurityNotice(Map<String, Object> slots) {
@@ -141,7 +146,9 @@ public class TenantAuthPageAppearanceResolver {
                         .setBackground(new AuthPageAppearanceView.BackgroundView()
                                 .setKind(background.path("kind").asText())
                                 .setPreset(background.path("preset").asText())
-                                .setAssetUrl("ASSET".equals(background.path("kind").asText()) ? "/public/auth-assets/" + background.path("assetId").asLong() : null)));
+                                .setAssetUrl("ASSET".equals(background.path("kind").asText()) ? "/public/auth-assets/" + background.path("assetId").asLong() : null)
+                                .setDarkAssetUrl("ASSET".equals(background.path("kind").asText()) && background.hasNonNull("darkAssetId")
+                                        ? "/public/auth-assets/" + background.path("darkAssetId").asLong() : null)));
 
         Map<String, Object> slots = new LinkedHashMap<>();
         base.path("slots").fields().forEachRemaining(entry -> slots.put(entry.getKey(), objectMapper.convertValue(entry.getValue(), Object.class)));
@@ -178,25 +185,45 @@ public class TenantAuthPageAppearanceResolver {
 
     private PublishedSnapshot publishedSnapshot(String tenantId) {
         // 空值不进缓存（cacheNull=false）：未配品牌租户保持每次一行指针查询，与缓存前行为持平。
+        boolean[] profileMiss = {false};
         TenantAuthPageProfile profile = cacheService.get(AuthCacheKey.tenantAuthPageProfileKey(tenantId),
-                key -> profileRepository.findByTenantId(tenantId).orElse(null), false);
+                key -> {
+                    profileMiss[0] = true;
+                    return profileRepository.findByTenantId(tenantId).orElse(null);
+                }, false);
+        recordCacheOutcome("profile", profileMiss[0]);
         if (profile == null || "DISABLED".equals(profile.getStatus()) || profile.getPublishedVersion() == null) {
+            meterRegistry.counter("authpage.appearance.projection", "result", "default").increment();
             return PublishedSnapshot.defaultSnapshot(schemaRegistry.defaults());
         }
         Integer publishedVersion = profile.getPublishedVersion();
+        boolean[] revisionMiss = {false};
         TenantAuthPageRevision revision = cacheService.get(
                 AuthCacheKey.tenantAuthPageRevisionKey(tenantId, publishedVersion),
-                key -> revisionRepository.findByTenantIdAndVersion(tenantId, publishedVersion).orElse(null), false);
+                key -> {
+                    revisionMiss[0] = true;
+                    return revisionRepository.findByTenantIdAndVersion(tenantId, publishedVersion).orElse(null);
+                }, false);
+        recordCacheOutcome("revision", revisionMiss[0]);
         if (revision == null) {
+            meterRegistry.counter("authpage.appearance.projection", "result", "default").increment();
             return PublishedSnapshot.defaultSnapshot(schemaRegistry.defaults());
         }
         try {
             JsonNode snapshot = objectMapper.readTree(revision.getSnapshotJson());
-            return new PublishedSnapshot(revision.getVersion(), schemaRegistry.validateAndNormalize(snapshot));
+            PublishedSnapshot published = new PublishedSnapshot(revision.getVersion(),
+                    schemaRegistry.validateAndNormalize(snapshot));
+            meterRegistry.counter("authpage.appearance.projection", "result", "published").increment();
+            return published;
         } catch (Exception exception) {
             log.warn("Invalid published tenant auth page appearance snapshot for tenant {}", tenantId, exception);
+            meterRegistry.counter("authpage.appearance.projection", "result", "default").increment();
             return PublishedSnapshot.defaultSnapshot(schemaRegistry.defaults());
         }
+    }
+
+    private void recordCacheOutcome(String row, boolean miss) {
+        meterRegistry.counter("authpage.appearance.cache", "row", row, "result", miss ? "miss" : "hit").increment();
     }
 
     /**

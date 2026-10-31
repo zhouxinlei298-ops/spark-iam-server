@@ -4,7 +4,9 @@ import com.github.sparkzxl.web.annotation.ResponseResult;
 import java.lang.reflect.Method;
 import java.security.MessageDigest;
 import org.apollo.oauth.administration.authentication.application.service.AuthPageAssetSecurityService;
+import org.apollo.oauth.administration.authentication.application.service.TenantAuthPageApplicationService;
 import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantAuthPageAsset;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -34,7 +36,9 @@ class AuthPageAssetPublicControllerTest {
     @Test
     void uploadUsesUnifiedResponseWhileAssetStaysRaw() throws Exception {
         AuthPageAssetSecurityService securityService = mock(AuthPageAssetSecurityService.class);
-        AuthPageAssetPublicController controller = new AuthPageAssetPublicController(securityService);
+        AuthPageAssetPublicController controller = new AuthPageAssetPublicController(securityService,
+                org.mockito.Mockito.mock(TenantAuthPageApplicationService.class),
+                org.mockito.Mockito.mock(CurrentTenantProvider.class));
         Method upload = AuthPageAssetPublicController.class.getMethod("upload", String.class, org.springframework.web.multipart.MultipartFile.class);
 
         assertThat(upload.getAnnotation(ResponseResult.class)).isNotNull();

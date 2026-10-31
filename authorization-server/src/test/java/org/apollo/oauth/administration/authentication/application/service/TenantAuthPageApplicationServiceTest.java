@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.apollo.oauth.administration.authentication.application.model.AuthPageCapabilityView;
 import org.apollo.oauth.administration.authentication.application.model.TenantAuthPageProfileView;
 import org.apollo.oauth.administration.authentication.application.model.TenantAuthPageRevisionView;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantAuthPageAssetRepository;
 import org.apollo.oauth.administration.authentication.domain.repository.TenantAuthPageProfileRepository;
 import org.apollo.oauth.administration.authentication.domain.repository.TenantAuthPageRevisionRepository;
 import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantAuthPageProfile;
@@ -39,6 +40,8 @@ class TenantAuthPageApplicationServiceTest {
     @Mock
     private TenantAuthPageRevisionRepository revisionRepository;
     @Mock
+    private TenantAuthPageAssetRepository assetRepository;
+    @Mock
     private AuthPageAssetSecurityService assetSecurityService;
     @Mock
     private TenantAuthPageAppearanceResolver appearanceResolver;
@@ -46,8 +49,9 @@ class TenantAuthPageApplicationServiceTest {
     private AuthenticatedUserContext authenticatedUserContext;
 
     private TenantAuthPageApplicationService service() {
-        return new TenantAuthPageApplicationService(profileRepository, revisionRepository, assetSecurityService, appearanceResolver,
-                new AuthPageSchemaRegistry(), new AuthPageComponentRegistry(), OBJECT_MAPPER, authenticatedUserContext);
+        return new TenantAuthPageApplicationService(profileRepository, revisionRepository, assetRepository, assetSecurityService,
+                appearanceResolver, new AuthPageSchemaRegistry(), new AuthPageComponentRegistry(), OBJECT_MAPPER,
+                authenticatedUserContext);
     }
 
     @Test
@@ -205,5 +209,48 @@ class TenantAuthPageApplicationServiceTest {
 
     private String snapshot() {
         return "{\"schemaVersion\":\"2026-09\",\"base\":{\"displayName\":\"Data Gateway\"}}";
+    }
+
+    @Test
+    void deleteAssetRejectsWhenDraftStillReferencesIt() {
+        TenantAuthPageProfile profile = new TenantAuthPageProfile().setTenantId(TENANT).setVersion(1)
+                .setConfigJson("{\"schemaVersion\":\"2026-11\",\"base\":{\"logoAssetId\":9}}");
+        when(profileRepository.findByTenantId(TENANT)).thenReturn(Optional.of(profile));
+
+        assertThatThrownBy(() -> service().deleteAsset(TENANT, 9L)).isInstanceOf(IllegalStateException.class);
+        org.mockito.Mockito.verify(assetRepository, org.mockito.Mockito.never()).removeById(9L);
+    }
+
+    @Test
+    void deleteAssetRejectsWhenAnyRevisionStillReferencesIt() {
+        when(profileRepository.findByTenantId(TENANT)).thenReturn(Optional.empty());
+        when(revisionRepository.listByTenantId(TENANT)).thenReturn(java.util.Collections.singletonList(
+                new TenantAuthPageRevision().setTenantId(TENANT).setVersion(1).setSnapshotJson(
+                        "{\"schemaVersion\":\"2026-11\",\"base\":{\"layout\":{\"background\":{\"kind\":\"ASSET\",\"assetId\":5}}}}")));
+
+        assertThatThrownBy(() -> service().deleteAsset(TENANT, 5L)).isInstanceOf(IllegalStateException.class);
+        org.mockito.Mockito.verify(assetRepository, org.mockito.Mockito.never()).removeById(5L);
+    }
+
+    @Test
+    void deleteAssetRemovesUnreferencedAsset() {
+        when(profileRepository.findByTenantId(TENANT)).thenReturn(Optional.empty());
+        when(revisionRepository.listByTenantId(TENANT)).thenReturn(java.util.Collections.emptyList());
+        when(assetRepository.removeById(7L)).thenReturn(true);
+
+        service().deleteAsset(TENANT, 7L);
+
+        org.mockito.Mockito.verify(assetRepository).removeById(7L);
+    }
+
+    @Test
+    void draftValidatesDarkBackgroundAssetOwnership() throws Exception {
+        // 亮色资产(1)无桩放行,只让暗色资产(2)校验失败;lenient 避免首调用严格桩误报。
+        org.mockito.Mockito.lenient().doThrow(new IllegalArgumentException("asset rejected"))
+                .when(assetSecurityService).requireOwned(TENANT, 2L, "BACKGROUND");
+
+        assertThatThrownBy(() -> service().saveDraft(TENANT, OBJECT_MAPPER.readTree(
+                "{\"schemaVersion\":\"2026-11\",\"base\":{\"layout\":{\"background\":{\"kind\":\"ASSET\",\"assetId\":1,\"darkAssetId\":2}}}}")))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

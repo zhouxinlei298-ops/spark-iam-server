@@ -371,6 +371,25 @@ CREATE TABLE IF NOT EXISTS tenant_interaction_frontend (
 
 登记与绑定只影响交互页落点：`issuer`、BFF 回调、Passkey 信任链、Discovery、验签全部不变。这也意味着共存期**不需要**改动 `apollo.deployment` 三属性。
 
+### 4.5 认证页公开数据面的同源代理要求（2026-10-31 补充）
+
+公开认证页运行期消费两类授权服务数据：`GET /{tenant}/auth/login/policy`（含 appearance 品牌投影）与
+`GET /public/auth-assets/{id}`（受控二进制，`immutable` 长缓存）。两者的安全模型都假设**与认证页同源**：
+
+- 资产的 `Content-Security-Policy: sandbox` / `nosniff` 与"同源受控资产"前提（前端 appearance 解析只接受
+  `/public/auth-assets/` 前缀）以同源部署为默认形态；
+- 公开 policy 接口 `no-store`、无 CORS 头，**跨源浏览器直调会被 CORS 拦截**。
+
+因此对**所有登记前端**（含未来第三方落点）的部署契约是：
+
+1. 认证页前端必须经**同源反代**访问 policy 与资产（如 nginx `location /public/auth-assets`、
+   `/{tenant}/auth/login/policy` 反代到授权服务器），浏览器侧不感知授权服务器 origin；
+2. 若某前端确需跨源直调（无法同源代理），必须由网关/授权服务器显式增加 CORS 白名单，并同步评审
+   `spark-iam-server/docs/architecture/application-capability-management/租户认证页品牌与样式定制设计.md`
+   §5.2 的钓鱼防护假设——默认不开放；
+3. 前端跳转传输层允许"同源同应用走 SPA 路由、跨源顶层导航"（`interaction-soft-nav`），该优化不改变
+   本节同源代理要求，也不改变 location 由服务端解析的契约。
+
 ## 5. 交互页契约 v1
 
 ### 5.1 路由（形状由本计划固定，运行语义按边界计划）

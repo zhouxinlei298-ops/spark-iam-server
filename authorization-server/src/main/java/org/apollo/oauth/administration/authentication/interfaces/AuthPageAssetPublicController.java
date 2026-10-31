@@ -1,10 +1,13 @@
 package org.apollo.oauth.administration.authentication.interfaces;
 
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import java.util.HashMap;
 import java.util.Map;
 import org.apollo.oauth.administration.authentication.application.service.AuthPageAssetSecurityService;
+import org.apollo.oauth.administration.authentication.application.service.TenantAuthPageApplicationService;
 import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantAuthPageAsset;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -27,14 +30,22 @@ import org.springframework.web.multipart.MultipartFile;
 public class AuthPageAssetPublicController {
 
     private final AuthPageAssetSecurityService service;
+    private final TenantAuthPageApplicationService tenantAuthPageApplicationService;
+    private final CurrentTenantProvider currentTenantProvider;
 
     /**
      * AuthPageAssetPublicController构造器。
      *
-     * @param service 服务参数
+     * @param service                        服务参数
+     * @param tenantAuthPageApplicationService 认证页品牌应用服务参数
+     * @param currentTenantProvider            当前租户读取端口参数
      */
-    public AuthPageAssetPublicController(AuthPageAssetSecurityService service) {
+    public AuthPageAssetPublicController(AuthPageAssetSecurityService service,
+                                         TenantAuthPageApplicationService tenantAuthPageApplicationService,
+                                         CurrentTenantProvider currentTenantProvider) {
         this.service = service;
+        this.tenantAuthPageApplicationService = tenantAuthPageApplicationService;
+        this.currentTenantProvider = currentTenantProvider;
     }
 
     /**
@@ -50,6 +61,20 @@ public class AuthPageAssetPublicController {
         Map<String, Object> result = new HashMap<>();
         result.put("assetId", service.upload(type, file).getId());
         return result;
+    }
+
+    /**
+     * 删除未被认证页草稿与发布版本引用的资产；仍被引用时返回业务错误。
+     *
+     * @param assetId 资产主键
+     * @return 处理结果
+     */
+    @ResponseResult
+    @HttpRequestLog("删除认证页受控资产")
+    @DeleteMapping("/admin/tenant/auth-page-assets/{assetId}")
+    public Boolean delete(@PathVariable long assetId) {
+        tenantAuthPageApplicationService.deleteAsset(currentTenantProvider.currentTenantId(), assetId);
+        return true;
     }
 
     /**

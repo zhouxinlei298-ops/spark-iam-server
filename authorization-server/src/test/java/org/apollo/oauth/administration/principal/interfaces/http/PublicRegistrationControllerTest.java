@@ -143,7 +143,7 @@ class PublicRegistrationControllerTest {
         ssoProperties.getSso().getHardLimits().setMaxLifetimeCeiling(Duration.ofHours(24));
         policyController = new PublicTenantAuthPolicyController(new TenantAuthPolicyApplicationService(
                 TenantAuthPolicyTestSupport.projectionProvider(tenantInfoRepository, policyRepository),
-                new PersistentSessionCeilingService(ssoProperties), appearanceResolver));
+                new PersistentSessionCeilingService(ssoProperties), appearanceResolver), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
     }
 
     /** 未配置挑战时，即使调用者直接请求发码也不会创建验证码或投递。 */

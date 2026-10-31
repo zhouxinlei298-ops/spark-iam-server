@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,7 @@ import org.apollo.oauth.administration.authentication.application.model.AuthPage
 import org.apollo.oauth.administration.authentication.application.model.AuthPageCapabilityView;
 import org.apollo.oauth.administration.authentication.application.model.TenantAuthPageProfileView;
 import org.apollo.oauth.administration.authentication.application.model.TenantAuthPageRevisionView;
+import org.apollo.oauth.administration.authentication.domain.repository.TenantAuthPageAssetRepository;
 import org.apollo.oauth.administration.authentication.domain.repository.TenantAuthPageProfileRepository;
 import org.apollo.oauth.administration.authentication.domain.repository.TenantAuthPageRevisionRepository;
 import org.apollo.oauth.administration.authentication.infrastructure.entity.TenantAuthPageProfile;
@@ -39,6 +41,7 @@ public class TenantAuthPageApplicationService {
 
     private final TenantAuthPageProfileRepository profileRepository;
     private final TenantAuthPageRevisionRepository revisionRepository;
+    private final TenantAuthPageAssetRepository assetRepository;
     private final AuthPageAssetSecurityService assetSecurityService;
     private final TenantAuthPageAppearanceResolver appearanceResolver;
     private final AuthPageSchemaRegistry schemaRegistry;
@@ -51,6 +54,7 @@ public class TenantAuthPageApplicationService {
      *
      * @param profileRepository        资料Repository参数
      * @param revisionRepository       修订Repository参数
+     * @param assetRepository          资产Repository参数
      * @param assetSecurityService     资源安全服务参数
      * @param appearanceResolver       appearance解析器参数
      * @param schemaRegistry           schema注册表参数
@@ -60,6 +64,7 @@ public class TenantAuthPageApplicationService {
      */
     public TenantAuthPageApplicationService(TenantAuthPageProfileRepository profileRepository,
                                             TenantAuthPageRevisionRepository revisionRepository,
+                                            TenantAuthPageAssetRepository assetRepository,
                                             AuthPageAssetSecurityService assetSecurityService,
                                             TenantAuthPageAppearanceResolver appearanceResolver,
                                             AuthPageSchemaRegistry schemaRegistry,
@@ -67,6 +72,7 @@ public class TenantAuthPageApplicationService {
                                             ObjectMapper objectMapper, AuthenticatedUserContext authenticatedUserContext) {
         this.profileRepository = profileRepository;
         this.revisionRepository = revisionRepository;
+        this.assetRepository = assetRepository;
         this.assetSecurityService = assetSecurityService;
         this.appearanceResolver = appearanceResolver;
         this.schemaRegistry = schemaRegistry;
@@ -337,8 +343,68 @@ public class TenantAuthPageApplicationService {
     }
 
     private void validateBackgroundAsset(String tenantId, JsonNode background) {
-        if ("ASSET".equals(background.path("kind").asText()))
+        if ("ASSET".equals(background.path("kind").asText())) {
             assetSecurityService.requireOwned(tenantId, background.path("assetId").asLong(), "BACKGROUND");
+            if (background.hasNonNull("darkAssetId")) {
+                assetSecurityService.requireOwned(tenantId, background.path("darkAssetId").asLong(), "BACKGROUND");
+            }
+        }
+    }
+
+    /**
+     * 删除未被认证页引用的租户资产。
+     *
+     * <p>发布快照不可变：只要草稿或任一历史版本仍引用该资产就拒绝删除，
+     * 避免「发布后删图」导致公开认证页 404。资产行带租户列，物理删除由租户拦截器限定归属。</p>
+     *
+     * @param tenantId 租户 ID
+     * @param assetId  资产主键
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteAsset(String tenantId, Long assetId) {
+        requireTenant(tenantId);
+        if (assetId == null || assetId < 1) {
+            throw new IllegalArgumentException("资产标识无效");
+        }
+        JsonNode draft = profileRepository.findByTenantId(tenantId)
+                .map(TenantAuthPageProfile::getConfigJson)
+                .filter(StringUtils::isNotBlank)
+                .map(this::readJson)
+                .orElse(null);
+        if (draft != null && referencesAsset(draft, assetId)) {
+            throw new IllegalStateException("资产仍被认证页品牌草稿引用，请先更换草稿中的图片");
+        }
+        for (TenantAuthPageRevision revision : revisionRepository.listByTenantId(tenantId)) {
+            if (StringUtils.isNotBlank(revision.getSnapshotJson()) && referencesAsset(readJson(revision.getSnapshotJson()), assetId)) {
+                throw new IllegalStateException("资产仍被认证页发布版本引用，发布快照不可变，无法删除");
+            }
+        }
+        if (!assetRepository.removeById(assetId)) {
+            throw new IllegalStateException("认证页资产不存在或删除失败");
+        }
+    }
+
+    private static boolean referencesAsset(JsonNode node, long assetId) {
+        if (node.isObject()) {
+            Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> entry = fields.next();
+                if (("logoAssetId".equals(entry.getKey()) || "assetId".equals(entry.getKey()))
+                        && entry.getValue().canConvertToLong() && entry.getValue().asLong() == assetId) {
+                    return true;
+                }
+                if (referencesAsset(entry.getValue(), assetId)) {
+                    return true;
+                }
+            }
+        } else if (node.isArray()) {
+            for (JsonNode item : node) {
+                if (referencesAsset(item, assetId)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
 }

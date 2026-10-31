@@ -56,7 +56,7 @@ class AuthorizationInteractionRecoveryControllerTest {
     private AuthorizationInteractionRecoveryController controller() {
         InteractionFrontendRegistry registry = registry();
         return new AuthorizationInteractionRecoveryController(
-                new AuthorizationInteractionRecoveryApplicationService(service(), registry));
+                new AuthorizationInteractionRecoveryApplicationService(service(), registry), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
     }
 
     private static InteractionFrontendRegistry registry() {
@@ -140,7 +140,7 @@ class AuthorizationInteractionRecoveryControllerTest {
         AuthorizationInteractionRecoveryService disabledService =
                 new AuthorizationInteractionRecoveryService(store, disabled, null, null);
         AuthorizationInteractionRecoveryController controller = new AuthorizationInteractionRecoveryController(
-                new AuthorizationInteractionRecoveryApplicationService(disabledService, registry()));
+                new AuthorizationInteractionRecoveryApplicationService(disabledService, registry()), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
 
         InteractionRecoveryRedirectVO redirect = toVo(controller, "interaction-1", CSRF);
 
@@ -154,7 +154,7 @@ class AuthorizationInteractionRecoveryControllerTest {
         AuthorizationInteractionRecoveryService service = service();
         service.recordTerminalFailure(context("interaction-1"), InteractionFailure.REJECTED);
         AuthorizationInteractionRecoveryController controller = new AuthorizationInteractionRecoveryController(
-                new AuthorizationInteractionRecoveryApplicationService(service, registry("/auth-center/error")));
+                new AuthorizationInteractionRecoveryApplicationService(service, registry("/auth-center/error")), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
 
         ResponseEntity<Void> response = controller.recovery("interaction-1", CSRF);
 
@@ -174,7 +174,7 @@ class AuthorizationInteractionRecoveryControllerTest {
                 new InteractionRecoveryRecorder(failingStore, Duration.ofMinutes(3), null, null),
                 null, null);
         AuthorizationInteractionRecoveryController controller = new AuthorizationInteractionRecoveryController(
-                new AuthorizationInteractionRecoveryApplicationService(failingService, registry()));
+                new AuthorizationInteractionRecoveryApplicationService(failingService, registry()), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
 
         ResponseEntity<Void> response = controller.recovery("interaction-1", CSRF);
 

@@ -2,6 +2,7 @@ package org.apollo.oauth.iam.authorization.interfaces;
 
 import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionContext;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import java.net.URI;
@@ -48,15 +49,19 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthorizationInteractionRecoveryController {
 
     private final AuthorizationInteractionRecoveryApplicationService recoveryApplicationService;
+    private final MeterRegistry meterRegistry;
 
     /**
      * AuthorizationInteractionRecoveryController构造器。
      *
      * @param recoveryApplicationService 交互失效恢复应用服务
+     * @param meterRegistry               指标注册器参数
      */
     public AuthorizationInteractionRecoveryController(
-            AuthorizationInteractionRecoveryApplicationService recoveryApplicationService) {
+            AuthorizationInteractionRecoveryApplicationService recoveryApplicationService,
+            MeterRegistry meterRegistry) {
         this.recoveryApplicationService = recoveryApplicationService;
+        this.meterRegistry = meterRegistry;
     }
 
     /**
@@ -74,6 +79,8 @@ public class AuthorizationInteractionRecoveryController {
             @RequestParam(name = AuthorizationInteractionContext.ATTRIBUTE_CSRF_TOKEN, required = false)
             String csrfToken) {
         InteractionRecoveryRedirectVO redirect = recoveryApplicationService.recovery(interactionId, csrfToken);
+        meterRegistry.counter("interaction.recovery", "exit", redirect.isRecovered() ? "client-callback" : "error-page")
+                .increment();
         return ResponseEntity.status(HttpStatus.SEE_OTHER)
                 .location(URI.create(redirect.getLocation()))
                 .cacheControl(CacheControl.noStore())

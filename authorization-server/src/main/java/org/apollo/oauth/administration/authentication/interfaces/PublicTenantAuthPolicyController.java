@@ -1,6 +1,7 @@
 package org.apollo.oauth.administration.authentication.interfaces;
 
 import java.util.Optional;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apollo.oauth.administration.authentication.application.model.PublicTenantAuthPolicyView;
 import org.apollo.oauth.administration.authentication.application.service.TenantAuthPolicyApplicationService;
 import org.springframework.http.CacheControl;
@@ -27,14 +28,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class PublicTenantAuthPolicyController {
 
     private final TenantAuthPolicyApplicationService applicationService;
+    private final MeterRegistry meterRegistry;
 
     /**
      * 创建租户登录页公开策略 HTTP 接口
      *
      * @param applicationService 租户登录页公开策略应用服务
+     * @param meterRegistry      指标注册器参数
      */
-    public PublicTenantAuthPolicyController(TenantAuthPolicyApplicationService applicationService) {
+    public PublicTenantAuthPolicyController(TenantAuthPolicyApplicationService applicationService,
+                                            MeterRegistry meterRegistry) {
         this.applicationService = applicationService;
+        this.meterRegistry = meterRegistry;
     }
 
     /**
@@ -46,6 +51,7 @@ public class PublicTenantAuthPolicyController {
     @GetMapping("/policy")
     public ResponseEntity<PublicTenantAuthPolicyView> get(@PathVariable String tenant) {
         Optional<PublicTenantAuthPolicyView> policy = applicationService.publicPolicy(tenant);
+        meterRegistry.counter("authpage.policy.tenant", "result", policy.isPresent() ? "found" : "not-found").increment();
         return policy.map(publicTenantAuthPolicyView -> ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(publicTenantAuthPolicyView)).orElseGet(() -> ResponseEntity.notFound().build());

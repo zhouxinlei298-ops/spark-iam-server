@@ -31,7 +31,7 @@ public class AuthPageSchemaRegistry {
     private static final Set<String> PAGE_NAMES = unmodifiable("login", "consent", "mfa", "register", "forgotPassword");
     private static final Set<String> TOKEN_FIELDS = unmodifiable("primaryColor", "accentColor", "surfaceAlpha", "radius", "density", "typography", "topBarColor");
     private static final Set<String> LAYOUT_FIELDS = unmodifiable("variant", "background");
-    private static final Set<String> BACKGROUND_FIELDS = unmodifiable("kind", "preset", "assetId");
+    private static final Set<String> BACKGROUND_FIELDS = unmodifiable("kind", "preset", "assetId", "darkAssetId");
     private static final Set<String> CONTENT_LANGUAGES = unmodifiable("zh-CN", "en-US");
     private static final Set<String> CONTENT_FIELDS = unmodifiable("login.title", "login.description", "footer.copyright");
     private static final Set<String> LAYOUTS = unmodifiable("CENTERED", "SPLIT", "MINIMAL", "COMPACT", "SHOWCASE", "PORTAL_FORM");
@@ -67,6 +67,7 @@ public class AuthPageSchemaRegistry {
         backgroundProperties.set("kind", enumSchema(unmodifiable("PRESET", "ASSET")));
         backgroundProperties.set("preset", enumSchema(BACKGROUNDS));
         backgroundProperties.set("assetId", JsonNodeFactory.instance.objectNode().put("type", "integer").put("minimum", 1));
+        backgroundProperties.set("darkAssetId", JsonNodeFactory.instance.objectNode().put("type", "integer").put("minimum", 1));
         ObjectNode layout = objectSchema();
         ObjectNode layoutProperties = layout.putObject("properties");
         layoutProperties.set("variant", enumSchema(LAYOUTS));
@@ -159,7 +160,12 @@ public class AuthPageSchemaRegistry {
                 ObjectNode target = normalized.putObject("background");
                 String kind = enumValue(background.get("kind"), unmodifiable("PRESET", "ASSET"), "background.kind", "PRESET");
                 target.put("kind", kind).put("preset", enumValue(background.get("preset"), BACKGROUNDS, "background.preset", "CALM_BLUE"));
-                if ("ASSET".equals(kind)) target.put("assetId", positiveLong(background.get("assetId"), "background.assetId"));
+                if ("ASSET".equals(kind)) {
+                    target.put("assetId", positiveLong(background.get("assetId"), "background.assetId"));
+                    if (background.hasNonNull("darkAssetId")) {
+                        target.put("darkAssetId", positiveLong(background.get("darkAssetId"), "background.darkAssetId"));
+                    }
+                }
             }
         }
         if (source.has("content")) result.set("content", normalizeContentOverride(source.get("content"), page));
@@ -277,7 +283,12 @@ public class AuthPageSchemaRegistry {
                 "base.layout.background.preset", "CALM_BLUE");
         background.put("kind", kind);
         background.put("preset", preset);
-        if ("ASSET".equals(kind)) background.put("assetId", positiveLong(sourceBackground.get("assetId"), "background.assetId"));
+        if ("ASSET".equals(kind)) {
+            background.put("assetId", positiveLong(sourceBackground.get("assetId"), "background.assetId"));
+            if (sourceBackground.hasNonNull("darkAssetId")) {
+                background.put("darkAssetId", positiveLong(sourceBackground.get("darkAssetId"), "background.darkAssetId"));
+            }
+        }
 
         ObjectNode sourceContent = optionalObject(baseSource(sourceBase, "content"), "base.content", CONTENT_LANGUAGES);
         ObjectNode sourceChinese = optionalObject(baseSource(sourceContent, "zh-CN"),
