@@ -5,11 +5,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 /**
- * 敏感操作步进验证配置（051 方案 §8 灰度开关）。
+ * 敏感操作步进验证配置（051 方案）。
  *
- * <p>{@code enforce} 缺省 {@code false} = audit-only：守卫缺证据时记录告警审计但不阻断，
- * 用于灰度期暴露前端接入遗漏；告警清零后切 {@code true} 并固化为 enforce-only（D7：
- * 不保留运行期免验证能力，本开关仅服务灰度窗口）。</p>
+ * <p>执行守卫为 enforce-only（②-a 已固化）：缺证据一律拒绝，不保留运行期免验证能力（D7）。</p>
  *
  * @author zhouxinlei
  * @since 2026-10-31
@@ -18,11 +16,6 @@ import org.springframework.stereotype.Component;
 @Component
 @ConfigurationProperties(prefix = "spark-iam.sensitive-operation")
 public class SensitiveOperationProperties {
-
-    /**
-     * 是否强制校验执行证据；false = audit-only（缺证据记告警审计并放行）。
-     */
-    private boolean enforce = false;
 
     /**
      * 上下文作废内部端点配置（B7：工作租户切换 / 登出作废该主体全部活跃挑战与未消费证据）。

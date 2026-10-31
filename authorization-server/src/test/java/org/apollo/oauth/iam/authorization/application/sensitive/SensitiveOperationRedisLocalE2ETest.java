@@ -170,10 +170,8 @@ class SensitiveOperationRedisLocalE2ETest {
         challengeService = new SensitiveOperationChallengeService(challengeStore, evidenceTracker,
                 policy, adapter, factorService, auditPublisher, identityProvider,
                 currentTenantProvider, Clock.systemUTC());
-        properties = new SensitiveOperationProperties();
-        properties.setEnforce(true);
         guard = new SensitiveOperationGuard(adapter, evidenceTracker, auditPublisher,
-                identityProvider, currentTenantProvider, properties::isEnforce);
+                identityProvider, currentTenantProvider);
 
         lenient().when(factorService.availablePossessionMethods(eq(HOME_TENANT), anyLong()))
                 .thenReturn(new LinkedHashSet<>(java.util.Arrays.asList("TOTP", "WEBAUTHN")));
@@ -345,23 +343,6 @@ class SensitiveOperationRedisLocalE2ETest {
         assertFalse(challengeStore.find(WORK_TENANT, SUBJECT, challenge.getChallengeId()).isPresent());
     }
 
-    @Test
-    void auditOnlyModeAllowsExecutionWithoutEvidenceAndWarns() {
-        properties.setEnforce(false);
-        org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket ticket =
-                guard.requireExecutionPermission(SensitiveOperationType.SQL_WORK_ORDER_EXECUTE.name(),
-                        "WO-E2E-7", params("123"));
-        assertNotNull(ticket);
-        assertTrue(ticket.isAuditOnlyMissingEvidence());
-        guard.reportExecution(ticket, true);
-        assertEventType("SENSITIVE_OPERATION_REJECTED");
-        assertEventType("SENSITIVE_OPERATION_EXECUTED");
-        boolean auditOnlyRejected = auditEvents.stream()
-                .anyMatch(event -> "SENSITIVE_OPERATION_REJECTED".equals(event.type().name())
-                        && "AUDIT_ONLY".equals(event.attributes()
-                        .get(com.github.sparkzxl.iam.core.audit.IamAuditAttribute.POLICY_DECISION)));
-        assertTrue(auditOnlyRejected, "audit-only rejection must carry POLICY_DECISION=AUDIT_ONLY");
-    }
 
     private String findChallengeId() {
         // 集成测试辅助：同主体活跃挑战唯一，取 subject-challenges 集合内当前活跃挑战。

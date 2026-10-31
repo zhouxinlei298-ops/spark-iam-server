@@ -37,7 +37,6 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
     private final SensitiveOperationAuditPublisher auditPublisher;
     private final AdminAuthenticatedIdentityProvider identityProvider;
     private final CurrentTenantProvider currentTenantProvider;
-    private final SensitiveOperationEnforcePolicy enforcePolicy;
 
     /**
      * 创建执行守卫。
@@ -47,20 +46,17 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
      * @param auditPublisher        审计发布器
      * @param identityProvider      管理面身份端口
      * @param currentTenantProvider 工作租户端口
-     * @param enforcePolicy         灰度开关端口
      */
     public SensitiveOperationGuard(ApolloSensitiveOperationConfirmationAdapter confirmationAdapter,
                                    SensitiveOperationEvidenceTracker evidenceTracker,
                                    SensitiveOperationAuditPublisher auditPublisher,
                                    AdminAuthenticatedIdentityProvider identityProvider,
-                                   CurrentTenantProvider currentTenantProvider,
-                                   SensitiveOperationEnforcePolicy enforcePolicy) {
+                                   CurrentTenantProvider currentTenantProvider) {
         this.confirmationAdapter = confirmationAdapter;
         this.evidenceTracker = evidenceTracker;
         this.auditPublisher = auditPublisher;
         this.identityProvider = identityProvider;
         this.currentTenantProvider = currentTenantProvider;
-        this.enforcePolicy = enforcePolicy;
     }
 
     /**
@@ -94,14 +90,9 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
                 TenantId.of(homeTenant), subject, type.name(), reference, hash);
         if (consumed.isPresent()) {
             evidenceTracker.markConsumed(homeTenant, subject, type.name(), reference, hash);
-            return ticket(type, reference, workTenant, subject, clientId, false);
+            return ticket(type, reference, workTenant, subject, clientId);
         }
         String reason = rejectionReason(homeTenant, subject, type.name(), reference, hash);
-        if (!enforcePolicy.enforce()) {
-            auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
-                    ApolloSensitiveOperationPolicy.POLICY_VERSION, reason, true);
-            return ticket(type, reference, workTenant, subject, clientId, true);
-        }
         auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
                 ApolloSensitiveOperationPolicy.POLICY_VERSION, reason, false);
         throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_REQUIRED,
@@ -142,9 +133,8 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
 
     private static SensitiveOperationExecutionTicket ticket(SensitiveOperationType type,
                                                             String reference, String workTenant,
-                                                            String subject, String clientId,
-                                                            boolean auditOnly) {
+                                                            String subject, String clientId) {
         return new SensitiveOperationExecutionTicket(type.name(), reference, workTenant, subject,
-                clientId, ApolloSensitiveOperationPolicy.POLICY_VERSION, auditOnly);
+                clientId, ApolloSensitiveOperationPolicy.POLICY_VERSION, false);
     }
 }

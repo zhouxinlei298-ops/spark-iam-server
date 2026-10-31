@@ -28,7 +28,7 @@ import org.apollo.oauth.administration.shared.application.port.CurrentTenantProv
 import org.apollo.oauth.iam.authorization.application.exception.SensitiveOperationException;
 import org.apollo.oauth.iam.authorization.application.port.AdminAuthenticatedIdentityProvider;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
-import org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -48,8 +48,6 @@ class SensitiveOperationGuardTest {
     private ApolloSensitiveOperationConfirmationAdapter confirmationAdapter;
     private SensitiveOperationEvidenceTracker evidenceTracker;
     private SensitiveOperationAuditPublisher auditPublisher;
-    private SensitiveOperationProperties properties;
-    private SensitiveOperationEnforcePolicy enforcePolicy;
     private SensitiveOperationGuard guard;
 
     @BeforeEach
@@ -60,10 +58,8 @@ class SensitiveOperationGuardTest {
         AdminAuthenticatedIdentityProvider identityProvider =
                 mock(AdminAuthenticatedIdentityProvider.class);
         CurrentTenantProvider currentTenantProvider = mock(CurrentTenantProvider.class);
-        properties = new SensitiveOperationProperties();
-        enforcePolicy = properties::isEnforce;
         guard = new SensitiveOperationGuard(confirmationAdapter, evidenceTracker, auditPublisher,
-                identityProvider, currentTenantProvider, enforcePolicy);
+                identityProvider, currentTenantProvider);
         AuthenticatedIdentity identity = new AuthenticatedIdentity(
                 new IdentityPrincipal(SUBJECT, "alice", "Alice", null, HOME_TENANT,
                         Collections.emptyMap()), Collections.emptySet(), Instant.now(),
@@ -82,8 +78,7 @@ class SensitiveOperationGuardTest {
     }
 
     @Test
-    void enforceModeRejectsWithoutEvidenceAndAuditsMissing() {
-        properties.setEnforce(true);
+    void rejectsWithoutEvidenceAndAuditsMissing() {
         when(confirmationAdapter.consumeForExecution(any(TenantId.class), anyString(), anyString(),
                 anyString(), anyString())).thenReturn(Optional.empty());
         SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
@@ -97,8 +92,7 @@ class SensitiveOperationGuardTest {
     }
 
     @Test
-    void enforceModeDistinguishesConsumedAndHashMismatch() {
-        properties.setEnforce(true);
+    void distinguishesConsumedAndHashMismatch() {
         when(confirmationAdapter.consumeForExecution(any(TenantId.class), anyString(), anyString(),
                 anyString(), anyString())).thenReturn(Optional.empty());
         String mintedHash = SensitiveOperationHashCalculator.compute(
@@ -123,26 +117,7 @@ class SensitiveOperationGuardTest {
     }
 
     @Test
-    void auditOnlyModeAllowsWithoutEvidenceAndWarns() {
-        properties.setEnforce(false);
-        when(confirmationAdapter.consumeForExecution(any(TenantId.class), anyString(), anyString(),
-                anyString(), anyString())).thenReturn(Optional.empty());
-        SensitiveOperationExecutionTicket ticket =
-                guard.requireExecutionPermission(SensitiveOperationType.SQL_WORK_ORDER_EXECUTE.name(),
-                        "WO-1", params());
-        assertNotNull(ticket);
-        assertTrue(ticket.isAuditOnlyMissingEvidence());
-        verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
-                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("EVIDENCE_MISSING"),
-                eq(true));
-        guard.reportExecution(ticket, true);
-        verify(auditPublisher).executed(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
-                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq(true), eq(true));
-    }
-
-    @Test
     void successfulConsumptionMarksStateAndReportsExecution() {
-        properties.setEnforce(true);
         OperationConfirmationEvidence evidence = new OperationConfirmationEvidence(
                 TenantId.of(HOME_TENANT), SUBJECT, "SQL_WORK_ORDER_EXECUTE", "WO-1", "hash",
                 "urn:spark-iam:acr:mfa", new LinkedHashSet<>(Collections.singletonList("TOTP")),
