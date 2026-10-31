@@ -76,7 +76,7 @@ class BffLogoutApplicationServiceTest {
         BffSessionCookieService cookies = new BffSessionCookieService(properties, null, null);
         BffSessionApplicationService sessionService = new BffSessionApplicationService(sessions, cookies,
                 revocation, null, new BffResponseAssembler(properties, null, null, contract),
-                mock(TenantSwitchApplicationService.class));
+                mock(TenantSwitchApplicationService.class), null);
         service = new BffLogoutApplicationService(properties, transactions, sessionService, registrations, contract);
         session = new BffSession("session", new AuthenticatedIdentity(new IdentityPrincipal("user", "alice", "Alice",
                 null, "tenant", Collections.emptyMap()), Collections.emptySet(), Instant.now(), Collections.emptyMap()),

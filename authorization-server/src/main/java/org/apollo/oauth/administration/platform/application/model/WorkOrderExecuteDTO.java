@@ -36,7 +36,4 @@ public class WorkOrderExecuteDTO implements Serializable {
     @ApiModelProperty(value = "短信验证码")
     private String verificationCode;
 
-    @ApiModelProperty(value = "MFA令牌")
-    private String mfaToken;
-
 }

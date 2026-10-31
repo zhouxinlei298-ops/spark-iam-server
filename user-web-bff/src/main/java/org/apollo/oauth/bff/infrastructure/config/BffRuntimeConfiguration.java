@@ -24,6 +24,9 @@ import org.apollo.oauth.bff.infrastructure.audit.BffSecurityAuditProperties;
 import org.apollo.oauth.bff.infrastructure.audit.BffTenantSwitchSecurityAuditEventFactory;
 import org.apollo.oauth.bff.infrastructure.audit.BffTenantSwitchSecurityAuditIngress;
 import org.apollo.oauth.bff.infrastructure.audit.RestTemplateBffTenantSwitchSecurityAuditIngress;
+import org.apollo.oauth.bff.infrastructure.sensitiveoperation.BffSensitiveOperationInvalidationProperties;
+import org.apollo.oauth.bff.infrastructure.sensitiveoperation.RestTemplateSensitiveOperationInvalidationClient;
+import org.apollo.oauth.bff.infrastructure.sensitiveoperation.SensitiveOperationInvalidationClient;
 import org.apollo.oauth.bff.infrastructure.context.BffCorrelationFilter;
 import org.apollo.oauth.bff.infrastructure.security.*;
 import org.apollo.oauth.sharedkernel.deployment.DeploymentContract;
@@ -66,7 +69,8 @@ import java.util.List;
  */
 @Import(SecurityKeyringConfiguration.class)
 @Configuration
-@EnableConfigurationProperties({BffProperties.class, BffSecurityAuditProperties.class})
+@EnableConfigurationProperties({BffProperties.class, BffSecurityAuditProperties.class,
+        BffSensitiveOperationInvalidationProperties.class})
 @ConditionalOnProperty(prefix = "spark-iam.bff", name = "enabled", havingValue = "true")
 public class BffRuntimeConfiguration {
 
@@ -270,6 +274,7 @@ public class BffRuntimeConfiguration {
      *
      * @param sessionStore         会话存储参数
      * @param auditIngressProvider 审计入口提供方参数
+     * @param invalidationProvider 敏感操作作废客户端提供方参数
      * @param responseAssembler    响应Assembler参数
      * @return 处理结果
      */
@@ -278,8 +283,10 @@ public class BffRuntimeConfiguration {
     public TenantSwitchApplicationService tenantSwitchApplicationService(
             BffSessionStore sessionStore,
             ObjectProvider<BffTenantSwitchSecurityAuditIngress> auditIngressProvider,
+            ObjectProvider<SensitiveOperationInvalidationClient> invalidationProvider,
             BffResponseAssembler responseAssembler) {
-        return new TenantSwitchApplicationService(sessionStore, auditIngressProvider, responseAssembler);
+        return new TenantSwitchApplicationService(sessionStore, auditIngressProvider,
+                invalidationProvider.getIfAvailable(), responseAssembler);
     }
 
     /**
@@ -378,10 +385,37 @@ public class BffRuntimeConfiguration {
             BffSessionTokenRevocationSupport tokenRevocationSupport,
             ObjectProvider<IamObservabilityEventListener> listenerProvider,
             BffResponseAssembler responseAssembler,
-            TenantSwitchApplicationService tenantSwitchApplicationService) {
+            TenantSwitchApplicationService tenantSwitchApplicationService,
+            ObjectProvider<SensitiveOperationInvalidationClient> invalidationProvider) {
         return new BffSessionApplicationService(sessionStore, cookieService, tokenRevocationSupport,
                 listenerProvider.getIfAvailable(), responseAssembler,
-                tenantSwitchApplicationService);
+                tenantSwitchApplicationService, invalidationProvider.getIfAvailable());
+    }
+
+    /**
+     * 敏感操作上下文作废客户端（默认关闭；启用时校验部署本地端点与服务凭据）。
+     *
+     * @param properties 作废入口配置
+     * @return 作废客户端
+     */
+    @Bean
+    @ConditionalOnProperty(prefix = "spark-iam.bff.sensitive-operation-invalidation",
+            name = "enabled", havingValue = "true")
+    @ConditionalOnMissingBean(SensitiveOperationInvalidationClient.class)
+    public SensitiveOperationInvalidationClient sensitiveOperationInvalidationClient(
+            BffSensitiveOperationInvalidationProperties properties) {
+        URI invalidationUri = properties.getInvalidationUri();
+        if (!isSecureAuditIngressUri(invalidationUri)) {
+            throw new IllegalStateException(
+                    "BFF sensitive operation invalidation URI must use HTTPS or local loopback HTTP");
+        }
+        if (StringUtils.isBlank(properties.getServiceToken())) {
+            throw new IllegalStateException(
+                    "BFF sensitive operation invalidation service token is not configured");
+        }
+        return new RestTemplateSensitiveOperationInvalidationClient(invalidationUri,
+                properties.getServiceToken(), properties.getConnectTimeout(),
+                properties.getReadTimeout());
     }
 
     /**

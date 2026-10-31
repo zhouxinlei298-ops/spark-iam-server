@@ -6,19 +6,37 @@ import com.github.sparkzxl.iam.server.operation.SensitiveOperation;
 import com.github.sparkzxl.iam.server.operation.SensitiveOperationPolicy;
 import com.github.sparkzxl.iam.server.operation.SensitiveOperationRequirement;
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.Set;
 
 /**
- * Apollo 敏感操作基线策略。
+ * Apollo 敏感操作确认策略：按 {@link SensitiveOperationType} 注册表 tier 驱动（051 方案 §4.4）。
  *
- * <p>方法必须已在当前部署注册；未注册方法不会进入确认要求，避免把不可达方法作为可选降级。</p>
+ * <p>方法必须已在当前部署注册；方法不可达时从 allowedMethods 剔除而非抛异常，
+ * 全部不可达才会因要求集为空而 fail-closed。D1：Passkey 步进落地前 Tier-1 临时
+ * 以 {@code mfa} 级放行，允许方法为 TOTP / SMS_OTP（WEBAUTHN 注册时并入）。
+ * 挑战流程保证验证强度：知识因子来自 BFF 密码登录会话（受 maxAuthenticationAge 约束），
+ * 持有因子只在挑战验证成功时产生。</p>
  *
  * @author zhouxinlei
  * @since 2026-10-05
  */
 public class ApolloSensitiveOperationPolicy implements SensitiveOperationPolicy {
+
+    /**
+     * 认证最大年龄：与 BFF 管理会话时长对齐（D2 常量，M1 不做运行期配置）。
+     */
+    private static final Duration MAX_AUTHENTICATION_AGE = Duration.ofHours(12);
+
+    /**
+     * 策略版本（审计与挑战链路引用）。
+     */
+    public static final String POLICY_VERSION = "apollo-sensitive-operation-v1";
+
+    private static final Set<String> TIER_ALLOWED_METHODS =
+            new LinkedHashSet<>(java.util.Arrays.asList("TOTP", "SMS_OTP", "WEBAUTHN"));
+
     private final VerificationMethodRegistry registry;
 
     /**
@@ -38,13 +56,39 @@ public class ApolloSensitiveOperationPolicy implements SensitiveOperationPolicy 
         if (operation == null || operation.operationType() == null) {
             throw new IllegalArgumentException("sensitive operation is invalid");
         }
-        LinkedHashSet<String> methods = new LinkedHashSet<>(Arrays.asList(
-                "WEBAUTHN", "TOTP", "SMS_OTP"));
-        if (!registry.findByCode("WEBAUTHN").isPresent()) {
-            throw new IllegalStateException("required confirmation method is unavailable");
+        SensitiveOperationType type = SensitiveOperationType.parse(operation.operationType());
+        if (type == null) {
+            throw new IllegalArgumentException("sensitive operation type is not registered");
         }
-        return new SensitiveOperationRequirement(AcrLevel.MFA_STRONG, methods, "WEBAUTHN",
-                Duration.ofMinutes(5), "执行敏感操作", "apollo-sensitive-operation-v1",
-                "host-policy");
+        return evaluate(type, operation.operationReference());
+    }
+
+    /**
+     * 按场景枚举行评估确认要求（挑战创建前置校验使用，不必先构造框架操作对象）。
+     *
+     * @param type               场景枚举行
+     * @param operationReference 操作引用（用于摘要渲染）
+     * @return 确认要求快照
+     * @throws IllegalStateException 无任何可达方法时抛出（调用方按 ACR 不可达 fail-closed）
+     */
+    public SensitiveOperationRequirement evaluate(SensitiveOperationType type,
+                                                  String operationReference) {
+        if (type == null) {
+            throw new IllegalArgumentException("sensitive operation type is required");
+        }
+        LinkedHashSet<String> reachable = new LinkedHashSet<>();
+        for (String method : TIER_ALLOWED_METHODS) {
+            if (registry.findByCode(method).isPresent()) {
+                reachable.add(method);
+            }
+        }
+        if (reachable.isEmpty()) {
+            throw new IllegalStateException("no confirmation method is reachable");
+        }
+        String defaultMethod = reachable.contains("TOTP") ? "TOTP" : reachable.iterator().next();
+        // D1：Tier-1 在 Passkey 步进落地前临时以 mfa 级放行，M3 升 mfa-strong。
+        return new SensitiveOperationRequirement(AcrLevel.MFA, reachable, defaultMethod,
+                MAX_AUTHENTICATION_AGE, type.renderSummary(operationReference),
+                POLICY_VERSION, "host-policy");
     }
 }

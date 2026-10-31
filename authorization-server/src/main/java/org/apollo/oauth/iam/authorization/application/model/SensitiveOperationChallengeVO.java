@@ -1,0 +1,41 @@
+package org.apollo.oauth.iam.authorization.application.model;
+
+import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import lombok.Data;
+
+/**
+ * 敏感操作步进挑战视图。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-31
+ */
+@Data
+public class SensitiveOperationChallengeVO {
+
+    /**
+     * 挑战标识。
+     */
+    private String challengeId;
+
+    /**
+     * 可用验证方法（TOTP / SMS_OTP）。
+     */
+    private Set<String> methods = new LinkedHashSet<>();
+
+    /**
+     * 默认验证方法。
+     */
+    private String defaultMethod;
+
+    /**
+     * 挑战过期时间。
+     */
+    private Instant expiresAt;
+
+    /**
+     * 展示摘要（注册表模板渲染，供弹窗信任锚上屏）。
+     */
+    private String summary;
+}

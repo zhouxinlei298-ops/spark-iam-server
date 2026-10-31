@@ -1,0 +1,290 @@
+package org.apollo.oauth.iam.authorization.application.sensitive;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
+import com.github.sparkzxl.iam.core.user.IdentityPrincipal;
+import com.github.sparkzxl.iam.server.operation.OperationConfirmationEvidence;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
+import org.apollo.oauth.iam.authorization.application.exception.SensitiveOperationException;
+import org.apollo.oauth.iam.authorization.application.port.AdminAuthenticatedIdentityProvider;
+
+/**
+ * SensitiveOperationChallengeService 单元测试：创建拒绝路径、验证计次与成功即焚。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-31
+ */
+class SensitiveOperationChallengeServiceTest {
+
+    private static final Instant NOW = Instant.parse("2026-10-31T01:00:00Z");
+    private static final String WORK_TENANT = "tenant-work";
+    private static final String HOME_TENANT = "tenant-home";
+    private static final String SUBJECT = "42";
+    private static final String CLIENT_ID = "master";
+
+    private SensitiveOperationChallengeStore challengeStore;
+    private SensitiveOperationEvidenceTracker evidenceTracker;
+    private ApolloSensitiveOperationPolicy policy;
+    private ApolloSensitiveOperationConfirmationAdapter confirmationAdapter;
+    private SensitiveOperationFactorService factorService;
+    private SensitiveOperationAuditPublisher auditPublisher;
+    private AdminAuthenticatedIdentityProvider identityProvider;
+    private CurrentTenantProvider currentTenantProvider;
+    private SensitiveOperationChallengeService service;
+
+    @BeforeEach
+    void setUp() {
+        challengeStore = mock(SensitiveOperationChallengeStore.class);
+        evidenceTracker = mock(SensitiveOperationEvidenceTracker.class);
+        policy = new ApolloSensitiveOperationPolicy(new com.github.sparkzxl.iam.authentication.VerificationMethodRegistry(
+                java.util.Arrays.asList(
+                        stubHandler(com.github.sparkzxl.iam.authentication.VerificationMethod.TOTP),
+                        stubHandler(com.github.sparkzxl.iam.authentication.VerificationMethod.SMS_OTP),
+                        stubHandler(com.github.sparkzxl.iam.authentication.VerificationMethod.WEBAUTHN))));
+        confirmationAdapter = mock(ApolloSensitiveOperationConfirmationAdapter.class);
+        factorService = mock(SensitiveOperationFactorService.class);
+        auditPublisher = mock(SensitiveOperationAuditPublisher.class);
+        identityProvider = mock(AdminAuthenticatedIdentityProvider.class);
+        currentTenantProvider = mock(CurrentTenantProvider.class);
+        service = new SensitiveOperationChallengeService(challengeStore, evidenceTracker, policy,
+                confirmationAdapter, factorService, auditPublisher, identityProvider,
+                currentTenantProvider, Clock.fixed(NOW, ZoneOffset.UTC));
+        lenient().when(identityProvider.requiredIdentity()).thenReturn(identity());
+        lenient().when(identityProvider.requiredClientId()).thenReturn(CLIENT_ID);
+        lenient().when(currentTenantProvider.currentTenantId()).thenReturn(WORK_TENANT);
+        lenient().when(factorService.availablePossessionMethods(eq(HOME_TENANT), anyLong()))
+                .thenReturn(new LinkedHashSet<>(Collections.singletonList("TOTP")));
+        lenient().when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(
+                Optional.of(new com.github.sparkzxl.iam.core.assurance.FactorEvidence(SUBJECT,
+                        HOME_TENANT, CLIENT_ID, "PASSWORD",
+                        Collections.singleton(com.github.sparkzxl.iam.core.assurance.FactorCategory.KNOWLEDGE),
+                        false, NOW.minusSeconds(60))));
+        lenient().when(challengeStore.tryAcquireCreateQuota(anyString(), anyString(), anyInt(),
+                anyLong())).thenReturn(true);
+        lenient().when(challengeStore.find(anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(challenge("TOTP")));
+        lenient().when(challengeStore.consume(anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(challenge("TOTP")));
+    }
+
+    private static long anyLong() {
+        return org.mockito.ArgumentMatchers.anyLong();
+    }
+
+    @Test
+    void createRejectsUnknownTypeAndBlankReference() {
+        SensitiveOperationException unknown = assertThrows(SensitiveOperationException.class,
+                () -> service.createChallenge("WORK_ORDER_EXECUTE", "WO-1", params(), null));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                unknown.getErrorCode());
+
+        SensitiveOperationException blank = assertThrows(SensitiveOperationException.class,
+                () -> service.createChallenge("SQL_WORK_ORDER_EXECUTE", "  ", params(), null));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                blank.getErrorCode());
+    }
+
+    @Test
+    void createRejectsWithFactorRequiredWhenNoPossessionFactor() {
+        when(factorService.availablePossessionMethods(eq(HOME_TENANT), anyLong()))
+                .thenReturn(Collections.emptySet());
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> service.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-1", params(), null));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_FACTOR_REQUIRED,
+                exception.getErrorCode());
+        verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("FACTOR_REQUIRED"),
+                eq(false));
+        verify(challengeStore, never()).save(any());
+    }
+
+    @Test
+    void createRejectsWithAcrUnavailableWhenKnowledgeFactorMissing() {
+        when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(Optional.empty());
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> service.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-1", params(), null));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
+                exception.getErrorCode());
+        verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("ACR_UNAVAILABLE"),
+                eq(false));
+    }
+
+    @Test
+    void createIsRateLimitedAfterQuotaIsExhausted() {
+        when(challengeStore.tryAcquireCreateQuota(anyString(), anyString(), anyInt(), anyLong()))
+                .thenReturn(false);
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> service.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-1", params(), null));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_RATE_LIMITED,
+                exception.getErrorCode());
+        verify(auditPublisher).rejected(anyString(), anyString(), anyString(), anyString(),
+                anyString(), anyString(), eq("RATE_LIMITED"), eq(false));
+    }
+
+    @Test
+    void createSendsSmsAndSendsBeforePersistWhenSmsIsDefault() {
+        when(factorService.availablePossessionMethods(eq(HOME_TENANT), anyLong()))
+                .thenReturn(new LinkedHashSet<>(Collections.singletonList("SMS_OTP")));
+        service.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-1", params(), null);
+        verify(factorService).sendSmsCode(eq(HOME_TENANT), anyLong(), eq(SUBJECT));
+        ArgumentCaptor<SensitiveOperationChallenge> captor =
+                ArgumentCaptor.forClass(SensitiveOperationChallenge.class);
+        verify(challengeStore).save(captor.capture());
+        assertEquals("SMS_OTP", captor.getValue().getDefaultMethod());
+        assertEquals(WORK_TENANT, captor.getValue().getTenantId());
+        verify(auditPublisher).challengeCreated(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString());
+    }
+
+    @Test
+    void verifySuccessConsumesChallengeAndMintsEvidence() {
+        when(factorService.verifyTotp(eq(HOME_TENANT), anyLong(), eq(SUBJECT), eq(CLIENT_ID),
+                eq("123456"))).thenReturn(possessionEvidence("TOTP"));
+        OperationConfirmationEvidence confirmation = new OperationConfirmationEvidence(
+                com.github.sparkzxl.iam.core.context.TenantId.of(HOME_TENANT), SUBJECT,
+                "SQL_WORK_ORDER_EXECUTE", "WO-1", "hash", "urn:spark-iam:acr:mfa",
+                new LinkedHashSet<>(Collections.singletonList("TOTP")), NOW, NOW.plusSeconds(300),
+                "apollo-sensitive-operation-v1");
+        when(confirmationAdapter.confirm(any(), any(), any(), any())).thenReturn(confirmation);
+
+        SensitiveOperationChallengeService.SensitiveOperationVerifyView view =
+                service.verifyChallenge("challenge-1", null, "123456");
+
+        assertTrue(view.isVerified());
+        assertEquals("urn:spark-iam:acr:mfa", view.getAchievedAcr());
+        verify(challengeStore).consume(eq(WORK_TENANT), eq(SUBJECT), eq("challenge-1"));
+        verify(evidenceTracker).record(eq(SUBJECT), eq("WO-1"), any(Duration.class));
+        verify(evidenceTracker).markMinted(eq(HOME_TENANT), eq(SUBJECT),
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), eq("hash"));
+        verify(auditPublisher).verified(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), anyString());
+    }
+
+    @Test
+    void verifyCountsFailedAttemptsAndExpiresAfterMax() {
+        when(factorService.verifyTotp(anyString(), anyLong(), anyString(), anyString(),
+                eq("000000"))).thenThrow(new SensitiveOperationException(
+                SensitiveOperationErrorCode.SENSITIVE_OPERATION_CODE_INVALID, "invalid"));
+        when(challengeStore.recordFailedAttempt(anyString(), anyString(), anyString(), anyInt()))
+                .thenReturn(4);
+
+        SensitiveOperationException fourth = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyChallenge("challenge-1", "TOTP", "000000"));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CODE_INVALID,
+                fourth.getErrorCode());
+        assertEquals(1, fourth.getDetails().get("remainingAttempts"));
+
+        when(challengeStore.recordFailedAttempt(anyString(), anyString(), anyString(), anyInt()))
+                .thenReturn(5);
+        SensitiveOperationException fifth = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyChallenge("challenge-1", "TOTP", "000000"));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CHALLENGE_EXPIRED,
+                fifth.getErrorCode());
+        verify(auditPublisher).rejected(anyString(), anyString(), anyString(), anyString(),
+                anyString(), anyString(), eq("CODE_INVALID_MAX_ATTEMPTS"), eq(false));
+    }
+
+    @Test
+    void verifyFailsClosedWhenChallengeIsMissingOrAlreadyConsumed() {
+        when(challengeStore.find(anyString(), anyString(), anyString())).thenReturn(Optional.empty());
+        SensitiveOperationException missing = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyChallenge("challenge-1", null, "123456"));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CHALLENGE_EXPIRED,
+                missing.getErrorCode());
+
+        when(challengeStore.find(anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(challenge("TOTP")));
+        when(challengeStore.consume(anyString(), anyString(), anyString()))
+                .thenReturn(Optional.empty());
+        when(factorService.verifyTotp(anyString(), anyLong(), anyString(), anyString(),
+                eq("123456"))).thenReturn(possessionEvidence("TOTP"));
+        SensitiveOperationException consumed = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyChallenge("challenge-1", null, "123456"));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CHALLENGE_EXPIRED,
+                consumed.getErrorCode());
+        verify(confirmationAdapter, never()).confirm(any(), any(), any(), any());
+    }
+
+    @Test
+    void verifyRejectsUnknownMethod() {
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyChallenge("challenge-1", "EMAIL", "123456"));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                exception.getErrorCode());
+    }
+
+    private SensitiveOperationChallenge challenge(String method) {
+        return new SensitiveOperationChallenge("challenge-1", WORK_TENANT, SUBJECT,
+                "SQL_WORK_ORDER_EXECUTE", "WO-1", params(), "hash",
+                new LinkedHashSet<>(Collections.singletonList(method)), method,
+                "执行 SQL 工单「WO-1」", NOW.minusSeconds(10), NOW.plusSeconds(290));
+    }
+
+    private com.github.sparkzxl.iam.core.assurance.FactorEvidence possessionEvidence(String method) {
+        return new com.github.sparkzxl.iam.core.assurance.FactorEvidence(SUBJECT, HOME_TENANT,
+                CLIENT_ID, method,
+                Collections.singleton(com.github.sparkzxl.iam.core.assurance.FactorCategory.POSSESSION),
+                false, NOW);
+    }
+
+    /**
+     * 最小方法处理器桩：只提供描述符供注册表登记，验证逻辑由因子服务桩承担。
+     */
+    private static com.github.sparkzxl.iam.authentication.VerificationMethodHandler stubHandler(
+            com.github.sparkzxl.iam.authentication.VerificationMethod method) {
+        return new com.github.sparkzxl.iam.authentication.VerificationMethodHandler() {
+            @Override
+            public com.github.sparkzxl.iam.authentication.VerificationMethodDescriptor descriptor() {
+                return new com.github.sparkzxl.iam.authentication.VerificationMethodDescriptor(method,
+                        true, false);
+            }
+
+            @Override
+            public com.github.sparkzxl.iam.authentication.VerificationResult verify(
+                    com.github.sparkzxl.iam.authentication.VerificationRequest request) {
+                throw new UnsupportedOperationException("stub handler");
+            }
+        };
+    }
+
+    private static Map<String, String> params() {
+        Map<String, String> params = new HashMap<>();
+        params.put("id", "123");
+        return params;
+    }
+
+    private AuthenticatedIdentity identity() {
+        return new AuthenticatedIdentity(
+                new IdentityPrincipal(SUBJECT, "alice", "Alice", null, HOME_TENANT,
+                        Collections.emptyMap()), Collections.emptySet(), NOW.minusSeconds(60),
+                Collections.singletonMap("amr", java.util.Arrays.asList("pwd")));
+    }
+}

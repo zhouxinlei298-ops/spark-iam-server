@@ -9,6 +9,7 @@ import org.apollo.oauth.administration.platform.infrastructure.exception.FlowGra
 import org.apollo.oauth.administration.platform.infrastructure.oss.file.OssUploadContentVerifier;
 import org.apollo.oauth.administration.platform.infrastructure.oss.secret.OssCredentialException;
 import org.apollo.oauth.iam.authorization.application.exception.PasskeyConfigurationException;
+import org.apollo.oauth.iam.authorization.application.exception.SensitiveOperationException;
 import org.apollo.oauth.administration.platform.application.exception.SmsCodeException;
 import org.apollo.protection.sdk.exception.DataProtectionClientException;
 import org.apollo.protection.sdk.exception.ProtectedWriteException;
@@ -189,6 +190,29 @@ public class GlobalExceptionHandler implements Ordered {
             message = "Passkey 服务暂时不可用，请稍后重试";
         }
         return ResponseEntity.status(status).body(R.fail(status.value(), message));
+    }
+
+    /**
+     * 将敏感操作步进验证异常映射为稳定错误码与对应 HTTP 状态。
+     *
+     * <p>状态映射由 {@code SensitiveOperationErrorCode} 声明：403（缺证据/无因子/ACR 不可达）、
+     * 400（码错/请求非法）、410（挑战失效）、429（限流）、503（短信通道不可用）。
+     * 附加数据（如剩余尝试次数）进入信封 result 供前端分支。</p>
+     *
+     * @param exception 敏感操作异常
+     * @return 对应状态码与稳定错误码的统一失败响应
+     */
+    @ExceptionHandler(SensitiveOperationException.class)
+    public ResponseEntity<R<Object>> handleSensitiveOperationException(
+            SensitiveOperationException exception) {
+        log.warn("Sensitive operation rejected: code={}, message={}",
+                exception.getErrorCode(), exception.getMessage());
+        R<Object> body = exception.getDetails().isEmpty()
+                ? R.fail(exception.getErrorCode().httpStatus(), exception.getMessage())
+                : R.fail(exception.getErrorCode().httpStatus(), exception.getMessage(),
+                        new java.util.LinkedHashMap<>(exception.getDetails()));
+        return ResponseEntity.status(exception.getErrorCode().httpStatus())
+                .body(body.setErrorCode(exception.getErrorCode().name()));
     }
 
     /**

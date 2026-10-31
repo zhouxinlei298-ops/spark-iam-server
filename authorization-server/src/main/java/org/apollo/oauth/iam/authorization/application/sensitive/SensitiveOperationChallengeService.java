@@ -1,0 +1,411 @@
+package org.apollo.oauth.iam.authorization.application.sensitive;
+
+import com.github.sparkzxl.iam.core.assurance.FactorEvidence;
+import com.github.sparkzxl.iam.core.context.TenantId;
+import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
+import com.github.sparkzxl.iam.server.adaptive.AdaptiveAuthenticationRequest;
+import com.github.sparkzxl.iam.server.operation.OperationConfirmationEvidence;
+import com.github.sparkzxl.iam.server.operation.SensitiveOperation;
+import com.github.sparkzxl.iam.server.operation.SensitiveOperationRequirement;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
+import org.apollo.oauth.iam.authorization.application.exception.SensitiveOperationException;
+import org.apollo.oauth.iam.authorization.application.port.AdminAuthenticatedIdentityProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Service;
+
+/**
+ * 敏感操作步进挑战服务：挑战创建与因子验证（051 方案 §4.3-§4.5、§4.9）。
+ *
+ * <p>创建顺序 = 场景解析 → 可达性前置校验（因子、ACR、会话新鲜度）→ 限流 →
+ * 哈希计算 → SMS 发码 → Lua 原子保存（作旧+建新）；验证顺序 = 挑战加载 →
+ * 因子校验（失败计次 ≤5）→ 挑战即焚 → adapter.confirm 产一次性证据。
+ * 全部失败路径 fail-closed 并出审计。</p>
+ *
+ * <p>租户绑定：挑战键绑定工作租户（切换即失效，B7）；确认与证据绑定主体归属租户
+ * （框架 assertIdentity 要求）。操作哈希由服务端按注册表声明计算，前端不接触。</p>
+ *
+ * @author zhouxinlei
+ * @since 2026-10-31
+ */
+@Slf4j
+@Service
+@ConditionalOnProperty(prefix = "spark-iam", name = "enabled", havingValue = "true")
+public class SensitiveOperationChallengeService {
+
+    /**
+     * 挑战窗口（D2 常量）。
+     */
+    public static final Duration CHALLENGE_WINDOW = Duration.ofMinutes(5);
+    /**
+     * 证据窗口：验证成功后一次性证据的有效期。
+     */
+    public static final Duration EVIDENCE_WINDOW = Duration.ofMinutes(5);
+    /**
+     * 单挑战最大验证失败次数（D2 常量）。
+     */
+    public static final int MAX_ATTEMPTS = 5;
+    /**
+     * 挑战创建限流：次数 / 分钟 / 主体（D2 常量）。
+     */
+    public static final int CREATE_RATE_LIMIT = 5;
+
+    private static final String METHOD_TOTP = "TOTP";
+    private static final String METHOD_SMS_OTP = "SMS_OTP";
+
+    private final SensitiveOperationChallengeStore challengeStore;
+    private final SensitiveOperationEvidenceTracker evidenceTracker;
+    private final ApolloSensitiveOperationPolicy policy;
+    private final ApolloSensitiveOperationConfirmationAdapter confirmationAdapter;
+    private final SensitiveOperationFactorService factorService;
+    private final SensitiveOperationAuditPublisher auditPublisher;
+    private final AdminAuthenticatedIdentityProvider identityProvider;
+    private final CurrentTenantProvider currentTenantProvider;
+    private final Clock clock;
+
+    /**
+     * 创建步进挑战服务。
+     *
+     * @param challengeStore       挑战存储
+     * @param evidenceTracker      证据追踪
+     * @param policy               确认策略
+     * @param confirmationAdapter  确认适配器
+     * @param factorService        因子服务
+     * @param auditPublisher       审计发布器
+     * @param identityProvider     管理面身份端口
+     * @param currentTenantProvider 工作租户端口
+     * @param clock                时钟
+     */
+    public SensitiveOperationChallengeService(SensitiveOperationChallengeStore challengeStore,
+                                              SensitiveOperationEvidenceTracker evidenceTracker,
+                                              ApolloSensitiveOperationPolicy policy,
+                                              ApolloSensitiveOperationConfirmationAdapter confirmationAdapter,
+                                              SensitiveOperationFactorService factorService,
+                                              SensitiveOperationAuditPublisher auditPublisher,
+                                              AdminAuthenticatedIdentityProvider identityProvider,
+                                              CurrentTenantProvider currentTenantProvider,
+                                              Clock clock) {
+        this.challengeStore = challengeStore;
+        this.evidenceTracker = evidenceTracker;
+        this.policy = policy;
+        this.confirmationAdapter = confirmationAdapter;
+        this.factorService = factorService;
+        this.auditPublisher = auditPublisher;
+        this.identityProvider = identityProvider;
+        this.currentTenantProvider = currentTenantProvider;
+        this.clock = clock == null ? Clock.systemUTC() : clock;
+    }
+
+    /**
+     * 创建挑战。
+     *
+     * @param operationTypeName 场景名称（注册表枚举名）
+     * @param operationReference 操作引用
+     * @param params            请求参数（原始值；服务端归一并计算哈希）
+     * @param preferredMethod   首选验证方法；可空，默认按策略
+     * @return 挑战视图
+     * @throws SensitiveOperationException 全部拒绝路径（含审计）见 §7 矩阵
+     */
+    public SensitiveOperationChallengeView createChallenge(String operationTypeName,
+                                                           String operationReference,
+                                                           Map<String, String> params,
+                                                           String preferredMethod) {
+        SensitiveOperationType type = SensitiveOperationType.parse(operationTypeName);
+        if (type == null) {
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                    "sensitive operation type is not registered");
+        }
+        if (operationReference == null || operationReference.trim().isEmpty()) {
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                    "operation reference is required");
+        }
+        String reference = operationReference.trim();
+        AuthenticatedIdentity identity = identityProvider.requiredIdentity();
+        String homeTenant = identity.principal().tenantId();
+        String subject = identity.principal().subject();
+        String workTenant = currentTenantProvider.currentTenantId();
+        long userId = userId(subject);
+        String clientId = identityProvider.requiredClientId();
+
+        SensitiveOperationRequirement requirement = policy.evaluate(type, reference);
+
+        Set<String> available = factorService.availablePossessionMethods(homeTenant, userId);
+        Set<String> possession = orderedIntersection(available, requirement.allowedMethods());
+        if (possession.isEmpty()) {
+            auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
+                    requirement.policyVersion(), "FACTOR_REQUIRED", false);
+            throw new SensitiveOperationException(
+                    SensitiveOperationErrorCode.SENSITIVE_OPERATION_FACTOR_REQUIRED,
+                    "no usable verification factor is bound");
+        }
+        // B2 可达性前置：知识因子缺失（会话非密码建立）或会话过旧时，输码也必然失败，直接拒绝。
+        boolean knowledgeAvailable =
+                factorService.knowledgeEvidence(identity, clientId).isPresent();
+        boolean sessionFresh = identity.authenticatedAt() != null && Instant.now(clock)
+                .isBefore(identity.authenticatedAt().plus(requirement.maxAuthenticationAge()));
+        if (!knowledgeAvailable || !sessionFresh) {
+            auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
+                    requirement.policyVersion(), "ACR_UNAVAILABLE", false);
+            throw new SensitiveOperationException(
+                    SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
+                    "required assurance is unreachable for the current session");
+        }
+
+        if (!challengeStore.tryAcquireCreateQuota(workTenant, subject, CREATE_RATE_LIMIT,
+                Duration.ofMinutes(1).toMillis())) {
+            auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
+                    requirement.policyVersion(), "RATE_LIMITED", false);
+            throw new SensitiveOperationException(
+                    SensitiveOperationErrorCode.SENSITIVE_OPERATION_RATE_LIMITED,
+                    "challenge creation is rate limited");
+        }
+
+        String defaultMethod = possession.contains(preferredMethod) ? preferredMethod
+                : (possession.contains(requirement.defaultMethod()) ? requirement.defaultMethod()
+                        : possession.iterator().next());
+        Map<String, String> canonicalParams = canonicalizeParams(type, params);
+        String operationHash = SensitiveOperationHashCalculator.compute(type.name(), reference,
+                type.hashParams(), params);
+        Instant now = Instant.now(clock);
+
+        if (METHOD_SMS_OTP.equals(defaultMethod)) {
+            factorService.sendSmsCode(homeTenant, userId, subject);
+        }
+
+        SensitiveOperationChallenge challenge = new SensitiveOperationChallenge(
+                UUID.randomUUID().toString(), workTenant, subject, type.name(), reference,
+                canonicalParams, operationHash, possession, defaultMethod,
+                type.renderSummary(reference), now, now.plus(CHALLENGE_WINDOW));
+        challengeStore.save(challenge);
+        auditPublisher.challengeCreated(workTenant, subject, clientId, type.name(), reference,
+                requirement.policyVersion());
+        return new SensitiveOperationChallengeView(challenge.getChallengeId(),
+                new LinkedHashSet<>(possession), defaultMethod, challenge.getExpiresAt(),
+                challenge.getSummary());
+    }
+
+    /**
+     * 验证挑战并产出一次性执行证据。
+     *
+     * @param challengeId 挑战标识
+     * @param method      验证方法；可空时用挑战默认方法
+     * @param code        验证码
+     * @return 验证结果
+     * @throws SensitiveOperationException 码错（含剩余次数）、挑战失效等拒绝路径
+     */
+    public SensitiveOperationVerifyView verifyChallenge(String challengeId, String method,
+                                                        String code) {
+        if (challengeId == null || challengeId.trim().isEmpty() || code == null
+                || !code.trim().matches("[0-9]{6}")) {
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                    "challenge id and six-digit code are required");
+        }
+        AuthenticatedIdentity identity = identityProvider.requiredIdentity();
+        String homeTenant = identity.principal().tenantId();
+        String subject = identity.principal().subject();
+        String workTenant = currentTenantProvider.currentTenantId();
+        String clientId = identityProvider.requiredClientId();
+
+        SensitiveOperationChallenge challenge = challengeStore
+                .find(workTenant, subject, challengeId.trim())
+                .orElseThrow(this::challengeExpired);
+        String selectedMethod = method == null || method.trim().isEmpty()
+                ? challenge.getDefaultMethod() : method.trim();
+        if (!challenge.getMethods().contains(selectedMethod)) {
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                    "verification method is not available for this challenge");
+        }
+
+        Instant now = Instant.now(clock);
+        FactorEvidence possession;
+        try {
+            possession = METHOD_SMS_OTP.equals(selectedMethod)
+                    ? factorService.verifySms(homeTenant, userId(subject), subject, clientId,
+                            code.trim())
+                    : factorService.verifyTotp(homeTenant, userId(subject), subject, clientId,
+                            code.trim());
+        } catch (SensitiveOperationException exception) {
+            if (SensitiveOperationErrorCode.SENSITIVE_OPERATION_CODE_INVALID
+                    != exception.getErrorCode()) {
+                throw exception;
+            }
+            int attempts = challengeStore.recordFailedAttempt(workTenant, subject,
+                    challenge.getChallengeId(), MAX_ATTEMPTS);
+            if (attempts >= MAX_ATTEMPTS) {
+                auditPublisher.rejected(workTenant, subject, clientId, challenge.getOperationType(),
+                        challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
+                        "CODE_INVALID_MAX_ATTEMPTS", false);
+                throw challengeExpired();
+            }
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CODE_INVALID,
+                    "verification code is invalid", exception,
+                    remainingAttempts(MAX_ATTEMPTS - attempts));
+        }
+
+        SensitiveOperationChallenge consumed = challengeStore
+                .consume(workTenant, subject, challenge.getChallengeId())
+                .orElseThrow(this::challengeExpired);
+
+        SensitiveOperationType consumedType = SensitiveOperationType
+                .parse(consumed.getOperationType());
+        if (consumedType == null) {
+            throw challengeExpired();
+        }
+        SensitiveOperationRequirement requirement = policy.evaluate(consumedType,
+                consumed.getOperationReference());
+        List<FactorEvidence> evidence = new ArrayList<>();
+        factorService.knowledgeEvidence(identity, clientId).ifPresent(evidence::add);
+        evidence.add(possession);
+
+        SensitiveOperation operation = new SensitiveOperation(TenantId.of(homeTenant), subject,
+                consumed.getOperationType(), consumed.getOperationReference(),
+                consumed.getOperationHash(), now, now.plus(EVIDENCE_WINDOW));
+        AdaptiveAuthenticationRequest adaptiveRequest = new AdaptiveAuthenticationRequest(
+                TenantId.of(homeTenant), clientId, subject, consumed.getChallengeId(),
+                requirement.requiredAcr(), requirement.requiredAcr(),
+                "sensitive-operation-step-up", "host-policy", requirement.policyVersion());
+        OperationConfirmationEvidence confirmation;
+        try {
+            confirmation = confirmationAdapter.confirm(operation, identity, evidence,
+                    adaptiveRequest);
+        } catch (RuntimeException exception) {
+            // 挑战已焚、证据未落：fail-closed，须重新发起。
+            log.warn("Sensitive operation confirmation failed after verification: {}",
+                    exception.getMessage());
+            auditPublisher.rejected(workTenant, subject, clientId, consumed.getOperationType(),
+                    consumed.getOperationReference(), requirement.policyVersion(),
+                    "CONFIRMATION_FAILED", false);
+            throw challengeExpired();
+        }
+        evidenceTracker.record(subject, consumed.getOperationReference(),
+                Duration.between(now, confirmation.expiresAt()));
+        evidenceTracker.markMinted(homeTenant, subject, consumed.getOperationType(),
+                consumed.getOperationReference(), consumed.getOperationHash());
+        auditPublisher.verified(workTenant, subject, clientId, consumed.getOperationType(),
+                consumed.getOperationReference(), requirement.policyVersion(),
+                confirmation.achievedAcr());
+        return new SensitiveOperationVerifyView(true, confirmation.achievedAcr(),
+                confirmation.expiresAt());
+    }
+
+    private Map<String, Object> remainingAttempts(int remaining) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("remainingAttempts", Math.max(remaining, 0));
+        return details;
+    }
+
+    private SensitiveOperationException challengeExpired() {
+        return new SensitiveOperationException(
+                SensitiveOperationErrorCode.SENSITIVE_OPERATION_CHALLENGE_EXPIRED,
+                "sensitive operation challenge is expired or consumed");
+    }
+
+    private static Map<String, String> canonicalizeParams(SensitiveOperationType type,
+                                                          Map<String, String> params) {
+        Map<String, String> canonical = new LinkedHashMap<>();
+        if (params == null) {
+            return canonical;
+        }
+        for (String name : type.hashParams()) {
+            canonical.put(name, SensitiveOperationParamCanonicalizer.canonicalize(params.get(name)));
+        }
+        return canonical;
+    }
+
+    private static Set<String> orderedIntersection(Set<String> available, Set<String> allowed) {
+        Set<String> result = new LinkedHashSet<>();
+        for (String method : new String[]{METHOD_TOTP, METHOD_SMS_OTP}) {
+            if (available.contains(method) && allowed.contains(method)) {
+                result.add(method);
+            }
+        }
+        return result;
+    }
+
+    private static long userId(String subject) {
+        try {
+            return Long.parseLong(subject);
+        } catch (NumberFormatException exception) {
+            throw new IllegalStateException("admin subject is not a numeric user id");
+        }
+    }
+
+    /**
+     * 挑战视图。
+     */
+    public static final class SensitiveOperationChallengeView {
+        private final String challengeId;
+        private final Set<String> methods;
+        private final String defaultMethod;
+        private final Instant expiresAt;
+        private final String summary;
+
+        public SensitiveOperationChallengeView(String challengeId, Set<String> methods,
+                                                String defaultMethod, Instant expiresAt,
+                                                String summary) {
+            this.challengeId = challengeId;
+            this.methods = methods;
+            this.defaultMethod = defaultMethod;
+            this.expiresAt = expiresAt;
+            this.summary = summary;
+        }
+
+        public String getChallengeId() {
+            return challengeId;
+        }
+
+        public Set<String> getMethods() {
+            return methods;
+        }
+
+        public String getDefaultMethod() {
+            return defaultMethod;
+        }
+
+        public Instant getExpiresAt() {
+            return expiresAt;
+        }
+
+        public String getSummary() {
+            return summary;
+        }
+    }
+
+    /**
+     * 验证结果视图。
+     */
+    public static final class SensitiveOperationVerifyView {
+        private final boolean verified;
+        private final String achievedAcr;
+        private final Instant evidenceExpiresAt;
+
+        public SensitiveOperationVerifyView(boolean verified, String achievedAcr,
+                                             Instant evidenceExpiresAt) {
+            this.verified = verified;
+            this.achievedAcr = achievedAcr;
+            this.evidenceExpiresAt = evidenceExpiresAt;
+        }
+
+        public boolean isVerified() {
+            return verified;
+        }
+
+        public String getAchievedAcr() {
+            return achievedAcr;
+        }
+
+        public Instant getEvidenceExpiresAt() {
+            return evidenceExpiresAt;
+        }
+    }
+}

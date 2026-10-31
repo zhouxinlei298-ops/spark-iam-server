@@ -4,6 +4,7 @@ import com.github.sparkzxl.iam.core.observability.IamObservabilityEventListener;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.bff.domain.policy.BffTenantSwitchDenialReason;
 import org.apollo.oauth.bff.infrastructure.audit.BffTenantSwitchSecurityAuditIngress;
+import org.apollo.oauth.bff.infrastructure.sensitiveoperation.SensitiveOperationInvalidationClient;
 import org.apollo.oauth.bff.infrastructure.security.BffSession;
 import org.apollo.oauth.bff.infrastructure.security.BffSessionStore;
 import org.springframework.beans.factory.ObjectProvider;
@@ -22,6 +23,7 @@ public class TenantSwitchApplicationService {
 
     private final BffSessionStore bffSessionStore;
     private final BffTenantSwitchSecurityAuditIngress auditIngress;
+    private final SensitiveOperationInvalidationClient sensitiveOperationInvalidationClient;
     private final BffResponseAssembler responseAssembler;
     private final BffTenantSwitchPolicy tenantSwitchPolicy;
 
@@ -30,15 +32,18 @@ public class TenantSwitchApplicationService {
      *
      * @param bffSessionStore      BFF会话存储参数
      * @param auditIngressProvider 审计入口提供方参数
+     * @param invalidationClient   敏感操作作废客户端参数；{@code null} 表示未装配
      * @param responseAssembler    响应Assembler参数
      */
     public TenantSwitchApplicationService(BffSessionStore bffSessionStore,
                                           ObjectProvider<BffTenantSwitchSecurityAuditIngress> auditIngressProvider,
+                                          SensitiveOperationInvalidationClient invalidationClient,
                                           BffResponseAssembler responseAssembler) {
         this.bffSessionStore = bffSessionStore;
         BffTenantSwitchSecurityAuditIngress ingress = auditIngressProvider == null
                 ? null : auditIngressProvider.getIfAvailable();
         this.auditIngress = ingress == null ? BffTenantSwitchSecurityAuditIngress.NO_OP : ingress;
+        this.sensitiveOperationInvalidationClient = invalidationClient;
         this.responseAssembler = responseAssembler;
         this.tenantSwitchPolicy = new BffTenantSwitchPolicy();
     }
@@ -78,9 +83,24 @@ public class TenantSwitchApplicationService {
         if (!bffSessionStore.updateSession(session.withSelectedTenantId(normalizedTenantId))) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
         }
+        // 敏感操作上下文作废（051 B7）：切租户后旧工作租户下的活跃挑战与未消费证据一律失效。
+        invalidateSensitiveOperationContextQuietly(session.identity().principal().subject());
         log.info("BFF tenant context updated | subject={} tenantId={}",
                 session.identity().principal().subject(), normalizedTenantId);
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
+    private void invalidateSensitiveOperationContextQuietly(String subject) {
+        if (sensitiveOperationInvalidationClient == null) {
+            return;
+        }
+        try {
+            sensitiveOperationInvalidationClient.invalidateForSubject(subject);
+        } catch (RuntimeException exception) {
+            // 尽力而为：作废失败不阻断切换，挑战与证据由 TTL 兜底。
+            log.warn("BFF sensitive operation context invalidation failed | errorType={}",
+                    exception.getClass().getSimpleName());
+        }
     }
 
     boolean canSwitchTenant(BffSession session) {

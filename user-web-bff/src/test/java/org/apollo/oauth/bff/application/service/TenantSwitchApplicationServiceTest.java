@@ -46,7 +46,7 @@ class TenantSwitchApplicationServiceTest {
     void setUp() {
         sessionStore = new InMemoryBffSessionStore();
         when(auditIngressProvider.getIfAvailable()).thenReturn(auditIngress);
-        service = new TenantSwitchApplicationService(sessionStore, auditIngressProvider,
+        service = new TenantSwitchApplicationService(sessionStore, auditIngressProvider, null,
                 new BffResponseAssembler(new BffProperties(), null, new ObjectMapper(),
                         BffTestSupport.deploymentContract()));
     }

@@ -3,6 +3,7 @@ package org.apollo.oauth.administration.platform.application.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.util.List;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderDTO;
+import org.apollo.oauth.administration.platform.application.model.WorkOrderExecutionPreparation;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderExecuteDTO;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderSaveDTO;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderUpdateDTO;
@@ -74,11 +75,23 @@ public interface WorkOrderService {
     boolean deleteById(Long id);
 
     /**
-     * 执行工单SQL
+     * 执行前置准备：加载工单与数据源并完成全部廉价校验（存在性/状态/配置）。
      *
-     * @param executeDTO 执行请求DTO（含工单ID、执行人信息、验证码）
+     * <p>供执行端点在敏感操作证据消费之前调用（051 方案 T3：可预期失败发生在消费前，
+     * 不烧证据）；返回的准备结果必须原样传入 {@link #executePrepared}。</p>
+     *
+     * @param id 工单ID
+     * @return 执行准备结果
+     */
+    WorkOrderExecutionPreparation prepareExecution(Long id);
+
+    /**
+     * 执行已通过前置准备的工单SQL（纯副作用：写轨迹、执行SQL、更新状态）。
+     *
+     * @param preparation {@link #prepareExecution} 返回的准备结果
+     * @param executeDTO  执行请求DTO
      * @return boolean
      */
-    boolean executeSQLById(WorkOrderExecuteDTO executeDTO);
+    boolean executePrepared(WorkOrderExecutionPreparation preparation, WorkOrderExecuteDTO executeDTO);
 
 }

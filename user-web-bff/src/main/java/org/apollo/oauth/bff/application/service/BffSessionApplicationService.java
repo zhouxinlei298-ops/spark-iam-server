@@ -14,6 +14,7 @@ import javax.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.bff.domain.policy.BffObservabilityOperation;
 import org.apollo.oauth.bff.infrastructure.security.*;
+import org.apollo.oauth.bff.infrastructure.sensitiveoperation.SensitiveOperationInvalidationClient;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +34,7 @@ public class BffSessionApplicationService {
     private final IamObservabilityEventListener observabilityListener;
     private final BffResponseAssembler responseAssembler;
     private final TenantSwitchApplicationService tenantSwitchApplicationService;
+    private final SensitiveOperationInvalidationClient sensitiveOperationInvalidationClient;
 
     /**
      * BffSessionApplicationService构造器。
@@ -43,13 +45,15 @@ public class BffSessionApplicationService {
      * @param observabilityListener          observability监听器参数
      * @param responseAssembler              响应Assembler参数
      * @param tenantSwitchApplicationService 租户切换应用服务参数
+     * @param invalidationClient             敏感操作作废客户端参数；{@code null} 表示未装配
      */
     public BffSessionApplicationService(BffSessionStore bffSessionStore,
                                         BffSessionCookieService bffSessionCookieService,
                                         BffSessionTokenRevocationSupport tokenRevocationSupport,
                                         IamObservabilityEventListener observabilityListener,
                                         BffResponseAssembler responseAssembler,
-                                        TenantSwitchApplicationService tenantSwitchApplicationService) {
+                                        TenantSwitchApplicationService tenantSwitchApplicationService,
+                                        SensitiveOperationInvalidationClient invalidationClient) {
         this.bffSessionStore = bffSessionStore;
         this.bffSessionCookieService = bffSessionCookieService;
         this.tokenRevocationSupport = tokenRevocationSupport;
@@ -57,6 +61,7 @@ public class BffSessionApplicationService {
                 ? IamObservabilityEventListener.NO_OP : observabilityListener;
         this.responseAssembler = responseAssembler;
         this.tenantSwitchApplicationService = tenantSwitchApplicationService;
+        this.sensitiveOperationInvalidationClient = invalidationClient;
     }
 
     /**
@@ -136,10 +141,26 @@ public class BffSessionApplicationService {
             if (session.isPresent()) {
                 activeSessionFound = true;
                 tokenRevocationSupport.revokeQuietly(session.get());
+                // 敏感操作上下文作废（051 B7）：登出后该主体的活跃挑战与未消费证据一律失效。
+                invalidateSensitiveOperationContextQuietly(
+                        session.get().identity().principal().subject());
             }
             return activeSessionFound;
         }
         bffSessionCookieService.clear(response);
         return activeSessionFound;
+    }
+
+    private void invalidateSensitiveOperationContextQuietly(String subject) {
+        if (sensitiveOperationInvalidationClient == null) {
+            return;
+        }
+        try {
+            sensitiveOperationInvalidationClient.invalidateForSubject(subject);
+        } catch (RuntimeException exception) {
+            // 尽力而为：作废失败不阻断登出，挑战与证据由 TTL 兜底。
+            log.warn("BFF sensitive operation context invalidation failed | errorType={}",
+                    exception.getClass().getSimpleName());
+        }
     }
 }

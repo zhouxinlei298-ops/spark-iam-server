@@ -1,0 +1,48 @@
+package org.apollo.oauth.administration.shared.application.port;
+
+import java.util.Map;
+
+/**
+ * <p>
+ * 敏感操作执行守卫端口
+ * </p>
+ *
+ * <p>管理面执行端点在"廉价校验之后、纯副作用之前"调用本端口原子消费一次性步进证据
+ * （051 方案 T3）。实现由 IAM authorization 域提供；控制器只依赖本端口，
+ * 不直接引用 IAM 实现类型。全部失败路径 fail-closed 并出安全审计。</p>
+ *
+ * <p>场景名称与宿主注册表 {@code SensitiveOperationCatalog} 的枚举名一一对应，
+ * 以本端口的场景常量为管理面侧唯一书写点，一致性由 CI 断言锁定。</p>
+ *
+ * @author zhouxinlei
+ * @since 2026-10-31
+ */
+public interface SensitiveOperationGuardPort {
+
+    /**
+     * SQL 工单执行场景名（与后端注册表枚举名一致）。
+     */
+    String SQL_WORK_ORDER_EXECUTE = "SQL_WORK_ORDER_EXECUTE";
+
+    /**
+     * 消费一次性执行证据；灰度 audit-only 下缺证据放行并记告警审计。
+     *
+     * @param operationType      场景名（注册表枚举名）
+     * @param operationReference 操作引用
+     * @param params             请求参数（实现按注册表声明重算哈希）
+     * @return 执行凭据（audit-only 缺证据时 auditOnly 为 true，调用方仍须回调 reportExecution）
+     * @throws SensitiveOperationException enforce 模式缺证据 / 已消费 / 参数被改时抛出
+     *         （宿主统一异常，由管理面全局异常处理器渲染）
+     */
+    SensitiveOperationExecutionTicket requireExecutionPermission(String operationType,
+                                                                 String operationReference,
+                                                                 Map<String, String> params);
+
+    /**
+     * 业务执行结束后补 EXECUTED 审计（成功与失败都记录）。
+     *
+     * @param ticket    requireExecutionPermission 返回的执行凭据
+     * @param succeeded 业务执行是否成功
+     */
+    void reportExecution(SensitiveOperationExecutionTicket ticket, boolean succeeded);
+}

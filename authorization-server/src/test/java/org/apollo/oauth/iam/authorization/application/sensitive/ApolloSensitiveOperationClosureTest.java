@@ -120,17 +120,17 @@ class ApolloSensitiveOperationClosureTest {
                 .thenReturn(json.getValue(), (String) null);
 
         OperationConfirmationEvidence consumed = store.consume(TenantId.of("tenant-a"), "user-1",
-                "WORK_ORDER_EXECUTE", "operation-1", "hash-1", NOW).orElseThrow(
+                "SQL_WORK_ORDER_EXECUTE", "operation-1", "hash-1", NOW).orElseThrow(
                 () -> new AssertionError("evidence should be consumable"));
         assertEquals(evidence.expiresAt(), consumed.expiresAt());
 
-        assertFalse(store.consume(TenantId.of("tenant-a"), "user-1", "WORK_ORDER_EXECUTE",
+        assertFalse(store.consume(TenantId.of("tenant-a"), "user-1", "SQL_WORK_ORDER_EXECUTE",
                 "operation-1", "hash-1", NOW).isPresent());
         when(redisTemplate.execute(any(RedisScript.class), any(java.util.List.class)))
                 .thenReturn(json.getValue());
-        assertFalse(store.consume(TenantId.of("tenant-a"), "other-user", "WORK_ORDER_EXECUTE",
+        assertFalse(store.consume(TenantId.of("tenant-a"), "other-user", "SQL_WORK_ORDER_EXECUTE",
                 "operation-1", "hash-1", NOW).isPresent());
-        assertFalse(store.consume(TenantId.of("tenant-a"), "user-1", "WORK_ORDER_EXECUTE",
+        assertFalse(store.consume(TenantId.of("tenant-a"), "user-1", "SQL_WORK_ORDER_EXECUTE",
                 "operation-1", "hash-1", evidence.expiresAt()).isPresent());
     }
 
@@ -157,13 +157,13 @@ class ApolloSensitiveOperationClosureTest {
     }
 
     private SensitiveOperation operation() {
-        return new SensitiveOperation(TenantId.of("tenant-a"), "user-1", "WORK_ORDER_EXECUTE",
+        return new SensitiveOperation(TenantId.of("tenant-a"), "user-1", "SQL_WORK_ORDER_EXECUTE",
                 "operation-1", "hash-1", NOW.minusSeconds(1), NOW.plusSeconds(300));
     }
 
     private OperationConfirmationEvidence operationEvidence() {
         return new OperationConfirmationEvidence(TenantId.of("tenant-a"), "user-1",
-                "WORK_ORDER_EXECUTE", "operation-1", "hash-1", AcrLevel.MFA_STRONG.urn(),
+                "SQL_WORK_ORDER_EXECUTE", "operation-1", "hash-1", AcrLevel.MFA_STRONG.urn(),
                 Collections.singleton("WEBAUTHN"), NOW, NOW.plusSeconds(300), "policy-v1");
     }
 

@@ -1,7 +1,8 @@
 # 051 敏感操作 MFA 二次验证闭环方案
 
 - 日期：2026-10-31
-- 状态：设计定稿待评审，未实施
+- 状态：M1 已实施并验收通过（真实 Redis 集成测试 + 本地真机演练全绿）；M2 待实施
+- M1 提交：spark-iam-server（见本仓提交）、spark-user-web（见该仓提交）
 - 关联：`spark-iam/docs/implementation-plans/041-next-stage-milestones-20261019.md`（"敏感操作要求适当强度的重新验证"既定方向）；`050-introspection-scope-registration-plan-20261029.md`（管理面 CAS 先例）
 - 图：[闭环时序图](../diagrams/051-sensitive-operation-stepup-plan-20261031.drawio) · [交互状态机](../diagrams/051-sensitive-operation-stepup-interaction-20261031.drawio)（均在 [docs/diagrams](../diagrams/)，含 .svg/.png 导出物）
 - 跨仓库影响：`spark-iam-server`（契约与守卫，主仓）、`spark-user-web`（前端接入）；不改 `spark-iam` 框架
@@ -307,3 +308,43 @@ TTL 兜底：挑战与证据均 5min Redis TTL 自然过期，无需清扫任务
 | B15 | 实施注意项：MFA 弹窗与确认弹窗 z-index 叠加、文案 i18n、前端 MfaVerifyModal 的 email 分支为死代码（allowedMethods 不含 EMAIL）按挑战响应 methods 渲染 | M2 验收含 |
 
 **结论**：B1–B5 为必须改设计的真遗漏（已落入正文 §4.2/§4.4/§4.5/§8/D9/D10）；B6–B15 为已明确接受的边界与实施注意项。未发现推翻三段闭环架构本身的边界。
+
+---
+
+## 13. M1 实施记录（2026-10-31，已验收）
+
+### 13.1 实现落位（与设计的偏差均已注明）
+
+| 组件 | 位置 | 说明 |
+| --- | --- | --- |
+| 场景注册表 | `iam/authorization/application/sensitive/SensitiveOperationType` | M1 仅 `SQL_WORK_ORDER_EXECUTE`（tier/hashParams/summaryTemplate） |
+| 参数归一 + 哈希 | 同包 `SensitiveOperationParamCanonicalizer` / `SensitiveOperationHashCalculator` | canonicalizer 单测锁定黄金向量（B3） |
+| 挑战存储 | `infrastructure/repository/RedisSensitiveOperationChallengeStore` | 键 `spark_authorization:sensitive-op:challenge:{workTenant}:{subject}:{challengeId}`；Lua 原子"作旧+建新"（B6）、尝试计数超限作废、创建限流 INCR+PEXPIRE、主体级索引 |
+| 证据追踪 | `RedisSensitiveOperationEvidenceIndex`（端口 `SensitiveOperationEvidenceTracker`） | 主体级未消费证据索引（B7 作废用）+ 引用维度状态标记 `MINTED:<hash>` / `CONSUMED:<hash>`，守卫据此区分 EVIDENCE_MISSING / EVIDENCE_CONSUMED / HASH_MISMATCH（§7 三类原因可区分，实现补充设计） |
+| 策略改造 | `ApolloSensitiveOperationPolicy` | 注册表 tier 驱动，MFA 级 + TOTP/SMS_OTP/WEBAUTHN∩registry，maxAuthenticationAge=12h，方法不可达剔除而非抛异常 |
+| 因子服务 | `SensitiveOperationFactorService` | 复用登录侧同源内核（TOTP findActive+decrypt+verify、SMS 通道/验证码存储与登录共享键空间=统一频控 §4.8）；知识因子解析见 13.2 |
+| 挑战/验证端点 | `SensitiveOperationController`（`/admin/sensitive-operation/challenges[/{id}/verify]`） | 错误码 `SensitiveOperationErrorCode`（8 个，含实现补充的 INVALID_REQUEST/SMS_UNAVAILABLE）+ `GlobalExceptionHandler` 按码映射 400/403/410/429/503 |
+| 守卫门面 | `SensitiveOperationGuard` 实现 `administration/shared/application/port/SensitiveOperationGuardPort` | 管理面控制器只依赖端口（无 iam import，不增 StageOne 债）；T3 顺序=廉价校验→consume→副作用 |
+| 审计 | `SensitiveOperationAuditPublisher` | 四类事件 + reason_code；属性映射：POLICY_EVENT=场景名、TARGET_CLIENT_REFERENCE=操作引用、POLICY_ID=策略版本（框架 IamAuditAttribute schema 内，不扩字段） |
+| 工单接入 | `WorkOrderController.executeSQLById` + `WorkOrderService.prepareExecution/executePrepared` | 廉价校验前移（B10）；`WorkOrderExecuteDTO.mfaToken` 已删除 |
+| 上下文作废（B7） | `/internal/sensitive-operation/context-invalidations`（服务凭据）+ BFF `SensitiveOperationInvalidationClient` 钩子 | 挂 `TenantSwitchApplicationService.changeTenant` 与 `BffSessionApplicationService.clearSession`；尽力而为，失败由 TTL 兜底；两侧 service-token 经环境注入（bootstrap.yml 默认模板已配） |
+| 前端 | `api/sensitive-operation.ts`（场景常量+两 API，skipHandler+throwStandardError）、`useMfaAction` v2（六态状态机）、`MfaVerifyModal` v2（摘要上屏/methods 渲染无 email 死代码/60s 重发/倒计时/分段输码/内嵌绑定）、`ExecuteSQLModal` 对齐 | i18n 双语言 `mfa.*` 38 键（B15） |
+
+### 13.2 关键实施结论（B13/B10 与设计澄清）
+
+- **B13 结论（已确认并落地）**：`identity.authenticatedAt()` = **首次认证时刻**，refresh 流程显式保留（`IdentityResolver` 重建身份但保留原值）——`maxAuthenticationAge=12h` 的真实语义是"距初次登录 12h"，token 刷新不重置。副作用：刷新后 claims 由 DB 重载，登录期 stamp 的 amr/acr 丢失。因此**知识因子证据不依赖 claims.amr 存在与否**：amr 存在且不含 `pwd` → fail-closed（ACR_UNAVAILABLE）；amr 缺失（刷新重载）→ 按"BFF 密码登录建立的会话"处理（管理台登录仅密码通道，部署假设写入 `SensitiveOperationFactorService` javadoc，接入非密码登录通道时必须重新评审）。
+- **知识因子与持有因子的组合（§4.4 落地澄清）**：ACR `mfa` 要求 2 个不同类别；步进证据 = 会话知识因子（`PASSWORD`/KNOWLEDGE，verifiedAt=authenticatedAt，受 maxAuthenticationAge 约束）+ 挑战新产持有因子（TOTP/SMS_OTP/POSSESSION，verifiedAt=当下）。会话过旧在创建时前置拒绝（B2）。
+- **租户绑定（§4.5 落地澄清）**：挑战键绑定**工作租户**（切租户后 find 落空=天然失效）；确认与证据绑定**主体归属租户**（框架 `assertIdentity` 要求）；守卫消费按归属租户复核，工作租户数据隔离由业务查询租户行裁剪兜底。
+- **B10 结论**：SQL 工单场景廉价校验全部前移至 `prepareExecution`（存在性/状态/数据源配置），证据消费后仅剩纯副作用；首个场景无需接受"消费后失败"。实测一次"消费后业务失败"（演练数据 SQL 语法错）→ EXECUTED(FAILURE) 审计 + 重新发起需再次验证，语义符合 T3。
+- **自适应策略默认值（实现修正）**：`ApolloSensitiveOperationConfiguration` 原默认委托 `request -> null`（fail-closed=DENY）会使确认闭环在无宿主风控部署时必然失败。修正为"无风控 bean 时放行步进确认（强度由挑战因子保证），宿主装配风控后其决策优先；异常/缺决策仍由 fail-closed 包装器收敛为拒绝"。
+- **验证请求携带可选 `method`**（TOTP/SMS 码同为 6 位无法二义）：挑战响应的 defaultMethod / methods 驱动前端；方法切换经 challenges 接口重入（新挑战+SMS 发码），60s 冷却由短信键 TTL 服务端强制。
+
+### 13.3 验收证据
+
+- **单测/集成测试全绿**：canonicalizer 黄金向量（B3）、挑战服务拒绝路径、守卫三态区分、HTTP 错误契约（400/403/410/429 + errorCode 信封 + remainingAttempts）、`ApolloSensitiveOperationClosureTest` 扩展、authorization-server 全量 2100+ 用例通过；`SensitiveOperationRedisLocalE2ETest`（环境变量门控，真实 Redis db4）覆盖 Happy Path + 五条拒绝路径 + T1/T2/T4 重复触发 + B7 作废 + audit-only 放行与 AUDIT_ONLY 审计。
+- **本地真机演练（local profile + enforce=true + 真实 Redis/MySQL/Nacos + Vite dev server）**：
+  - Happy Path 全链路含内嵌绑定路径：登录 → 建单 → 执行确认 → 挑战 → 403 FACTOR_REQUIRED → 弹窗内嵌快速绑定 TOTP（不跳页）→ 自动回输码态 → 输码 → 验证成功静默执行 → 工单「执行成功」+ 列表自动刷新；重跑第二单走输码态（无需再绑定）。
+  - 直打 API 无证据：`POST /bff/admin/work-order/executeSQLById` → `403 {"errorCode":"SENSITIVE_OPERATION_REQUIRED"}`，工单保持待执行（廉价校验过、守卫拒、零副作用）；无 CSRF 头请求被 BFF 以 `csrf_forbidden` 拒绝。
+  - 审计出箱实测六类：CHALLENGE_CREATED / VERIFIED / EXECUTED(SUCCESS) / EXECUTED(FAILURE，业务失败) / REJECTED(FACTOR_REQUIRED×2) / REJECTED(EVIDENCE_MISSING)。
+  - mfaToken 死字段确认消失（执行请求体仅 id/executorName）。
+- **架构守卫全绿**：routes/configuration/layer/runtime 基线已同步登记（runtime.tsv +6 条 iam→administration 边均带移除条件；layer +2 条工单准备快照边；StageOne 基线 17 不变——守卫端口化到 `administration/shared/application/port` 后管理面控制器零 iam 引用）。

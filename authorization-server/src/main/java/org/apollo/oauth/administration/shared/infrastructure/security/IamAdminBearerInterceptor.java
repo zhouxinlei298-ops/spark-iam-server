@@ -19,6 +19,7 @@ import javax.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.iam.shared.context.ApolloOauthContextBinder;
 import org.apollo.oauth.sharedkernel.oauth.OauthConstant;
+import org.apollo.oauth.sharedkernel.security.AdminIdentityContextAttributes;
 import org.apollo.oauth.sharedkernel.security.SelfServiceTenantPolicy;
 import org.apollo.oauth.sharedkernel.security.TenantContextSignature;
 import org.apollo.security.keyring.api.BffTenantContextSigner;
@@ -126,6 +127,7 @@ public class IamAdminBearerInterceptor implements HandlerInterceptor {
         attributes.put(BaseContextConstants.JWT_KEY_ACCOUNT, identity.principal().username());
         attributes.put(BaseContextConstants.JWT_KEY_NAME, identity.principal().displayName());
         attributes.put("userType", identity.claims() != null ? identity.claims().get("userType") : null);
+        attributes.put(AdminIdentityContextAttributes.IDENTITY, identity);
         OauthContext oauthContext = OauthContext.of(registeredClientId, OauthContext.Source.ADMIN_BEARER)
                 .withTenantId(TenantId.of(effectiveTenantId))
                 .withAttribute("actorTenantId", actorTenantId)

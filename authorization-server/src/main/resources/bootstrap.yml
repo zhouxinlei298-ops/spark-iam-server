@@ -135,3 +135,12 @@ spark-iam:
     enabled: ${INTERACTION_COMPLETION_ENABLED:true}
     service-token: ${INTERACTION_COMPLETION_SERVICE_TOKEN:kJ2RnCssXzNfEQnyXBEfWWeg-VqHXgKyeb58b640-ns}
     ttl-seconds: 300
+  sensitive-operation:
+    # 敏感操作 MFA 二次验证（051）：enforce=false=audit-only 灰度（缺证据记告警不阻断），
+    # 前端接入收敛后切 true 固化为 enforce-only。
+    enforce: ${SENSITIVE_OPERATION_ENFORCE:false}
+    context-invalidation:
+      # 工作租户切换/登出时 BFF 经部署内部端点作废该主体全部活跃挑战与未消费证据（B7）。
+      # 两侧 service-token 同值（BFF 为 SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN）。
+      enabled: ${SENSITIVE_OPERATION_CONTEXT_INVALIDATION_ENABLED:true}
+      service-token: ${SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN:kJ2RnCssXzNfEQnyXBEfWWeg-VqHXgKyeb58b640-ns}

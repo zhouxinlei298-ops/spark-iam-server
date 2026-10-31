@@ -112,13 +112,13 @@ public final class BffTestSupport {
                         listenerProvider == null ? null : listenerProvider.getIfAvailable(),
                         responseAssembler);
         TenantSwitchApplicationService tenantSwitchService = new TenantSwitchApplicationService(
-                sessionStore, auditProvider, responseAssembler);
+                sessionStore, auditProvider, null, responseAssembler);
         BffSessionTokenRevocationSupport tokenRevocationSupport =
                 new BffSessionTokenRevocationSupport(tokenRevocation, registrationRepository);
         BffSessionApplicationService sessionService = new BffSessionApplicationService(
                 sessionStore, cookieService, tokenRevocationSupport,
                 listenerProvider == null ? null : listenerProvider.getIfAvailable(),
-                responseAssembler, tenantSwitchService);
+                responseAssembler, tenantSwitchService, null);
         return new BffService(authenticationService, sessionService, tenantSwitchService,
                 new AdminApiProxyApplicationService(adminApiClient));
     }

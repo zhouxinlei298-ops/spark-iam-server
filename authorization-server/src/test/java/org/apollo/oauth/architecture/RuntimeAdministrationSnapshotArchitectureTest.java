@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class RuntimeAdministrationSnapshotArchitectureTest {
-    /** 2026-10-23: legacy edges plus 2026-10-19..23 SMS OTP edges, named with removal conditions in runtime.tsv. */
-    private static final int LEGACY_NON_CONTRACT_EDGES = 23;
+    /** 2026-10-31: legacy edges plus 2026-10-19..23 SMS OTP edges plus 6 edges for the 051 step-up (SMS reuse, work-tenant context, guard port); named with removal conditions in runtime.tsv. */
+    private static final int LEGACY_NON_CONTRACT_EDGES = 29;
 
     @Test
     void noNewRuntimeDependencyOutsideStableContracts() throws IOException {

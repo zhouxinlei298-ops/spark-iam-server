@@ -28,6 +28,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.oauth.administration.platform.application.convert.WorkOrderConvert;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderDTO;
+import org.apollo.oauth.administration.platform.application.model.WorkOrderExecutionPreparation;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderExecuteDTO;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderFieldValueDTO;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderSaveDTO;
@@ -523,19 +524,33 @@ public class WorkOrderServiceImpl implements WorkOrderService {
      * {@inheritDoc}
      */
     @Override
-    public boolean executeSQLById(WorkOrderExecuteDTO executeDTO) {
-        Long id = executeDTO.getId();
-        // 1. 校验工单是否存在
+    public WorkOrderExecutionPreparation prepareExecution(Long id) {
+        // 廉价校验（051 T3）：存在性 / 状态 / 数据源配置，全部发生在敏感操作证据消费之前。
+        ArgumentAssert.notNull(id, "ID不能为空");
         WorkOrder workOrder = workOrderRepository.getById(id);
         ArgumentAssert.notNull(workOrder, "工单信息为空");
         Integer orderStatus = workOrder.getOrderStatus();
         ArgumentAssert.isFalse(orderStatus == 1, "工单状态为【执行成功】，不允许执行SQL");
-
         String orderDataBase = workOrder.getOrderDataBase();
-        ArgumentAssert.notBlank(workOrder.getOrderDataBase(), "工单数据库编码不能为空");
-        // 3. 获取数据源配置
+        ArgumentAssert.notBlank(orderDataBase, "工单数据库编码不能为空");
         DatasourceConfig datasourceConfig = datasourceConfigRepository.getByCode(orderDataBase);
         ArgumentAssert.notNull(datasourceConfig, "数据源未配置");
+        WorkOrderExecutionPreparation preparation = new WorkOrderExecutionPreparation();
+        preparation.setWorkOrder(workOrder);
+        preparation.setDatasourceConfig(datasourceConfig);
+        return preparation;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean executePrepared(WorkOrderExecutionPreparation preparation,
+                                   WorkOrderExecuteDTO executeDTO) {
+        WorkOrder workOrder = preparation.getWorkOrder();
+        DatasourceConfig datasourceConfig = preparation.getDatasourceConfig();
+        Long id = workOrder.getId();
+        String orderDataBase = workOrder.getOrderDataBase();
         // 4. 创建执行轨迹记录（状态=执行中）
         WorkOrderExecuteTrace trace = new WorkOrderExecuteTrace();
         trace.setWorkOrderId(workOrder.getId());

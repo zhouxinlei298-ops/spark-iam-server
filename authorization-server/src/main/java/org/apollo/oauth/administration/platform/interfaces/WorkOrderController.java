@@ -7,17 +7,21 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
+import java.util.Collections;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderDTO;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderExecuteDTO;
+import org.apollo.oauth.administration.platform.application.model.WorkOrderExecutionPreparation;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderExecuteTraceVO;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderSaveDTO;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderUpdateDTO;
 import org.apollo.oauth.administration.platform.application.model.WorkOrderVO;
 import org.apollo.oauth.administration.platform.application.service.WorkOrderExecuteTraceService;
 import org.apollo.oauth.administration.platform.application.service.WorkOrderService;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -39,6 +43,7 @@ public class WorkOrderController {
 
     private final WorkOrderService workOrderService;
     private final WorkOrderExecuteTraceService workOrderExecuteTraceService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 工单排序分页查询。
@@ -129,6 +134,10 @@ public class WorkOrderController {
     /**
      * 执行SQL（按主键）。
      *
+     * <p>敏感操作步进守卫（051 方案 T3）：顺序固定为 廉价校验（prepareExecution）→
+     * 证据原子消费（requireExecutionPermission）→ 纯副作用（executePrepared）；
+     * 缺证据 / 已消费 / 参数被改一律 403，业务失败不退回证据。</p>
+     *
      * @param executeDTO 执行请求参数
      * @return 是否成功
      */
@@ -136,7 +145,22 @@ public class WorkOrderController {
     @HttpRequestLog(value = "执行SQL")
     @PostMapping("/executeSQLById")
     public Boolean executeSQLById(@Validated @RequestBody WorkOrderExecuteDTO executeDTO) {
-        return workOrderService.executeSQLById(executeDTO);
+        WorkOrderExecutionPreparation preparation =
+                workOrderService.prepareExecution(executeDTO.getId());
+        SensitiveOperationExecutionTicket ticket =
+                sensitiveOperationGuard.requireExecutionPermission(
+                        SensitiveOperationGuardPort.SQL_WORK_ORDER_EXECUTE,
+                        preparation.getWorkOrder().getOrderNo(),
+                        Collections.singletonMap("id", String.valueOf(executeDTO.getId())));
+        boolean succeeded;
+        try {
+            succeeded = workOrderService.executePrepared(preparation, executeDTO);
+        } catch (RuntimeException exception) {
+            sensitiveOperationGuard.reportExecution(ticket, false);
+            throw exception;
+        }
+        sensitiveOperationGuard.reportExecution(ticket, succeeded);
+        return succeeded;
     }
 
     /**
