@@ -18,7 +18,7 @@
 2. ADR：[0014 匿名凭证与领域边界](../../knowledge-base/oauth-server-ddd/adr/0014-public-account-flow-credentials.md)、[0015 状态与一致性](../../knowledge-base/oauth-server-ddd/adr/0015-public-account-state-consistency.md)、[0016 防滥用与切换](../../knowledge-base/oauth-server-ddd/adr/0016-public-account-abuse-rollout.md)。0014–0016 均为提议，不冒充已接受决策。新增 [0017 独立凭据世代与在线失效](../../knowledge-base/oauth-server-ddd/adr/0017-public-reset-credential-generation.md) 已获用户确认方向，具体联动实施中。
 3. [详细设计 D1–D8](detailed-design.md)：接口/字段、状态、opaque 凭证、Redis 原子契约、数据库与恢复、配置、防御顺序、文件级步骤及 T01–T11 验收映射。
 4. [ALTCHA 人机挑战适配器设计](altcha-challenge-adapter-design.md)（2026-10-23 定稿，待实施）：挑战供应商选型、v2 协议自实现范围、端口扩展与 fail-closed 装配；时序图见 [docs/diagrams](../../diagrams/altcha-challenge-sequence-20261023.drawio)。
-5. 以下图册：先边界，再注册/重置，再状态和故障防御；详细异常条件以 D2–D7 表格为准。
+5. 以下图册（图源在 [docs/diagrams](../../diagrams/)，前缀 `public-registration-security-`）：先边界，再注册/重置，再状态和故障防御；详细异常条件以 D2–D7 表格为准。
 6. 已撤回的历史 MAC 提议：[公开测试向量](vectors/public-account-action-v1.json)与[离线校验脚本](vectors/verify_vectors.py)。不得作为当前验收依据。
 
 [恢复渠道与双数据库契约](recovery-database-contract.md)记录固定主体/版本、默认拒绝的渠道读取和 MySQL/PostgreSQL 的验证范围。
@@ -27,11 +27,11 @@
 
 | 图 | 可编辑源文件 | 预览 | 内容与限制 |
 | --- | --- | --- | --- |
-| 01 信任与职责边界 | [drawio](diagrams/01-trust-boundaries.drawio) | [SVG](diagrams/01-trust-boundaries.png) / [PNG](diagrams/01-trust-boundaries.png) | 职责与依赖示意，不代表网络部署顺序或新增领域 |
-| 02 注册交互流程 | [drawio](diagrams/02-registration-flow.drawio) | [SVG](diagrams/02-registration-flow.png) / [PNG](diagrams/02-registration-flow.png) | 邮箱/纯密码方式及拒绝控制；不是精确时延时序图 |
-| 03 重置交互流程 | [drawio](diagrams/03-reset-flow.drawio) | [SVG](diagrams/03-reset-flow.png) / [PNG](diagrams/03-reset-flow.png) | 所有权证明、事务及撤销保证 |
-| 04 状态迁移 | [drawio](diagrams/04-state-transitions.drawio) | [SVG](diagrams/04-state-transitions.png) / [PNG](diagrams/04-state-transitions.png) | 主路径、纯密码跳转、错误锁定与终态；重发/恢复规则以旁注及 D3 为准 |
-| 05 防御与故障恢复 | [drawio](diagrams/05-defense-recovery.drawio) | [SVG](diagrams/05-defense-recovery.png) / [PNG](diagrams/05-defense-recovery.png) | 廉价检查先行、预算、提交前后恢复与关闭 |
+| 01 信任与职责边界 | [drawio](../../diagrams/public-registration-security-01-trust-boundaries.drawio) | [PNG](../../diagrams/public-registration-security-01-trust-boundaries.png) | 职责与依赖示意，不代表网络部署顺序或新增领域 |
+| 02 注册交互流程 | [drawio](../../diagrams/public-registration-security-02-registration-flow.drawio) | [PNG](../../diagrams/public-registration-security-02-registration-flow.png) | 邮箱/纯密码方式及拒绝控制；不是精确时延时序图 |
+| 03 重置交互流程 | [drawio](../../diagrams/public-registration-security-03-reset-flow.drawio) | [PNG](../../diagrams/public-registration-security-03-reset-flow.png) | 所有权证明、事务及撤销保证 |
+| 04 状态迁移 | [drawio](../../diagrams/public-registration-security-04-state-transitions.drawio) | [PNG](../../diagrams/public-registration-security-04-state-transitions.png) | 主路径、纯密码跳转、错误锁定与终态；重发/恢复规则以旁注及 D3 为准 |
+| 05 防御与故障恢复 | [drawio](../../diagrams/public-registration-security-05-defense-recovery.drawio) | [PNG](../../diagrams/public-registration-security-05-defense-recovery.png) | 廉价检查先行、预算、提交前后恢复与关闭 |
 
 [图表规格](diagram-spec.md)记录布局与阅读约定；[设计检查记录](verification.md)区分文档检查与未执行的运行验证。
 

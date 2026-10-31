@@ -5,7 +5,7 @@
 
 > 判定顺序以本文档 §4 为准。旧的 `trusted-introspection-decision.drawio` 绘制于 050 之前的 YAML 清单模型，
 > 与现行 DB 标志模型不一致，属待更新历史图；050 的现行架构图见
-> `docs/implementation-plans/050-introspection-scope-registration-plan-20261029.drawio`。
+> `docs/diagrams/050-introspection-scope-registration-plan-20261029.drawio`。
 
 ## 1. 前置条件
 

@@ -49,6 +49,10 @@
 | [altcha-challenge-sequence-20261023](altcha-challenge-sequence-20261023.drawio) | 047 公开账号 ALTCHA 人机挑战的宿主内签发与本地校验时序：start 内联下发、Widget 求解、验签/KDF/绑定/Redis 一次性消费与 fail-closed 拒绝 |
 
 | [user-plaintext-reveal-flow-20261027](user-plaintext-reveal-flow-20261027.drawio) | 定向明文用户数据查询接口设计：调用方→授权服务器→数据保护/审计三泳道，单次 RPC 复用既有揭示门面（调用方登记、租户派生、purpose 矩阵、ATTEMPT/RESULT 审计、decrypt 端口） |
+| [051-sensitive-operation-stepup-plan-20261031](051-sensitive-operation-stepup-plan-20261031.drawio) | 敏感操作 MFA 二次验证闭环时序（创建挑战→验证因子→一次性消费执行，fail-closed 分支与审计位），正文 [051 方案](../implementation-plans/051-sensitive-operation-stepup-plan-20261031.md) |
+| [051-sensitive-operation-stepup-interaction-20261031](051-sensitive-operation-stepup-interaction-20261031.drawio) | MfaVerifyModal v2 交互状态机（无因子内嵌绑定、码错/失效/已消费/业务失败分支、取消零副作用），正文同上 §5.6 |
+| [050-introspection-scope-registration-plan-20261029](050-introspection-scope-registration-plan-20261029.drawio) | 内省范围登记化数据流三面（协议档案 CAS、a/b/c/d 闭环），正文 [050 方案](../implementation-plans/050-introspection-scope-registration-plan-20261029.md) |
+| [public-registration-security-01…05](public-registration-security-01-trust-boundaries.drawio)（02 注册流程 / 03 重置流程 / 04 状态迁移 / 05 防御恢复，同名前缀五张） | 公开注册安全图册：信任边界、注册/重置交互、状态迁移、防御与故障恢复；配套 [047 图册 README](../architecture/public-registration-security/README.md) |
 
 ## 设计对比
 
