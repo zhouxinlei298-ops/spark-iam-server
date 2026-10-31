@@ -90,13 +90,13 @@ public class AuthPageAppearanceView implements Serializable {
 
         private static final long serialVersionUID = 1L;
 
-        @ApiModelProperty("背景类型；B1 仅平台预设")
+        @ApiModelProperty("背景类型；PRESET 平台预设 / ASSET 租户受控资产")
         private String kind;
 
-        @ApiModelProperty("平台背景预设")
+        @ApiModelProperty("平台背景预设；kind=PRESET 时有效")
         private String preset;
 
-        @ApiModelProperty("资产地址；B1 固定为空")
+        @ApiModelProperty("资产地址；kind=ASSET 时为 /public/auth-assets/{id} 同源受控资产")
         private String assetUrl;
     }
 }

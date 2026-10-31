@@ -175,7 +175,6 @@ class PhaseZeroArchitectureBaselineTest {
                 "/admin/platform/platform-flow-definition",
                 "/admin/platform/platform-flow-execution",
                 "/admin/platform/scope-claim-mapper",
-                "/admin/platform/tenant-auth-page-asset",
                 "/admin/platform/tenant-email-config",
                 "/admin/platform/tenant-flow-definition",
                 "/admin/platform/tenant-flow-execution",
