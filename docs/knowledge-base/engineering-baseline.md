@@ -43,7 +43,7 @@ cd authorization-server && mvn spring-boot:run
 cd authorization-server && mvn clean package -Plocalization
 ```
 
-部分模块依赖私有 Nexus（如 `t.cngongbao.com:10003`），构建前确认网络与凭证可用；只有确实缺失访问条件时才判定为
+各模块私服依赖统一由 Maven settings.xml 收口提供（mirror `*,!central` + altDeploymentRepository），pom 不再声明仓库地址；构建前确认网络与凭证可用；只有确实缺失访问条件时才判定为
 阻塞，并说明阻塞点。
 
 ## 环境 Profile

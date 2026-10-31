@@ -15,7 +15,7 @@
 - **数据层**：MyBatis Plus · MapStruct（Bean 映射，与 Lombok 集成）· sparkzxl-cache-starter（缓存抽象）
 - **缓存 / 会话**：Redis
 - **数据库**：MySQL（脚本只维护一种方言）；KingbaseES / PostgreSQL 部署由 MySQL 结构一次性重建，不维护独立脚本
-- **构建**：Maven（私有 Nexus 仓库 `t.cngongbao.com:10003`）
+- **构建**：Maven（私服地址统一收口于 Maven settings.xml，不在 pom 中声明）
 
 ## 模块结构
 
@@ -30,7 +30,7 @@
 ## 环境要求
 
 - **JDK** 1.8
-- **Maven**（需能访问私有 Nexus `t.cngongbao.com:10003`，构建前确保内网 / VPN 可达）
+- **Maven**（需能访问私有 Nexus，构建前确保内网 / VPN 可达；私服地址见 Maven settings.xml）
 - **依赖中间件**：Nacos、Redis、MySQL（KingbaseES / PostgreSQL 由 MySQL 结构重建）
 
 ## 快速开始
