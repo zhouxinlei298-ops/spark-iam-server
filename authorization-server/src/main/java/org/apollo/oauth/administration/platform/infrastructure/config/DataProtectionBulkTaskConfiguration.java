@@ -2,7 +2,7 @@ package org.apollo.oauth.administration.platform.infrastructure.config;
 
 import org.apollo.oauth.administration.platform.infrastructure.job.DataProtectionBulkTaskPoller;
 import org.apollo.oauth.administration.shared.application.port.RequestContextScope;
-import org.apollo.oauth.protection.task.application.service.ProtectionBulkTaskExecutionService;
+import org.apollo.oauth.protection.application.service.ProtectionBulkTaskExecutionService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

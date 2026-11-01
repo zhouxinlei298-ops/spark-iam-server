@@ -2,9 +2,9 @@ package org.apollo.oauth.administration.platform.infrastructure.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import org.apollo.oauth.protection.catalog.BusinessProtectedEntityRegistry;
-import org.apollo.oauth.protection.catalog.ClassPathProtectionCatalogLoader;
-import org.apollo.oauth.protection.catalog.ProtectedEntityCatalog;
+import org.apollo.oauth.protection.application.port.BusinessProtectedEntityRegistry;
+import org.apollo.oauth.protection.infrastructure.adapter.ClassPathProtectionCatalogLoader;
+import org.apollo.oauth.protection.domain.model.ProtectedEntityCatalog;
 import org.apollo.oauth.protection.infrastructure.config.DataProtectionAdapterProperties;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +56,7 @@ class BusinessProtectedEntityRegistryImplTest {
                         "newBusinessType", Object.class, bulk));
         ProtectedEntityCatalog baseline = new ClassPathProtectionCatalogLoader(new DataProtectionAdapterProperties()).load();
         ProtectedEntityCatalog extension = new ProtectedEntityCatalog(java.util.Collections.singletonList(
-                new org.apollo.oauth.protection.catalog.ProtectedEntityDescriptor("newBusinessType", "NEW_BUSINESS",
+                new org.apollo.oauth.protection.domain.model.ProtectedEntityDescriptor("newBusinessType", "NEW_BUSINESS",
                         baseline.descriptors().get(0).getDescriptors())));
         BusinessProtectedEntityRegistry registry = new BusinessProtectedEntityRegistryImpl(java.util.Collections.singletonList(provider));
         ProtectedFieldBulkBusinessGateway gateway = new ProtectedFieldBulkBusinessGateway(extension,

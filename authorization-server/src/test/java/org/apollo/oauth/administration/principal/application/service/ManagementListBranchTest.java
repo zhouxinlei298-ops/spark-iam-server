@@ -15,7 +15,7 @@ import org.apollo.oauth.administration.principal.domain.repository.OrganizationG
 import org.apollo.oauth.administration.platform.domain.repository.AreaRepository;
 import org.apollo.oauth.administration.platform.domain.repository.DictRepository;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
-import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.application.port.UserCenterProtectionOperations;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +60,7 @@ class ManagementListBranchTest {
                 mock(AreaRepository.class),
                 mock(UserRoleRelationRepository.class), mock(org.apollo.oauth.administration.principal.domain.query.EnterpriseMemberQuery.class), mock(UserCenterProtectionOperations.class),
                 mock(ProtectedQueryCriteriaApplier.class), mock(CurrentTenantProvider.class),
-                mock(org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle.class));
+                mock(org.apollo.oauth.protection.application.port.ProtectedProjectionLifecycle.class));
         when(repository.list(any(QueryWrapper.class))).thenAnswer(invocation -> {
             QueryWrapper<?> wrapper = invocation.getArgument(0);
             assertThat(wrapper.getSqlSegment()).endsWith("LIMIT 500");

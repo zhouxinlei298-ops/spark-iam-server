@@ -282,6 +282,29 @@ administration/protection/interfaces/DataProtectionAdminController
 
 `HistoricalProtectedFieldMigrationCoordinator` 继续留在 `authorization-server`，负责扫描业务表、组织迁移范围、调用旧值解密策略和控制任务入口。它只能通过 `HistoricalProtectedFieldMigrationTableStore`、保护转换端口和 `UserCenterProtectionOperations` 使用 adapter 能力；adapter 不得反向引用 Coordinator 或其业务模型。
 
+### 3.3.1 2026-11-01 现状：单领域 DDD 三层
+
+上面的原始分包（`adapter / catalog / context / projection / query / mode / config / validation`），以及后续按 `mode / task / audit / projection / read / operation / administration / catalog` 切的八包结构，都已废弃。adapter 只服务一个领域（受保护字段治理），包结构统一为单领域 DDD 三层，与 `authorization-server` 的 `application / domain / infrastructure` 约定保持一致：
+
+```text
+data-protection-adapter/src/main/java/org/apollo/oauth/protection/
+├── application/
+│   ├── model/        # 应用模型：命令、查询、视图、结果、回调契约
+│   ├── port/         # 应用端口：宿主与外部实现依赖的稳定契约
+│   └── service/      # 用例编排：管理端、审计、批量任务、模式路由
+├── domain/
+│   ├── model/        # 领域模型：模式快照、状态/操作枚举、保护目录、主体值对象
+│   └── repository/   # 仓储接口
+└── infrastructure/
+    ├── adapter/      # 出站适配器：SDK 投影/揭示、classpath 目录加载
+    ├── config/       # 装配与配置属性
+    ├── entity/       # MyBatis-Plus 持久化实体
+    ├── mapper/       # Mapper 接口
+    └── repository/   # 仓储实现
+```
+
+Mapper 扫描同步收窄为单包：`@MapperScan("org.apollo.oauth.protection.infrastructure.mapper")`。宿主只依赖 `application.port`、`application.model`，以及由宿主编排的 `application.service`（批量任务执行/租约）；宿主 application 代码对 `domain`、`infrastructure` 和 `application.service` 的依赖由 `ProtectionFacadeDependencyGuardTest` 封闭。`domain/repository` 按本项目既有约定继续继承 MyBatis-Plus `IService` 并引用 `infrastructure.entity`，与 `administration/platform` 仓储风格一致；进一步纯化属于独立专项。
+
 ### 3.4 保护目录 JSON 契约
 
 数据保护消费范围继续以 `authorization-server/src/main/resources/protection` 的三个 JSON 为准，不另建数据库目录，也不把 JSON 复制到 adapter：
@@ -308,14 +331,14 @@ adapter 提供 `ClassPathProtectionCatalogLoader`，从 `classpath:protection/*.
 `UserCenterApplication` 扫描 `org.apollo.oauth`，adapter 使用同根包 `org.apollo.oauth.protection`，普通 `@Component`、`@Service` 和 `@Configuration` 会被主应用扫描发现。虽然不依赖自动配置入口，adapter 仍必须显式声明自己的 Mapper 和 XML：
 
 ```text
-data-protection-adapter/src/main/java/org/apollo/oauth/protection/config/
+data-protection-adapter/src/main/java/org/apollo/oauth/protection/infrastructure/config/
 └── DataProtectionAdapterConfiguration
 ```
 
 Mapper 和 XML 装配契约固定为：
 
 ```text
-@MapperScan("org.apollo.oauth.protection.**.mapper")
+@MapperScan("org.apollo.oauth.protection.infrastructure.mapper")
 mapper-locations:
   - classpath*:mapper/*.xml
   - classpath*:mapper/protection/**/*.xml

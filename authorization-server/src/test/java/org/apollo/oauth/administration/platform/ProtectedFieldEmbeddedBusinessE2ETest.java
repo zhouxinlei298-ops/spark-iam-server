@@ -16,8 +16,8 @@ import org.apollo.oauth.administration.principal.application.service.UserService
 import org.apollo.oauth.administration.principal.domain.repository.UserRepository;
 import org.apollo.oauth.administration.platform.application.service.ProtectedFieldRevealApplicationService;
 import org.apollo.oauth.bootstrap.IamServerApplication;
-import org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository;
-import org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFieldValue;
+import org.apollo.oauth.protection.domain.repository.ProtectedFieldValueRepository;
+import org.apollo.oauth.protection.infrastructure.entity.ProtectedFieldValue;
 import org.apollo.protection.embedded.audit.LoggingOperationAuditWriter;
 import org.apollo.protection.embedded.client.EmbeddedDataProtectionClient;
 import org.apollo.protection.protection.domain.port.OperationAuditPort;

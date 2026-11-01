@@ -19,8 +19,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
-import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
-import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle;
+import org.apollo.oauth.protection.application.port.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.application.port.ProtectedProjectionLifecycle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

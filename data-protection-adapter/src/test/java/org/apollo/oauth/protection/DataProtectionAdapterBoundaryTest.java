@@ -1,16 +1,17 @@
 package org.apollo.oauth.protection;
 
-import org.apache.ibatis.annotations.Mapper;
-import org.junit.jupiter.api.Test;
-import org.mybatis.spring.annotation.MapperScan;
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.stream.Stream;
+import org.apache.ibatis.annotations.Mapper;
+import org.apollo.oauth.protection.infrastructure.config.DataProtectionAdapterConfiguration;
+import org.apollo.oauth.protection.infrastructure.config.DataProtectionAdapterProperties;
+import org.junit.jupiter.api.Test;
+import org.mybatis.spring.annotation.MapperScan;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -30,7 +31,7 @@ class DataProtectionAdapterBoundaryTest {
 
         assertThat(mapperScan).isNotNull();
         assertThat(mapperScan.basePackages())
-                .containsExactly("org.apollo.oauth.protection.**.infrastructure.mapper");
+                .containsExactly("org.apollo.oauth.protection.infrastructure.mapper");
         assertThat(mapperScan.annotationClass()).isEqualTo(Mapper.class);
         assertThat(org.apollo.oauth.protection.infrastructure.config.DataProtectionAdapterProperties.class
                 .getAnnotation(ConfigurationProperties.class)).isNotNull();

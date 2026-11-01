@@ -20,9 +20,9 @@ import org.apollo.oauth.administration.principal.domain.repository.SocialUserRep
 import org.apollo.oauth.administration.principal.infrastructure.entity.SocialProvider;
 import org.apollo.oauth.administration.principal.infrastructure.entity.SocialProviderConfig;
 import org.apollo.oauth.administration.principal.infrastructure.entity.SocialUser;
-import org.apollo.oauth.protection.operation.ProtectionWritePlan;
-import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
-import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle;
+import org.apollo.oauth.protection.application.model.ProtectionWritePlan;
+import org.apollo.oauth.protection.application.port.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.application.port.ProtectedProjectionLifecycle;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

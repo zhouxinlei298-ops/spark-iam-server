@@ -10,7 +10,7 @@ import org.apollo.oauth.administration.shared.contract.sociallogin.SocialUserReg
 import org.apollo.oauth.administration.shared.contract.sociallogin.SocialUserRegistrationCommand;
 import org.apollo.oauth.administration.shared.contract.sociallogin.SocialRegisteredUserSnapshot;
 import org.apollo.oauth.administration.shared.infrastructure.utils.PasswordUtils;
-import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.application.port.UserCenterProtectionOperations;
 import org.springframework.stereotype.Component;
 
 /**

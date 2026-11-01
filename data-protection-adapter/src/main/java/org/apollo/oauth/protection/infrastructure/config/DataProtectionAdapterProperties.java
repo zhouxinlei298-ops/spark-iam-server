@@ -19,7 +19,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class DataProtectionAdapterProperties {
 
     /** 主应用同根包下 adapter Mapper 的显式扫描根。 */
-    private String mapperBasePackage = "org.apollo.oauth.protection.**.infrastructure.mapper";
+    private String mapperBasePackage = "org.apollo.oauth.protection.infrastructure.mapper";
 
     /** Mapper XML 资源位置；authorization-server 的 MyBatis 配置保持等价值。 */
     private List<String> mapperLocations = Arrays.asList(

@@ -28,8 +28,8 @@ import org.apollo.oauth.administration.principal.domain.repository.UserRepositor
 import org.apollo.oauth.administration.principal.infrastructure.entity.Enterprise;
 import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 import org.apollo.oauth.bootstrap.IamServerApplication;
-import org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository;
-import org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFieldValue;
+import org.apollo.oauth.protection.domain.repository.ProtectedFieldValueRepository;
+import org.apollo.oauth.protection.infrastructure.entity.ProtectedFieldValue;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;

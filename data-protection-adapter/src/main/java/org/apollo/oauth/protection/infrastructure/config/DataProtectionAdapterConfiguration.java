@@ -1,15 +1,15 @@
 package org.apollo.oauth.protection.infrastructure.config;
 
-import org.apollo.oauth.protection.mode.application.service.ProtectionModeStateStore;
-import org.apollo.oauth.protection.catalog.ClassPathProtectionCatalogLoader;
-import org.apollo.oauth.protection.catalog.ProtectedEntityCatalog;
-import org.apollo.oauth.protection.operation.DirectModeOperations;
-import org.apollo.oauth.protection.operation.ProtectedModeOperations;
-import org.apollo.oauth.protection.operation.ProtectionModeRouter;
-import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
+import org.apache.ibatis.annotations.Mapper;
+import org.apollo.oauth.protection.application.port.ProtectionModeStateStore;
+import org.apollo.oauth.protection.application.port.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.application.service.DirectModeOperations;
+import org.apollo.oauth.protection.application.service.ProtectedModeOperations;
+import org.apollo.oauth.protection.application.service.ProtectionModeRouter;
+import org.apollo.oauth.protection.domain.model.ProtectedEntityCatalog;
+import org.apollo.oauth.protection.infrastructure.adapter.ClassPathProtectionCatalogLoader;
 import org.apollo.protection.sdk.mapping.ProtectedEntityScanner;
 import org.apollo.protection.sdk.write.ProtectionTransactionOperations;
-import org.apache.ibatis.annotations.Mapper;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -35,7 +35,7 @@ import org.springframework.context.annotation.Primary;
  */
 @Configuration
 @EnableConfigurationProperties(DataProtectionAdapterProperties.class)
-@MapperScan(basePackages = "org.apollo.oauth.protection.**.infrastructure.mapper", annotationClass = Mapper.class)
+@MapperScan(basePackages = "org.apollo.oauth.protection.infrastructure.mapper", annotationClass = Mapper.class)
 public class DataProtectionAdapterConfiguration {
 
     /**

@@ -11,10 +11,10 @@ import org.apollo.oauth.administration.platform.application.model.ProtectedField
 import org.apollo.oauth.administration.platform.application.model.ProtectedFieldRevealAuditResult;
 import org.apollo.oauth.administration.platform.application.model.PageResult;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
-import org.apollo.oauth.protection.audit.application.ProtectedFieldRevealAuditOperations;
-import org.apollo.oauth.protection.audit.model.ProtectedFieldRevealAuditPage;
-import org.apollo.oauth.protection.audit.model.ProtectedFieldRevealAuditPageQuery;
-import org.apollo.oauth.protection.audit.model.ProtectedFieldRevealAuditRecordView;
+import org.apollo.oauth.protection.application.port.ProtectedFieldRevealAuditOperations;
+import org.apollo.oauth.protection.application.model.ProtectedFieldRevealAuditPage;
+import org.apollo.oauth.protection.application.model.ProtectedFieldRevealAuditPageQuery;
+import org.apollo.oauth.protection.application.model.ProtectedFieldRevealAuditRecordView;
 import org.springframework.stereotype.Service;
 
 /**

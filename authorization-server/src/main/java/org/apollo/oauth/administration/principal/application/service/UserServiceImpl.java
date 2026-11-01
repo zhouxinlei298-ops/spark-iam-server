@@ -48,10 +48,10 @@ import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnu
 import org.apollo.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
 import org.apollo.oauth.administration.shared.infrastructure.cache.UserCodeCacheKeyBuilder;
 import org.apollo.oauth.administration.shared.infrastructure.utils.PasswordUtils;
-import org.apollo.oauth.protection.operation.ProtectionWritePlan;
-import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
-import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
-import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle;
+import org.apollo.oauth.protection.application.model.ProtectionWritePlan;
+import org.apollo.oauth.protection.application.port.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.application.model.UserCenterWriteOutcome;
+import org.apollo.oauth.protection.application.port.ProtectedProjectionLifecycle;
 import org.apollo.protection.sdk.spring.ProtectedOperation;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaHolder;

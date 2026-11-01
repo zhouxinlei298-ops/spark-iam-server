@@ -1,9 +1,9 @@
 package org.apollo.oauth.administration.platform.infrastructure.adapter;
 
 import javax.annotation.PostConstruct;
-import org.apollo.oauth.protection.catalog.BusinessProtectedEntityRegistry;
-import org.apollo.oauth.protection.catalog.ProtectedEntityCatalog;
-import org.apollo.oauth.protection.catalog.ProtectedEntityDescriptor;
+import org.apollo.oauth.protection.application.port.BusinessProtectedEntityRegistry;
+import org.apollo.oauth.protection.domain.model.ProtectedEntityCatalog;
+import org.apollo.oauth.protection.domain.model.ProtectedEntityDescriptor;
 import org.apollo.protection.sdk.mapping.ProtectedEntityScanner;
 import org.springframework.stereotype.Component;
 

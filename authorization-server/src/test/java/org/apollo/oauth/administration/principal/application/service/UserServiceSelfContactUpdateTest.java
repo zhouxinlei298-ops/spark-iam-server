@@ -17,12 +17,12 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 import org.apollo.oauth.administration.platform.application.service.UserProtectionService;
 import org.apollo.oauth.administration.platform.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
-import org.apollo.oauth.protection.operation.ProtectionUpdateCommand;
-import org.apollo.oauth.protection.operation.ProtectionSaveCommand;
-import org.apollo.oauth.protection.operation.ProtectionWritePlan;
-import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
-import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
-import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle;
+import org.apollo.oauth.protection.application.model.ProtectionUpdateCommand;
+import org.apollo.oauth.protection.application.model.ProtectionSaveCommand;
+import org.apollo.oauth.protection.application.model.ProtectionWritePlan;
+import org.apollo.oauth.protection.application.port.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.application.model.UserCenterWriteOutcome;
+import org.apollo.oauth.protection.application.port.ProtectedProjectionLifecycle;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -118,7 +118,7 @@ class UserServiceSelfContactUpdateTest {
         when(userRepository.update(any(LambdaUpdateWrapper.class))).thenReturn(true);
         when(userCenterProtectionOperations.save(any(User.class), eq("tenant-a"), eq(42L), any()))
                 .thenAnswer(invocation -> {
-                    org.apollo.oauth.protection.operation.ProtectionBusinessMutation<ProtectionSaveCommand, Boolean>
+                    org.apollo.oauth.protection.application.model.ProtectionBusinessMutation<ProtectionSaveCommand, Boolean>
                             mutation = invocation.getArgument(3);
                     mutation.execute(mock(ProtectionSaveCommand.class));
                     return new UserCenterWriteOutcome<>(Boolean.TRUE, Collections.emptyMap());
@@ -148,7 +148,7 @@ class UserServiceSelfContactUpdateTest {
                 email ? "n***@example.test" : "138****1111");
         when(userCenterProtectionOperations.update(any(User.class), eq("tenant-a"), eq(42L),
                 anyCollection(), any())).thenAnswer(invocation -> {
-            org.apollo.oauth.protection.operation.ProtectionBusinessMutation<ProtectionUpdateCommand, Boolean>
+            org.apollo.oauth.protection.application.model.ProtectionBusinessMutation<ProtectionUpdateCommand, Boolean>
                     mutation = invocation.getArgument(4);
             mutation.execute(new TestUpdateCommand(invocation.getArgument(0), writePlan));
             return new UserCenterWriteOutcome<>(Boolean.TRUE, writePlan.maskedValues());

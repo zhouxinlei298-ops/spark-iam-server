@@ -513,8 +513,8 @@ abstract class PublicAccountOperationDatabaseTest {
                 org.mockito.Mockito.mock(org.apollo.oauth.administration.principal.domain.repository.UserRoleRelationRepository.class);
         org.apollo.oauth.administration.principal.domain.repository.UserConsentRepository consents =
                 org.mockito.Mockito.mock(org.apollo.oauth.administration.principal.domain.repository.UserConsentRepository.class);
-        org.apollo.oauth.protection.operation.UserCenterProtectionOperations protection =
-                org.mockito.Mockito.mock(org.apollo.oauth.protection.operation.UserCenterProtectionOperations.class);
+        org.apollo.oauth.protection.application.port.UserCenterProtectionOperations protection =
+                org.mockito.Mockito.mock(org.apollo.oauth.protection.application.port.UserCenterProtectionOperations.class);
         org.mockito.Mockito.when(users.save(org.mockito.ArgumentMatchers.any())).thenAnswer(call -> business.insert() == 1);
         org.apollo.oauth.administration.principal.infrastructure.entity.Role role =
                 new org.apollo.oauth.administration.principal.infrastructure.entity.Role();
@@ -522,13 +522,13 @@ abstract class PublicAccountOperationDatabaseTest {
         org.mockito.Mockito.when(roles.getOne(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(false))).thenReturn(role);
         org.mockito.Mockito.when(relations.save(org.mockito.ArgumentMatchers.any())).thenReturn(true);
         org.mockito.Mockito.when(consents.save(org.mockito.ArgumentMatchers.any())).thenReturn(false, true);
-        org.apollo.oauth.protection.operation.UserCenterWriteOutcome<Boolean> outcome =
-                org.mockito.Mockito.mock(org.apollo.oauth.protection.operation.UserCenterWriteOutcome.class);
+        org.apollo.oauth.protection.application.model.UserCenterWriteOutcome<Boolean> outcome =
+                org.mockito.Mockito.mock(org.apollo.oauth.protection.application.model.UserCenterWriteOutcome.class);
         org.mockito.Mockito.when(outcome.getValue()).thenReturn(true);
         org.mockito.Mockito.when(protection.save(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("tenant-a"),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenAnswer(call -> {
-                    org.apollo.oauth.protection.operation.ProtectionBusinessMutation<
-                            org.apollo.oauth.protection.operation.ProtectionSaveCommand, Boolean> mutation = call.getArgument(3);
+                    org.apollo.oauth.protection.application.model.ProtectionBusinessMutation<
+                            org.apollo.oauth.protection.application.model.ProtectionSaveCommand, Boolean> mutation = call.getArgument(3);
                     mutation.execute(null);
                     return outcome;
                 });

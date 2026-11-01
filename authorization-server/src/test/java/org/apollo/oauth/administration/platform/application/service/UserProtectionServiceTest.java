@@ -9,7 +9,7 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 import org.apollo.oauth.administration.platform.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.platform.domain.model.ProtectionOwnerType;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
-import org.apollo.oauth.protection.read.application.ProtectedFieldProjectionReader;
+import org.apollo.oauth.protection.application.port.ProtectedFieldProjectionReader;
 import org.apollo.protection.sdk.exception.ProtectedWriteException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

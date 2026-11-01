@@ -10,8 +10,8 @@ import org.apollo.oauth.administration.principal.infrastructure.mapper.Enterpris
 import org.apollo.oauth.administration.platform.infrastructure.adapter.BusinessProtectedEntityRegistryImpl;
 import org.apollo.oauth.administration.platform.infrastructure.adapter.ProtectedEntityRegistration;
 import org.apollo.oauth.administration.platform.infrastructure.adapter.ProtectedFieldBulkBusinessGateway;
-import org.apollo.oauth.protection.catalog.ClassPathProtectionCatalogLoader;
-import org.apollo.oauth.protection.catalog.ProtectedEntityCatalog;
+import org.apollo.oauth.protection.infrastructure.adapter.ClassPathProtectionCatalogLoader;
+import org.apollo.oauth.protection.domain.model.ProtectedEntityCatalog;
 import org.apollo.oauth.protection.infrastructure.config.DataProtectionAdapterProperties;
 import org.apollo.protection.sdk.mapping.ProtectedEntityScanner;
 import org.apollo.protection.sdk.exception.ProtectedWriteException;

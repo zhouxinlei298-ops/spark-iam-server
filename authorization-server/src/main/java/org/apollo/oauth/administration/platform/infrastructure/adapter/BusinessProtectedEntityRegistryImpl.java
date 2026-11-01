@@ -6,7 +6,7 @@ import org.apollo.oauth.administration.platform.application.port.ProtectedFieldR
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import org.apollo.oauth.protection.catalog.BusinessProtectedEntityRegistry;
+import org.apollo.oauth.protection.application.port.BusinessProtectedEntityRegistry;
 import org.springframework.stereotype.Component;
 
 /**

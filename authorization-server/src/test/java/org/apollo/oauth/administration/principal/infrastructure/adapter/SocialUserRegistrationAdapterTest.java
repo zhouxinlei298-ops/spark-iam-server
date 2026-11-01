@@ -4,8 +4,8 @@ import org.apollo.oauth.administration.principal.domain.repository.UserRepositor
 import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 import org.apollo.oauth.administration.shared.contract.sociallogin.SocialUserRegistrationCommand;
 import org.apollo.oauth.administration.shared.contract.sociallogin.SocialRegisteredUserSnapshot;
-import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
-import org.apollo.oauth.protection.operation.ProtectionBusinessMutation;
+import org.apollo.oauth.protection.application.port.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.application.model.ProtectionBusinessMutation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

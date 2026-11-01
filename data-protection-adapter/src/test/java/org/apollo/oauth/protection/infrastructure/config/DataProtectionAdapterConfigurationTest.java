@@ -1,23 +1,23 @@
 package org.apollo.oauth.protection.infrastructure.config;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
 import org.apache.ibatis.session.SqlSessionFactory;
-import org.apollo.oauth.protection.catalog.ProtectedEntityCatalog;
-import org.apollo.oauth.protection.mode.application.service.ProtectionModeStateStore;
-import org.apollo.oauth.protection.operation.DirectModeOperations;
-import org.apollo.oauth.protection.operation.ProtectedModeOperations;
-import org.apollo.oauth.protection.operation.ProtectionModeRouter;
-import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.application.port.ProtectionModeStateStore;
+import org.apollo.oauth.protection.application.port.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.application.service.DirectModeOperations;
+import org.apollo.oauth.protection.application.service.ProtectedModeOperations;
+import org.apollo.oauth.protection.application.service.ProtectionModeRouter;
+import org.apollo.oauth.protection.domain.model.ProtectedEntityCatalog;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 /**
  * 数据保护适配装配测试。

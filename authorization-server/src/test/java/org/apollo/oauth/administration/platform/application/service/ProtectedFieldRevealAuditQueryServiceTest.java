@@ -13,10 +13,10 @@ import java.util.Collections;
 import org.apollo.oauth.administration.platform.application.model.ProtectedFieldRevealAuditQuery;
 import org.apollo.oauth.administration.platform.application.model.ProtectedFieldRevealAuditResult;
 import org.apollo.oauth.administration.platform.application.model.PageResult;
-import org.apollo.oauth.protection.audit.application.ProtectedFieldRevealAuditOperations;
-import org.apollo.oauth.protection.audit.model.ProtectedFieldRevealAuditPage;
-import org.apollo.oauth.protection.audit.model.ProtectedFieldRevealAuditPageQuery;
-import org.apollo.oauth.protection.audit.model.ProtectedFieldRevealAuditRecordView;
+import org.apollo.oauth.protection.application.port.ProtectedFieldRevealAuditOperations;
+import org.apollo.oauth.protection.application.model.ProtectedFieldRevealAuditPage;
+import org.apollo.oauth.protection.application.model.ProtectedFieldRevealAuditPageQuery;
+import org.apollo.oauth.protection.application.model.ProtectedFieldRevealAuditRecordView;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 

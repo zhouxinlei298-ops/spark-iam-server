@@ -14,12 +14,12 @@ import org.apollo.oauth.administration.principal.domain.repository.UserRepositor
 import org.apollo.oauth.administration.principal.domain.repository.UserRoleRelationRepository;
 import org.apollo.oauth.administration.principal.infrastructure.entity.Enterprise;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
-import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
-import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
-import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle;
+import org.apollo.oauth.protection.application.port.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.application.model.UserCenterWriteOutcome;
+import org.apollo.oauth.protection.application.port.ProtectedProjectionLifecycle;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
-import org.apollo.oauth.protection.operation.ProtectionBusinessMutation;
-import org.apollo.oauth.protection.operation.ProtectionSaveCommand;
+import org.apollo.oauth.protection.application.model.ProtectionBusinessMutation;
+import org.apollo.oauth.protection.application.model.ProtectionSaveCommand;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 

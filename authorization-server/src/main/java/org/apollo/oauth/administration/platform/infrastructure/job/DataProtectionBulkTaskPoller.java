@@ -7,9 +7,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.platform.infrastructure.config.DataProtectionBulkTaskProperties;
 import org.apollo.oauth.administration.shared.application.port.RequestContextScope;
-import org.apollo.oauth.protection.task.application.service.ProtectionBulkTaskExecutionService;
-import org.apollo.oauth.protection.task.application.service.ProtectionBulkTaskLease;
-import org.apollo.oauth.protection.task.domain.model.ProtectionBulkTaskStatus;
+import org.apollo.oauth.protection.application.service.ProtectionBulkTaskExecutionService;
+import org.apollo.oauth.protection.application.model.ProtectionBulkTaskLease;
+import org.apollo.oauth.protection.domain.model.ProtectionBulkTaskStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**

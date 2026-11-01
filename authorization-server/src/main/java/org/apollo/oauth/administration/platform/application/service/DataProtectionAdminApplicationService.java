@@ -7,12 +7,12 @@ import org.apollo.oauth.administration.platform.application.model.ProtectionTask
 import org.apollo.oauth.administration.platform.application.model.ProtectionTaskVO;
 import org.apollo.oauth.administration.shared.application.port.AuthenticatedUserContext;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
-import org.apollo.oauth.protection.administration.application.ProtectionAdministrationOperations;
-import org.apollo.oauth.protection.administration.model.ProtectionModeSwitchCommand;
-import org.apollo.oauth.protection.administration.model.ProtectionModeView;
-import org.apollo.oauth.protection.administration.model.ProtectionTaskCreateCommand;
-import org.apollo.oauth.protection.administration.model.ProtectionTaskFieldView;
-import org.apollo.oauth.protection.administration.model.ProtectionTaskView;
+import org.apollo.oauth.protection.application.port.ProtectionAdministrationOperations;
+import org.apollo.oauth.protection.application.model.ProtectionModeSwitchCommand;
+import org.apollo.oauth.protection.application.model.ProtectionModeView;
+import org.apollo.oauth.protection.application.model.ProtectionTaskCreateCommand;
+import org.apollo.oauth.protection.application.model.ProtectionTaskFieldView;
+import org.apollo.oauth.protection.application.model.ProtectionTaskView;
 import org.apollo.oauth.sharedkernel.oauth.OauthConstant;
 import org.springframework.stereotype.Service;
 

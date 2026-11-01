@@ -24,11 +24,11 @@ import org.apollo.oauth.administration.platform.application.port.RevealCallerPro
 import org.apollo.oauth.administration.platform.application.port.RevealCallerRegistry;
 import org.apollo.oauth.administration.platform.application.service.ProtectionDescriptorRegistry;
 import org.apollo.oauth.administration.platform.domain.model.ProtectionOwnerType;
-import org.apollo.oauth.protection.read.application.ProtectedFieldRevealOperations;
-import org.apollo.oauth.protection.read.model.ProtectedProjectionView;
-import org.apollo.oauth.protection.read.model.ProtectedRevealItemCommand;
-import org.apollo.oauth.protection.read.model.ProtectedRevealItemOutcome;
-import org.apollo.oauth.protection.read.model.ProtectedRevealRequest;
+import org.apollo.oauth.protection.application.port.ProtectedFieldRevealOperations;
+import org.apollo.oauth.protection.application.model.ProtectedProjectionView;
+import org.apollo.oauth.protection.application.model.ProtectedRevealItemCommand;
+import org.apollo.oauth.protection.application.model.ProtectedRevealItemOutcome;
+import org.apollo.oauth.protection.application.model.ProtectedRevealRequest;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.protection.sdk.descriptor.ProtectionDescriptor;
 import org.apollo.protection.sdk.exception.DataProtectionClientException;

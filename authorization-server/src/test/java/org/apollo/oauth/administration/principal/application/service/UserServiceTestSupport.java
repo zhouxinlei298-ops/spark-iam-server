@@ -13,8 +13,8 @@ import org.apollo.oauth.administration.principal.domain.repository.UserRoleRelat
 import org.apollo.oauth.administration.principal.domain.repository.executor.RBACExecutorFactory;
 import org.apollo.oauth.administration.platform.application.service.UserProtectionService;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
-import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
-import org.apollo.oauth.protection.read.application.ProtectedProjectionLifecycle;
+import org.apollo.oauth.protection.application.port.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.application.port.ProtectedProjectionLifecycle;
 import org.apollo.protection.sdk.spring.ProtectedQueryCriteriaApplier;
 
 /**

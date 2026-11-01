@@ -18,8 +18,8 @@ import org.apollo.oauth.administration.shared.domain.constant.enums.RBACModelEnu
 import org.apollo.oauth.administration.shared.domain.constant.enums.RelationTypeEnum;
 import org.apollo.oauth.administration.shared.domain.constant.enums.UserTypeEnum;
 import org.apollo.oauth.administration.shared.infrastructure.utils.PasswordUtils;
-import org.apollo.oauth.protection.operation.UserCenterProtectionOperations;
-import org.apollo.oauth.protection.operation.UserCenterWriteOutcome;
+import org.apollo.oauth.protection.application.port.UserCenterProtectionOperations;
+import org.apollo.oauth.protection.application.model.UserCenterWriteOutcome;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

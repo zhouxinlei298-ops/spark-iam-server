@@ -6,9 +6,9 @@ import org.apollo.oauth.administration.platform.application.port.ProtectedFieldB
 import org.apollo.oauth.administration.platform.application.port.ProtectedFieldRegistryPort;
 import java.util.Map;
 import org.apollo.protection.sdk.exception.ProtectedWriteException;
-import org.apollo.oauth.protection.catalog.ProtectedEntityCatalog;
-import org.apollo.oauth.protection.catalog.ProtectedEntityDescriptor;
-import org.apollo.oauth.protection.task.application.service.ProtectionBulkBusinessGateway;
+import org.apollo.oauth.protection.domain.model.ProtectedEntityCatalog;
+import org.apollo.oauth.protection.domain.model.ProtectedEntityDescriptor;
+import org.apollo.oauth.protection.application.port.ProtectionBulkBusinessGateway;
 import org.springframework.stereotype.Component;
 
 /**

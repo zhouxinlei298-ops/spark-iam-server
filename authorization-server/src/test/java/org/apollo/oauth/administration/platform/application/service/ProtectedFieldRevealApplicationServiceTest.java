@@ -13,11 +13,11 @@ import org.apollo.oauth.administration.principal.domain.repository.EnterpriseRep
 import org.apollo.oauth.administration.platform.application.service.ProtectionDescriptorRegistry;
 import org.apollo.oauth.administration.platform.domain.model.ProtectionOwnerType;
 import org.apollo.oauth.administration.platform.application.port.RevealCallerProvider;
-import org.apollo.oauth.protection.read.application.ProtectedFieldRevealOperations;
-import org.apollo.oauth.protection.read.model.ProtectedProjectionView;
-import org.apollo.oauth.protection.read.model.ProtectedRevealItemCommand;
-import org.apollo.oauth.protection.read.model.ProtectedRevealItemOutcome;
-import org.apollo.oauth.protection.read.model.ProtectedRevealRequest;
+import org.apollo.oauth.protection.application.port.ProtectedFieldRevealOperations;
+import org.apollo.oauth.protection.application.model.ProtectedProjectionView;
+import org.apollo.oauth.protection.application.model.ProtectedRevealItemCommand;
+import org.apollo.oauth.protection.application.model.ProtectedRevealItemOutcome;
+import org.apollo.oauth.protection.application.model.ProtectedRevealRequest;
 import org.apollo.protection.sdk.descriptor.ProtectionDescriptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

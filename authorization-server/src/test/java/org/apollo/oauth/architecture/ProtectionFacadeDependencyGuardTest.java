@@ -59,10 +59,10 @@ class ProtectionFacadeDependencyGuardTest {
                 .and().resideOutsideOfPackage("org.apollo.oauth.protection..")
                 .should().dependOnClassesThat()
                 .haveFullyQualifiedName(
-                        "org.apollo.oauth.protection.projection.domain.repository.ProtectedFieldValueRepository")
+                        "org.apollo.oauth.protection.domain.repository.ProtectedFieldValueRepository")
                 .orShould().dependOnClassesThat()
                 .haveFullyQualifiedName(
-                        "org.apollo.oauth.protection.projection.infrastructure.entity.ProtectedFieldValue")
+                        "org.apollo.oauth.protection.infrastructure.entity.ProtectedFieldValue")
                 .orShould().dependOnClassesThat()
                 .haveFullyQualifiedName("org.apollo.protection.sdk.projection.ProtectedFieldValueStore")
                 .orShould().dependOnClassesThat()
@@ -89,12 +89,9 @@ class ProtectionFacadeDependencyGuardTest {
                 .that().resideInAPackage("org.apollo.oauth..application..")
                 .and().resideOutsideOfPackage("org.apollo.oauth.protection..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        "org.apollo.oauth.protection.audit.domain..",
-                        "org.apollo.oauth.protection.audit.infrastructure..",
-                        "org.apollo.oauth.protection.catalog..",
-                        "org.apollo.oauth.protection.mode..",
-                        "org.apollo.oauth.protection.projection..",
-                        "org.apollo.oauth.protection.task..");
+                        "org.apollo.oauth.protection.domain..",
+                        "org.apollo.oauth.protection.infrastructure..",
+                        "org.apollo.oauth.protection.application.service..");
 
         rule.check(PRODUCTION_CLASSES);
     }
