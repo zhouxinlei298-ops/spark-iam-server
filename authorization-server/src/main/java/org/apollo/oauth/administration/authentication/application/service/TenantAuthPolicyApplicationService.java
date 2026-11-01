@@ -1,6 +1,7 @@
 package org.apollo.oauth.administration.authentication.application.service;
 
 import java.util.Optional;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.platform.application.service.PersistentSessionCeilingService;
 import org.apollo.oauth.administration.authentication.application.model.AuthPageAppearanceView;
@@ -35,6 +36,7 @@ public class TenantAuthPolicyApplicationService {
     private final TenantAuthPolicyProjectionProvider projectionProvider;
     private final PersistentSessionCeilingService persistentSessionCeilingService;
     private final TenantAuthPageAppearanceResolver appearanceResolver;
+    private final MeterRegistry meterRegistry;
 
     /**
      * 创建租户登录页公开策略应用服务
@@ -42,13 +44,16 @@ public class TenantAuthPolicyApplicationService {
      * @param projectionProvider              租户登录页策略投影提供者（租户 + 登录策略）
      * @param persistentSessionCeilingService 持久会话硬上限服务
      * @param appearanceResolver              appearance解析器参数
+     * @param meterRegistry                   指标注册器（公开策略命中埋点，接口层保持只依赖应用服务）
      */
     public TenantAuthPolicyApplicationService(TenantAuthPolicyProjectionProvider projectionProvider,
                                               PersistentSessionCeilingService persistentSessionCeilingService,
-                                              TenantAuthPageAppearanceResolver appearanceResolver) {
+                                              TenantAuthPageAppearanceResolver appearanceResolver,
+                                              MeterRegistry meterRegistry) {
         this.projectionProvider = projectionProvider;
         this.persistentSessionCeilingService = persistentSessionCeilingService;
         this.appearanceResolver = appearanceResolver;
+        this.meterRegistry = meterRegistry;
     }
 
     /**
@@ -58,6 +63,12 @@ public class TenantAuthPolicyApplicationService {
      * @return 公开策略；租户不存在或禁用时返回空
      */
     public Optional<PublicTenantAuthPolicyView> publicPolicy(String tenant) {
+        Optional<PublicTenantAuthPolicyView> policy = resolvePublicPolicy(tenant);
+        meterRegistry.counter("authpage.policy.tenant", "result", policy.isPresent() ? "found" : "not-found").increment();
+        return policy;
+    }
+
+    private Optional<PublicTenantAuthPolicyView> resolvePublicPolicy(String tenant) {
         TenantAuthPolicyProjection projection = projectionProvider.projection(tenant);
         if (!projection.tenantEnabled()) {
             return Optional.empty();

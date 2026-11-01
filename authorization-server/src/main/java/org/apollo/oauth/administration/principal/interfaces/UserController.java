@@ -164,7 +164,7 @@ public class UserController {
      * @return 受影响行数
      */
     @ApiOperation(value = "用户信息新增", httpMethod = "POST", response = Long.class)
-    @HttpRequestLog(value = "用户信息新增")
+    @HttpRequestLog(value = "用户信息新增", request = false)
     @OptLogRecord(category = "用户信息", template = "新增用户「#{[name]}」（账号：#{[username]}）")
     @PostMapping("/save")
     public Long saveUser(@Validated @RequestBody UserSaveDTO userSaveDto) {

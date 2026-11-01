@@ -31,7 +31,7 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class ApolloWebAuthnCredentialStore implements WebAuthnCredentialStore {
-    private final PasskeyCredentialMapper mapper;
+    protected final PasskeyCredentialMapper mapper;
     private final Clock clock;
 
     /**
@@ -135,7 +135,7 @@ public class ApolloWebAuthnCredentialStore implements WebAuthnCredentialStore {
                 .setVersion(0);
     }
 
-    private static WebAuthnCredentialRecord toRecord(PasskeyCredentialEntity entity) {
+    protected static WebAuthnCredentialRecord toRecord(PasskeyCredentialEntity entity) {
         return new WebAuthnCredentialRecord(entity.getTenantId(), String.valueOf(entity.getUserId()),
                 decode(entity.getCredentialId()), decode(entity.getUserHandle()), entity.getPublicKey(),
                 entity.getSignCount() == null ? 0 : entity.getSignCount(),
@@ -145,7 +145,7 @@ public class ApolloWebAuthnCredentialStore implements WebAuthnCredentialStore {
                 entity.getTransports());
     }
 
-    private static String encode(byte[] value) {
+    protected static String encode(byte[] value) {
         if (value == null || value.length == 0) throw new IllegalArgumentException("binary value is required");
         return Base64.getUrlEncoder().withoutPadding().encodeToString(value);
     }
@@ -158,7 +158,7 @@ public class ApolloWebAuthnCredentialStore implements WebAuthnCredentialStore {
         }
     }
 
-    private static Long parseLong(String value) {
+    protected static Long parseLong(String value) {
         try {
             return value == null ? null : Long.valueOf(value);
         } catch (NumberFormatException ex) {
@@ -166,7 +166,7 @@ public class ApolloWebAuthnCredentialStore implements WebAuthnCredentialStore {
         }
     }
 
-    private LocalDateTime now() {
+    protected LocalDateTime now() {
         return LocalDateTime.ofInstant(Instant.now(clock), ZoneId.systemDefault());
     }
 }

@@ -1,5 +1,6 @@
 package org.apollo.oauth.iam.authorization.infrastructure.mapper;
 
+import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import java.time.LocalDateTime;
 import org.apache.ibatis.annotations.Mapper;
@@ -13,9 +14,15 @@ import org.apollo.oauth.iam.authorization.infrastructure.entity.UserVerification
  * 用户附加验证凭据 Mapper。
  * </p>
  * <p>
- * 该表属于 0020 认证切换表：查询 / 覆盖 / 停用显式绑定 tenant_id 与 user_id，激活与失败计数按已按租户读取的凭据主键更新。
- * 本表已纳入 MyBatis-Plus 隐式租户拦截：TOTP / 短信 / 恢复码校验只在交互接口层与后台管理入口发生，两者都在请求边界
- * 绑定一次租户；隐式条件与显式谓词同时生效，不一致时命中 0 行，fail-closed。
+ * 该表属于 0020 认证切换表：查询 / 覆盖 / 停用显式绑定 tenant_id 与 user_id，激活与成功/失败计数按已按租户读取的凭据主键更新。
+ * 本表已纳入 MyBatis-Plus 隐式租户拦截：登录交互、个人自服务与敏感操作守卫入口都在请求边界绑定一次租户，
+ * 隐式条件与显式谓词同时生效，不一致时命中 0 行，fail-closed。
+ * </p>
+ * <p>
+ * 例外（051 敏感操作步进专用，{@code ForStepUp} 后缀）：管理员切换工作租户后，请求上下文是工作租户，
+ * 而凭据属于主体归属租户。仅步进链路使用的方法声明方法级 {@code @InterceptorIgnore(tenantLine = "true")}，
+ * 只由显式 {@code tenant_id} 谓词（来自已认证身份的归属租户）限定；共享路径一律保留隐式租户双保险
+ * （P5 契约测试登记并限定其调用方）。
  * </p>
  *
  * @author zhouxinlei
@@ -40,27 +47,75 @@ public interface UserVerificationCredentialMapper extends BaseMapper<UserVerific
                                                 @Param("method") String method);
 
     /**
+     * 步进专用查询：管理员处于工作租户上下文时按主体归属租户读取激活凭据。
+     *
+     * @param tenantId 租户 ID（主体归属租户）
+     * @param userId   用户 ID
+     * @param method   附加验证方法
+     * @return 凭据实体
+     */
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("SELECT * FROM sys_user_verification_credential WHERE tenant_id = #{tenantId} "
+            + "AND user_id = #{userId} AND verification_method = #{method} AND status = 'ACTIVE' LIMIT 1")
+    UserVerificationCredentialEntity findActiveForStepUp(@Param("tenantId") String tenantId,
+                                                         @Param("userId") Long userId,
+                                                         @Param("method") String method);
+
+    /**
      * 记录成功并清零连续失败计数。
      *
-     * @param id  凭据 ID
-     * @param now 应用侧当前时间
+     * @param tenantId 租户 ID（凭据所属租户）
+     * @param id       凭据 ID
+     * @param now      应用侧当前时间
      * @return 影响行数
      */
     @Update("UPDATE sys_user_verification_credential SET failure_count = 0, locked_until = NULL, "
             + "last_used_at = #{now}, verified_at = #{now}, "
-            + "updated_at = #{now} WHERE id = #{id} AND status = 'ACTIVE'")
-    int recordSuccess(@Param("id") Long id, @Param("now") LocalDateTime now);
+            + "updated_at = #{now} WHERE id = #{id} AND tenant_id = #{tenantId} AND status = 'ACTIVE'")
+    int recordSuccess(@Param("tenantId") String tenantId, @Param("id") Long id,
+                      @Param("now") LocalDateTime now);
+
+    /**
+     * 步进专用成功回写：工作租户上下文中按凭据自身租户回写。
+     *
+     * @param tenantId 租户 ID（凭据所属租户）
+     * @param id       凭据 ID
+     * @param now      应用侧当前时间
+     * @return 影响行数
+     */
+    @InterceptorIgnore(tenantLine = "true")
+    @Update("UPDATE sys_user_verification_credential SET failure_count = 0, locked_until = NULL, "
+            + "last_used_at = #{now}, verified_at = #{now}, "
+            + "updated_at = #{now} WHERE id = #{id} AND tenant_id = #{tenantId} AND status = 'ACTIVE'")
+    int recordSuccessForStepUp(@Param("tenantId") String tenantId, @Param("id") Long id,
+                               @Param("now") LocalDateTime now);
 
     /**
      * 记录失败；连续第五次失败时锁定凭据。
      *
-     * @param id  凭据 ID
-     * @param now 应用侧当前时间
+     * @param tenantId 租户 ID（凭据所属租户）
+     * @param id       凭据 ID
+     * @param now      应用侧当前时间
      * @return 影响行数
      */
     @Update("UPDATE sys_user_verification_credential SET failure_count = failure_count + 1, "
-            + "updated_at = #{now} WHERE id = #{id} AND status = 'ACTIVE'")
-    int recordFailure(@Param("id") Long id, @Param("now") LocalDateTime now);
+            + "updated_at = #{now} WHERE id = #{id} AND tenant_id = #{tenantId} AND status = 'ACTIVE'")
+    int recordFailure(@Param("tenantId") String tenantId, @Param("id") Long id,
+                      @Param("now") LocalDateTime now);
+
+    /**
+     * 步进专用失败计数：工作租户上下文中按凭据自身租户计数（跨租户步进失败不得静默漏计）。
+     *
+     * @param tenantId 租户 ID（凭据所属租户）
+     * @param id       凭据 ID
+     * @param now      应用侧当前时间
+     * @return 影响行数
+     */
+    @InterceptorIgnore(tenantLine = "true")
+    @Update("UPDATE sys_user_verification_credential SET failure_count = failure_count + 1, "
+            + "updated_at = #{now} WHERE id = #{id} AND tenant_id = #{tenantId} AND status = 'ACTIVE'")
+    int recordFailureForStepUp(@Param("tenantId") String tenantId, @Param("id") Long id,
+                               @Param("now") LocalDateTime now);
 
     /**
      * 查询指定实例的凭据，包含尚未确认的绑定。

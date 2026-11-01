@@ -75,6 +75,15 @@ public class PasskeyCredentialRepositoryImpl implements PasskeyCredentialReposit
 
     /** {@inheritDoc} */
     @Override
+    public List<PasskeyCredential> findActiveByUserForStepUp(String tenantId, long userId) {
+        return credentialMapper.selectActiveByUserForStepUp(tenantId, userId)
+                .stream()
+                .map(PasskeyCredentialRepositoryImpl::toDomain)
+                .collect(Collectors.toList());
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public List<PasskeyCredential> findForManagementByUser(String tenantId, long userId) {
         List<PasskeyCredentialEntity> passkeyCredentialEntityList = credentialMapper.selectList(new LambdaQueryWrapper<PasskeyCredentialEntity>()
                 .eq(PasskeyCredentialEntity::getTenantId, tenantId)

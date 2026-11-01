@@ -58,6 +58,7 @@ class SensitiveOperationChallengeServiceTest {
     private SensitiveOperationAuditPublisher auditPublisher;
     private AdminAuthenticatedIdentityProvider identityProvider;
     private CurrentTenantProvider currentTenantProvider;
+    private SensitiveOperationTargetLabelProvider targetLabelProvider;
     private SensitiveOperationChallengeService service;
 
     @BeforeEach
@@ -74,9 +75,11 @@ class SensitiveOperationChallengeServiceTest {
         auditPublisher = mock(SensitiveOperationAuditPublisher.class);
         identityProvider = mock(AdminAuthenticatedIdentityProvider.class);
         currentTenantProvider = mock(CurrentTenantProvider.class);
+        targetLabelProvider = mock(SensitiveOperationTargetLabelProvider.class);
+        lenient().when(targetLabelProvider.label(any(), anyString())).thenReturn(Optional.empty());
         service = new SensitiveOperationChallengeService(challengeStore, evidenceTracker, policy,
                 confirmationAdapter, factorService, auditPublisher, identityProvider,
-                currentTenantProvider, Clock.fixed(NOW, ZoneOffset.UTC));
+                currentTenantProvider, targetLabelProvider, Clock.fixed(NOW, ZoneOffset.UTC));
         lenient().when(identityProvider.requiredIdentity()).thenReturn(identity());
         lenient().when(identityProvider.requiredClientId()).thenReturn(CLIENT_ID);
         lenient().when(currentTenantProvider.currentTenantId()).thenReturn(WORK_TENANT);
@@ -152,9 +155,10 @@ class SensitiveOperationChallengeServiceTest {
 
     @Test
     void createSendsSmsAndSendsBeforePersistWhenSmsIsDefault() {
+        // SMS 只适用于 Tier-2（Tier-1 要求 mfa-strong，仅 WEBAUTHN）。
         when(factorService.availablePossessionMethods(eq(HOME_TENANT), anyLong()))
                 .thenReturn(new LinkedHashSet<>(java.util.Arrays.asList("SMS_OTP", "WEBAUTHN")));
-        service.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-1", params(), null);
+        service.createChallenge("USER_PASSWORD_RESET", "123", params(), null);
         verify(factorService).sendSmsCode(eq(HOME_TENANT), anyLong(), eq(SUBJECT));
         ArgumentCaptor<SensitiveOperationChallenge> captor =
                 ArgumentCaptor.forClass(SensitiveOperationChallenge.class);
@@ -162,7 +166,69 @@ class SensitiveOperationChallengeServiceTest {
         assertEquals("SMS_OTP", captor.getValue().getDefaultMethod());
         assertEquals(WORK_TENANT, captor.getValue().getTenantId());
         verify(auditPublisher).challengeCreated(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
-                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString());
+                eq("USER_PASSWORD_RESET"), eq("123"), anyString());
+    }
+
+    /**
+     * R3：Tier-1 只下发能达成 mfa-strong 的 WEBAUTHN，默认方法随之；TOTP 不得出现在可选方法里。
+     */
+    @Test
+    void tierOneChallengeOffersOnlyStrongMethods() {
+        service.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-1", params(), null);
+
+        ArgumentCaptor<SensitiveOperationChallenge> captor =
+                ArgumentCaptor.forClass(SensitiveOperationChallenge.class);
+        verify(challengeStore).save(captor.capture());
+        assertEquals(Collections.singleton("WEBAUTHN"), captor.getValue().getMethods());
+        assertEquals("WEBAUTHN", captor.getValue().getDefaultMethod());
+    }
+
+    /**
+     * R4：Tier-1 只有 TOTP 时按「无可用因子」拒绝，并引导绑定 Passkey（而不是让用户输完 TOTP 才失败）。
+     */
+    @Test
+    void tierOneWithoutPasskeyRequiresBindingAPasskey() {
+        when(factorService.availablePossessionMethods(eq(HOME_TENANT), anyLong()))
+                .thenReturn(new LinkedHashSet<>(Collections.singletonList("TOTP")));
+
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> service.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-1", params(), null));
+
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_FACTOR_REQUIRED, exception.getErrorCode());
+        assertEquals(Collections.singletonList("WEBAUTHN"), exception.getDetails().get("bindableMethods"));
+        verify(challengeStore, never()).save(any());
+    }
+
+    /**
+     * R9：用户类场景的摘要用服务端解析的「姓名（账号）」替代不透明主键；审计仍记录原始引用。
+     */
+    @Test
+    void userTargetSummaryUsesServerResolvedLabel() {
+        when(targetLabelProvider.label(SensitiveOperationType.USER_PASSWORD_RESET, "123"))
+                .thenReturn(Optional.of("演练目标（drill_target）"));
+
+        SensitiveOperationChallengeService.SensitiveOperationChallengeView view =
+                service.createChallenge("USER_PASSWORD_RESET", "123", params(), null);
+
+        assertEquals("重置用户「演练目标（drill_target）」的密码", view.getSummary());
+        verify(auditPublisher).challengeCreated(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
+                eq("USER_PASSWORD_RESET"), eq("123"), anyString());
+    }
+
+    /**
+     * R4：Tier-2 无因子时可绑定方法含 TOTP（前端优先内嵌绑定 TOTP）。
+     */
+    @Test
+    void tierTwoWithoutFactorsOffersTotpBinding() {
+        when(factorService.availablePossessionMethods(eq(HOME_TENANT), anyLong()))
+                .thenReturn(Collections.emptySet());
+
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> service.createChallenge("USER_PASSWORD_RESET", "123", params(), null));
+
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_FACTOR_REQUIRED, exception.getErrorCode());
+        assertEquals(java.util.Arrays.asList("TOTP", "SMS_OTP", "WEBAUTHN"),
+                exception.getDetails().get("bindableMethods"));
     }
 
     @Test
@@ -245,6 +311,24 @@ class SensitiveOperationChallengeServiceTest {
                 eq("challenge-1"), eq("{\"id\":\"k\"}"));
         verify(factorService, never()).verifyTotp(anyString(), anyLong(), anyString(), anyString(),
                 anyString());
+    }
+
+    /**
+     * R3：因子已验证但不满足本操作要求时如实返回 ACR_UNAVAILABLE（审计 CONFIRMATION_FAILED），不再误报「已过期」。
+     */
+    @Test
+    void confirmationFailureAfterVerificationIsReportedAsAcrUnavailable() {
+        when(factorService.verifyTotp(eq(HOME_TENANT), anyLong(), eq(SUBJECT), eq(CLIENT_ID),
+                eq("123456"))).thenReturn(possessionEvidence("TOTP"));
+        when(confirmationAdapter.confirm(any(), any(), any(), any()))
+                .thenThrow(new IllegalArgumentException("required assurance is not satisfied"));
+
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyChallenge("challenge-1", null, "123456", null));
+
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE, exception.getErrorCode());
+        verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("CONFIRMATION_FAILED"));
     }
 
     @Test

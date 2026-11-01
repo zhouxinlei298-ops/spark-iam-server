@@ -141,7 +141,7 @@ class VerificationCredentialManagementServiceTest {
         verify(auditPublisher).publishSuccess(
                 SecurityActivityAuditPublisher.TOTP_ENROLLMENT_CONFIRMED,
                 new AuthenticatedSubject(42L, "tenant-a", "web-client", "alice", "Alice"));
-        verify(credentialRepository, never()).recordFailure(anyLong(), any(Instant.class));
+        verify(credentialRepository, never()).recordFailure(anyString(), anyLong(), any(Instant.class));
     }
 
     @Test
@@ -155,7 +155,7 @@ class VerificationCredentialManagementServiceTest {
         assertThatIllegalArgumentException().isThrownBy(() -> service().confirmTotpEnrollment("123456"))
                 .withMessage("TOTP verification failed");
 
-        verify(credentialRepository).recordFailure(7L, FIXED_INSTANT);
+        verify(credentialRepository).recordFailure("tenant-a", 7L, FIXED_INSTANT);
         verify(credentialRepository, never()).activatePending(anyLong(), any(Instant.class));
     }
 
@@ -387,7 +387,7 @@ class VerificationCredentialManagementServiceTest {
         assertThatIllegalArgumentException().isThrownBy(() -> service().confirmSmsEnrollment("123456"))
                 .withMessage("SMS verification failed");
 
-        verify(credentialRepository).recordFailure(9L, FIXED_INSTANT);
+        verify(credentialRepository).recordFailure("tenant-a", 9L, FIXED_INSTANT);
         verify(credentialRepository, never()).activatePending(anyLong(), any(Instant.class));
     }
 

@@ -7,22 +7,18 @@ import com.github.sparkzxl.iam.server.adaptive.AdaptiveAuthenticationRequest;
 import com.github.sparkzxl.iam.server.operation.OperationConfirmationEvidence;
 import com.github.sparkzxl.iam.server.operation.SensitiveOperation;
 import com.github.sparkzxl.iam.server.operation.SensitiveOperationRequirement;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.iam.authorization.application.exception.SensitiveOperationException;
 import org.apollo.oauth.iam.authorization.application.port.AdminAuthenticatedIdentityProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.*;
 
 /**
  * 敏感操作步进挑战服务：挑战创建与因子验证（051 方案 §4.3-§4.5、§4.9）。
@@ -84,6 +80,7 @@ public class SensitiveOperationChallengeService {
     private final SensitiveOperationAuditPublisher auditPublisher;
     private final AdminAuthenticatedIdentityProvider identityProvider;
     private final CurrentTenantProvider currentTenantProvider;
+    private final SensitiveOperationTargetLabelProvider targetLabelProvider;
     private final Clock clock;
 
     /**
@@ -97,6 +94,7 @@ public class SensitiveOperationChallengeService {
      * @param auditPublisher       审计发布器
      * @param identityProvider     管理面身份端口
      * @param currentTenantProvider 工作租户端口
+     * @param targetLabelProvider  操作目标展示标签端口（摘要信任锚）
      * @param clock                时钟
      */
     public SensitiveOperationChallengeService(SensitiveOperationChallengeStore challengeStore,
@@ -107,6 +105,7 @@ public class SensitiveOperationChallengeService {
                                               SensitiveOperationAuditPublisher auditPublisher,
                                               AdminAuthenticatedIdentityProvider identityProvider,
                                               CurrentTenantProvider currentTenantProvider,
+                                              SensitiveOperationTargetLabelProvider targetLabelProvider,
                                               Clock clock) {
         this.challengeStore = challengeStore;
         this.evidenceTracker = evidenceTracker;
@@ -116,6 +115,7 @@ public class SensitiveOperationChallengeService {
         this.auditPublisher = auditPublisher;
         this.identityProvider = identityProvider;
         this.currentTenantProvider = currentTenantProvider;
+        this.targetLabelProvider = targetLabelProvider;
         this.clock = clock == null ? Clock.systemUTC() : clock;
     }
 
@@ -150,7 +150,17 @@ public class SensitiveOperationChallengeService {
         long userId = userId(subject);
         String clientId = identityProvider.requiredClientId();
 
-        SensitiveOperationRequirement requirement = policy.evaluate(type, reference);
+        SensitiveOperationRequirement requirement;
+        try {
+            requirement = policy.evaluate(type, reference);
+        } catch (IllegalStateException exception) {
+            // 部署未注册该 Tier 可用的任何方法（如 Tier-1 无 WEBAUTHN）：输码也必然失败，fail-closed。
+            auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
+                    ApolloSensitiveOperationPolicy.POLICY_VERSION, "ACR_UNAVAILABLE");
+            throw new SensitiveOperationException(
+                    SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
+                    "required assurance is unreachable in this deployment");
+        }
 
         // 051 评审修复：创建限流前置于可达性校验——无因子主体的无限拒绝请求不再绕过
         // 配额向审计出箱灌 REJECTED 事件；首个 5 次请求内 FACTOR_REQUIRED/ACR_UNAVAILABLE
@@ -164,24 +174,21 @@ public class SensitiveOperationChallengeService {
                     "challenge creation is rate limited");
         }
 
+        // 策略 allowedMethods 已按 Tier 收敛（Tier-1 仅强因子方法）：交集为空即本操作无可用因子，
+        // 携带 bindableMethods 引导前端内嵌绑定能满足本操作的因子（R4：Tier-1 引导 Passkey 而非 TOTP）。
         Set<String> available = factorService.availablePossessionMethods(homeTenant, userId);
         Set<String> possession = orderedIntersection(available, requirement.allowedMethods());
         if (possession.isEmpty()) {
             auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
                     requirement.policyVersion(), "FACTOR_REQUIRED");
-            throw new SensitiveOperationException(
-                    SensitiveOperationErrorCode.SENSITIVE_OPERATION_FACTOR_REQUIRED,
-                    "no usable verification factor is bound");
+            throw factorRequired(requirement.allowedMethods());
         }
         // B2 可达性前置：知识因子缺失（会话非密码建立）或会话过旧时，输码也必然失败，直接拒绝。
         boolean knowledgeAvailable =
                 factorService.knowledgeEvidence(identity, clientId).isPresent();
         boolean sessionFresh = identity.authenticatedAt() != null && Instant.now(clock)
                 .isBefore(identity.authenticatedAt().plus(requirement.maxAuthenticationAge()));
-        // D1/mfa-strong：Tier-1 需要 WEBAUTHN 强因子；无强因子时输码也必然失败，直接拒绝。
-        boolean strongReachable = requirement.requiredAcr().urn().contains("mfa-strong")
-                ? possession.contains(METHOD_WEBAUTHN) : true;
-        if (!knowledgeAvailable || !sessionFresh || !strongReachable) {
+        if (!knowledgeAvailable || !sessionFresh) {
             auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
                     requirement.policyVersion(), "ACR_UNAVAILABLE");
             throw new SensitiveOperationException(
@@ -208,6 +215,28 @@ public class SensitiveOperationChallengeService {
             try {
                 webauthnOptions = factorService.beginWebAuthn(homeTenant, subject, clientId,
                         identity, challengeId);
+            } catch (SensitiveOperationException exception) {
+                if (SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE == exception.getErrorCode()) {
+                    // 部署未装配 WebAuthn 仪式栈：Tier-1 永远无法满足。不要降级成「去绑定 Passkey」的
+                    // FACTOR_REQUIRED（用户绑了也没用），按 ACR 不可达 fail-closed。
+                    log.info("WebAuthn ceremony stack is unavailable for step-up");
+                    auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
+                            requirement.policyVersion(), "ACR_UNAVAILABLE");
+                    throw new SensitiveOperationException(
+                            SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
+                            "required assurance is unreachable in this deployment", exception, null);
+                }
+                log.info("WebAuthn ceremony unavailable for step-up, degrading methods: {}",
+                        exception.getMessage());
+                possession.remove(METHOD_WEBAUTHN);
+                if (possession.isEmpty()) {
+                    auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
+                            requirement.policyVersion(), "FACTOR_REQUIRED");
+                    throw factorRequired(requirement.allowedMethods());
+                }
+                if (METHOD_WEBAUTHN.equals(defaultMethod)) {
+                    defaultMethod = possession.iterator().next();
+                }
             } catch (RuntimeException exception) {
                 log.info("WebAuthn ceremony unavailable for step-up, degrading methods: {}",
                         exception.getMessage());
@@ -215,9 +244,7 @@ public class SensitiveOperationChallengeService {
                 if (possession.isEmpty()) {
                     auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
                             requirement.policyVersion(), "FACTOR_REQUIRED");
-                    throw new SensitiveOperationException(
-                            SensitiveOperationErrorCode.SENSITIVE_OPERATION_FACTOR_REQUIRED,
-                            "no usable verification factor is bound");
+                    throw factorRequired(requirement.allowedMethods());
                 }
                 if (METHOD_WEBAUTHN.equals(defaultMethod)) {
                     defaultMethod = possession.iterator().next();
@@ -225,10 +252,12 @@ public class SensitiveOperationChallengeService {
             }
         }
 
+        // 摘要信任锚：服务端按已绑定的引用解析可辨识标签（如「姓名（账号）」），解析不到回落原始引用。
+        String summaryTarget = targetLabelProvider == null ? reference : targetLabelProvider.label(type, reference).orElse(reference);
         SensitiveOperationChallenge challenge = new SensitiveOperationChallenge(
                 challengeId, workTenant, subject, type.name(), reference,
                 canonicalParams, operationHash, possession, defaultMethod,
-                type.renderSummary(reference), now, now.plus(CHALLENGE_WINDOW));
+                type.renderSummary(summaryTarget), now, now.plus(CHALLENGE_WINDOW));
         challengeStore.save(challenge);
         auditPublisher.challengeCreated(workTenant, subject, clientId, type.name(), reference,
                 requirement.policyVersion());
@@ -358,13 +387,16 @@ public class SensitiveOperationChallengeService {
             confirmation = confirmationAdapter.confirm(operation, identity, evidence,
                     adaptiveRequest);
         } catch (RuntimeException exception) {
-            // 挑战已焚、证据未落：fail-closed，须重新发起。
+            // 挑战已焚、证据未落：fail-closed，须重新发起。已验证的因子不满足本操作要求（强度/身份/风控），
+            // 按 ACR_UNAVAILABLE 如实告知，不再误报「已过期或尝试次数超限」。
             log.warn("Sensitive operation confirmation failed after verification: {}",
                     exception.getMessage());
             auditPublisher.rejected(workTenant, subject, clientId, consumed.getOperationType(),
                     consumed.getOperationReference(), requirement.policyVersion(),
                     "CONFIRMATION_FAILED");
-            throw challengeExpired();
+            throw new SensitiveOperationException(
+                    SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
+                    "verified factors do not satisfy the operation requirement", exception, null);
         }
         evidenceTracker.record(subject, consumed.getOperationReference(),
                 Duration.between(now, confirmation.expiresAt()));
@@ -381,6 +413,16 @@ public class SensitiveOperationChallengeService {
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("remainingAttempts", Math.max(remaining, 0));
         return details;
+    }
+
+    /**
+     * 无可用因子：附带能满足本操作的可绑定方法（按策略顺序），供前端选择内嵌绑定方式。
+     */
+    private static SensitiveOperationException factorRequired(Set<String> bindableMethods) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("bindableMethods", new ArrayList<>(bindableMethods));
+        return new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_FACTOR_REQUIRED,
+                "no usable verification factor is bound", null, details);
     }
 
     private SensitiveOperationException challengeExpired() {
@@ -422,6 +464,7 @@ public class SensitiveOperationChallengeService {
     /**
      * 挑战视图。
      */
+    @Getter
     public static final class SensitiveOperationChallengeView {
         private final String challengeId;
         private final Set<String> methods;
@@ -442,34 +485,12 @@ public class SensitiveOperationChallengeService {
             this.webauthnOptions = webauthnOptions;
         }
 
-        public java.util.Map<String, Object> getWebauthnOptions() {
-            return webauthnOptions;
-        }
-
-        public String getChallengeId() {
-            return challengeId;
-        }
-
-        public Set<String> getMethods() {
-            return methods;
-        }
-
-        public String getDefaultMethod() {
-            return defaultMethod;
-        }
-
-        public Instant getExpiresAt() {
-            return expiresAt;
-        }
-
-        public String getSummary() {
-            return summary;
-        }
     }
 
     /**
      * 验证结果视图。
      */
+    @Getter
     public static final class SensitiveOperationVerifyView {
         private final boolean verified;
         private final String achievedAcr;
@@ -482,16 +503,5 @@ public class SensitiveOperationChallengeService {
             this.evidenceExpiresAt = evidenceExpiresAt;
         }
 
-        public boolean isVerified() {
-            return verified;
-        }
-
-        public String getAchievedAcr() {
-            return achievedAcr;
-        }
-
-        public Instant getEvidenceExpiresAt() {
-            return evidenceExpiresAt;
-        }
     }
 }

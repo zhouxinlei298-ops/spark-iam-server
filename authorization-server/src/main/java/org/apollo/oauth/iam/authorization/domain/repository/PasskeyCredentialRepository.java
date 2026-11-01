@@ -40,6 +40,17 @@ public interface PasskeyCredentialRepository {
     List<PasskeyCredential> findActiveByUser(String tenantId, long userId);
 
     /**
+     * 敏感操作步进专用：管理员处于工作租户上下文时，按主体归属租户查询 ACTIVE 凭据（不拼隐式租户条件）。
+     *
+     * <p>只允许步进链路调用（P5 契约测试限定调用方）；D6 守卫等自服务路径一律使用 {@link #findActiveByUser}。</p>
+     *
+     * @param tenantId 主体归属租户
+     * @param userId   用户 ID
+     * @return ACTIVE 凭据列表
+     */
+    List<PasskeyCredential> findActiveByUserForStepUp(String tenantId, long userId);
+
+    /**
      * 查询当前用户的管理列表，数据库最多返回500条；完整认证数据继续使用findByUser。
      * @param tenantId 可信租户ID
      * @param userId 当前用户ID

@@ -79,7 +79,7 @@ public class SensitiveOperationController {
      * @return 验证结果（verified / achievedAcr / evidenceExpiresAt）
      */
     @ApiOperation(value = "验证敏感操作挑战", httpMethod = "POST")
-    @HttpRequestLog(value = "验证敏感操作挑战")
+    @HttpRequestLog(value = "验证敏感操作挑战", request = false)
     @PostMapping("/challenges/{challengeId}/verify")
     public ResponseEntity<SensitiveOperationVerifyVO> verifyChallenge(
             @PathVariable("challengeId") String challengeId,

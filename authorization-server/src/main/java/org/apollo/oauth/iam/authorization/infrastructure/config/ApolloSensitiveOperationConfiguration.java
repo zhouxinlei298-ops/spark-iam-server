@@ -2,6 +2,7 @@ package org.apollo.oauth.iam.authorization.infrastructure.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.sparkzxl.cache.redis.RedisOps;
+import com.github.sparkzxl.iam.authentication.VerificationMethodHandler;
 import com.github.sparkzxl.iam.authentication.VerificationMethodRegistry;
 import com.github.sparkzxl.iam.core.audit.IamAuditEventPublisher;
 import com.github.sparkzxl.iam.server.adaptive.AdaptiveAuthenticationPolicy;
@@ -9,18 +10,27 @@ import com.github.sparkzxl.iam.server.adaptive.FailClosedAdaptiveAuthenticationP
 import com.github.sparkzxl.iam.server.assurance.AcrSatisfactionPolicy;
 import com.github.sparkzxl.iam.server.operation.OperationConfirmationEvidenceStore;
 import com.github.sparkzxl.iam.server.operation.SensitiveOperationConfirmationService;
+import com.github.sparkzxl.iam.webauthn.WebAuthnCeremonyService;
+import com.github.sparkzxl.iam.webauthn.WebAuthnVerificationMethodHandler;
 import java.time.Clock;
+import org.apollo.oauth.iam.authorization.application.port.WebAuthnRelyingPartyPort;
 import org.apollo.oauth.iam.authorization.application.sensitive.ApolloSensitiveOperationConfirmationAdapter;
 import org.apollo.oauth.iam.authorization.application.sensitive.ApolloSensitiveOperationPolicy;
 import org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationAuditPublisher;
 import org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationChallengeStore;
 import org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationContextInvalidationService;
 import org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationEvidenceTracker;
+import org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationWebAuthnHandlerProvider;
+import org.apollo.oauth.iam.authorization.infrastructure.mapper.PasskeyCredentialMapper;
+import org.apollo.oauth.iam.authorization.infrastructure.mapper.WebAuthnChallengeMapper;
 import org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties;
 import org.apollo.oauth.iam.authorization.infrastructure.repository.RedisOperationConfirmationEvidenceStore;
 import org.apollo.oauth.iam.authorization.infrastructure.repository.RedisSensitiveOperationChallengeStore;
 import org.apollo.oauth.iam.authorization.infrastructure.repository.RedisSensitiveOperationEvidenceIndex;
+import org.apollo.oauth.iam.authorization.infrastructure.repository.StepUpWebAuthnChallengeStore;
+import org.apollo.oauth.iam.authorization.infrastructure.repository.StepUpWebAuthnCredentialStore;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -158,6 +168,38 @@ public class ApolloSensitiveOperationConfiguration {
     @ConditionalOnMissingBean(Clock.class)
     public Clock sensitiveOperationClock() {
         return Clock.systemUTC();
+    }
+
+    /**
+     * 步进专用 WebAuthn 处理器：独立的凭据 / 挑战存储（{@code ForStepUp} 方法，显式主体归属租户），
+     * 与登录 / 附加验证共享的处理器隔离。
+     *
+     * <p>以端口类型暴露、处理器实例不注册为 {@code VerificationMethodHandler} Bean——
+     * 否则会被 {@code VerificationMethodRegistry} 收集，重复登记 WEBAUTHN 方法。</p>
+     *
+     * @param ceremonyService WebAuthn ceremony 服务
+     * @param passkeyMapper   Passkey Mapper
+     * @param challengeMapper WebAuthn 挑战 Mapper
+     * @param rpPort          租户 / 客户端 RP 配置端口（租户 RP 配置查询本身不依赖请求租户）
+     * @param clock           应用时钟
+     * @return 步进专用处理器端口
+     */
+    @Bean
+    @ConditionalOnBean(WebAuthnCeremonyService.class)
+    @ConditionalOnMissingBean(SensitiveOperationWebAuthnHandlerProvider.class)
+    public SensitiveOperationWebAuthnHandlerProvider sensitiveOperationWebAuthnHandlerProvider(
+            WebAuthnCeremonyService ceremonyService,
+            PasskeyCredentialMapper passkeyMapper,
+            WebAuthnChallengeMapper challengeMapper,
+            WebAuthnRelyingPartyPort rpPort,
+            Clock clock) {
+        VerificationMethodHandler handler = new WebAuthnVerificationMethodHandler(ceremonyService,
+                new StepUpWebAuthnCredentialStore(passkeyMapper, clock),
+                new StepUpWebAuthnChallengeStore(challengeMapper, clock),
+                (tenantId, clientId) -> rpPort.resolve(tenantId, clientId)
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "webauthn rp configuration is unavailable")));
+        return () -> handler;
     }
 
     /**

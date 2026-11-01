@@ -26,7 +26,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ApolloWebAuthnChallengeStore implements WebAuthnChallengeStore {
 
-    private final WebAuthnChallengeMapper mapper;
+    protected final WebAuthnChallengeMapper mapper;
     private final Clock clock;
 
     /**
@@ -119,7 +119,7 @@ public class ApolloWebAuthnChallengeStore implements WebAuthnChallengeStore {
         return entity;
     }
 
-    private static WebAuthnChallengeRecord toRecord(WebAuthnChallengeEntity entity) {
+    protected static WebAuthnChallengeRecord toRecord(WebAuthnChallengeEntity entity) {
         return new WebAuthnChallengeRecord(entity.getId(), entity.getTenantId(),
                 entity.getUserId() == null ? null : String.valueOf(entity.getUserId()),
                 entity.getInteractionId(), entity.getClientId(),
@@ -138,7 +138,7 @@ public class ApolloWebAuthnChallengeStore implements WebAuthnChallengeStore {
         return value == null ? null : value.atZone(ZoneId.systemDefault()).toInstant();
     }
 
-    private LocalDateTime now() {
+    protected LocalDateTime now() {
         return LocalDateTime.ofInstant(Instant.now(clock), ZoneId.systemDefault());
     }
 }

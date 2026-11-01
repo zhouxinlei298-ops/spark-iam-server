@@ -1,7 +1,7 @@
 # 051 敏感操作 MFA 二次验证闭环方案
 
 - 日期：2026-10-31
-- 状态：M1+M2+M3 已实施并验收通过；**enforce-only 已固化（②-a 用户裁决，`f4cc0e7`）——缺证据一律 403，无运行期免验证能力（D7）**；D5 审计删除端点已下线（③-e 裁决）、D10/P2 后置评估（③-e 裁决）；真机演练：SQL 工单全链路 + Tier-1 ACR_UNAVAILABLE 拒绝 + enforce-only 拒绝（live）；**2026-10-31 全量代码评审修复见 §16（2 个绕过端点、Passkey 端到端断链、前端伪报成功等 19 项）**
+- 状态：M1+M2+M3 已实施并验收通过；**enforce-only 已固化（②-a 用户裁决，`f4cc0e7`）——缺证据一律 403，无运行期免验证能力（D7）**；D5 审计删除端点已下线（③-e 裁决）、D10/P2 后置评估（③-e 裁决）；真机演练：SQL 工单全链路 + Tier-1 ACR_UNAVAILABLE 拒绝 + enforce-only 拒绝（live）；**2026-10-31 全量代码评审修复见 §16（2 个绕过端点、Passkey 端到端断链、前端伪报成功等 19 项）**；**2026-11-01 §16 修复后本地真机演练见 §17：首轮发现 R1–R9；同日第二轮全部修复并复测通过（§17.5）；R2 最终按用户裁决改为「按链路拆分」（§17.6）——共享路径零改动 + 步进专用 `ForStepUp` 方法 + 独立 WebAuthn 存储，跨租户 Tier-1/Tier-2 与 Passkey 登录回归均真机通过（server 2178 + bff 175 全绿）；改动未提交；新发现应用接口明文下发有效 appSecret，用户裁决暂不动、后置（方案已定，见 §17.5）**
 - M1 提交：spark-iam-server（见本仓提交）、spark-user-web（见该仓提交）
 - 关联：`spark-iam/docs/implementation-plans/041-next-stage-milestones-20261019.md`（"敏感操作要求适当强度的重新验证"既定方向）；`050-introspection-scope-registration-plan-20261029.md`（管理面 CAS 先例）
 - 图：[闭环时序图](../diagrams/051-sensitive-operation-stepup-plan-20261031.drawio) · [交互状态机](../diagrams/051-sensitive-operation-stepup-interaction-20261031.drawio)（均在 [docs/diagrams](../diagrams/)，含 .svg/.png 导出物）
@@ -122,10 +122,10 @@ operationHash = sha256Hex( "v1" | operationType | operationReference
 
 | Tier | 场景 | requiredAcr | allowedMethods | maxAuthenticationAge |
 |---|---|---|---|---|
-| Tier-1 | SQL 执行、租户删除/初始化、**应用删除**（整实体湮灭+级联断线）、**OSS 存储配置删除**（平台基础设施）、签名密钥激活/吊销、数据保护切换/任务、平台流发布/退役、漂移修复 | `mfa-strong`（D1：Passkey 步进落地前临时 `mfa`） | 注册表 ∩ 已注册方法 | 12h |
-| Tier-2 | 客户端密钥三操作、签名密钥发布/退役、用户删除（逻辑/物理）、**企业删除**（实体级，含数据保护清理）、重置他人密码 | `mfa` | TOTP / SMS_OTP / WEBAUTHN | 12h |
+| Tier-1 | SQL 执行、租户删除/初始化、**应用删除**（整实体湮灭+级联断线）、**OSS 存储配置删除**（平台基础设施）、签名密钥发布/激活/退役/吊销（M2 实施时发布/退役由 Tier-2 上调，2026-11-01 文档对齐代码）、数据保护切换/任务、平台流发布/退役、漂移修复 | `mfa-strong` | 仅 WEBAUTHN（能产出强因子的方法；2026-11-01 R3 收窄，TOTP/SMS 不再下发） | 12h |
+| Tier-2 | 客户端密钥三操作、用户删除（逻辑/物理）、**企业删除**（实体级，含数据保护清理）、重置他人密码 | `mfa` | TOTP / SMS_OTP / WEBAUTHN | 12h |
 
-**可达性前置**：挑战创建时按已注册方法计算可达最高 ACR，低于 requiredAcr 直接拒绝（403 `SENSITIVE_OPERATION_ACR_UNAVAILABLE`）——禁止让用户输完码才必然失败。
+**可达性前置**：挑战创建时按已注册方法计算可达最高 ACR，低于 requiredAcr 直接拒绝——禁止让用户输完码才必然失败。2026-11-01 起：本操作无可用因子（含 Tier-1 只有 TOTP）统一返回 403 `SENSITIVE_OPERATION_FACTOR_REQUIRED` 并携带 `bindableMethods`（前端据此内嵌绑定 TOTP 或注册 Passkey）；`SENSITIVE_OPERATION_ACR_UNAVAILABLE` 只用于会话不满足（非密码建立 / 超过 maxAuthenticationAge / 部署未注册该 Tier 的方法）及验证后确认失败，提示重新登录。
 
 新鲜度语义说明：`maxAuthenticationAge` 防的是"拿陈旧登录态直接确认"。步进场景中确认强度由挑战流程保证——`FactorEvidence` 只在本次挑战验证成功时产生（`verifiedAt` 为当下），天然新鲜；12h 与 BFF 管理会话时长对齐。方法不可达不再整体抛异常，而是从 allowedMethods 中剔除，全部不可达才 fail-closed。
 
@@ -433,3 +433,96 @@ TTL 兜底：挑战与证据均 5min Redis TTL 自然过期，无需清扫任务
 - 证据状态标记 TTL(10min) > 证据 TTL(5min)：过期证据报 EVIDENCE_CONSUMED 而非 MISSING——前端文案「已执行或已失效」已覆盖两义。
 - SMS 验证码即焚经共享键存储 Lua compare-and-del 实现（§13.1「存挑战内」的设计偏差已在 M1 记录，实现优于设计：与登录侧统一频控）。
 - 租户级 `TenantFlowAdministrationController.publishDraft`、`deleteDraft`、数据保护 pause/resume/cancel 未入注册表——不在 P0 语义范围，留注册表扩展评审。
+
+---
+
+## 17. §16 修复后本地真机演练（2026-11-01）
+
+### 17.1 环境与方法
+
+- 后端：`authorization-server` 以 `828e39a` 重建 jar（原 jar 早于评审修复，不可用），`--spring.profiles.active=local` + `APOLLO_SECURITY_KEY_DIR`；BFF 同 JVM :8701；MySQL/Redis/Nacos 为本机 Docker。前端：Vite dev :3000。
+- 账号：master 租户新建 `mfa_drill_admin`（管理员角色，零因子起步）、`mfa_drill_target`（操作目标）；经 TENANT_BOOTSTRAP 新建测试租户 `mfa-drill`（初始管理员 `admin`）并在其中新建 `drill_user`。未改动既有 `admin`/`zhouxinlei` 账号。
+- TOTP 码由注册响应 `otpAuthUri` 的 secret 按 RFC 6238 计算；Passkey 用**页面内软件认证器**（WebCrypto ES256 + `none` 证明，覆盖 `navigator.credentials.create/get`，密钥存 localStorage），服务端走完整注册与断言校验，非服务层直调。
+
+### 17.2 已验证通过
+
+| 项 | 证据 |
+|---|---|
+| Tier-2 TOTP 全链路（USER_PASSWORD_RESET） | 码错 → 400 `CODE_INVALID` + `remainingAttempts:4`（弹窗「剩余 4 次」）；正确码 → `verified, achievedAcr=mfa` → 静默执行 resetPassword 200 → 列表刷新、「密码重置成功」 |
+| Tier-1 Passkey 全链路（TENANT_BOOTSTRAP，R1 修复后） | 切换 Passkey 带 `preferredMethod=WEBAUTHN` 重入、不回弹；断言 → `verified, achievedAcr=mfa-strong` → bootstrap 200 → 「租户初始化成功」 |
+| §16.1 #4 断点①②③ | verify 请求到达服务层（非 DTO 400）、视图监听生效、方法切换不回弹——但发现第 4 断点（R1） |
+| §16.1 #3 取消不伪报 | 租户向导 / 用户删除取消 MFA：无成功提示、无执行请求、目标数据不变 |
+| 内嵌绑定（无因子） | 403 `FACTOR_REQUIRED` → 弹窗内生成二维码 → 确认绑定 → 自动重建挑战（不跳页） |
+| 拒绝路径 | 证据重放 → 403 `SENSITIVE_OPERATION_REQUIRED`（审计 EVIDENCE_CONSUMED）；无挑战直打删除 → 403（EVIDENCE_MISSING）；`deleteByIds` → 404（§16.1 #1） |
+| D6 最后因子 | 解绑唯一 TOTP → A0415「不能停用最后一个生效验证因子」，因子保持 |
+| B7（§16.2 #9） | BFF 登出、切换工作租户各触发一次 `Sensitive operation context invalidated` |
+| 审计出箱（§16.2 #8） | CHALLENGE_CREATED / VERIFIED（携 achievedAcr）/ EXECUTED(SUCCESS，USER_PASSWORD_RESET 与 TENANT_BOOTSTRAP)/ REJECTED（FACTOR_REQUIRED、ACR_UNAVAILABLE、CONFIRMATION_FAILED、EVIDENCE_CONSUMED、EVIDENCE_MISSING）全部落箱 |
+
+### 17.3 发现与处置
+
+| # | 级别 | 问题 | 处置 |
+|---|---|---|---|
+| R1 | P0 | **Passkey 步进第 4 断点**：`useMfaAction.buildWebAuthnAssertion` 把 `webauthnOptions.options` 直接当 publicKey，未解包 `options.publicKey` → challenge 空串、allowCredentials 空 → 断言必被拒（表现为 400 CODE_INVALID）。M3 后 Tier-1 只有 Passkey 可达 mfa-strong ⇒ **14 个 Tier-1 场景 UI 全部不可完成** | 已修（解包与注册侧 `browserPublicKeyCreationOptions` 同构 + 空 challenge 本地 fail-closed），真机复测通过；未提交 |
+| R2 | P0 | **跨租户 FACTOR_REQUIRED**：工作租户 ≠ 归属租户时，因子查询显式 `tenant_id=归属租户` 与 MyBatis-Plus 隐式工作租户条件冲突 → 0 行。控制台仅 master 可登录、管理他租户只能切换工作租户 ⇒ **所有非 master 租户内的敏感操作不可用**（审计 REJECTED/FACTOR_REQUIRED，tenant=mfa-drill）。凭据表与 Passkey 表均受影响，WebAuthn 校验同理 | **待裁决**。推荐方案 A：`SensitiveOperationFactorService` 的因子读写（查询、TOTP 校验回写、WebAuthn 仪式）在 `RequestLocalContextHolder` 临时切到归属租户执行后恢复，保持「隐式=显式」双保险；方案 B：步进专用查询 `@InterceptorIgnore(tenantLine)` 仅凭显式 tenant_id。勿在错误上下文点「快速绑定」（会在工作租户上下文写凭据） |
+| R3 | P1 | **Tier-1 挑战下发 TOTP 且 `defaultMethod=TOTP`**：TOTP 达不到 mfa-strong，用户按默认路径输对码后确认失败（审计 CONFIRMATION_FAILED）、挑战被烧，HTTP 映射为 410 `CHALLENGE_EXPIRED`「已过期或尝试次数超限」——文案错误且违反 B2 | 待修：创建时按 requiredAcr 过滤 `methods`（mfa-strong 仅 WEBAUTHN）并据此选 `defaultMethod`；验证后确认失败映射 `ACR_UNAVAILABLE` 而非 `CHALLENGE_EXPIRED` |
+| R4 | P2 | 零因子用户触发 Tier-1：先报 FACTOR_REQUIRED 并引导绑 TOTP，绑完必然 ACR_UNAVAILABLE（引导方向错误） | 待修：Tier-1 无 Passkey 直接 ACR_UNAVAILABLE，或 FACTOR_REQUIRED 携 requiredAcr 由前端引导 Passkey |
+| R5 | P1 | **B15 层叠**：用户删除的 `Modal.confirm`（z-index 2000，`onOk` 内 await runWithMfa 保持打开）压住 MFA 弹窗（1000）→ 无法输码也无法取消，删除流程卡死 | 已修（`MfaVerifyModal` z-index 2100，作为链路末步恒居顶），真机复测可操作；未提交 |
+| R6 | P1 | **日志明文**：verify 端点 INFO 请求日志记录 TOTP 码 / WebAuthn 断言；`/admin/user/save`（既有）记录新建用户初始密码 | 已修（`@HttpRequestLog(request = false)`，与 resetPassword 约定一致），相关 52 用例绿；需重新打包发布生效；未提交 |
+| R7 | P1 | （既有）`PasswordBlockMapper.selectCount` 以明文密码作 SQL 参数，DEBUG 日志落盘（含租户初始化管理员密码、重置密码） | 待裁决：黑名单改哈希比对；至少确保生产该 mapper 非 DEBUG |
+| R8 | P2 | 文档漂移：§4.4 将签名密钥发布/退役列为 Tier-2，代码（`SensitiveOperationType`）为 Tier-1 | 待同步 |
+| R9 | P3 | 体验：密码重置摘要显示用户数字 ID（信任锚弱）；D6 拒绝同时弹「解绑失败，请重试」（误导）；用户删除三层意图确认 + MFA 偏重 | 记录 |
+
+演练中顺带修复的非 051 阻断（未提交）：`LoginForm.vue` `no-use-before-define`（`fd6b611` 引入，dev 登录页无法加载）；`UserRBACEdit.vue` RBAC0 `roleIdList/stationIdList` 被字符串化（带角色新建用户必 500）。另：前端 `lint:check` 在 HEAD 即失败（`auth-appearance-cache.spec.ts` 主色硬编码、`forgot-password`/`register` `no-void` ×4，均非本次改动）。
+
+### 17.4 未覆盖与结论
+
+- 未覆盖：SMS（本地无短信通道）、码错 ×5 超限与 D9 全局冷却、T1 双击 / T4 并发、HASH_MISMATCH（单测与 Redis E2E 已覆盖）、其余 17 个场景逐一 UI 走查、非 master 租户内完成敏感操作（被 R2 阻断）。
+- 注意：§13.3 的 M1 演练（SQL 工单用 TOTP 执行）早于 M3 Tier-1 升级 mfa-strong，**已不代表现状**——SQL_WORK_ORDER_EXECUTE 现需 Passkey。
+- 结论：master 工作租户内 Tier-1（Passkey）/ Tier-2（TOTP）主链路、拒绝路径、审计与 B7 闭环；**R2、R3 未修复前演练不算闭环**，修复后需在测试租户 `mfa-drill` 内复测（含切换工作租户后的 Tier-2 与 Tier-1）。
+
+### 17.5 第二轮：全部修复与复测（2026-11-01）
+
+**修复落位**（均未提交）：
+
+| # | 处置 |
+|---|---|
+| R1 | `useMfaAction.buildWebAuthnAssertion` 解包 `options.publicKey`，空 challenge 本地 fail-closed |
+| R2 | **按用户裁决采用方法级 `@InterceptorIgnore(tenantLine = "true")` + 显式 tenant_id**：`UserVerificationCredentialMapper#findActive/recordSuccess/recordFailure`（后两者补 `tenant_id` 谓词，仓储签名改为 `(tenantId, id, now)`，7 个调用点取凭据自身租户）；`PasskeyCredentialMapper` 新增 `selectActiveByUser`（显式租户）/ `selectByCredentialId`（全局唯一 `uk_passkey_credential_id`，框架按租户/状态/userHandle 回校）并给 `updateAuthenticationState` 加注解；`WebAuthnChallengeMapper` 生命周期 5 个方法加注解、新增 `selectByIdAndTenant` 替代认领后的 `selectById`。P5 契约 `AuthenticationMapperTenantContractTest` 由「全面禁止」改为「禁止类型级 + 方法级须登记 `TENANT_LINE_IGNORED_METHODS` 并显式绑定 tenant_id 或登记不透明主键 + 白名单与注解双向一致」（反射校验），`CONTEXT_BINDING_MATRIX` 补 `/admin/sensitive-operation/**` |
+| R3 | `ApolloSensitiveOperationPolicy`：Tier-1 `allowedMethods` 仅 WEBAUTHN（defaultMethod 随之）；部署未注册 Tier 方法 → `ACR_UNAVAILABLE`；验证后确认失败改报 `ACR_UNAVAILABLE`（不再伪装 410），前端提示并结束流程 |
+| R4 | FACTOR_REQUIRED 携 `bindableMethods`（按策略）；前端据此内嵌绑定 TOTP 或注册 Passkey（`MfaVerifyModal` 新增 Passkey 注册分支，复用个人中心注册仪式）；`acrUnavailable` 文案改为「请重新登录」 |
+| R5 | `MfaVerifyModal` z-index 2100；另随 R9 去掉用户删除的 `Modal.confirm`，冲突源头消失 |
+| R6 | verify 与 `/admin/user/save` `@HttpRequestLog(request = false)` |
+| R7 | `PasswordBlockRepository#containsEnabled`：只取启用名单在应用内比对，候选明文不再作 SQL 参数（新增回归测试断言 wrapper 参数不含候选密码） |
+| R8 | §4.4 策略表对齐代码（签名密钥四操作均 Tier-1；Tier-1 仅 WEBAUTHN；FACTOR_REQUIRED/ACR_UNAVAILABLE 语义） |
+| R9 | 摘要信任锚：新增端口 `SensitiveOperationTargetLabelProvider` + 用户场景实现，摘要显示「姓名（账号）」（审计仍记原始引用）；D6 去掉重复泛化 toast；用户删除改两层（`user.json` 删除动作 `eventType: custom` 去掉 Popconfirm，去掉 `Modal.confirm`，「删除用户」弹窗即唯一意图确认） |
+| R12 | 前端 `lint:check` 既有失败：主色 spec 夹具换非平台色、`no-void` ×4 改 `.catch(() => undefined)`（仓内惯例） |
+| 既有基线漂移 | 认证页那轮（`296e1e2`/`bea1dd2`）遗留的 3 个架构测试失败一并修复：`routes.tsv` 按目标 FQCN 行更新；`PublicTenantAuthPolicyController` 的 `MeterRegistry` 下沉到 `TenantAuthPolicyApplicationService`（恢复瘦控制器）；`layer.tsv` 删除 R7 还清的 2 条、登记 `TenantAuthPageAppearanceResolver → AuthCacheKey` 1 条，`CALIBRATED_DEPENDENCY_EDGES` 579→575 |
+
+**回归**：后端 authorization-server 2170（0 失败，123 跳过）+ user-web-bff 175 + 其余模块 88 全绿；前端 `lint:check` 11 道门禁 + eslint 0 error、vue-tsc 0 错、vitest 235/235。
+
+**真机复测（重建 jar 重启后，`mfa-drill` 工作租户内）**：
+
+| 用例 | 结果 |
+|---|---|
+| 跨租户 Tier-2：删除 `drill_user` | 列表「删除」直接打开「删除用户」弹窗（无 Popconfirm）→ 确定直接进 MFA（无 `Modal.confirm`）；挑战 202、摘要「删除用户「演练测试账号（drill_user）」」；TOTP 验证 `mfa` → DELETE 200 → 「删除成功」 |
+| 跨租户 Tier-1：删除应用 `AP20261101103` | 挑战 `methods:["WEBAUTHN"]`、默认 WEBAUTHN、弹窗无 TOTP 选项；Passkey 断言 `mfa-strong` → DELETE 200 |
+| 零因子管理员 Tier-1：新建租户 `mfa-drill2` | 403 FACTOR_REQUIRED + `bindableMethods:["WEBAUTHN"]` → 弹窗「注册 Passkey」→ 注册成功自动重建挑战 → Passkey 验证 `mfa-strong` → bootstrap 200 |
+| 跨租户回写 | TOTP `last_used_at`、Passkey `sign_count` 按归属租户 master 正确回写 |
+| 日志 | verify 与 user/save 请求入参均为 `null`；新密码明文 0 处；黑名单查询 SQL 参数仅 `true(Boolean)` |
+| 审计出箱 | 三条链路 CHALLENGE_CREATED → VERIFIED（携 achievedAcr）→ EXECUTED(SUCCESS) 齐全，工作租户正确 |
+
+**新发现（不在 051 范围，2026-11-01 用户裁决：暂不动、留待后置）**：应用分页 / 详情接口（`/admin/application/page`、`getByAppId`）返回 `sys_application.app_secret` 明文，经核对其 SHA-256 与该应用 ACTIVE 客户端密钥哈希一致——即**列表接口下发可用的客户端密钥**；前端应用配置页的掩码 `SpCopyText` 复制的也是原值（组件实现 `writeText(o.text)` 不脱敏）。该列唯一用途是建应用时播种第一条 ACTIVE 哈希行，认证链路不读它。后置方案已定（A：VO 删字段 + 建应用内存播种不落盘 + 存量清空 + 配置页改指引到客户端密钥页签；复制一律走生成/轮换的一次性明文，初始密钥靠轮换获取），实施时需同步处理「租户初始化应用初始密钥不再展示」的行为变化。
+
+**结论**：§17.3 全部问题已修复并经真机复测，051 演练闭环（未覆盖项仍见 §17.4：SMS、码错超限与 D9 冷却、并发、其余场景逐一走查）。
+
+### 17.6 R2 改为「按链路拆分」（2026-11-01，用户裁决：不要为步进放宽登录侧）
+
+§17.5 的 R2 采用方法级忽略 + 放宽 P5 契约，代价是登录/交互/自服务也失去了隐式租户兜底。用户裁决「这些方法登录流程也在用，应拆开」，改为**共享路径零改动 + 步进专用 `ForStepUp` 方法**：
+
+- **Mapper**：共享方法恢复隐式租户条件（`findActive`/`updateAuthenticationState`/`claimForVerification`/`completeIfVerifying`/`failActiveChallenge`/`invalidatePending` 逐字节回到原样；`recordSuccess/recordFailure` 保留显式 `tenant_id` 收紧）。新增 12 个 `*ForStepUp` 方法（凭据 3、Passkey 4、挑战 6），全部显式归属租户或按服务端生成的不透明 ID 定位。
+- **存储隔离**：新增 `StepUpWebAuthnCredentialStore` / `StepUpWebAuthnChallengeStore`，覆写框架用到的全部存储方法（含 `findPending`、`findByUserHandle`），仅注册（INSERT）继承共享实现；以 `SensitiveOperationWebAuthnHandlerProvider` 端口暴露私有处理器，**不注册为 `VerificationMethodHandler` Bean**（避免被 `VerificationMethodRegistry` 重复收集）。
+- **契约测试**：白名单收窄为 `*ForStepUp`（11+1 条），新增「`ForStepUp` 只允许步进链路与仓储适配器引用」的源码级规则，共享方法若被加注解会直接被双向一致性断言拦下。
+- **无仪式栈语义**：`WebAuthnVerificationHandler` 缺失时（`ObjectProvider` 空）`beginWebAuthn` 抛 `ACR_UNAVAILABLE`；挑战服务不再把它降级成「去绑定 Passkey」的误导性 `FACTOR_REQUIRED`，改为如实报 `ACR_UNAVAILABLE`（新增单测覆盖该分支）。
+- **回归**：server 2178 + bff 175 + 其余 88 用例 0 失败；前端 `lint:check`/`vue-tsc`/`vitest 235`/场景 21↔21 全绿。
+- **运行期核验**（重启后新 jar）：`/actuator/beans` 显示 `verificationMethodRegistry` 仍只有 4 个处理器（步进处理器未被收集）、`sensitiveOperationWebAuthnHandlerProvider` 已创建且 `@ConditionalOnBean` 命中；启动 0 ERROR。
+- **真机复测（跨租户，工作租户 `mfa-drill`、归属租户 `master`）**：Tier-2 密码重置（TOTP，`mfa`）→ 成功，凭据 `last_used_at` 落在 master 行、`failure_count=0`、目标租户无残留行；Tier-1 删除应用（仅 WEBAUTHN，`mfa-strong`）→ 成功，Passkey `sign_count` 3→4 落 master；**Passkey 登录回归**（登录期共享存储）→ 成功进入控制台，`sign_count` 4→5；两条链路审计均 CHALLENGE_CREATED → VERIFIED（携 achievedAcr）→ EXECUTED；运行日志 0 ERROR。

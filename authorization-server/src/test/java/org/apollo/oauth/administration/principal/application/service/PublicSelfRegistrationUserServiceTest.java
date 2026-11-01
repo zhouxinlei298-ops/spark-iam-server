@@ -28,6 +28,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -84,7 +85,7 @@ class PublicSelfRegistrationUserServiceTest {
      */
     @Test
     void createCreatesUserMinimalRoleAndConsentAndRestoresRequestContext() {
-        when(passwordBlockRepository.count(any(LambdaQueryWrapper.class))).thenReturn(0L);
+        when(passwordBlockRepository.containsEnabled(anyString())).thenReturn(false);
         when(userRepository.save(any(User.class))).thenReturn(true);
         UserCenterWriteOutcome<Boolean> protectedOutcome = protectedOutcome();
         when(userCenterProtectionOperations.save(any(), eq("tenant-a"), any(), any()))
@@ -119,7 +120,7 @@ class PublicSelfRegistrationUserServiceTest {
     /** 后续仓储返回 false 也必须触发事务失败，不能提交半成品注册。 */
     @Test
     void falseRelationOrConsentWriteIsNotReportedAsSuccessfulRegistration() {
-        when(passwordBlockRepository.count(any(LambdaQueryWrapper.class))).thenReturn(0L);
+        when(passwordBlockRepository.containsEnabled(anyString())).thenReturn(false);
         when(userRepository.save(any(User.class))).thenReturn(true);
         when(userCenterProtectionOperations.save(any(), eq("tenant-a"), any(), any()))
                 .thenAnswer(invocation -> {
@@ -144,7 +145,7 @@ class PublicSelfRegistrationUserServiceTest {
      */
     @Test
     void createUsesMasterUserTypeForMasterTenant() {
-        when(passwordBlockRepository.count(any(LambdaQueryWrapper.class))).thenReturn(0L);
+        when(passwordBlockRepository.containsEnabled(anyString())).thenReturn(false);
         when(userRepository.save(any(User.class))).thenReturn(true);
         when(userCenterProtectionOperations.save(any(), eq("master"), any(), any()))
                 .thenAnswer(invocation -> {
@@ -173,7 +174,7 @@ class PublicSelfRegistrationUserServiceTest {
      */
     @Test
     void createKeepsEmailUnverifiedForPasswordRegistration() {
-        when(passwordBlockRepository.count(any(LambdaQueryWrapper.class))).thenReturn(0L);
+        when(passwordBlockRepository.containsEnabled(anyString())).thenReturn(false);
         when(userRepository.save(any(User.class))).thenReturn(true);
         when(userCenterProtectionOperations.save(any(), eq("tenant-a"), any(), any()))
                 .thenAnswer(invocation -> {
@@ -205,7 +206,7 @@ class PublicSelfRegistrationUserServiceTest {
      */
     @Test
     void createPropagatesUniqueConflictSoTransactionCanRollback() {
-        when(passwordBlockRepository.count(any(LambdaQueryWrapper.class))).thenReturn(0L);
+        when(passwordBlockRepository.containsEnabled(anyString())).thenReturn(false);
         when(userRepository.save(any(User.class)))
                 .thenThrow(new DataIntegrityViolationException("duplicate username"));
         when(userCenterProtectionOperations.save(any(), eq("tenant-a"), any(), any()))
@@ -235,7 +236,7 @@ class PublicSelfRegistrationUserServiceTest {
                             true, "2026-01", TenantLoginMethod.PASSWORD, userType));
         }
 
-        verify(passwordBlockRepository, never()).count(any(LambdaQueryWrapper.class));
+        verify(passwordBlockRepository, never()).containsEnabled(anyString());
         verify(userRepository, never()).save(any(User.class));
         verify(roleRepository, never()).save(any(Role.class));
         verify(userRoleRelationRepository, never()).save(any(UserRoleRelation.class));

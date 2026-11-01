@@ -16,6 +16,7 @@ import org.mockito.quality.Strictness;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 /**
@@ -38,7 +39,7 @@ class PasswordPolicyValidatorTest {
     private PasswordPolicyValidator validator;
 
     private void mockBlockList(long count) {
-        when(passwordBlockRepository.count(any(Wrapper.class))).thenReturn(count);
+        when(passwordBlockRepository.containsEnabled(anyString())).thenReturn(count > 0);
     }
 
     private void mockPolicy(PasswordSecurity policy) {

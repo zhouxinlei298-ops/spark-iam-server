@@ -80,6 +80,15 @@ public class UserVerificationCredentialRepositoryImpl implements UserVerificatio
      * {@inheritDoc}
      */
     @Override
+    public Optional<VerificationCredential> findActiveForStepUp(String tenantId, long userId, String method) {
+        return Optional.ofNullable(credentialMapper.findActiveForStepUp(tenantId, userId, method))
+                .map(UserVerificationCredentialRepositoryImpl::toDomain);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public Optional<VerificationCredential> findInstance(String tenantId, long userId, String method,
                                                          String instanceId) {
         return Optional.ofNullable(credentialMapper.findInstance(tenantId, userId, method, instanceId))
@@ -155,16 +164,32 @@ public class UserVerificationCredentialRepositoryImpl implements UserVerificatio
      * {@inheritDoc}
      */
     @Override
-    public boolean recordFailure(long id, Instant now) {
-        return credentialMapper.recordFailure(id, timestamp(now)) == 1;
+    public boolean recordFailure(String tenantId, long id, Instant now) {
+        return credentialMapper.recordFailure(tenantId, id, timestamp(now)) == 1;
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public boolean recordSuccess(long id, Instant now) {
-        return credentialMapper.recordSuccess(id, timestamp(now)) == 1;
+    public boolean recordSuccess(String tenantId, long id, Instant now) {
+        return credentialMapper.recordSuccess(tenantId, id, timestamp(now)) == 1;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean recordFailureForStepUp(String tenantId, long id, Instant now) {
+        return credentialMapper.recordFailureForStepUp(tenantId, id, timestamp(now)) == 1;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean recordSuccessForStepUp(String tenantId, long id, Instant now) {
+        return credentialMapper.recordSuccessForStepUp(tenantId, id, timestamp(now)) == 1;
     }
 
     /**

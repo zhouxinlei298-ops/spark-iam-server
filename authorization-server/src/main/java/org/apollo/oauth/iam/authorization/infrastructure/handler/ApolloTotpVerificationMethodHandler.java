@@ -158,10 +158,10 @@ public class ApolloTotpVerificationMethodHandler implements VerificationMethodHa
             verified = false;
         }
         if (!verified) {
-            credentialRepository.recordFailure(credential.id(), request.now());
+            credentialRepository.recordFailure(credential.tenantId(), credential.id(), request.now());
             throw rejected("TOTP verification failed");
         }
-        credentialRepository.recordSuccess(credential.id(), request.now());
+        credentialRepository.recordSuccess(credential.tenantId(), credential.id(), request.now());
         return result(request);
     }
 
@@ -218,7 +218,7 @@ public class ApolloTotpVerificationMethodHandler implements VerificationMethodHa
         }
         if (!verified) {
             int attempts = enrollmentStore.recordFailedAttempt(request.interactionId(), enrollmentProperties.getTtl());
-            credentialRepository.recordFailure(pending.id(), request.now());
+            credentialRepository.recordFailure(pending.tenantId(), pending.id(), request.now());
             if (attempts >= enrollmentProperties.getMaxAttempts()) {
                 enrollmentStore.remove(request.interactionId());
             }

@@ -14,8 +14,9 @@ import java.util.Set;
  * Apollo 敏感操作确认策略：按 {@link SensitiveOperationType} 注册表 tier 驱动（051 方案 §4.4）。
  *
  * <p>方法必须已在当前部署注册；方法不可达时从 allowedMethods 剔除而非抛异常，
- * 全部不可达才会因要求集为空而 fail-closed。D1：Passkey 步进落地前 Tier-1 临时
- * 以 {@code mfa} 级放行，允许方法为 TOTP / SMS_OTP（WEBAUTHN 注册时并入）。
+ * 全部不可达才会因要求集为空而 fail-closed。Tier-1 要求 {@code mfa-strong}，只允许能产出强因子的
+ * WEBAUTHN（TOTP / SMS_OTP 与会话密码组合只能达成 {@code mfa}，下发即让用户输完码必然失败，违反 B2）；
+ * Tier-2 要求 {@code mfa}，允许 TOTP / SMS_OTP / WEBAUTHN。
  * 挑战流程保证验证强度：知识因子来自 BFF 密码登录会话（受 maxAuthenticationAge 约束），
  * 持有因子只在挑战验证成功时产生。</p>
  *
@@ -36,6 +37,12 @@ public class ApolloSensitiveOperationPolicy implements SensitiveOperationPolicy 
 
     private static final Set<String> TIER_ALLOWED_METHODS =
             new LinkedHashSet<>(java.util.Arrays.asList("TOTP", "SMS_OTP", "WEBAUTHN"));
+
+    /**
+     * Tier-1（mfa-strong）只允许能产出强因子的方法。
+     */
+    private static final Set<String> STRONG_ALLOWED_METHODS =
+            new LinkedHashSet<>(java.util.Collections.singletonList("WEBAUTHN"));
 
     private final VerificationMethodRegistry registry;
 
@@ -76,8 +83,10 @@ public class ApolloSensitiveOperationPolicy implements SensitiveOperationPolicy 
         if (type == null) {
             throw new IllegalArgumentException("sensitive operation type is required");
         }
+        // D1：Passkey 步进落地后 Tier-1 达成 mfa-strong（WEBAUTHN 强因子）；Tier-2 保持 mfa。
+        boolean strong = type.tier() == SensitiveOperationType.Tier.TIER_1;
         LinkedHashSet<String> reachable = new LinkedHashSet<>();
-        for (String method : TIER_ALLOWED_METHODS) {
+        for (String method : strong ? STRONG_ALLOWED_METHODS : TIER_ALLOWED_METHODS) {
             if (registry.findByCode(method).isPresent()) {
                 reachable.add(method);
             }
@@ -86,9 +95,7 @@ public class ApolloSensitiveOperationPolicy implements SensitiveOperationPolicy 
             throw new IllegalStateException("no confirmation method is reachable");
         }
         String defaultMethod = reachable.contains("TOTP") ? "TOTP" : reachable.iterator().next();
-        // D1：Passkey 步进落地后 Tier-1 达成 mfa-strong（WEBAUTHN 强因子）；Tier-2 保持 mfa。
-        AcrLevel requiredAcr = type.tier() == SensitiveOperationType.Tier.TIER_1
-                ? AcrLevel.MFA_STRONG : AcrLevel.MFA;
+        AcrLevel requiredAcr = strong ? AcrLevel.MFA_STRONG : AcrLevel.MFA;
         return new SensitiveOperationRequirement(requiredAcr, reachable, defaultMethod,
                 MAX_AUTHENTICATION_AGE, type.renderSummary(operationReference),
                 POLICY_VERSION, "host-policy");

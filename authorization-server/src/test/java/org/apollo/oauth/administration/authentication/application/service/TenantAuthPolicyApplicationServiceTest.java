@@ -56,7 +56,8 @@ class TenantAuthPolicyApplicationServiceTest {
 
         PublicTenantAuthPolicyView result = new TenantAuthPolicyApplicationService(
                 TenantAuthPolicyTestSupport.projectionProvider(tenantInfoRepository, loginPolicyRepository),
-                sessionCeilingService, appearanceResolver)
+                sessionCeilingService, appearanceResolver,
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry())
                 .publicPolicy(TENANT)
                 .orElseThrow(IllegalStateException::new);
 
@@ -75,7 +76,8 @@ class TenantAuthPolicyApplicationServiceTest {
 
         Optional<PublicTenantAuthPolicyView> result = new TenantAuthPolicyApplicationService(
                 TenantAuthPolicyTestSupport.projectionProvider(tenantInfoRepository, loginPolicyRepository),
-                sessionCeilingService, appearanceResolver)
+                sessionCeilingService, appearanceResolver,
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry())
                 .publicPolicy(TENANT);
 
         assertThat(result).isEmpty();

@@ -48,6 +48,18 @@ public interface UserVerificationCredentialRepository {
     Optional<VerificationCredential> findActive(String tenantId, long userId, String method);
 
     /**
+     * 敏感操作步进专用：管理员处于工作租户上下文时，按主体归属租户查询已生效凭据（不拼隐式租户条件）。
+     *
+     * <p>只允许步进链路调用（P5 契约测试限定调用方）；登录与自服务路径一律使用 {@link #findActive}。</p>
+     *
+     * @param tenantId 主体归属租户
+     * @param userId   用户 ID
+     * @param method   附加验证方法
+     * @return 凭据可选值
+     */
+    Optional<VerificationCredential> findActiveForStepUp(String tenantId, long userId, String method);
+
+    /**
      * 查询指定实例的凭据，包含尚未确认的绑定。
      *
      * @param tenantId   租户 ID
@@ -103,20 +115,42 @@ public interface UserVerificationCredentialRepository {
     /**
      * 记录一次连续失败。
      *
-     * @param id  凭据主键
-     * @param now 应用侧当前时间
+     * @param tenantId 凭据所属租户（取自按租户读出的凭据，不取请求上下文）
+     * @param id       凭据主键
+     * @param now      应用侧当前时间
      * @return 条件更新命中时返回 {@code true}
      */
-    boolean recordFailure(long id, Instant now);
+    boolean recordFailure(String tenantId, long id, Instant now);
 
     /**
      * 记录一次成功并清零连续失败计数。
      *
-     * @param id  凭据主键
-     * @param now 应用侧当前时间
+     * @param tenantId 凭据所属租户（取自按租户读出的凭据，不取请求上下文）
+     * @param id       凭据主键
+     * @param now      应用侧当前时间
      * @return 条件更新命中时返回 {@code true}
      */
-    boolean recordSuccess(long id, Instant now);
+    boolean recordSuccess(String tenantId, long id, Instant now);
+
+    /**
+     * 敏感操作步进专用：按凭据自身租户记录一次连续失败（不拼隐式租户条件）。
+     *
+     * @param tenantId 凭据所属租户
+     * @param id       凭据主键
+     * @param now      应用侧当前时间
+     * @return 条件更新命中时返回 {@code true}
+     */
+    boolean recordFailureForStepUp(String tenantId, long id, Instant now);
+
+    /**
+     * 敏感操作步进专用：按凭据自身租户记录一次成功并清零连续失败计数（不拼隐式租户条件）。
+     *
+     * @param tenantId 凭据所属租户
+     * @param id       凭据主键
+     * @param now      应用侧当前时间
+     * @return 条件更新命中时返回 {@code true}
+     */
+    boolean recordSuccessForStepUp(String tenantId, long id, Instant now);
 
     /**
      * 停用指定实例的生效凭据。

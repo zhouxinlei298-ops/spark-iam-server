@@ -124,7 +124,7 @@ class UserVerificationCredentialRepositoryImplTest {
                         .setUserId(42L).setInstanceId("DEFAULT").setVerificationMethod("TOTP")
                         .setStatus("ACTIVE").setDisplayName("身份验证器应用").setSecretCiphertext("ciphertext")
                         .setFailureCount(5).setVerifiedAt(TIMESTAMP));
-        when(credentialMapper.recordFailure(7L, TIMESTAMP)).thenReturn(1);
+        when(credentialMapper.recordFailure("tenant-a", 7L, TIMESTAMP)).thenReturn(1);
         when(credentialMapper.activatePending(7L, TIMESTAMP)).thenReturn(0);
 
         Optional<VerificationCredential> credential = repository().findActive("tenant-a", 42L, "TOTP");
@@ -133,9 +133,9 @@ class UserVerificationCredentialRepositoryImplTest {
         assertThat(credential.get().secretCiphertext()).isEqualTo("ciphertext");
         assertThat(credential.get().isLockedAt(NOW)).isTrue();
         assertThat(credential.get().isUsableAt(NOW)).isFalse();
-        assertThat(repository().recordFailure(7L, NOW)).isTrue();
+        assertThat(repository().recordFailure("tenant-a", 7L, NOW)).isTrue();
         assertThat(repository().activatePending(7L, NOW)).isFalse();
-        verify(credentialMapper).recordFailure(7L, TIMESTAMP);
+        verify(credentialMapper).recordFailure("tenant-a", 7L, TIMESTAMP);
     }
 
     private UserVerificationCredentialRepositoryImpl repository() {

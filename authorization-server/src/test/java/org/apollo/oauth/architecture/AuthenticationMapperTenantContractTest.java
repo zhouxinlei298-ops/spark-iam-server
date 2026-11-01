@@ -1,6 +1,8 @@
 package org.apollo.oauth.architecture;
 
+import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -17,6 +19,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,6 +40,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <ol>
  *   <li>每个 Mapper 接口<b>不得</b>使用类型级 {@code @InterceptorIgnore(tenantLine = "true")} 关闭隐式拼接
  *       （关闭即意味着上下文与数据不一致时可静默命中其它租户的行）；</li>
+ *   <li>方法级 {@code @InterceptorIgnore(tenantLine = "true")} 只允许用于 {@link #TENANT_LINE_IGNORED_METHODS}
+ *       登记的方法（051 敏感操作步进：工作租户上下文按主体归属租户访问因子），且该方法必须显式绑定
+ *       {@code tenant_id} 或登记为不透明主键流转——隔离完全由显式谓词承担，新增必须显式评审；</li>
  *   <li>自定义 SQL 必须显式绑定 {@code tenant_id}，除按服务端生成的不透明主键（challengeId 等）流转，
  *       且该主键只在已校验租户的认领/读取之后使用——此类方法登记在下面的白名单中，新增必须显式评审；
  *       显式谓词与隐式条件不一致时命中 0 行，fail-closed；</li>
@@ -65,6 +72,23 @@ class AuthenticationMapperTenantContractTest {
     private static final Map<String, String> OPAQUE_ID_KEYED_METHODS = new LinkedHashMap<>();
 
     /**
+     * 允许方法级忽略隐式租户拼接的方法（051 敏感操作步进：管理员切换工作租户后，请求上下文是工作租户，
+     * 因子属于主体归属租户）。登记即评审：隔离只由显式 tenant_id 或不透明主键承担。
+     */
+    private static final Map<String, String> TENANT_LINE_IGNORED_METHODS = new LinkedHashMap<>();
+
+    /**
+     * 0020 六表的 Mapper（反射校验注解用）。
+     */
+    private static final List<String> CUTOVER_MAPPERS = Arrays.asList(
+            "org.apollo.oauth.iam.authorization.infrastructure.mapper.PasskeyCredentialMapper",
+            "org.apollo.oauth.iam.authorization.infrastructure.mapper.WebAuthnChallengeMapper",
+            "org.apollo.oauth.iam.authorization.infrastructure.mapper.UserVerificationCredentialMapper",
+            "org.apollo.oauth.iam.authorization.infrastructure.mapper.VerificationChallengeMapper",
+            "org.apollo.oauth.iam.authorization.infrastructure.mapper.RecoveryCodeMapper",
+            "org.apollo.oauth.administration.oauth.infrastructure.mapper.ApplicationVerificationPolicyMapper");
+
+    /**
      * P5 上下文覆盖矩阵：访问 0020 六表的每条路径 → 绑定入口 → 覆盖状态。
      *
      * <p>未登记的新访问路径必须先补齐绑定，否则隐式拦截会让查询/更新静默命中 0 行。</p>
@@ -87,6 +111,9 @@ class AuthenticationMapperTenantContractTest {
                         + " ApolloClientContextSource（请求边界一次绑定）");
         CONTEXT_BINDING_MATRIX.put("/bff/** 转发到上述端点",
                 "转发后由服务端端点对应的绑定入口覆盖");
+        CONTEXT_BINDING_MATRIX.put("/admin/sensitive-operation/**（051 步进因子查询/校验）",
+                "IamAdminBearerInterceptor 绑定工作租户；因子按主体归属租户访问，走 TENANT_LINE_IGNORED_METHODS"
+                        + " 登记的方法级忽略 + 显式 tenant_id");
     }
 
     static {
@@ -96,16 +123,51 @@ class AuthenticationMapperTenantContractTest {
                 "按 challengeId 关闭 PENDING/VERIFYING 记录；租户在认领或策略校验阶段校验");
         OPAQUE_ID_KEYED_METHODS.put("WebAuthnChallengeMapper#invalidatePending",
                 "按不透明 interactionId 失效 pending；interaction 由服务端签发且一次使用");
+        OPAQUE_ID_KEYED_METHODS.put("WebAuthnChallengeMapper#completeIfVerifyingForStepUp",
+                "步进专用：按已认领的 challengeId 消费；claimForVerificationForStepUp 已绑定归属租户");
+        OPAQUE_ID_KEYED_METHODS.put("WebAuthnChallengeMapper#failActiveChallengeForStepUp",
+                "步进专用：按 challengeId 关闭 PENDING/VERIFYING 记录；租户在认领阶段校验");
+        OPAQUE_ID_KEYED_METHODS.put("WebAuthnChallengeMapper#invalidatePendingForStepUp",
+                "步进专用：按不透明 interactionId 失效 pending；interaction 由服务端签发且一次使用");
         OPAQUE_ID_KEYED_METHODS.put("VerificationChallengeMapper#complete",
                 "按已认领的 challengeId 消费；claim 已绑定 tenant/client/interaction/method");
         OPAQUE_ID_KEYED_METHODS.put("VerificationChallengeMapper#failOrLock",
                 "按已认领的 challengeId 记录失败；claim 已绑定租户");
         OPAQUE_ID_KEYED_METHODS.put("UserVerificationCredentialMapper#activatePending",
                 "按已按租户读取的凭据主键激活");
-        OPAQUE_ID_KEYED_METHODS.put("UserVerificationCredentialMapper#recordFailure",
-                "按已按租户读取的凭据主键记录失败");
-        OPAQUE_ID_KEYED_METHODS.put("UserVerificationCredentialMapper#recordSuccess",
-                "按已按租户读取的凭据主键记录成功");
+        OPAQUE_ID_KEYED_METHODS.put("PasskeyCredentialMapper#selectByCredentialIdForStepUp",
+                "步进专用：按全局唯一 credential_id（uk_passkey_credential_id）回查；WebAuthn 框架按租户/状态/userHandle 回校");
+        OPAQUE_ID_KEYED_METHODS.put("WebAuthnChallengeMapper#selectByIdForStepUp",
+                "步进专用：按服务端生成的不透明 challengeId 读取；PENDING/过期由存储层判定，租户由 RP 绑定与认领回校");
+    }
+
+    static {
+        TENANT_LINE_IGNORED_METHODS.put("UserVerificationCredentialMapper#findActiveForStepUp",
+                "步进因子查询：工作租户上下文按主体归属租户读取，显式 tenant_id");
+        TENANT_LINE_IGNORED_METHODS.put("UserVerificationCredentialMapper#recordSuccessForStepUp",
+                "步进 TOTP 校验成功回写：显式 tenant_id 取自已读出的凭据");
+        TENANT_LINE_IGNORED_METHODS.put("UserVerificationCredentialMapper#recordFailureForStepUp",
+                "步进 TOTP 校验失败计数：显式 tenant_id 取自已读出的凭据（跨租户时不得静默漏计）");
+        TENANT_LINE_IGNORED_METHODS.put("PasskeyCredentialMapper#selectActiveByUserForStepUp",
+                "步进可达性与 allowCredentials：显式归属租户");
+        TENANT_LINE_IGNORED_METHODS.put("PasskeyCredentialMapper#selectByCredentialIdForStepUp",
+                "步进断言凭据回查：全局唯一 credential_id，框架回校租户");
+        TENANT_LINE_IGNORED_METHODS.put("PasskeyCredentialMapper#selectFirstActiveByUserHandleForStepUp",
+                "步进发现式解析：显式归属租户 + userHandle");
+        TENANT_LINE_IGNORED_METHODS.put("WebAuthnChallengeMapper#selectByIdForStepUp",
+                "步进按不透明 challengeId 读取：不拼隐式租户，租户由 RP 绑定与认领回校");
+        TENANT_LINE_IGNORED_METHODS.put("PasskeyCredentialMapper#updateAuthenticationStateForStepUp",
+                "步进断言后签名计数回写：显式归属租户");
+        TENANT_LINE_IGNORED_METHODS.put("WebAuthnChallengeMapper#claimForVerificationForStepUp",
+                "步进挑战认领：显式归属 tenant_id/client/interaction/purpose");
+        TENANT_LINE_IGNORED_METHODS.put("WebAuthnChallengeMapper#selectByIdAndTenantForStepUp",
+                "步进挑战认领后读取：显式归属 tenant_id");
+        TENANT_LINE_IGNORED_METHODS.put("WebAuthnChallengeMapper#completeIfVerifyingForStepUp",
+                "步进挑战消费：按已认领的不透明 challengeId");
+        TENANT_LINE_IGNORED_METHODS.put("WebAuthnChallengeMapper#failActiveChallengeForStepUp",
+                "步进挑战失败：按已认领的不透明 challengeId");
+        TENANT_LINE_IGNORED_METHODS.put("WebAuthnChallengeMapper#invalidatePendingForStepUp",
+                "步进挑战签发前失效旧挑战：交互标识由服务端签发且一次使用");
     }
 
     private static final Pattern SQL_METHOD = Pattern.compile(
@@ -113,28 +175,112 @@ class AuthenticationMapperTenantContractTest {
                     + "[A-Za-z<>,\\[\\]\\s]+?\\s([a-zA-Z0-9_]+)\\s*\\(",
             Pattern.DOTALL);
     private static final Pattern TABLE_REFERENCE = Pattern.compile("(sys_[a-z_]+)");
-    private static final Pattern TENANT_LINE_IGNORE = Pattern.compile(
-            "@InterceptorIgnore\\s*\\([^)]*tenantLine\\s*=\\s*\"true\"");
 
     /**
      * 0020 认证切换表的每个 Mapper 都必须纳入隐式租户拦截（不得声明类型级 tenantLine 忽略）。
      *
-     * @throws IOException 读取 Mapper 源码失败
+     * @throws ClassNotFoundException Mapper 类不可加载
      */
     @Test
-    void cutoverTableMappersMustStayInsideTheImplicitTenantLine() throws IOException {
+    void cutoverTableMappersMustStayInsideTheImplicitTenantLine() throws ClassNotFoundException {
         List<String> violations = new ArrayList<>();
-        for (Path mapper : mapperSources()) {
-            String source = read(mapper);
-            if (!referencesCutoverTable(source)) {
-                continue;
-            }
-            if (TENANT_LINE_IGNORE.matcher(source).find()) {
-                violations.add(mapper.getFileName()
-                        + " 仍声明 @InterceptorIgnore(tenantLine = \"true\")，0020 表必须保留隐式租户拦截");
+        for (String mapperClassName : CUTOVER_MAPPERS) {
+            Class<?> mapper = Class.forName(mapperClassName);
+            if (ignoresTenantLine(mapper.getAnnotation(InterceptorIgnore.class))) {
+                violations.add(mapper.getSimpleName() + " 声明了类型级 @InterceptorIgnore(tenantLine = \"true\")");
             }
         }
-        assertThat(violations).as("0020 表 Mapper 必须保留隐式租户拦截").isEmpty();
+        assertThat(violations).as("0020 表 Mapper 必须保留隐式租户拦截（禁止类型级忽略）").isEmpty();
+    }
+
+    /**
+     * 方法级忽略隐式租户拼接必须登记评审，且隔离必须由显式 tenant_id 或已登记的不透明主键承担。
+     *
+     * @throws ClassNotFoundException Mapper 类不可加载
+     */
+    @Test
+    void methodLevelTenantLineIgnoresAreRegisteredAndExplicitlyScoped() throws ClassNotFoundException {
+        Set<String> unregistered = new TreeSet<>();
+        Set<String> unscoped = new TreeSet<>();
+        Set<String> ignored = new TreeSet<>();
+        for (String mapperClassName : CUTOVER_MAPPERS) {
+            Class<?> mapper = Class.forName(mapperClassName);
+            for (Method method : mapper.getDeclaredMethods()) {
+                if (!ignoresTenantLine(method.getAnnotation(InterceptorIgnore.class))) {
+                    continue;
+                }
+                String key = mapper.getSimpleName() + "#" + method.getName();
+                ignored.add(key);
+                if (!TENANT_LINE_IGNORED_METHODS.containsKey(key)) {
+                    unregistered.add(key);
+                }
+                if (!statementOf(method).contains("tenant_id") && !OPAQUE_ID_KEYED_METHODS.containsKey(key)) {
+                    unscoped.add(key);
+                }
+            }
+        }
+        assertThat(unregistered).as("方法级 tenantLine 忽略必须登记到 TENANT_LINE_IGNORED_METHODS").isEmpty();
+        assertThat(unscoped).as("忽略隐式拼接的方法必须显式绑定 tenant_id 或登记为不透明主键").isEmpty();
+        // 白名单与实现双向一致：登记了却未声明注解的条目同样视为漂移。
+        assertThat(ignored).as("TENANT_LINE_IGNORED_METHODS 与方法级注解必须一致")
+                .isEqualTo(new TreeSet<>(TENANT_LINE_IGNORED_METHODS.keySet()));
+    }
+
+    private static boolean ignoresTenantLine(InterceptorIgnore annotation) {
+        return annotation != null && "true".equalsIgnoreCase(annotation.tenantLine());
+    }
+
+    private static String statementOf(Method method) {
+        Select select = method.getAnnotation(Select.class);
+        if (select != null) {
+            return String.join(" ", select.value());
+        }
+        Update update = method.getAnnotation(Update.class);
+        return update == null ? "" : String.join(" ", update.value());
+    }
+
+    /**
+     * {@code ForStepUp} 步进专用方法只允许步进链路及其仓储适配器调用（051 租户隔离边界）：
+     * 登录、交互、个人自服务共享路径必须走隐式租户双保险的共享方法。
+     */
+    @Test
+    void stepUpMethodsAreOnlyReachableFromTheSensitiveOperationFlow() throws IOException {
+        List<String> allowedFiles = Arrays.asList(
+                // Mapper 接口自身：ForStepUp 方法的声明落点
+                "infrastructure/mapper/",
+                // 步进仓储端口：ForStepUp 仓储方法的声明落点
+                "domain/repository/UserVerificationCredentialRepository.java",
+                "domain/repository/PasskeyCredentialRepository.java",
+                // 步进应用层（因子服务、挑战服务、守卫等）
+                "application/sensitive/",
+                // 步进装配：隔离存储的构造点
+                "infrastructure/config/ApolloSensitiveOperationConfiguration.java",
+                // 仓储适配器：ForStepUp 仓储方法的实现落点与步进专用 WebAuthn 存储
+                "infrastructure/repository/UserVerificationCredentialRepositoryImpl.java",
+                "infrastructure/repository/PasskeyCredentialRepositoryImpl.java",
+                "infrastructure/repository/StepUpWebAuthnCredentialStore.java",
+                "infrastructure/repository/StepUpWebAuthnChallengeStore.java");
+        Set<String> violations = new TreeSet<>();
+        try (Stream<Path> files = Files.walk(sourceRoot())) {
+            for (Path file : files.filter(path -> path.getFileName().toString().endsWith(".java"))
+                    .collect(Collectors.toList())) {
+                String source = read(file);
+                if (!source.contains("ForStepUp")) {
+                    continue;
+                }
+                String relative = sourceRoot().relativize(file).toString().replace('\\', '/');
+                boolean allowed = allowedFiles.stream().anyMatch(fragment ->
+                        (fragment.endsWith(".java")
+                                ? relative.endsWith("org/apollo/oauth/iam/authorization/" + fragment)
+                                : relative.contains(fragment)));
+                if (!allowed) {
+                    violations.add(relative);
+                }
+            }
+        }
+        assertThat(violations)
+                .as("ForStepUp 方法只允许步进链路与仓储适配器引用：%s", violations)
+                .isEmpty();
     }
 
     /**

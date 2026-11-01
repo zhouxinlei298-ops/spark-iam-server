@@ -10,7 +10,6 @@ import org.apollo.oauth.administration.principal.domain.repository.PasswordBlock
 import org.apollo.oauth.administration.principal.domain.repository.UserConsentRepository;
 import org.apollo.oauth.administration.principal.domain.repository.UserRepository;
 import org.apollo.oauth.administration.principal.domain.repository.UserRoleRelationRepository;
-import org.apollo.oauth.administration.principal.infrastructure.entity.PasswordBlock;
 import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 import org.apollo.oauth.administration.principal.infrastructure.entity.UserConsent;
 import org.apollo.oauth.administration.principal.infrastructure.entity.UserRoleRelation;
@@ -79,9 +78,7 @@ public class PublicSelfRegistrationUserService {
      * @return 命中时返回 {@code true}
      */
     public boolean passwordBlocked(String password) {
-        return passwordBlockRepository.count(new LambdaQueryWrapper<PasswordBlock>()
-                .eq(PasswordBlock::getBlockList, password)
-                .eq(PasswordBlock::getStatus, Boolean.TRUE)) > 0;
+        return passwordBlockRepository.containsEnabled(password);
     }
 
     /**

@@ -34,6 +34,10 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
  * 含 {@code pwd}，amr 缺失（token 刷新后 claims 重载）按"密码建立的 BFF 会话"处理。
  * 未来管理台接入非密码登录通道时，此假设必须重新评审。</p>
  *
+ * <p>租户隔离：管理员切换工作租户后请求上下文是工作租户，而因子属于主体归属租户。本服务读写因子只走
+ * {@code ForStepUp} 仓储方法与步进专用 WebAuthn 处理器（显式归属租户、不拼隐式租户条件），
+ * 登录与自服务共享路径保留隐式租户双保险。</p>
+ *
  * @author zhouxinlei
  * @since 2026-10-31
  */
@@ -59,7 +63,8 @@ public class SensitiveOperationFactorService {
     private final SmsCodeService smsCodeService;
     private final MfaContactFacade contactFacade;
     private final SensitiveOperationChallengeStore challengeStore;
-    private final com.github.sparkzxl.iam.webauthn.WebAuthnVerificationMethodHandler webAuthnHandler;
+    /** 步进专用处理器；部署未装配 WebAuthn 栈时为 null，WEBAUTHN 按不可达 fail-closed。 */
+    private final com.github.sparkzxl.iam.authentication.VerificationMethodHandler webAuthnHandler;
     private final org.apollo.oauth.iam.authorization.domain.repository.PasskeyCredentialRepository passkeyCredentialRepository;
 
     /**
@@ -72,7 +77,7 @@ public class SensitiveOperationFactorService {
      * @param smsCodeService       验证码校验服务
      * @param contactFacade        受控联系方式查询
      * @param challengeStore       步进挑战存储（TOTP 同码防重放护栏）
-     * @param webAuthnHandler      框架 WebAuthn 附加验证处理器（步进仪式复用）
+     * @param webAuthnHandlerProvider 步进专用 WebAuthn 处理器（独立存储，不与登录共享；部署未装配 WebAuthn 栈时缺失，WEBAUTHN 不可达）
      * @param passkeyCredentialRepository Passkey 凭证仓储（WEBAUTHN 可用性）
      */
     public SensitiveOperationFactorService(UserVerificationCredentialRepository credentialRepository,
@@ -82,7 +87,7 @@ public class SensitiveOperationFactorService {
                                            SmsCodeService smsCodeService,
                                            MfaContactFacade contactFacade,
                                            SensitiveOperationChallengeStore challengeStore,
-                                           com.github.sparkzxl.iam.webauthn.WebAuthnVerificationMethodHandler webAuthnHandler,
+                                           org.springframework.beans.factory.ObjectProvider<SensitiveOperationWebAuthnHandlerProvider> webAuthnHandlerProvider,
                                            org.apollo.oauth.iam.authorization.domain.repository.PasskeyCredentialRepository passkeyCredentialRepository) {
         this.credentialRepository = credentialRepository;
         this.secretCipher = secretCipher;
@@ -91,7 +96,8 @@ public class SensitiveOperationFactorService {
         this.smsCodeService = smsCodeService;
         this.contactFacade = contactFacade;
         this.challengeStore = challengeStore;
-        this.webAuthnHandler = webAuthnHandler;
+        SensitiveOperationWebAuthnHandlerProvider provider = webAuthnHandlerProvider.getIfAvailable();
+        this.webAuthnHandler = provider == null ? null : provider.stepUpHandler();
         this.passkeyCredentialRepository = passkeyCredentialRepository;
     }
 
@@ -120,7 +126,7 @@ public class SensitiveOperationFactorService {
         try {
             // 051 评审修复：只计 ACTIVE 凭据，DISABLED/REVOKED 不再被误判为步进可达强因子。
             return passkeyCredentialRepository != null
-                    && !passkeyCredentialRepository.findActiveByUser(homeTenantId, userId).isEmpty();
+                    && !passkeyCredentialRepository.findActiveByUserForStepUp(homeTenantId, userId).isEmpty();
         } catch (RuntimeException exception) {
             log.warn("Failed to query passkey credentials: {}", exception.getMessage());
             return false;
@@ -140,6 +146,11 @@ public class SensitiveOperationFactorService {
     public java.util.Map<String, Object> beginWebAuthn(String homeTenantId, String subject, String clientId,
                                              com.github.sparkzxl.iam.core.user.AuthenticatedIdentity identity,
                                              String challengeId) {
+        if (webAuthnHandler == null) {
+            // 部署未装配 WebAuthn 栈：步进仪式不可用（调用方据此软降级剔除该方法）。
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
+                    "webauthn ceremony is unavailable");
+        }
         com.github.sparkzxl.iam.authentication.VerificationRequest request = new com.github.sparkzxl.iam.authentication.VerificationRequest(
                 homeTenantId, clientId, WEBAUTHN_INTERACTION_PREFIX + challengeId, identity,
                 beginCommand(), java.time.Instant.now());
@@ -174,6 +185,10 @@ public class SensitiveOperationFactorService {
     public FactorEvidence verifyWebAuthn(String homeTenantId, String subject, String clientId,
                                          com.github.sparkzxl.iam.core.user.AuthenticatedIdentity identity,
                                          String challengeId, String assertionJson) {
+        if (webAuthnHandler == null) {
+            // 无仪式栈则不可能有 WEBAUTHN 挑战在途：按无效码 fail-closed。
+            throw invalidCode();
+        }
         com.github.sparkzxl.iam.authentication.PasskeyAuthenticationProof proof;
         try {
             com.fasterxml.jackson.databind.JsonNode node =
@@ -259,15 +274,15 @@ public class SensitiveOperationFactorService {
             verified = false;
         }
         if (!verified) {
-            credentialRepository.recordFailure(credential.id(), Instant.now());
+            credentialRepository.recordFailureForStepUp(credential.tenantId(), credential.id(), Instant.now());
             throw invalidCode();
         }
         // D9：凭证级最近使用码护栏，30 秒窗口内同码不重复接受（防肩窥重放）。
         if (!challengeStore.tryAcquireTotpReplayGuard(String.valueOf(credential.id()), code)) {
-            credentialRepository.recordFailure(credential.id(), Instant.now());
+            credentialRepository.recordFailureForStepUp(credential.tenantId(), credential.id(), Instant.now());
             throw invalidCode();
         }
-        credentialRepository.recordSuccess(credential.id(), Instant.now());
+        credentialRepository.recordSuccessForStepUp(credential.tenantId(), credential.id(), Instant.now());
         return possessionEvidence(subject, homeTenantId, clientId, METHOD_TOTP);
     }
 
@@ -352,7 +367,7 @@ public class SensitiveOperationFactorService {
     private Optional<VerificationCredential> findActive(String homeTenantId, long userId,
                                                         String method) {
         try {
-            return credentialRepository.findActive(homeTenantId, userId, method);
+            return credentialRepository.findActiveForStepUp(homeTenantId, userId, method);
         } catch (RuntimeException exception) {
             log.warn("Failed to query verification credential: {}", exception.getMessage());
             return Optional.empty();

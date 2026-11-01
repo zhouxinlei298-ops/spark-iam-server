@@ -4,8 +4,8 @@ import java.io.IOException;
 import org.junit.jupiter.api.Test;
 
 class DomainLayerDependencyArchitectureTest {
-    /** 2026-10-31 measured debt (2026-10-26 calibration plus 2 edges for the 051 work-order execution preparation snapshot); each named consumer/target has a reason and removal condition in TSV. */
-    private static final int CALIBRATED_DEPENDENCY_EDGES = 579;
+    /** 2026-11-01 measured debt: 2026-10-31 baseline 579, minus 3 entries removed with the tenant auth-page asset CRUD stack, minus 2 paid by the password block list in-memory check (051 R7), plus 1 registered auth-page appearance cache key edge (e2cddcc); each named consumer/target has a reason and removal condition in TSV. */
+    private static final int CALIBRATED_DEPENDENCY_EDGES = 575;
     @Test
     void existingDebtMustBeExplicitAndCannotGrow() throws IOException {
         ConsolidationArchitectureSupport.assertDebt("layer", CALIBRATED_DEPENDENCY_EDGES);

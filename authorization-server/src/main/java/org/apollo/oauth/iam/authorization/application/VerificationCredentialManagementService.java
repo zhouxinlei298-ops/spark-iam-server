@@ -177,7 +177,7 @@ public class VerificationCredentialManagementService {
             verified = false;
         }
         if (!verified) {
-            credentialRepository.recordFailure(pending.id(), now());
+            credentialRepository.recordFailure(pending.tenantId(), pending.id(), now());
             throw new IllegalArgumentException("TOTP verification failed");
         }
         if (!credentialRepository.activatePending(pending.id(), now())) {
@@ -327,7 +327,7 @@ public class VerificationCredentialManagementService {
             verified = false;
         }
         if (!verified) {
-            credentialRepository.recordFailure(pending.id(), now());
+            credentialRepository.recordFailure(pending.tenantId(), pending.id(), now());
             throw new IllegalArgumentException("SMS verification failed");
         }
         if (!credentialRepository.activatePending(pending.id(), now())) {

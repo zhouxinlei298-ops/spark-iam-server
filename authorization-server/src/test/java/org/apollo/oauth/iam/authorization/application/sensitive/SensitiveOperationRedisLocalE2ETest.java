@@ -169,7 +169,7 @@ class SensitiveOperationRedisLocalE2ETest {
         lenient().when(currentTenantProvider.currentTenantId()).thenReturn(WORK_TENANT);
         challengeService = new SensitiveOperationChallengeService(challengeStore, evidenceTracker,
                 policy, adapter, factorService, auditPublisher, identityProvider,
-                currentTenantProvider, Clock.systemUTC());
+                currentTenantProvider, (type, reference) -> java.util.Optional.empty(), Clock.systemUTC());
         guard = new SensitiveOperationGuard(adapter, evidenceTracker, auditPublisher,
                 identityProvider, currentTenantProvider);
 

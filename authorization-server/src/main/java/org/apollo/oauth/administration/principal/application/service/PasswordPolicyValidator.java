@@ -6,7 +6,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.principal.domain.repository.PasswordBlockRepository;
 import org.apollo.oauth.administration.principal.domain.repository.PasswordSecurityRepository;
-import org.apollo.oauth.administration.principal.infrastructure.entity.PasswordBlock;
 import org.apollo.oauth.administration.principal.infrastructure.entity.PasswordSecurity;
 import org.springframework.stereotype.Service;
 
@@ -68,10 +67,7 @@ public class PasswordPolicyValidator {
     }
 
     private void checkPasswordBlockList(String password) {
-        long counted = passwordBlockRepository.count(new LambdaQueryWrapper<PasswordBlock>()
-                .eq(PasswordBlock::getBlockList, password)
-                .eq(PasswordBlock::getStatus, Boolean.TRUE));
-        ArgumentAssert.isFalse(counted > 0, "该密码存在泄露风险，请重新换个复杂密码");
+        ArgumentAssert.isFalse(passwordBlockRepository.containsEnabled(password), "该密码存在泄露风险，请重新换个复杂密码");
     }
 
     private void checkStrength(String password) {

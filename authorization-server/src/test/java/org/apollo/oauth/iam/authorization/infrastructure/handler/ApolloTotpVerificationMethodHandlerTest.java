@@ -69,7 +69,7 @@ class ApolloTotpVerificationMethodHandlerTest {
                         exception -> assertThat(exception.code())
                                 .isEqualTo(VerificationErrorCode.VERIFICATION_CODE_INVALID.code()));
 
-        verify(credentialRepository).recordFailure(11L, FIXED_INSTANT);
+        verify(credentialRepository).recordFailure("tenant-a", 11L, FIXED_INSTANT);
     }
 
     @Test
@@ -168,7 +168,7 @@ class ApolloTotpVerificationMethodHandlerTest {
                         exception -> assertThat(exception.code())
                                 .isEqualTo(VerificationErrorCode.VERIFICATION_CODE_INVALID.code()));
 
-        verify(credentialRepository).recordFailure(11L, FIXED_INSTANT);
+        verify(credentialRepository).recordFailure("tenant-a", 11L, FIXED_INSTANT);
         verify(credentialRepository, org.mockito.Mockito.never()).activatePending(anyLong(), any(Instant.class));
         verify(enrollmentStore, org.mockito.Mockito.never()).consume("interaction-1");
     }
