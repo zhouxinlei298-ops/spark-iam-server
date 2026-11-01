@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Options;
 import org.apache.ibatis.annotations.Param;
 import org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget;
 
@@ -64,7 +65,7 @@ public interface OssPublicationTargetMapper extends BaseMapper<OssPublicationTar
      * @param targetId 受控发布目标主键
      * @return 符合条件的记录列表，无匹配记录时为空
      */
-    @org.apache.ibatis.annotations.Options(useCache = false, flushCache = org.apache.ibatis.annotations.Options.FlushCachePolicy.TRUE)
+    @Options(useCache = false, flushCache = Options.FlushCachePolicy.TRUE)
     List<OssPublicationTarget> findManagedTarget(@Param("targetId") Long targetId);
 
     /**
