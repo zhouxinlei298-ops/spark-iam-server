@@ -1,8 +1,9 @@
 # 有效实施计划：按开发顺序导航
 
-2026-10-22 更新：已删除旧计划、历史记录副本与修订前快照，当前保留 **48 份有效专题、契约和操作参考**，按开发顺序连续编号 **001–048**。
+2026-11-01 更新：已删除旧计划、历史记录副本与修订前快照。主目录保留 **43 份有效/在办文档**（001–052 中除待进行项），**待进行计划统一移入 [pending/](pending/README.md)**，在 pending 内按 **0001–0009** 独立重新编号（原编号 020、023、041–046、052）。主目录新增从 **053** 追加，pending 新增从 **0010** 追加。文档编号只表示开发与阅读顺序，不替代 Step、Phase、SQL、ADR 和验收项编号。
 
-下一阶段计划集中在 **041–046**，公开账号安全为 **047**，OAuth 宿主失败契约为 **048**；后续新增从 **049** 追加。文档编号只表示开发与阅读顺序，不替代 Step、Phase、SQL、ADR 和验收项编号。
+- 待进行（pending/）：未开工、草案或设计待评审的计划；开工后移回主目录并更新本索引。
+- 主目录：已实施、在办、契约、runbook 与历史决策记录。
 
 - [当前事实与证据摘要](../verification/current-document-baseline-20261019.md)：区分源码事实、历史验证与未核实状态。
 - [环境验收与剩余项](../deploy/current-environment-acceptance-20261019.md)：旧记录删除后继续保留未完成门禁。
@@ -30,7 +31,7 @@
 | 012 | [Flow 结果边 `action` 列退役执行与回滚手册（阶段 1 / 阶段 2）](012-flow-edge-action-retirement-runbook.md) | 旧 action 退役步骤仅供历史；不能重放旧 SQL。 |
 | 013 | [Flow WAITING 结果契约退役执行与回滚手册](013-flow-waiting-outcome-retirement-runbook.md) | 旧 WAITING 退役步骤仅供历史；不能重放旧 SQL。 |
 
-### 014–020：凭证、认证与审计
+### 014–019：凭证、认证与审计
 
 | 编号 | 文档 | 当前用途 / 限制 |
 | --- | --- | --- |
@@ -40,7 +41,6 @@
 | 017 | [Passkey 管理读模型迁移方案（已确认；本地 MySQL DDL 已执行，local/dev/test 数据已清理）](017-passkey-read-model-migration-plan-20261005.md) | 历史用户报告已执行，当前 schema 后验待核实。 |
 | 018 | [密码/CA 扩展授权生产验收计划](018-password-ca-extension-grant-production-validation.md) | 有效专项；仅推进当前未闭环项，环境证据独立跟踪。 |
 | 019 | [开发测试环境部署与真机演练实施计划](019-dev-test-rehearsal-plan-20260923.md) | 有效专项；仅推进当前未闭环项，环境证据独立跟踪。 |
-| 020 | [审计留存周期实施计划](020-audit-retention-implementation-plan.md) | 待实施/后置，不能按作废处理。 |
 
 ### 021–035：OSS、租户边界与宿主收敛
 
@@ -48,7 +48,6 @@
 | --- | --- | --- |
 | 021 | [平台 OSS 配置与文件上传实施计划](021-oss-storage-file-upload-plan-20261006.md) | 当前范围仅本仓托管与附件链路；旧消费方冻结。 |
 | 022 | [OSS clientType 扩展：实现基线与剩余验收](022-oss-client-type-extension-plan.md) | Sparkzxl 类型源码已有，发布与消费联动待核实。 |
-| 023 | [审计归档与历史查询实施计划](023-audit-archive-history-query-plan-20261006.md) | OSS 验收后的后置任务。 |
 | 024 | [运行期密钥 Keyring 收敛实施计划](024-security-keyring-implementation-plan-20261007.md) | 有效专项；仅推进当前未闭环项，环境证据独立跟踪。 |
 | 025 | [租户认证与管理端边界改造实施计划](025-tenant-auth-management-boundary-plan-20261007.md) | 有效专项；仅推进当前未闭环项，环境证据独立跟踪。 |
 | 026 | [OIDC 客户端退出与管理端退出落点实施计划](026-oidc-rp-initiated-logout-plan-20261009.md) | 有效专项；仅推进当前未闭环项，环境证据独立跟踪。 |
@@ -72,16 +71,21 @@
 | 039 | [SparkIAM 发布就绪清单：部署参数、影响评估与回滚（2026-10-16）](039-spark-iam-release-readiness-20261016.md) | 发布参数与影响清单，不是当前环境状态报告。 |
 | 040 | [DDD 领域、契约与边界治理实施计划](040-domain-package-consolidation-plan-20261018.md) | 保留架构与验证依据；相关源码已进入 HEAD，部署未核实。 |
 
-### 041–046：本次下一阶段
+## 待进行（pending/，独立编号 0001–0009）
 
-| 编号 | 文档 | 当前用途 / 限制 |
-| --- | --- | --- |
-| 041 | [SparkIAM Server 下阶段里程碑计划](041-next-stage-milestones-20261019.md) | 本次下一阶段总里程碑。 |
-| 042 | [M0 基线复核与公共契约实施计划](042-stage-baseline-contract-plan-20261019.md) | M0 承接本次已核实基线，补事件与指标契约。 |
-| 043 | [M1A 应用接入与诊断实施计划](043-application-onboarding-diagnostics-plan-20261019.md) | M1A 接入产品化草案。 |
-| 044 | [M1B 用户登录行为分析实施计划](044-login-behavior-analytics-plan-20261019.md) | M1B 登录行为分析草案。 |
-| 045 | [M2 身份与凭证生命周期实施计划](045-identity-credential-lifecycle-plan-20261019.md) | M2 身份与凭证生命周期草案。 |
-| 046 | [M3 风险观察与自适应认证实施计划](046-risk-adaptive-authentication-plan-20261019.md) | M3 风险观察与自适应认证草案。 |
+未开工、草案或设计待评审的计划统一放在 [pending/](pending/README.md)；开工后移回主目录并更新本索引。
+
+| 编号 | 原编号 | 文档 | 当前用途 / 限制 |
+| --- | --- | --- | --- |
+| 0001 | 020 | [审计留存周期实施计划](pending/0001-audit-retention-implementation-plan.md) | 设计完成、待实施；优先级低于真机演练与环境部署。 |
+| 0002 | 023 | [审计归档与历史查询实施计划](pending/0002-audit-archive-history-query-plan-20261006.md) | 后置待启动；前置 021 OSS 闭环验收。 |
+| 0003 | 041 | [SparkIAM Server 下阶段里程碑计划](pending/0003-next-stage-milestones-20261019.md) | 建议基线、未开工；0003–0008 总入口。 |
+| 0004 | 042 | [M0 基线复核与公共契约实施计划](pending/0004-stage-baseline-contract-plan-20261019.md) | 草案待细化；依赖 0003 启动。 |
+| 0005 | 043 | [M1A 应用接入与诊断实施计划](pending/0005-application-onboarding-diagnostics-plan-20261019.md) | 草案；依赖 0004 M0。 |
+| 0006 | 044 | [M1B 用户登录行为分析实施计划](pending/0006-login-behavior-analytics-plan-20261019.md) | 草案；依赖 0004 M0。 |
+| 0007 | 045 | [M2 身份与凭证生命周期实施计划](pending/0007-identity-credential-lifecycle-plan-20261019.md) | 草案；依赖 0004 M0。 |
+| 0008 | 046 | [M3 风险观察与自适应认证实施计划](pending/0008-risk-adaptive-authentication-plan-20261019.md) | 草案；依赖 0004 M0。 |
+| 0009 | 052 | [平台级密钥管理（内部消费）设计方案](pending/0009-platform-managed-key-plan-20261101.md) | 设计定稿待评审、未实施；用户裁决暂缓（改动过大）。 |
 
 ## 维护规则
 
@@ -103,4 +107,4 @@
 
 | 编号 | 文档 | 当前用途 / 限制 |
 | --- | --- | --- |
-| 051 | [敏感操作 MFA 二次验证闭环方案](051-sensitive-operation-stepup-plan-20261031.md) | 设计定稿待评审，未实施；跨仓影响 spark-user-web；配套 [闭环时序图](../diagrams/051-sensitive-operation-stepup-plan-20261031.drawio) 与 [交互状态机](../diagrams/051-sensitive-operation-stepup-interaction-20261031.drawio)（均含 .svg/.png，置于 [docs/diagrams](../diagrams/)）。 |
+| 051 | [敏感操作 MFA 二次验证闭环方案](051-sensitive-operation-stepup-plan-20261031.md) | M1+M2+M3 已实施并验收；enforce-only 已固化（缺证据一律 403）；2026-11-01 修复后真机演练通过（§17）；跨仓影响 spark-user-web；配套 [闭环时序图](../diagrams/051-sensitive-operation-stepup-plan-20261031.drawio) 与 [交互状态机](../diagrams/051-sensitive-operation-stepup-interaction-20261031.drawio)。 |

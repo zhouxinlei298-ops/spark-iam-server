@@ -29,7 +29,7 @@
 
 - [022 供应商类型](022-oss-client-type-extension-plan.md)：复用已存在类型，补消费联动与制品核实。
 - [035 零静态配置](035-oss-register-none-managed-only-handoff-20261015.md)：仅方案 A，不回退静态凭据。
-- [023 审计归档](023-audit-archive-history-query-plan-20261006.md)：以 OSS 闭环验收为前置，不能同步宣称完成。
+- [0002 审计归档（原 023）](pending/0002-audit-archive-history-query-plan-20261006.md)：以 OSS 闭环验收为前置，不能同步宣称完成。
 - [OSS 发布单](../deploy/oss-center-release-plan-20261007.md) 为历史批次参考，实际参数及剩余门禁执行前重新核对。
 
 ## 5. 数据变更限制

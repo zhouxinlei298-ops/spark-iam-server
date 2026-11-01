@@ -1,7 +1,9 @@
 # 审计留存周期实施计划
 
+> pending 编号 **0001**（原编号 020）。
+
 > 文档有效性（2026-10-19）：有效专项 / 契约或操作参考；具体完成状态须结合本页较新记录与当前源码。旧轮次的提交、环境与测试状态保留为历史证据，不自动代表当前状态。
-> 当前事实见 [基线核对](../verification/current-document-baseline-20261019.md)，环境门禁见 [验收台账](../deploy/current-environment-acceptance-20261019.md)。
+> 当前事实见 [基线核对](../../verification/current-document-baseline-20261019.md)，环境门禁见 [验收台账](../../deploy/current-environment-acceptance-20261019.md)。
 
 - 日期：2026-09-23
 - 状态：**设计完成、待实施**（优先级低于真机演练与开发/测试环境部署）

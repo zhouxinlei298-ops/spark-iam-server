@@ -1,10 +1,12 @@
 # 审计归档与历史查询实施计划
 
+> pending 编号 **0002**（原编号 023）。
+
 > 文档有效性（2026-10-19）：有效专项 / 契约或操作参考；具体完成状态须结合本页较新记录与当前源码。旧轮次的提交、环境与测试状态保留为历史证据，不自动代表当前状态。
-> 当前事实见 [基线核对](../verification/current-document-baseline-20261019.md)，环境门禁见 [验收台账](../deploy/current-environment-acceptance-20261019.md)。
+> 当前事实见 [基线核对](../../verification/current-document-baseline-20261019.md)，环境门禁见 [验收台账](../../deploy/current-environment-acceptance-20261019.md)。
 
 - 日期：2026-10-06
-- 状态：后置待启动；只有[OSS独立实施计划](021-oss-storage-file-upload-plan-20261006.md)完成验收后才开启本任务。
+- 状态：后置待启动；只有[OSS独立实施计划](../021-oss-storage-file-upload-plan-20261006.md)完成验收后才开启本任务。
 - 仓库：apollo-user-center、spark-user-web；消费已完成的OSS SDK能力，不重复实施配置与上传基础设施。
 - 决策：MySQL近期数据 + 现有OSS归档文件 + 后台文件扫描；不引入ClickHouse等中间件。
 - 用户亲自执行代码生成；先交付完整中文表/字段注释的建表SQL及生成清单。
@@ -173,4 +175,4 @@ pnpm build
 
 完成标准：归档完整且可恢复、历史数据可授权查询分页导出、审计中心独立菜单可用；源清理不丢变化或未归档记录，真实OSS/浏览器/多实例及恢复演练完成。
 
-[整体设计参考图](../diagrams/oss-storage-audit-archive-20261006.drawio)同时展示前置OSS与后置归档，不能据图把两任务并行启动。
+[整体设计参考图](../../diagrams/oss-storage-audit-archive-20261006.drawio)同时展示前置OSS与后置归档，不能据图把两任务并行启动。
