@@ -4,8 +4,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.sparkzxl.cache.redis.RedisOps;
-import java.time.Duration;
-import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.iam.authorization.application.service.InteractionCompletionStore;
 import org.apollo.oauth.iam.authorization.domain.model.InteractionCompletion;
 import org.apollo.oauth.iam.authorization.infrastructure.config.InteractionCompletionProperties;
@@ -13,6 +12,9 @@ import org.apollo.oauth.sharedkernel.oauth.CacheKeyDefinition;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+import java.util.Optional;
 
 /**
  * 交互完成回执 Redis 存储。
@@ -24,6 +26,7 @@ import org.springframework.stereotype.Component;
  * @version 1.0
  * @since 2026-10-30
  */
+@Slf4j
 @Component
 @ConditionalOnProperty(prefix = "spark-iam.interaction-completion", name = "enabled", havingValue = "true")
 @EnableConfigurationProperties(InteractionCompletionProperties.class)
@@ -55,9 +58,10 @@ public class RedisInteractionCompletionStore implements InteractionCompletionSto
     @Override
     public void record(InteractionCompletion completion) {
         try {
+            String key = key(completion.interactionId());
+            log.debug("InteractionCompletion record key:{}", key);
             redisOps.getStringRedisTemplate().opsForValue()
-                    .set(key(completion.interactionId()),
-                            objectMapper.writeValueAsString(CompletionPayload.from(completion)), ttl);
+                    .set(key, objectMapper.writeValueAsString(CompletionPayload.from(completion)), ttl);
         } catch (Exception exception) {
             // 回执是策略旁路通道：写入失败不阻断登录主流程，由查询方失败关闭兜底。
             throw new IllegalStateException("interaction completion record failed", exception);
@@ -67,13 +71,18 @@ public class RedisInteractionCompletionStore implements InteractionCompletionSto
     /** {@inheritDoc} */
     @Override
     public Optional<InteractionCompletion> find(String interactionId) {
-        String payload = redisOps.getStringRedisTemplate().opsForValue().get(key(interactionId));
+        String key = key(interactionId);
+        log.debug("InteractionCompletion find key:{}", key);
+        String payload = redisOps.getStringRedisTemplate().opsForValue().get(key);
         if (payload == null || payload.isEmpty()) {
             return Optional.empty();
         }
         try {
             return Optional.of(objectMapper.readValue(payload, CompletionPayload.class).toDomain());
         } catch (Exception exception) {
+            // 键存在但载荷不可解析属于契约破坏，必须可观测：静默返回空会让调用方误判为
+            // 回执过期（TTL），把序列化缺陷伪装成正常业务缺失。
+            log.warn("InteractionCompletion payload unreadable; treated as missing", exception);
             return Optional.empty();
         }
     }
@@ -87,9 +96,18 @@ public class RedisInteractionCompletionStore implements InteractionCompletionSto
      */
     static final class CompletionPayload {
 
+        /**
+         * 字段级 {@code @JsonProperty} 是序列化必需项：{@code @JsonCreator} 参数只参与反序列化，
+         * 不会注册为可序列化属性；缺少它将因「无可见属性」在写入时抛 FAIL_ON_EMPTY_BEANS，
+         * 回执永远写不进 Redis，查询侧只能看到缺失。
+         */
+        @JsonProperty("interactionId")
         private final String interactionId;
+        @JsonProperty("subject")
         private final String subject;
+        @JsonProperty("tenantId")
         private final String tenantId;
+        @JsonProperty("clientId")
         private final String clientId;
 
         /**
