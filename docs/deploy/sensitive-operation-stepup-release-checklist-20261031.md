@@ -140,6 +140,35 @@
 
 ---
 
+## 7. dev 环境发布包与实测缺口（2026-11-02）
+
+发布包在工作区顶层 `apollo-user-project/deploy-config/`（仓库外，含 dev 库口令与 service-token，禁止入库）：
+`nacos/` 7 份 dev 全量 dataId（内容与线上一致，仅加头注释）+ `upload-nacos.sh`（默认 dry-run）；`sql/` 00 预检 → 01/02 增量 → 03 后验 → 04 回填 + `apply.sh`（遇 `*FAILED*` 行即停）。
+
+### 7.1 必做 SQL（用 dev 全量 dump 在临时库实跑验证过）
+
+| 脚本 | 问题 | 判定 |
+| --- | --- | --- |
+| `sql/01-application-introspection-scope.sql`（= `scripts/sql/v1/mysql/0012`） | dev 缺 `introspection_caller_trusted/introspection_exposable`，而 `ApplicationProtocolProfileMapper.findForProtocol` 显式 SELECT 两列 → 协议热路径 `Unknown column` | **阻断**，必须先执行 |
+| `sql/02-datasource-config-reshape.sql`（= `scripts/sql/v2/*/0008`） | dev 的 `sys_datasource_config` 仍是 `url + driver_class_name`（NOT NULL），代码按 `db_type/host/port/database_name` 映射 → 查询报错、新增失败（数据源管理/工单执行 500） | **阻断**，必须先执行（dev 表 0 行，直接加 4 列删 2 列） |
+| `sql/04-backfill-retiring.sql`（附录 B） | dev 0 行 `RETIRING + expires_at IS NULL` | 空操作 |
+
+`0008` 已按仓库 v2 双方言规范补入（`scripts/sql/v2/mysql|postgresql/0008-datasource-config-reshape.sql` + manifest step 8 + README），MySQL 用 dev 旧结构、PostgreSQL 用 PG 17.6 各实跑通过；原缺口为「仓库内无这条迁移」。
+
+### 7.2 Nacos 结论：本次不需要改
+
+dev Nacos `172.16.200.201:8848` / ns `998b79c4-…` 下，`interaction-completion`、`sensitive-operation`、`enterprise-certification-gate` 等键**全部未覆盖**，取两侧 bootstrap 默认且已配对（同一 token 字面量）；`security-audit.enabled=true`、`passkey.max-credentials=10` 在 `spark-user-iam.yaml` 显式声明。发布包内 7 份 yaml 可直接整体替换，用于把默认值固化为显式配置。
+
+### 7.3 dev 环境限制（不算故障）
+
+1. **Tier-1（Passkey）只能走 localhost**：`browser-origin=http://spark-user-web.apollo-dev.svc.cluster.local`（HTTP + 集群域名，浏览器不提供 WebAuthn），且 `tenant_passkey_config` 只有 master 的 `rp_id=localhost` / `origins=http://localhost:3000`，platform-iam 为关闭。验证方式：`kubectl port-forward svc/spark-user-web 3000:80` 后用本机浏览器访问。
+2. **dev 库 MFA 凭据为 0**（TOTP/Passkey 均 0）：enforce-only 生效后首个 P0 操作会被引导绑定 TOTP，属预期流程。
+3. **apollo 侧 `spark.iam.base-url` 为服务名**：必须部署含「门客户端服务名解析」修复的版本（apollo-iam-server `f6da218`），否则回执查询拼出相对 URI → 门失败关闭 → 所有完成登录被拒。**不要**改用绝对地址绕过（`browserBaseUri()` 会回落 base-url）。
+
+### 7.4 dev 发布顺序
+
+SQL（7.1） → spark-user-web → spark-iam-server（回执端点） → apollo-iam-server（门，最后）。1→2 之间 P0 操作短暂 403 属预期。
+
 ## 附录 A：管理端因子覆盖率统计 SQL
 
 ```sql

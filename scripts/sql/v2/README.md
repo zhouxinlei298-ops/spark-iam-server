@@ -28,6 +28,8 @@
 
 `0006-template-subject-hardening.sql` 将 `sys_template` 收敛为主体类型封闭枚举（user/role/organization/menu/station，与后端 `AttributeSubjectType` 一致）：物理清除软删的主体类型行与全部非主体类型死模板、保留 id 最大行去重、修正历史种子命名错误（user 行曾被写作「角色模板」），并以 `tenant_info` 全集为驱动源、5 类编码逐一查缺补插，使所有租户立即收敛到每类主体一份模板行（存量租户可能缺少任意子集，不能只补新增的 3 类）；最后新增租户级编码唯一索引 `uk_tenant_template_code`。应用侧 `TemplateSubjectDefaultsService` 懒补齐与字段保存的 `ensureTemplateByCode` 保留为安全网，新租户由引导种子直接写入 5 行。执行前确认唯一索引尚不存在；如重复行上挂有 `sys_template_field` 字段配置，先人工核对再执行（去重保留 id 最大行，被删行的字段成孤儿）。PostgreSQL 目标须已完成 `is_delete` 数值化（与 0004 同一前提）。
 
+`0008-datasource-config-reshape.sql` 将 `sys_datasource_config` 从历史 `url + driver_class_name`（均 NOT NULL）改为基线的 `db_type/host/port/database_name`。当前代码按后者映射且不写旧列，结构不一致会让数据源管理与工单执行直接报错（SELECT `Unknown column`、INSERT 因 NOT NULL 无默认值失败）。本步骤假定目标表为 0 行：直接新增四列并删除旧两列；行数 >0 时禁止直接执行——须先备份、加列时放开 NOT NULL、从旧 `url` 人工解析回填（禁止猜测）、再收严并删旧列。执行前确认新列尚不存在；执行后按 `data_type`/字符长度/可空性/注释核对四列，并确认旧列已删除。两方言按各自清单执行，不交叉执行。
+
 ## 手工脚本附页（manualScripts）
 
 `sys_platform_flow-clean-dml.sql`（仅 MySQL）是停服维护窗口的平台 Flow 基线重置脚本：清空 `sys_platform_flow_*` 系列表后仅回填 5 个平台默认 Flow 的已发布版本，与 `FlowContentHashTool` 的维护窗口流程配套使用。它不是编号迁移步骤，登记在 execution-manifest.json 的 `manualScripts` 附页中；执行前必须备份并核对默认定义与内容摘要，不得自动执行、不得在业务时段运行。PostgreSQL 无对应维护场景，不提供该方言版本。
