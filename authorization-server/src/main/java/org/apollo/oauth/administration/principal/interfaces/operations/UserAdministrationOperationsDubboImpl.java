@@ -353,6 +353,9 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
         dto.setPositionStatus(command.getPositionStatus());
         dto.setStatus(command.getStatus());
         dto.setRbacData(toRbacDto(command.getRbacData()));
+        // 扩展属性按键合并：updateExtendedAttribute 只覆盖传入的键，未传键保持原值。
+        dto.setCustomData(command.getCustomData() == null
+                ? null : new com.alibaba.fastjson.JSONObject(command.getCustomData()));
         return dto;
     }
 

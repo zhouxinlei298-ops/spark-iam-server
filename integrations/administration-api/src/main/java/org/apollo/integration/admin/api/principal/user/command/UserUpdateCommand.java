@@ -3,6 +3,7 @@ package org.apollo.integration.admin.api.principal.user.command;
 import org.apollo.integration.admin.api.principal.access.ref.RBACAssignmentRef;
 
 import java.io.Serializable;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -38,4 +39,9 @@ public class UserUpdateCommand implements Serializable {
     private Boolean status;
     private String hmac;
     private RBACAssignmentRef rbacData;
+
+    /**
+     * 扩展属性；按键合并语义：只覆盖传入的键，未传键保持原值。
+     */
+    private Map<String, Object> customData;
 }
