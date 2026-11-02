@@ -58,7 +58,7 @@
 | --- | --- | --- |
 | `spark-iam.sensitive-operation.context-invalidation.enabled` | AS bootstrap | `true`（默认模板已开） |
 | `...context-invalidation.service-token` | AS bootstrap | 与 BFF `spark-iam.bff.sensitive-operation-invalidation.service-token` **同值**，≥32 字节强随机；**生产必须 env 覆盖**（`SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN`） |
-| `spark-iam.bff.sensitive-operation-invalidation.enabled` / `invalidation-uri` / `service-token` | BFF | 默认已装配（缺省即启用、指向本实例 loopback:8701）；生产核对 URI 指向本实例、token 同值 |
+| `spark-iam.bff.sensitive-operation-invalidation.enabled` / `invalidation-uri` / `service-token` | BFF | 默认已装配；URI 端口**跟随 `${server.port}`**（2026-11-02 修正：原写死 8701，在 8080 端口的 dev 部署上作废请求连不通、B7 静默失效只剩 TTL）。一般无需配 URI；token 同值 |
 | `tenant_passkey_config`（每租户一行：`rp_id` / `origins` / `enabled`） | 管理端或库 | **Tier-1 能否用的唯一前置**；`rp_id` 为控制台域名的可注册后缀（如 `zjnjzx.com`），`origins` **必须包含控制台实际源**（如 `https://oauth.zjnjzx.com`）；缺行或 origins 不含控制台源 → Tier-1 不可用 |
 | 控制台 HTTPS | 部署 | WebAuthn 需安全上下文；`navigator.credentials` 仅在 HTTPS 或 `localhost` 下可用。**生产必须 HTTPS**，否则 Passkey 注册/验证按钮不可用 |
 | Redis | 既有 `redis.yaml` | 复用；键前缀 `spark_authorization:sensitive-op:*`，全部带 TTL |
