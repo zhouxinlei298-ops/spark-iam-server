@@ -155,9 +155,11 @@
 
 `0008` 已按仓库 v2 双方言规范补入（`scripts/sql/v2/mysql|postgresql/0008-datasource-config-reshape.sql` + manifest step 8 + README），MySQL 用 dev 旧结构、PostgreSQL 用 PG 17.6 各实跑通过；原缺口为「仓库内无这条迁移」。
 
-### 7.2 Nacos 结论：本次不需要改
+### 7.2 Nacos 结论：本次无任何变更
 
-dev Nacos `172.16.200.201:8848` / ns `998b79c4-…` 下，`interaction-completion`、`sensitive-operation`、`enterprise-certification-gate` 等键**全部未覆盖**，取两侧 bootstrap 默认且已配对（同一 token 字面量）；`security-audit.enabled=true`、`passkey.max-credentials=10` 在 `spark-user-iam.yaml` 显式声明。发布包内 7 份 yaml 可直接整体替换，用于把默认值固化为显式配置。
+dev Nacos `172.16.200.201:8848` / ns `998b79c4-…` 下，`interaction-completion`、`sensitive-operation`、`enterprise-certification-gate` 等键**全部未覆盖**，取两侧 bootstrap 默认且已配对；`security-audit.enabled=true`、`passkey.max-credentials=10` 在 `spark-user-iam.yaml` 显式声明。曾导出 7 份 dataId 快照核对，正文与线上逐字节一致，已从发布包移除（发布只会写注释并触发一次刷新）。
+
+**唯一硬约束：两侧 service-token 必须同值**——spark 侧 `spark-iam.interaction-completion.service-token` 读 env `INTERACTION_COMPLETION_SERVICE_TOKEN`，apollo 侧 `apollo.iam-server.enterprise-certification-gate.service-token` 读 env `ENTERPRISE_CERTIFICATION_GATE_SERVICE_TOKEN`；两个变量名不同、默认字面量相同（43 字节）。**只在任一侧覆盖 → 回执查询 401 → 门 fail-closed → 所有完成登录被拒**。发布前须核对两侧均为「未设置」或「值相同」（核对命令见 `deploy-config/README.md` §三）。
 
 ### 7.3 dev 环境限制（不算故障）
 
