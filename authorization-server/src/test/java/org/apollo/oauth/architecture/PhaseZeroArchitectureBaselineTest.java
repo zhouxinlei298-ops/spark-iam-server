@@ -217,7 +217,6 @@ class PhaseZeroArchitectureBaselineTest {
                 "/me/social-bindings",
                 "/{tenant}/auth/login",
                 "/{tenant}/registration",
-                "/openapi/sms",
                 "/password-security",
                 "/social-provider-secret-audit",
                 "/user-role-relation");

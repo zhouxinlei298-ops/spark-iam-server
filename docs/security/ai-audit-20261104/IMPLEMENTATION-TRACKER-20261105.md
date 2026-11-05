@@ -11,7 +11,7 @@
 |---|---|---|---|
 | U0 | 盘点与冻结 | 无 | ✅ 完成（2026-11-05，见 0012 Phase 0） |
 | U1 | SDK 路径硬切 `/internal/api/v1/**` + SDK 拦截器 | U0 | ✅ 完成（2026-11-05，偏差见 U1 小节） |
-| U2 | B1 止血（裸前缀/租户头/BFF master 签名/nginx 头） | U0（可与 U1 并行） | ⬜ |
+| U2 | B1 止血（裸前缀/租户头/BFF master 签名/nginx 头） | U0（可与 U1 并行） | ✅ 完成（2026-11-05，A-18 已随 U4 提交，偏差见 U2 小节） |
 | U3 | 自服务双前缀 `/me/**` + 自服务拦截器 | U0 | ✅ 完成（2026-11-05，偏差见 U3 小节） |
 | U4 | BFF `/bff/me/**` + 前端切 `/me`（spark-user-web 分支） | U3 | ✅ 完成（2026-11-05，偏差见 U4 小节） |
 | U5 | BFF console allowlist + 删自服务别名 + 旧路径 404 | U1、U3、U4 | ⬜ |
@@ -67,14 +67,24 @@
 
 **测试数字**：authorization-server 全量 `Tests run: 2205, Failures: 2, Errors: 2, Skipped: 123`（新增 18 用例：`IamSdkBearerInterceptorTest` 11 + `IamSdkBearerBoundaryIntegrationTest` 7 全绿；失败项=上条存量问题，基线一致）；`administration-client-http` 29/29 绿（路径断言已切）；user-web-bff 175 绿（reactor，未涉及改动）。
 
-## U2 B1 止血（与 U1 可并行）
+## U2 B1 止血（与 U1 可并行）— ✅ 完成（2026-11-05）
 
-- [ ] A-02：四裸前缀挂 `IamAdminBearerInterceptor`（`addPathPatterns` 追加 `/password-security/**`、`/user-role-relation/**`、`/social-provider-secret-audit/**`、`/openapi/sms/**`）；`/openapi/sms` 改服务凭据或直接删除 Controller（前端 `sendVerificationCode` 是死代码）；补路由基线与无凭证 401/403 测试
-- [ ] A-03：新增 `TenantContextTrustPolicy` + `TenantContextTrustInterceptor`（`/**` order -200；`/admin/**` 保留头由 admin 拦截器覆写，`/bff/**`、`/oauth/**`、`/.well-known/**`、`/{tenant}/registration|auth/**` 用各自可信来源，其余清空 fail-closed）；双租户库负向测试（无凭证 + `tenantId: victim` 读不到/写不进）
-- [ ] A-09：`RestTemplateBffAdminApiClient` 签名前置判定（仅 `tenantId=master` 且 `userType=master` 允许 `selectedTenantId != actorTenantId`）；`BffAuthenticationApplicationService` 选租户校验 actor 归属；测试：非 master 用户选 master 403
-- [ ] A-18：`spark-user-web/default.conf.template` 补 CSP/XFO/frame-ancestors/Referrer-Policy/nosniff/HSTS（`index.html` 内联主题脚本 hash；该文件在 U4 一并提交或本单元先行提交）
+- [x] A-02：三个裸前缀挂 `IamAdminBearerInterceptor`（`/password-security/**`、`/user-role-relation/**`、`/social-provider-secret-audit/**`）；`/openapi/sms` **直接删除 Controller**（处置见偏差 1）；路由基线（routes.tsv/PhaseZero）同批；无凭证 403 与端点退役 404 测试已补
+- [x] A-03：新增 `TenantContextTrustPolicy`（shared-kernel）+ `TenantContextTrustInterceptor`（`/**` order -200；keep 集合=`/admin/**`+三裸前缀，其余清空 fail-closed）；负向测试为拦截器 ThreadLocal 矩阵（预置 victim 断言清空/保留），**双租户库真实库负向测试未做**（见偏差 4）
+- [x] A-09：`RestTemplateBffAdminApiClient` 签头前置 `ManagementTenantAccessPolicy.denialReason` 判定（复用 change-tenant 同源策略，非 master 一律不签工作租户头）；「BFF 选租户校验 actor 归属」由既有 `BffTenantSwitchPolicy`/change-tenant 403 承载（偏差 3）；测试：非 master 用户拒签头（新增）+ master 用户签名回归（identity 升级为 master 租户+userType=master）
+- [x] A-18：`default.conf.template` 安全头 + `index.html` 内联脚本 hash——**已随 U4 提交**（spark-user-web `e160497`），本单元无新增改动
 
-**门禁**：四前缀 401/403；`tenantId` 头对裸前缀失效；BFF `change-tenant` 回归通过。
+**门禁**：✅ 三裸前缀无凭证 403（`SpringWebConfigurationIntegrationTest`）；`/openapi/sms/sendVerificationCode` 404；`tenantId` 头对不可信路由失效（`TenantContextTrustInterceptorTest` 15 用例矩阵）；BFF `change-tenant` 回归绿（`TenantSwitchApplicationServiceTest`+client 签名用例）。
+
+**实际偏差**：
+1. **A-02 采「删除」处置**（D1 建议：无调用方直接删）：工作区 grep 确认 `sendVerificationCode` 在 spark-user-web 仅定义无调用（死代码）；唯一其他引用在停更副本 `apollo-user-web`（指向老 `apollo-user-center` 非本服务）。删除 `SmsController`（`SmsApiService` 有 step-up/验证凭证/OTP 内部消费方，保留不动）；前端死函数随 spark-user-web 分支同批删除。
+2. **A-09 采「不签头」降级**（0011 允许「强制签 actorTenantId 或 403」两案中前者）：非 master 主体不签工作租户头 → admin 边界回落身份租户，语义等同 403 但不破坏既有会话流程；判定复用 shared-kernel `ManagementTenantAccessPolicy`（与 change-tenant 403 同源），零新增判定逻辑。
+3. **`BffAuthenticationApplicationService` 未新增校验**：tracker 描述的「选租户校验 actor 归属」已由既有 `BffTenantSwitchPolicy.denialReason`（createSession 后的 changeTenant 403）承载；会话内默认 `selectedTenantId` 的风险由偏差 2 的签头前置判定闭环（非 master 用户即使默认 master 租户也签不出头）。
+4. **双租户库真实库负向测试未做**（无凭证 + `tenantId: victim` 直查裸前缀数据）：需要双租户数据库环境；ThreadLocal 清空矩阵 + 裸前缀 403 已覆盖应用层语义，真实库验证并入 U7 隔离环境 PoC 或真机回归一并执行。
+5. **`TenantContextTrustInterceptor` 登记入 `RequestContextIsolationTest` 白名单**（第 10 个，AGENTS.md 计数同步）：清空 ThreadLocal 正是该横切边界的职责，无法经端口表达；与 `ApolloOauthContextBinder` 同为合法写入点。
+6. **存量失败 3 项不变**（U1 起登记）。
+
+**测试数字**：authorization-server 全量 `Tests run: 2235, Failures: 2, Errors: 2, Skipped: 123`（新增 17：`TenantContextTrustInterceptorTest` 15 + SpringWebConfigurationIntegrationTest +2）；user-web-bff 184 绿（client 新增非 master 拒签用例）；spark-user-web api/utils 135 绿（死函数删除）。
 
 ## U3 自服务双前缀（A-24 后端）— ✅ 完成（2026-11-05）
 

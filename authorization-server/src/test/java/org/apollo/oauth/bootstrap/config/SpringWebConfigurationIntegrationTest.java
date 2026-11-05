@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.Optional;
 import org.apollo.oauth.administration.shared.infrastructure.security.IamAdminBearerInterceptor;
+import org.apollo.oauth.administration.shared.infrastructure.security.TenantContextTrustInterceptor;
 import org.apollo.oauth.iam.shared.context.ApolloOauthContextBinder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -106,6 +107,28 @@ class SpringWebConfigurationIntegrationTest {
         verify(authorizationService, times(1)).findByToken("signed-token", AuthorizationTokenType.ACCESS_TOKEN);
     }
 
+    @Test
+    void legacyBarePrefixesRequireBearerBeforeAnyProcessing() throws Exception {
+        // A-02（2026-11-05）：三个历史裸前缀并入 admin Bearer 边界，无凭证一律 403
+        mockMvc.perform(get("/password-security/list"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/user-role-relation/page"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/social-provider-secret-audit/page"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(authorizationService);
+    }
+
+    @Test
+    void openApiSmsEndpointIsRetiredAfterHardRemoval() throws Exception {
+        // A-02：/openapi/sms Controller 已删除（前端 sendVerificationCode 为死代码）
+        mockMvc.perform(get("/openapi/sms/sendVerificationCode"))
+                .andExpect(status().isNotFound());
+
+        verifyNoInteractions(authorizationService);
+    }
+
     private Authorization authorization(String clientId) {
         AuthenticatedIdentity identity = new AuthenticatedIdentity(
                 new IdentityPrincipal("42", "alice", "Alice", "alice@example.test", "tenant-a",
@@ -145,7 +168,7 @@ class SpringWebConfigurationIntegrationTest {
     @Configuration
     @EnableWebMvc
     @Import({DefaultWebConfig.class, SparkIamWebConfiguration.class, SpringWebConfiguration.class,
-            IamAdminBearerInterceptor.class})
+            IamAdminBearerInterceptor.class, TenantContextTrustInterceptor.class})
     static class WebConfiguration {
 
         @Bean
@@ -187,6 +210,23 @@ class SpringWebConfigurationIntegrationTest {
         @GetMapping("/health/probe")
         String healthProbe() {
             return "public";
+        }
+
+        // A-02：裸前缀在真实部署由既有 Controller 承载；这里提供同前缀桩，
+        // 让 MockMvc 有 handler 可挂拦截器（无 handler 时拦截器不执行、直接 404）。
+        @GetMapping("/password-security/list")
+        String passwordSecurityProbe() {
+            return "password-security";
+        }
+
+        @GetMapping("/user-role-relation/page")
+        String userRoleRelationProbe() {
+            return "user-role-relation";
+        }
+
+        @GetMapping("/social-provider-secret-audit/page")
+        String socialProviderSecretAuditProbe() {
+            return "social-provider-secret-audit";
         }
     }
 }

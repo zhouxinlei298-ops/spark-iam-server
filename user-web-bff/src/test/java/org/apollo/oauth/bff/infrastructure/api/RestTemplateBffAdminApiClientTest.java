@@ -220,7 +220,7 @@ class RestTemplateBffAdminApiClientTest {
     }
 
     @Test
-    void injectsTenantContextFromTheServerHeldSession() {
+    void injectsTenantContextFromTheServerHeldSessionForAMasterUser() {
         RestTemplate restTemplate = mock(RestTemplate.class);
         RestTemplateBffAdminApiClient client = client(restTemplate);
         when(restTemplate.exchange(eq(URI.create("https://admin.example.test/admin/user/list")),
@@ -228,7 +228,7 @@ class RestTemplateBffAdminApiClientTest {
                 .thenReturn(new ResponseEntity<>("{}".getBytes(), HttpStatus.OK));
 
         client.forward(HttpMethod.GET, "/admin/user/list", null, new HttpHeaders(), new byte[0],
-                session().withSelectedTenantId("tenant-2"));
+                session(masterIdentity()).withSelectedTenantId("tenant-2"));
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<HttpEntity<byte[]>> requestCaptor = ArgumentCaptor.forClass(HttpEntity.class);
@@ -246,6 +246,29 @@ class RestTemplateBffAdminApiClientTest {
                         TenantContextSignature.TIMESTAMP_HEADER),
                 "access-token", requestCaptor.getValue().getHeaders().getFirst(
                         TenantContextSignature.SIGNATURE_HEADER)));
+    }
+
+    @Test
+    void doesNotDelegateWorkTenantForANonMasterUser() {
+        RestTemplate restTemplate = mock(RestTemplate.class);
+        RestTemplateBffAdminApiClient client = client(restTemplate);
+        when(restTemplate.exchange(eq(URI.create("https://admin.example.test/admin/user/list")),
+                eq(HttpMethod.GET), org.mockito.ArgumentMatchers.<HttpEntity<byte[]>>any(), eq(byte[].class)))
+                .thenReturn(new ResponseEntity<>("{}".getBytes(), HttpStatus.OK));
+
+        // A-09：master 注册但主体不是 master 租户的 master 用户（如公开注册 system 用户被
+        // master 客户端认证）——selectedTenantId 即使是 master 也不签工作租户头
+        client.forward(HttpMethod.GET, "/admin/user/list", null, new HttpHeaders(), new byte[0],
+                session().withSelectedTenantId("tenant-2"));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<HttpEntity<byte[]>> requestCaptor = ArgumentCaptor.forClass(HttpEntity.class);
+        verify(restTemplate).exchange(eq(URI.create("https://admin.example.test/admin/user/list")),
+                eq(HttpMethod.GET), requestCaptor.capture(), eq(byte[].class));
+        assertEquals("Bearer access-token", requestCaptor.getValue().getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
+        assertNull(requestCaptor.getValue().getHeaders().getFirst("tenantId"));
+        assertNull(requestCaptor.getValue().getHeaders().getFirst(
+                org.apollo.oauth.sharedkernel.security.TenantContextSignature.SIGNATURE_HEADER));
     }
 
     @Test
@@ -297,7 +320,11 @@ class RestTemplateBffAdminApiClientTest {
     }
 
     private BffSession session() {
-        return new BffSession("session-1", identity(), OauthConstant.APP_ID_MASTER, "csrf", "access-token",
+        return session(identity());
+    }
+
+    private BffSession session(AuthenticatedIdentity identity) {
+        return new BffSession("session-1", identity, OauthConstant.APP_ID_MASTER, "csrf", "access-token",
                 "refresh-token", "Bearer", Instant.now().plusSeconds(60), Collections.emptySet(),
                 Instant.now().plusSeconds(60), null);
     }
@@ -311,5 +338,13 @@ class RestTemplateBffAdminApiClientTest {
         return new AuthenticatedIdentity(new IdentityPrincipal("subject-1", "alice", "Alice",
                 "alice@example.test", null, Collections.emptyMap()),
                 Collections.emptySet(), Instant.now(), Collections.emptyMap());
+    }
+
+    private AuthenticatedIdentity masterIdentity() {
+        java.util.Map<String, Object> claims = new java.util.HashMap<>();
+        claims.put("userType", "master");
+        return new AuthenticatedIdentity(new IdentityPrincipal("subject-1", "alice", "Alice",
+                "alice@example.test", OauthConstant.APP_ID_MASTER, Collections.emptyMap()),
+                Collections.emptySet(), Instant.now(), claims);
     }
 }

@@ -2,6 +2,7 @@ package org.apollo.oauth.bff.infrastructure.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import java.io.IOException;
 import java.net.URI;
 import java.util.*;
@@ -11,6 +12,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.bff.infrastructure.context.BffCorrelationFilter;
 import org.apollo.oauth.bff.infrastructure.security.BffSession;
 import org.apollo.oauth.sharedkernel.oauth.OauthConstant;
+import org.apollo.oauth.sharedkernel.security.ManagementTenantAccessPolicy;
 import org.apollo.oauth.sharedkernel.security.SelfServiceTenantPolicy;
 import org.apollo.oauth.sharedkernel.security.TenantContextSignature;
 import org.apollo.security.keyring.api.BffTenantContextSigner;
@@ -173,6 +175,19 @@ public final class RestTemplateBffAdminApiClient implements BffAdminApiClient {
         if (!SelfServiceTenantPolicy.usesIdentityTenant(adminPath)
                 && OauthConstant.APP_ID_MASTER.equals(session.registrationId())
                 && StringUtils.isNotBlank(session.selectedTenantId())) {
+            // A-09（2026-11-05）：签工作租户头前先做主体准入判定——只有 master 租户的
+            // master 用户才允许代表非本人租户（工作租户委托）；其余主体一律不签头，
+            // 下游 admin 边界回落身份租户（与 change-tenant 的 403 同源判定）。
+            AuthenticatedIdentity identity = session.identity();
+            ManagementTenantAccessPolicy.DenialReason denialReason = ManagementTenantAccessPolicy.denialReason(
+                    session.registrationId(),
+                    identity == null || identity.principal() == null ? null : identity.principal().tenantId(),
+                    identity == null || identity.claims() == null ? null : identity.claims().get("userType"));
+            if (denialReason != null) {
+                log.warn("BFF admin API skipped work-tenant signing: actor is not a master user "
+                        + "| registrationId={} reason={}", session.registrationId(), denialReason);
+                return result;
+            }
             String timestamp = String.valueOf(System.currentTimeMillis());
             result.set("tenantId", session.selectedTenantId());
             result.set(TenantContextSignature.SOURCE_HEADER,

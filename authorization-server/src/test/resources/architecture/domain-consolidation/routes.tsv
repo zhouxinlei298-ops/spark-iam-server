@@ -51,7 +51,6 @@ org.apollo.oauth.administration.platform.interfaces.PlatformFlowDefinitionContro
 org.apollo.oauth.administration.platform.interfaces.PlatformFlowExecutionController	@RequestMapping("/admin/platform/platform-flow-execution") | @PostMapping("/page") | @PostMapping("/list") | @GetMapping("/getById")
 org.apollo.oauth.administration.platform.interfaces.ProtectedFieldRevealAuditController	@RequestMapping("/admin/protection/reveal-audit") | @PostMapping("/page")
 org.apollo.oauth.administration.platform.interfaces.SelfAvatarController	@RequestMapping({"/me/avatar", "/admin/personal/avatar"}) | @PostMapping("/upload")
-org.apollo.oauth.administration.platform.interfaces.SmsController	@RequestMapping("/openapi/sms") | @GetMapping("/sendVerificationCode")
 org.apollo.oauth.administration.platform.interfaces.TemplateController	@RequestMapping("/admin/template") | @PostMapping("/page") | @PostMapping("/list") | @GetMapping("/getById") | @PostMapping("/save") | @PostMapping("/update") | @DeleteMapping("/delete")
 org.apollo.oauth.administration.platform.interfaces.TemplateFieldController	@RequestMapping("/admin/template_field") | @PostMapping("/page") | @PostMapping("/list") | @GetMapping("/getById") | @PostMapping("/save") | @PostMapping("/update") | @DeleteMapping("/delete")
 org.apollo.oauth.administration.platform.interfaces.TenantEmailConfigController	@RequestMapping("/admin/platform/tenant-email-config") | @PostMapping("/page") | @PostMapping("/list") | @GetMapping("/getById") | @PostMapping("/save") | @PostMapping("/update") | @DeleteMapping("/delete")

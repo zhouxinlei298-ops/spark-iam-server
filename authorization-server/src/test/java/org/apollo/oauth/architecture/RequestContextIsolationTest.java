@@ -48,6 +48,9 @@ public class RequestContextIsolationTest {
      * <li>shared 端口实现（四个）：RequestContextCurrentTenantProvider、
      * RequestContextCurrentSubjectProvider、RequestContextAuthenticatedUserContext、RequestLocalContextScope</li>
      * <li>上下文唯一写入者：ApolloOauthContextBinder</li>
+     * <li>租户信任边界（A-03，2026-11-05）：TenantContextTrustInterceptor 在 order -200
+     * 对不可信路由清空 BootContextFilter 写入的 tenantId 头 ThreadLocal——清空正是该
+     * 横切边界的职责，无法经端口表达；保留头路由由 ApolloOauthContextBinder 覆写</li>
      * <li>SDK 出站适配器：TenantContextResolver（实现 data-gateway-sdk 的 TenantResolver）</li>
      * <li>iam 侧登记豁免：SmsCodeServiceImpl（短信验证码缓存键）、
      * V2FlowSelectionResolver（OauthContext 属性缺失时回退 ThreadLocal）——
@@ -61,6 +64,7 @@ public class RequestContextIsolationTest {
             Pattern.quote("org.apollo.oauth.administration.shared.infrastructure.security.RequestContextAuthenticatedUserContext"),
             Pattern.quote("org.apollo.oauth.administration.shared.infrastructure.security.RequestLocalContextScope"),
             Pattern.quote("org.apollo.oauth.iam.shared.context.ApolloOauthContextBinder"),
+            Pattern.quote("org.apollo.oauth.administration.shared.infrastructure.security.TenantContextTrustInterceptor"),
             Pattern.quote("org.apollo.oauth.administration.platform.infrastructure.adapter.TenantContextResolver"),
             Pattern.quote("org.apollo.oauth.iam.authorization.infrastructure.security.SmsCodeServiceImpl"),
             Pattern.quote("org.apollo.oauth.iam.authorization.infrastructure.flow.V2FlowSelectionResolver"),

@@ -209,7 +209,9 @@ authorization-server/src/main/java/org/apollo/oauth/
 `CurrentTenantProvider` 是全仓库唯一的租户读取端口（iam 侧旧同名端口已删除）；除端口实现、唯一绑定器与登记豁免外，
 **任何层**（含 `infrastructure`、`shared-kernel`）都不得直接依赖 `RequestLocalContextHolder`，
 触碰白名单以字节码级固化在 `RequestContextIsolationTest#SANCTIONED_REQUEST_CONTEXT_ADAPTORS`
-（当前 9 个：四个 shared 端口实现、`ApolloOauthContextBinder`、SDK 适配器 `TenantContextResolver`、
+（当前 10 个：四个 shared 端口实现、`ApolloOauthContextBinder`、租户信任边界
+`TenantContextTrustInterceptor`——清空不可信路由的 tenantId 头 ThreadLocal（A-03）、
+SDK 适配器 `TenantContextResolver`、
 iam 侧登记豁免 `SmsCodeServiceImpl`/`V2FlowSelectionResolver`、离线工具 `FlowContentHashTool`）；
 新增条目必须写明理由并优先改为注入端口，白名单只减不增。值对象（如 `LoginStatus`）的租户归属由调用方
 显式设置，不得在静态工厂里读取线程上下文。
