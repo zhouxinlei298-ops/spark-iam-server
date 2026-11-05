@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @ResponseResult
 @RestController
-@RequestMapping("/admin/personal/social-bindings")
+@RequestMapping({"/me/social-bindings", "/admin/personal/social-bindings"})
 @Api(tags = {"当前用户社交绑定"})
 @RequiredArgsConstructor
 public class MySocialBindingController {

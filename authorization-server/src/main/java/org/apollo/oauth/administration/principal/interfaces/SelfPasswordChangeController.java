@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @ResponseResult
 @RequiredArgsConstructor
-@RequestMapping("/admin/personal/password")
+@RequestMapping({"/me/password", "/admin/personal/password"})
 public class SelfPasswordChangeController {
 
     private final SelfPasswordChangeApplicationService service;

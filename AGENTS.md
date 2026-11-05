@@ -79,7 +79,9 @@
 路由前缀即安全边界，未在架构基线中声明的前缀一律视为越界。
 
 - 对外 HTTP 接口只能落在已声明前缀内：`/oauth/**`（授权服务器协议）、`/.well-known/**`（发现）、
-  `/bff/**`（BFF）、`/admin/**`（管理面，以及已登录用户对自身凭证的自服务操作）、
+  `/bff/**`（BFF）、`/admin/**`（管理面；自服务子树已迁出，过渡期仅剩别名 `/admin/personal/**`，
+  删除前不得复制该形态）、`/me/**`（登录用户自服务：Bearer + 身份租户、不检查 `userType`、
+  不采信 `tenantId` 头，由 `IamSelfServiceInterceptor` 保护）、
   `/internal/api/v1/**`（HTTP 管理 SDK 契约面，2026-11-05 自 `/admin/api/v1/**` 硬切迁移，无旧路径别名）。
 - 禁止新增 `/api/**`、`/passkey/**`、`/authenticators/**` 等未声明前缀。历史遗留的裸前缀
   （`/password-security`、`/user-role-relation`、`/social-provider-secret-audit`、`/openapi/sms`）

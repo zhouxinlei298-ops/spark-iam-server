@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @ResponseResult
 @RestController
-@RequestMapping("/admin/personal")
+@RequestMapping({"/me", "/admin/personal"})
 @Api(tags = {"个人身份自服务"})
 @RequiredArgsConstructor
 public class PersonalIdentityController {

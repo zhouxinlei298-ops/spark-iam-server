@@ -36,7 +36,7 @@ class SelfContactChangeControllerTest {
         RequestMapping mapping = SelfContactChangeController.class.getAnnotation(RequestMapping.class);
 
         assertThat(mapping).isNotNull();
-        assertThat(mapping.value()).containsExactly("/admin/personal/contact");
+        assertThat(mapping.value()).containsExactly("/me/contact", "/admin/personal/contact");
         assertThat(postPaths()).containsExactlyInAnyOrder("/phone/code", "/phone", "/email/code", "/email");
     }
 

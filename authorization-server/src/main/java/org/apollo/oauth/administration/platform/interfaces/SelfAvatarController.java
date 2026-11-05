@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/admin/personal/avatar")
+@RequestMapping({"/me/avatar", "/admin/personal/avatar"})
 public class SelfAvatarController {
 
     private final FileOperateService fileOperateService;

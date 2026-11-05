@@ -129,25 +129,38 @@ class BffAdministrationPathContractTest {
 
     @Test
     void identityLevelSelfServiceRoutesRemainUnderThePersonalPrefix() {
+        // 过渡期（U3 双前缀）：自服务控制器同时映射 /me（目标态，独立边界）与 /admin/personal
+        // （过渡别名，仍走 admin 边界）。U5 删除别名后本断言收窄为仅 /me。
         Set<String> personalBaseRoutes = new LinkedHashSet<>();
+        Set<String> selfServiceBaseRoutes = new LinkedHashSet<>();
         for (Class<?> controller : controllerClasses()) {
             RequestMapping mapping = AnnotationUtils.findAnnotation(controller, RequestMapping.class);
             if (mapping == null || mapping.value().length == 0) {
                 continue;
             }
-            String baseRoute = normalize(mapping.value()[0]);
-            if (baseRoute.startsWith("/admin/personal")) {
-                personalBaseRoutes.add(baseRoute);
+            for (String value : mapping.value()) {
+                String baseRoute = normalize(value);
+                if (baseRoute.startsWith("/admin/personal")) {
+                    personalBaseRoutes.add(baseRoute);
+                }
+                if (baseRoute.equals("/me") || baseRoute.startsWith("/me/")) {
+                    selfServiceBaseRoutes.add(baseRoute);
+                }
             }
         }
 
-        // 身份级自服务（忽略前端选择的租户上下文）由  的 /admin/personal/ 规则承载，
-        // 因此该前缀下必须恰好存在控制器；控制器被删除时这里会失败，而不是等到运行时 404。
+        // 身份级自服务（忽略前端选择的租户上下文）必须同时在两个前缀下完整存在；
+        // 控制器被删除或单边漏映射时这里会失败，而不是等到运行时 404。
         assertThat(personalBaseRoutes)
-                .as("身份级自服务控制器必须保留在 /admin/personal 下（BFF 会话装配与拦截器规则都依赖该前缀）")
+                .as("身份级自服务控制器必须保留在 /admin/personal 下（过渡别名，BFF 会话装配在 U4 前依赖该前缀）")
                 .containsExactlyInAnyOrder("/admin/personal", "/admin/personal/contact", "/admin/personal/password",
                         "/admin/personal/login-logs", "/admin/personal/avatar", "/admin/personal/social-bindings",
                         "/admin/personal/passkeys", "/admin/personal/verification-credentials");
+        assertThat(selfServiceBaseRoutes)
+                .as("身份级自服务控制器必须同时映射 /me 目标前缀（A-24 双前缀一个版本）")
+                .containsExactlyInAnyOrder("/me", "/me/contact", "/me/password",
+                        "/me/login-logs", "/me/avatar", "/me/social-bindings",
+                        "/me/passkeys", "/me/verification-credentials");
         assertThat(administrationRoutes()).noneMatch(path -> path.startsWith("/admin/setting")
                 || path.startsWith("/admin/authentication/passkeys")
                 || path.startsWith("/admin/authentication/verification-credentials"));
@@ -162,14 +175,19 @@ class BffAdministrationPathContractTest {
         Set<String> routes = new LinkedHashSet<>();
         for (Class<?> controller : controllerClasses()) {
             RequestMapping classMapping = AnnotationUtils.findAnnotation(controller, RequestMapping.class);
-            String baseRoute = classMapping == null || classMapping.value().length == 0
-                    ? "" : normalize(classMapping.value()[0]);
-            if (!baseRoute.isEmpty()) {
-                routes.add(baseRoute);
+            if (classMapping == null || classMapping.value().length == 0) {
+                continue;
             }
-            for (Method method : controller.getDeclaredMethods()) {
-                for (String methodPath : methodPaths(method)) {
-                    routes.add(normalize(baseRoute + methodPath));
+            // 双映射控制器（如 /me 与 /admin/personal 过渡别名）的每个基础路径都要参与匹配
+            for (String baseValue : classMapping.value()) {
+                String baseRoute = normalize(baseValue);
+                if (!baseRoute.isEmpty()) {
+                    routes.add(baseRoute);
+                }
+                for (Method method : controller.getDeclaredMethods()) {
+                    for (String methodPath : methodPaths(method)) {
+                        routes.add(normalize(baseRoute + methodPath));
+                    }
                 }
             }
         }

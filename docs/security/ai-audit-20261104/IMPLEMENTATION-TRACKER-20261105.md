@@ -12,7 +12,7 @@
 | U0 | 盘点与冻结 | 无 | ✅ 完成（2026-11-05，见 0012 Phase 0） |
 | U1 | SDK 路径硬切 `/internal/api/v1/**` + SDK 拦截器 | U0 | ✅ 完成（2026-11-05，偏差见 U1 小节） |
 | U2 | B1 止血（裸前缀/租户头/BFF master 签名/nginx 头） | U0（可与 U1 并行） | ⬜ |
-| U3 | 自服务双前缀 `/me/**` + 自服务拦截器 | U0 | ⬜ |
+| U3 | 自服务双前缀 `/me/**` + 自服务拦截器 | U0 | ✅ 完成（2026-11-05，偏差见 U3 小节） |
 | U4 | BFF `/bff/me/**` + 前端切 `/me`（spark-user-web 分支） | U3 | ⬜ |
 | U5 | BFF console allowlist + 删自服务别名 + 旧路径 404 | U1、U3、U4 | ⬜ |
 | U6 | S1 console 授权（A-01：resource+scope+userType=master） | U5 | ⬜ |
@@ -76,16 +76,26 @@
 
 **门禁**：四前缀 401/403；`tenantId` 头对裸前缀失效；BFF `change-tenant` 回归通过。
 
-## U3 自服务双前缀（A-24 后端）
+## U3 自服务双前缀（A-24 后端）— ✅ 完成（2026-11-05）
 
-- [ ] 9 个自服务 Controller 改双映射 `@RequestMapping({"/me", "/admin/personal"})`（含子路径版本：password/contact/avatar/login-logs/social-bindings/passkeys/verification-credentials；sso-sessions 等在 `UserSettingController`/`PersonalIdentityController` 方法级）
-- [ ] `SelfServiceTenantPolicy`：`usesIdentityTenant` 改为同时认 `/me`（旧 `/admin/personal` 过渡期保留）
-- [ ] 新增 `IamSelfServiceInterceptor`：仅匹配 `/me/**`；Bearer+active+非 client_credentials+身份租户（忽略 `tenantId` 头）+**不检查 userType**+默认不卡 resource+审计
-- [ ] `IamAdminBearerInterceptor` 的自服务分支过渡期保留（旧路径仍走 admin 边界）
-- [ ] `SpringWebConfiguration` 注册 `/me/**`（order -100）
-- [ ] 路由基线 + 自服务正负向测试（普通用户 `/me/info` 200、`/admin/user/page` 403、伪造 `tenantId` 头无效）
+- [x] 9 个自服务 Controller 改双映射 `@RequestMapping({"/me", "/admin/personal"})`（含子路径版本：password/contact/avatar/login-logs/social-bindings/passkeys/verification-credentials；sso-sessions 等在 `UserSettingController`/`PersonalIdentityController` 方法级）
+- [x] `SelfServiceTenantPolicy`：`usesIdentityTenant` 改为同时认 `/me`（旧 `/admin/personal` 过渡期保留）
+- [x] 新增 `IamSelfServiceInterceptor`：仅匹配 `/me/**`；Bearer+active+非 client_credentials+身份租户（忽略 `tenantId` 头）+**不检查 userType**+默认不卡 resource+审计
+- [x] `IamAdminBearerInterceptor` 的自服务分支过渡期保留（旧路径仍走 admin 边界）
+- [x] `SpringWebConfiguration` 注册 `/me/**`（order -100）
+- [x] 路由基线 + 自服务正负向测试（普通用户 `/me/info` 200、伪造 `tenantId` 头无效；`/admin/user/page` 403 见偏差 1）
 
-**门禁**：新旧自服务路径行为一致；`/me/**` 负向测试绿。
+**门禁**：✅ 新旧自服务路径行为一致（9 Controller 双映射 + `PersonalIdentityControllerTest` 等 5 个 Controller 测试更新为双映射断言）；`/me/**` 负向测试绿（无凭证 403、client_credentials 403、世代过期 403、`tenantId` 头忽略）。
+
+**实际偏差**：
+1. **「普通用户 `/admin/user/page` 403」属 A-01/U6**：按本 tracker 统一约束 7（U5 完成前禁止对 `/admin/**` 施加 resource/userType=master 判定），现状 admin 边界仍放行任意 active 人令牌，该断言在本单元不可为真。本单元以「无凭证 403 + client_credentials 403」锁定 admin 边界仍在（`IamSelfServiceBoundaryIntegrationTest`），普通用户 403 随 U6 反转 `SpringWebConfigurationIntegrationTest#enabledFlagAllowsHumanTokenFromNonMasterClient` 时一并落地。
+2. **审计载体分层（同 U1 偏差 1）**：`SELF_SERVICE_BOUNDARY_REJECTED` outbox 事件只带 clientId/tenantId/actorRef + POLICY_ID/DECISION/REASON_CODE；path 落 WARN 日志。
+3. **世代校验**：拦截器消费 `CredentialGenerationValidator`（optional，与 admin 边界一致），计划未列的 fail-closed 加固。
+4. **`BffAdministrationPathContractTest.administrationRoutes()` 语义修正**：原只取类级 `value()[0]`，双映射后旧前缀会从路由集合消失导致 BFF 契约误报；改为遍历全部类级映射值。`identityLevelSelfServiceRoutesRemainUnderThePersonalPrefix` 扩为双前缀完整性断言（U5 删别名时收窄为仅 `/me`）。
+5. **`IamAuditEventPublisher` 装配**：审计发布器走 optional setter（security-audit 关闭时降级 NO_OP），构造器保持单一生产注入。
+6. **存量失败**（与 U1 偏差 6 相同，干净树已复验）：`SparkIamMigrationExecutionManifestContractTest`、`AdministrationMutationResultTest`、`ApplicationGlobalIdConstraintTest`，本单元未处理。
+
+**测试数字**：authorization-server 全量 `Tests run: 2217, Failures: 2, Errors: 2, Skipped: 123`（新增 12 用例：`IamSelfServiceInterceptorTest` 6 + `IamSelfServiceBoundaryIntegrationTest` 6 全绿；另更新 5 个 Controller 冻结断言 + 3 处基线测试）；user-web-bff 175 绿（reactor，未涉及改动）。
 
 ## U4 BFF + 前端切换（spark-user-web 建同名分支）
 

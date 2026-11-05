@@ -49,7 +49,7 @@ class PasskeyManagementControllerTest {
         RequestMapping mapping = PasskeyManagementController.class.getAnnotation(RequestMapping.class);
 
         assertThat(mapping).isNotNull();
-        assertThat(mapping.value()).containsExactly("/admin/personal/passkeys");
+        assertThat(mapping.value()).containsExactly("/me/passkeys", "/admin/personal/passkeys");
     }
 
     @Test

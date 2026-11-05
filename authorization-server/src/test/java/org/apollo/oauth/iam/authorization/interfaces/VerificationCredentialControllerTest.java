@@ -38,7 +38,7 @@ class VerificationCredentialControllerTest {
         RequestMapping mapping = VerificationCredentialController.class.getAnnotation(RequestMapping.class);
 
         assertThat(mapping).isNotNull();
-        assertThat(mapping.value()).containsExactly("/admin/personal/verification-credentials");
+        assertThat(mapping.value()).containsExactly("/me/verification-credentials", "/admin/personal/verification-credentials");
     }
 
     @Test
