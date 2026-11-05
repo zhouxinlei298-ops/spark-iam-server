@@ -24,6 +24,7 @@ import com.github.sparkzxl.iam.oauth2.client.registration.OAuth2ClientRegistrati
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.bff.domain.model.BffLoginContext;
 import org.apache.commons.lang3.StringUtils;
+import org.apollo.oauth.sharedkernel.oauth.OauthConstant;
 import org.apollo.oauth.bff.domain.policy.BffObservabilityOperation;
 import org.apollo.oauth.bff.domain.policy.BffPromptPolicy;
 import org.apollo.oauth.bff.infrastructure.security.*;
@@ -132,6 +133,12 @@ public class BffAuthenticationApplicationService {
         String normalizedPrompt = BffPromptPolicy.normalize(prompt);
         if (normalizedPrompt != null) {
             additionalParameters.put(OAuth2ParameterNames.PROMPT, normalizedPrompt);
+        }
+        // A-01（2026-11-05）：登录授权请求携带 console resource indicator 与 console scopes，
+        // 会话令牌 authorized_resource 命中 console 面后才能通过 admin 边界（令牌即凭据）。
+        // resource 为空（未配置）时不携带——由 AS 侧 console 判定拒绝，BFF 不伪造。
+        if (StringUtils.isNotBlank(properties.getConsoleResource())) {
+            additionalParameters.put(OAuth2ParameterNames.RESOURCE, properties.getConsoleResource());
         }
         // state 与 nonce 只能由框架生成：宿主不再提供 state，也不再把 nonce 塞进授权参数或会话属性
         OAuth2AuthorizationRequest authorizationRequest = oidcAuthorizationRequestService.authorizationRequest(
@@ -306,6 +313,14 @@ public class BffAuthenticationApplicationService {
     private BffSession createSession(OidcClientRegistration registration, ExternalLoginEvidence evidence,
                                      HttpServletRequest request) {
         AuthenticatedIdentity identity = buildIdentity(evidence);
+        // A-01 纵深校验（2026-11-05）：console 会话只允许 master 用户建立（AS admin 边界之外的第二道）；
+        // 抛出 RuntimeException 由 callback 统一按 AUTHENTICATION_FAILED 渲染并丢弃半建会话
+        Object userType = identity.claims() == null ? null : identity.claims().get("userType");
+        if (!OauthConstant.APP_ID_MASTER.equals(userType)) {
+            log.warn("BFF console session rejected: actor is not a master user | subject={} userType={}",
+                    identity.principal().subject(), userType);
+            throw new IllegalStateException("console session requires master user type");
+        }
         Instant issuedAt = Instant.now();
         // 会话安全元数据只在服务端登录时采集一次：publicHandle 供会话管理使用（不暴露 sessionId），
         // IP / User-Agent 原始值仅入库，展示前必须经 BffClientDeviceInfo 脱敏。

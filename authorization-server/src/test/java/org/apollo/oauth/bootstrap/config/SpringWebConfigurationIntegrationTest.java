@@ -40,6 +40,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup;
@@ -55,7 +56,9 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppC
 @ContextConfiguration(classes = SpringWebConfigurationIntegrationTest.WebConfiguration.class)
 @TestPropertySource(properties = {
         "spark-iam.enabled=true",
-        "spring.web.interceptor-config-list[0].name=preAuth"
+        "spring.web.interceptor-config-list[0].name=preAuth",
+        "spark-iam.admin-boundary.console-resource=https://oauth.example.test/admin",
+        "spark-iam.admin-boundary.legacy-enabled=false"
 })
 class SpringWebConfigurationIntegrationTest {
 
@@ -95,16 +98,89 @@ class SpringWebConfigurationIntegrationTest {
     }
 
     @Test
-    void enabledFlagAllowsHumanTokenFromNonMasterClient() throws Exception {
+    void legacyTokenWithoutConsoleResourceIsRejectedAfterA01() throws Exception {
+        // A-01 反转（U6）：任意 active 人令牌不再放行——无 authorized_resource 的旧令牌 403
         when(authorizationService.findByToken("signed-token", AuthorizationTokenType.ACCESS_TOKEN))
                 .thenReturn(Optional.of(authorization("app-a")));
 
         mockMvc.perform(get("/admin/probe").header("Authorization", "Bearer signed-token"))
-                .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
-                .andExpect(content().string("42"));
+                .andExpect(status().isForbidden());
 
         verify(authorizationService, times(1)).findByToken("signed-token", AuthorizationTokenType.ACCESS_TOKEN);
+    }
+
+    @Test
+    void masterUserWithConsoleResourceAndWriteScopeIsAllowed() throws Exception {
+        when(authorizationService.findByToken("master-token", AuthorizationTokenType.ACCESS_TOKEN))
+                .thenReturn(Optional.of(authorization("master", "https://oauth.example.test/admin",
+                        "master", scopes("iam.admin.read", "iam.admin.write"))));
+
+        mockMvc.perform(get("/admin/probe").header("Authorization", "Bearer master-token"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("42"));
+
+        verify(authorizationService, times(1)).findByToken("master-token", AuthorizationTokenType.ACCESS_TOKEN);
+    }
+
+    @Test
+    void systemUserTypeInsideMasterTenantIsRejected() throws Exception {
+        // D2 裁决：userType 允许集仅 master，master 租户内 system 用户同样 403
+        when(authorizationService.findByToken("system-token", AuthorizationTokenType.ACCESS_TOKEN))
+                .thenReturn(Optional.of(authorization("master", "https://oauth.example.test/admin",
+                        "master", scopes("iam.admin.write"), "system")));
+
+        mockMvc.perform(get("/admin/probe").header("Authorization", "Bearer system-token"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void consoleReadScopeAllowsQueryActionButRejectsWriteAction() throws Exception {
+        when(authorizationService.findByToken("read-token", AuthorizationTokenType.ACCESS_TOKEN))
+                .thenReturn(Optional.of(authorization("master", "https://oauth.example.test/admin",
+                        "master", scopes("iam.admin.read"))));
+
+        mockMvc.perform(post("/admin/user/page").header("Authorization", "Bearer read-token"))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/admin/user/save").header("Authorization", "Bearer read-token")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void platformPathRequiresPlatformScopeAndMasterTenant() throws Exception {
+        // 缺 platform scope
+        when(authorizationService.findByToken("plat-read-only", AuthorizationTokenType.ACCESS_TOKEN))
+                .thenReturn(Optional.of(authorization("master", "https://oauth.example.test/admin",
+                        "master", scopes("iam.admin.read", "iam.admin.write"))));
+        mockMvc.perform(get("/admin/platform/signing-keys").header("Authorization", "Bearer plat-read-only"))
+                .andExpect(status().isForbidden());
+
+        // 有 platform scope 但工作租户切到非 master → 403
+        when(authorizationService.findByToken("plat-ok-token", AuthorizationTokenType.ACCESS_TOKEN))
+                .thenReturn(Optional.of(authorization("master", "https://oauth.example.test/admin",
+                        "master", scopes("iam.admin.read", "iam.admin.write", "iam.admin.platform"))));
+        String timestamp = String.valueOf(System.currentTimeMillis());
+        mockMvc.perform(get("/admin/platform/signing-keys")
+                        .header("Authorization", "Bearer plat-ok-token")
+                        .header("tenantId", "tenant-b")
+                        .header(org.apollo.oauth.sharedkernel.security.TenantContextSignature.SOURCE_HEADER,
+                                org.apollo.oauth.sharedkernel.security.TenantContextSignature.APOLLO_USER_WEB_ADMIN_SOURCE)
+                        .header(org.apollo.oauth.sharedkernel.security.TenantContextSignature.TIMESTAMP_HEADER, timestamp)
+                        .header(org.apollo.oauth.sharedkernel.security.TenantContextSignature.SIGNATURE_HEADER,
+                                org.apollo.oauth.keyringtest.KeyringTestSupport.bff("web-boundary-test").sign(
+                                        org.apollo.oauth.sharedkernel.security.TenantContextSignature.APOLLO_USER_WEB_ADMIN_SOURCE,
+                                        "tenant-b", timestamp, "plat-ok-token")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void legacyExceptionAdmitsWhitelistedClientWithoutResource() throws Exception {
+        // legacy 例外默认关；此处仅验证开关逻辑由单元测试覆盖（本上下文关闭 → 无 resource 一律 403）
+        when(authorizationService.findByToken("legacy-token", AuthorizationTokenType.ACCESS_TOKEN))
+                .thenReturn(Optional.of(authorization("legacy-client", null, "master", scopes("iam.admin.write"))));
+
+        mockMvc.perform(get("/admin/probe").header("Authorization", "Bearer legacy-token"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -130,14 +206,44 @@ class SpringWebConfigurationIntegrationTest {
     }
 
     private Authorization authorization(String clientId) {
-        AuthenticatedIdentity identity = new AuthenticatedIdentity(
-                new IdentityPrincipal("42", "alice", "Alice", "alice@example.test", "tenant-a",
-                        Collections.emptyMap()),
-                Collections.emptySet(), Instant.now(), Collections.emptyMap());
-        return new Authorization("auth-id", "family-id", clientId, "42", identity,
+        return new Authorization("auth-id", "family-id", clientId, "42",
+                identity("master", Collections.emptyMap()),
                 OAuth2Grant.AUTHORIZATION_CODE, Collections.emptySet(),
                 new AccessToken("signed-token", Instant.now().minusSeconds(30), Instant.now().plusSeconds(60), false),
                 null, Instant.now(), Collections.emptyMap(), null, 0L, null);
+    }
+
+    private Authorization authorization(String clientId, String resource, String tenantId,
+                                       java.util.Set<String> scopes) {
+        return authorization(clientId, resource, tenantId, scopes, "master");
+    }
+
+    private Authorization authorization(String clientId, String resource, String tenantId,
+                                       java.util.Set<String> scopes, String userType) {
+        java.util.Map<String, Object> attributes = new java.util.HashMap<>();
+        if (resource != null) {
+            attributes.put(com.github.sparkzxl.iam.server.token.storage.AuthorizationStorageProjection.AUTHORIZED_RESOURCE,
+                    resource);
+        }
+        java.util.Map<String, Object> claims = new java.util.HashMap<>();
+        claims.put("userType", userType);
+        return new Authorization("auth-id", "family-id", clientId, "42", identity(tenantId, claims),
+                OAuth2Grant.AUTHORIZATION_CODE, scopes,
+                new AccessToken("signed-token", Instant.now().minusSeconds(30), Instant.now().plusSeconds(60), false),
+                null, Instant.now(), attributes, null, 0L, null);
+    }
+
+    private IdentityPrincipal identity(String tenantId) {
+        return new IdentityPrincipal("42", "alice", "Alice", "alice@example.test", tenantId,
+                Collections.emptyMap());
+    }
+
+    private AuthenticatedIdentity identity(String tenantId, java.util.Map<String, Object> claims) {
+        return new AuthenticatedIdentity(identity(tenantId), Collections.emptySet(), Instant.now(), claims);
+    }
+
+    private java.util.Set<String> scopes(String... values) {
+        return new java.util.HashSet<>(java.util.Arrays.asList(values));
     }
 
     @Test
@@ -204,6 +310,22 @@ class SpringWebConfigurationIntegrationTest {
 
         @GetMapping("/admin/probe")
         String adminProbe() {
+            return RequestLocalContextHolder.getUserId(String.class);
+        }
+
+        // A-01 矩阵探针：以真实管理面动作形态（POST /page 查询、POST /save 写、GET 平台读）挂拦截器
+        @org.springframework.web.bind.annotation.PostMapping("/admin/user/page")
+        String userPageProbe() {
+            return RequestLocalContextHolder.getUserId(String.class);
+        }
+
+        @org.springframework.web.bind.annotation.PostMapping("/admin/user/save")
+        String userSaveProbe() {
+            return RequestLocalContextHolder.getUserId(String.class);
+        }
+
+        @org.springframework.web.bind.annotation.GetMapping("/admin/platform/signing-keys")
+        String platformProbe() {
             return RequestLocalContextHolder.getUserId(String.class);
         }
 

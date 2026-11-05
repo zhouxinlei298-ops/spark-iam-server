@@ -62,7 +62,8 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppC
 @ContextConfiguration(classes = IamSelfServiceBoundaryIntegrationTest.WebConfiguration.class)
 @TestPropertySource(properties = {
         "spark-iam.enabled=true",
-        "spring.web.interceptor-config-list[0].name=preAuth"
+        "spring.web.interceptor-config-list[0].name=preAuth",
+        "spark-iam.admin-boundary.console-resource=https://oauth.example.test/admin"
 })
 class IamSelfServiceBoundaryIntegrationTest {
 

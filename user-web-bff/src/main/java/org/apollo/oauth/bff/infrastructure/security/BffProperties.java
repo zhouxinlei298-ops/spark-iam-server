@@ -27,6 +27,19 @@ public class BffProperties {
     private Duration refreshLockTtl = Duration.ofSeconds(10);
 
     /**
+     * Console 面 resource indicator（A-01，2026-11-05）：登录 PAR 追加 {@code resource} 参数，
+     * 使会话令牌 {@code authorized_resource} 命中 console 面，经 admin 边界校验。
+     * 空值时登录不带 resource 参数（AS 侧 console 判定将拒绝会话令牌）。
+     */
+    private String consoleResource = "";
+
+    /**
+     * Console 面追加 scopes（与 resource 一起进入授权请求；AS 侧 master 客户端必须登记允许）。
+     */
+    private java.util.List<String> consoleScopes = new java.util.ArrayList<>(
+            java.util.Arrays.asList("iam.admin.read", "iam.admin.write", "iam.admin.platform"));
+
+    /**
      * 判断启用。
      *
      * @return 是否成功
@@ -202,6 +215,22 @@ public class BffProperties {
      *
      * @param refreshLockTtl 刷新锁TTL参数
      */
+    public String getConsoleResource() {
+        return consoleResource;
+    }
+
+    public void setConsoleResource(String consoleResource) {
+        this.consoleResource = consoleResource;
+    }
+
+    public java.util.List<String> getConsoleScopes() {
+        return consoleScopes;
+    }
+
+    public void setConsoleScopes(java.util.List<String> consoleScopes) {
+        this.consoleScopes = consoleScopes;
+    }
+
     public void setRefreshLockTtl(Duration refreshLockTtl) {
         this.refreshLockTtl = refreshLockTtl;
     }

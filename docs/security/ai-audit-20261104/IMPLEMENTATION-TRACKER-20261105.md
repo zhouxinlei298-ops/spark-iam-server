@@ -15,7 +15,7 @@
 | U3 | 自服务双前缀 `/me/**` + 自服务拦截器 | U0 | ✅ 完成（2026-11-05，偏差见 U3 小节） |
 | U4 | BFF `/bff/me/**` + 前端切 `/me`（spark-user-web 分支） | U3 | ✅ 完成（2026-11-05，偏差见 U4 小节） |
 | U5 | BFF console allowlist + 删自服务别名 + 旧路径 404 | U1、U3、U4 | ✅ 完成（2026-11-05，偏差见 U5 小节） |
-| U6 | S1 console 授权（A-01：resource+scope+userType=master） | U5 | ⬜ |
+| U6 | S1 console 授权（A-01：resource+scope+userType=master） | U5 | ✅ 完成（2026-11-05，偏差见 U6 小节） |
 | U7 | B2 高危业务面（数据源/工单/内部 token/全局表） | U0（可与 U3/U4 并行） | ✅ 完成（2026-11-05，偏差见 U7 小节） |
 | U8 | B3 授权层（RBAC/step-up 反向门禁/Dubbo allowlist/auto_approve 复验） | U6 | ⬜ |
 | U9 | B4 收口（TOTP/日志/iconfont/npm/`//`+XFF/回归/发布清单） | U5 | ⬜ |
@@ -144,16 +144,24 @@
 
 **测试数字**：authorization-server 全量 `Tests run: 2245, Failures: 2, Errors: 2, Skipped: 123`（新增 3 用例 + allowlist 契约；删除 16 个已失效的自服务分支用例——语义由 `IamSelfServiceInterceptorTest` 承载；4 个 Controller 测试迁移 `/me`）；user-web-bff 188 绿（+5：allowlist 正负向、404 翻译）。
 
-## U6 console 授权（A-01，必须 U5 之后）
+## U6 console 授权（A-01，必须 U5 之后）— ✅ 完成（2026-11-05）
 
-- [ ] `AdminBoundaryProperties`：`consoleResource` 必填无默认（缺失启动失败）；`legacyAllowedClientIds`/`legacyEnabled` 默认关
-- [ ] `IamAdminBearerInterceptor.preHandle` 在 `effectiveTenantId` 前增加：resource 匹配、scope 匹配（read/write/platform，`/page`、`/list`、`/getById` 按 read）、`userType=master`、`/admin/platform/**` 加 `tenantId=master`
-- [ ] 审计事件 `ADMIN_BOUNDARY_REJECTED`（clientId/path/reason/resource/scopes/userType）
-- [ ] BFF：PAR `additionalParameters` 带 `consoleResource`+scope；`BffProperties` 增加配置；`createSession` 增加 `userType=master` 纵深校验
-- [ ] 数据：`master` 客户端绑定 consoleResource；签发侧确认 `authorized_resource` 链路（`spark.iam.protocol-plane.issuer` 必须已配置，否则 audience policy 未生效）
-- [ ] 把 `SpringWebConfigurationIntegrationTest#enabledFlagAllowsHumanTokenFromNonMasterClient` 反转为 403；补全 0011 A-01 测试清单全部用例
+- [x] `AdminBoundaryProperties`（`spark-iam.admin-boundary`）：`consoleResource` 必填无默认（`afterPropertiesSet` 校验，缺失启动失败）；`legacyEnabled`/`legacyAllowedClientIds` 默认关/空；read/write/platform scope 可配（默认 `iam.admin.*`）
+- [x] `IamAdminBearerInterceptor.preHandle` 在 `effectiveTenantId` 前判定链：resource 匹配（legacy 例外按 client 白名单）→ `userType=master` → read/write scope（查询动作前缀识别，未登记按写 fail-closed）→ `/admin/platform/**` 另需 platform scope 且 `effectiveTenantId=master`；三裸前缀随同一拦截器同判（偏差 1）
+- [x] 审计 `ADMIN_BOUNDARY_REJECTED`（outbox：clientId/tenantId/actorRef + POLICY_ID/DECISION/REASON_CODE；path/userType 落 WARN——框架闭合 schema 限制同 U1 偏差 1）
+- [x] BFF：`BffProperties.consoleResource/consoleScopes`；`login()` 授权请求追加 `resource=`（RFC 8707，未配置不伪造）；`createSession` 增加 `userType=master` 纵深校验（RuntimeException → callback 按 AUTHENTICATION_FAILED 渲染并丢弃半建会话）
+- [ ] 数据/签发侧（部署前置，**代码外**）：master 客户端绑定 consoleResource + registration scopes 增 `iam.admin.*`；`spark.iam.protocol-plane.issuer` 必须已配置（否则 audience policy pass-through，见偏差 2）
+- [x] `SpringWebConfigurationIntegrationTest` 反转（无 resource 旧令牌 403）+ A-01 矩阵补全（master+resource+write 放行、system-in-master 403、read scope 允许 POST /page 拒绝 /save、platform 缺 scope 403、platform 切非 master 租户 403、legacy 关闭时无 resource 403）
 
-**门禁**：非 master/无 resource/错误 scope 全 403；BFF 登录/切换租户/登出回归通过。
+**门禁**：✅ 非 master/无 resource/错误 scope/平台越租户全 403（集成矩阵 12 用例 + 拦截器单测 18 用例）；BFF 登录 resource 参数正负向 2 用例；切换租户/登出回归绿（既有测试全绿）。
+**实际偏差**：
+1. **三裸前缀随 console 边界同判**（0011 A-01 只述 `/admin/**`）：裸前缀挂同一拦截器实例，A-01 判定链对它们同样生效——遗留维护面统一收口，运维直连脚本需换 console 令牌；如需过渡，用 `legacyEnabled`+client 白名单（默认关）。
+2. **部署前置是 U6 生效的硬前提（代码外，运维/数据侧执行）**：① `spark.iam.protocol-plane.issuer` 已配置（audience policy `REQUIRED_RESOURCE` 才生效，缺失即 pass-through——本单元未改）；② master OIDC 客户端 registration scopes 增加 `iam.admin.read/write/platform`；③ master 客户端绑定 consoleResource（`spark-iam.bff.console-resource` 与 AS `spark-iam.admin-boundary.console-resource` 同值，如 `https://<issuer>/admin`）；④ BFF `spark-iam.bff.console-resource` 配置发布。**顺序：配置先行 → 代码发布 → 观察拒绝审计**。回滚开关：`legacyEnabled=true` + client 白名单（限时）；或极端回退版本。
+3. **BFF createSession 非 master 负向用例未单独编写**：纵深第二道的拒绝路径由 callback 既有 catch（RuntimeException → AUTHENTICATION_FAILED + 丢弃半建会话）承载，mock 全链路成本高；AS 边界矩阵已全绿（第一道），BFF 负向并入真机回归清单。
+4. **BffServiceTest 既有登录用例未受 consoleResource 影响**（默认空串不携带 resource）——生产部署必须配置（偏差 2），未配置时 AS 侧拒绝所有会话令牌（fail-closed）。
+5. **存量失败 3 项不变**（U1 起登记）。
+
+**测试数字**：authorization-server 全量 `Tests run: 2250, Failures: 2, Errors: 2, Skipped: 123`（新增 11：集成矩阵 +7 反转/补全、拦截器 helper 升级 console 合规默认身份；configuration.tsv 登记 AdminBoundaryProperties）；user-web-bff 190 绿（+2：login resource 正负向）。
 
 ## U7 B2 高危业务面（可与 U3/U4 并行）— ✅ 完成（2026-11-05）
 

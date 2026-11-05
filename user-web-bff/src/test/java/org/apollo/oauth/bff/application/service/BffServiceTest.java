@@ -180,6 +180,39 @@ class BffServiceTest {
     }
 
     @Test
+    void loginCarriesConsoleResourceParameterWhenConfigured() {
+        // A-01（U6）：配置 consoleResource 后，登录授权请求追加 resource= 参数（RFC 8707）
+        properties.setRegistrationId("spark-user-web");
+        properties.setConsoleResource("https://oauth.example.test/admin");
+        OidcClientRegistration registration = loginRegistration();
+        when(registrationRepository.findByRegistrationId("spark-user-web")).thenReturn(Optional.of(registration));
+        BffService loginService = loginService();
+
+        ResponseEntity<Void> response = loginService.login("/", null);
+
+        assertEquals(303, response.getStatusCodeValue());
+        String location = response.getHeaders().getFirst(HttpHeaders.LOCATION);
+        assertNotNull(location);
+        assertTrue(location.contains("resource=https%3A%2F%2Foauth.example.test%2Fadmin"),
+                "授权 URL 应携带 resource 参数: " + location);
+    }
+
+    @Test
+    void loginOmitsResourceParameterWhenConsoleResourceIsBlank() {
+        properties.setRegistrationId("spark-user-web");
+        properties.setConsoleResource("");
+        OidcClientRegistration registration = loginRegistration();
+        when(registrationRepository.findByRegistrationId("spark-user-web")).thenReturn(Optional.of(registration));
+        BffService loginService = loginService();
+
+        ResponseEntity<Void> response = loginService.login("/", null);
+
+        String location = response.getHeaders().getFirst(HttpHeaders.LOCATION);
+        assertNotNull(location);
+        assertFalse(location.contains("resource="), "未配置时不得携带 resource 参数: " + location);
+    }
+
+    @Test
     void loginKeepsSilentSsoWhenNoPromptIsRequested() {
         properties.setRegistrationId("spark-user-web");
         when(registrationRepository.findByRegistrationId("spark-user-web"))

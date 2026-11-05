@@ -302,7 +302,15 @@ class IamAdminBearerInterceptorTest {
 
     private IamAdminBearerInterceptor interceptor() {
         return new IamAdminBearerInterceptor(authorizationService,
-                new OauthContextManager(new ApolloOauthContextBinder()), org.apollo.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET));
+                new OauthContextManager(new ApolloOauthContextBinder()),
+                org.apollo.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET), consoleProps());
+    }
+
+    private org.apollo.oauth.bootstrap.config.AdminBoundaryProperties consoleProps() {
+        org.apollo.oauth.bootstrap.config.AdminBoundaryProperties properties =
+                new org.apollo.oauth.bootstrap.config.AdminBoundaryProperties();
+        properties.setConsoleResource("https://oauth.example.test/admin");
+        return properties;
     }
 
     /**
@@ -315,7 +323,8 @@ class IamAdminBearerInterceptorTest {
     void closesTheBoundContextInAfterCompletion() throws Exception {
         BalancingOauthContextBinder binder = new BalancingOauthContextBinder(new ApolloOauthContextBinder());
         IamAdminBearerInterceptor interceptor = new IamAdminBearerInterceptor(authorizationService,
-                new OauthContextManager(binder), org.apollo.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET));
+                new OauthContextManager(binder),
+                org.apollo.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET), consoleProps());
         MockHttpServletRequest request = request();
         MockHttpServletResponse response = new MockHttpServletResponse();
         trustedAuthorization("authorization_code");
@@ -382,10 +391,17 @@ class IamAdminBearerInterceptorTest {
     }
 
     private Authorization authorization(String grantType, String registeredClientId, AuthenticatedIdentity identity) {
+        // A-01（U6）：默认身份即为 console 合规令牌（resource 命中 + read/write/platform scopes）；
+        // 需要 resource/scope 缺失负向的用例在该用例内单独构造
+        Map<String, Object> attributes = new LinkedHashMap<>();
+        attributes.put(com.github.sparkzxl.iam.server.token.storage.AuthorizationStorageProjection.AUTHORIZED_RESOURCE,
+                "https://oauth.example.test/admin");
         return new Authorization("auth-id", "family-id", registeredClientId, identity.principal().subject(),
-                identity, OAuth2Grant.of(grantType), Collections.emptySet(),
+                identity, OAuth2Grant.of(grantType),
+                new java.util.HashSet<>(java.util.Arrays.asList(
+                        "iam.admin.read", "iam.admin.write", "iam.admin.platform")),
                 new AccessToken("signed-token", Instant.now().minusSeconds(60), Instant.now().plusSeconds(60), false),
-                null, Instant.now(), Collections.emptyMap(), null, 0L, null);
+                null, Instant.now(), attributes, null, 0L, null);
     }
 
     private AuthenticatedIdentity identity(String subject, String tenantId) {
