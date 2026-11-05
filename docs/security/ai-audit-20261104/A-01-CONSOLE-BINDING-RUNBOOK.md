@@ -35,7 +35,41 @@
 | 3 | `sys_api_resource` 登记 console resource（`resource_scope='PLATFORM'`） | 绑定的读取 LEFT JOIN 目录并要求 `enabled=1`；无目录行 → 绑定整条 fail-closed 忽略 |
 | 4 | `sys_application_resource_binding` 为 app `master` 绑定该 resource | 授权请求带 `resource=` 时校验 `client.resourceIndicators().contains(resource)`，空集合 → `invalid_target` |
 
+> 其他应用的绑定见 **§1b**（按应用自己的 resource 定向绑定，脚本 0010 提供清点与批量模板）。
+
 **额外硬前提**（脚本只校验、不创建）：`sys_application` 存在 `app_id='master' AND tenant_id='master'`，且 `sys_application_protocol_profile` 有对应 `enabled=1` 行。**缺 profile 行时资源绑定会被整条忽略**（`boundResourceIndicators` 直接返回空集合）——这是最容易漏的一环。
+
+## 1b. 其他应用要不要绑？——按 resource 定向，不要全量绑
+
+`sys_application` 里除 `master` 外的应用**不需要** console resource。判定规则：
+
+| 应用类型 | 需要绑的 resource | 说明 |
+|---|---|---|
+| 控制台客户端（`master`） | console resource | 本手册 §1 的 0009 脚本已覆盖 |
+| 站内业务 API 消费方 | 该 API 自己的 resource（业务方登记） | 登录流程必须带 `resource=<同值>`；一个应用可绑多个，令牌一次只带一个 |
+| HTTP 管理 SDK 消费方（`/internal/api/v1/**`） | `spark-iam.sdk.resource` 同值 | 当前工作区无此类消费方（全 Dubbo），由后续接入时绑定 |
+| 纯 Dubbo 消费方（`apollo-iam-server` 等） | **不需要** | 不走 HTTP 受众链路 |
+
+**必须同时满足三件事，绑定才有意义**：
+
+1. 资源目录有行（`sys_api_resource`，`enabled=1`）；
+2. 应用有绑定（`sys_application_resource_binding`，`enabled=1`）；
+3. 应用有启用的协议 profile（`sys_application_protocol_profile`，`enabled=1`，租户匹配）。
+
+并且——**该应用的登录/签发请求必须携带 `resource=` 参数**。`audience-policy` 缺省为
+`REQUIRED_RESOURCE`（`ApolloProtocolPlaneProperties:50`），签发时 `requestedResource` 为空即抛
+`invalid_target`（`AuthorizationAudiencePolicy.REQUIRED_RESOURCE`）——**绑定再多也救不了不带参数的请求**。
+
+### 清点与批量绑定脚本
+
+| 方言 | 脚本 | 用法 |
+|---|---|---|
+| MySQL | `scripts/sql/v2/mysql/0010-resource-binding-inventory-and-bulk-bind.sql` | SECTION 1–3 只读清点（谁零绑定）；SECTION 4/5 默认注释，按需放开并填 `@bind_resource` / `@bind_tenant` / `@bind_app_prefix` |
+| PostgreSQL / KingbaseES | `scripts/sql/v2/postgresql/0010-resource-binding-inventory-and-bulk-bind.sql` | `psql -v bind_resource=... -v bind_tenant='' -v bind_app_prefix=''` |
+
+脚本 SECTION 6 会给每条绑定打 `effective` 结论（`OK` / `FAIL: NO_CATALOG` / `FAIL: CATALOG_DISABLED`
+/ `FAIL: BINDING_DISABLED` / `FAIL: NO_ENABLED_PROFILE` / `FAIL: TENANT_MISMATCH`）——四条件缺一即该绑定
+被运行期整条忽略。
 
 ## 2. 配置侧（Nacos）
 

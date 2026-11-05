@@ -17,6 +17,7 @@
 | 5 | `INTERACTION_COMPLETION_SERVICE_TOKEN`、`SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN` | A-08 已去默认值；未设置启动失败/作废静默失效 | 启动失败（强于 401，属预期） |
 | 6 | `spark-iam.sdk.resource` | U1 SDK 面必填（enforce 默认开）；无 HTTP SDK 消费方仍需配置以过启动校验 | 启动失败 |
 | 7 | `spark-iam.datasource.allowed-cidrs` | A-04 业务网段 CIDR；未配置=私网/回环全拒 | 数据源保存/工单执行 400 |
+| 8 | 各应用的 resource 绑定齐备 | 跑 `scripts/sql/v2/*/0010-resource-binding-inventory-and-bulk-bind.sql` 的 SECTION 1 清点：`binding_count=0` 且会签发用户令牌的应用需补绑，并确认其登录带 `resource=`（audience-policy 缺省 REQUIRED_RESOURCE，不带即 `invalid_target`） | 该应用登录失败 |
 
 ## 2. 代码发布顺序
 
