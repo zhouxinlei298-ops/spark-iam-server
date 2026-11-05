@@ -1,7 +1,7 @@
 # Path 改造实施计划（/admin /me /internal/api/v1 /bff）
 
 - 版本：v1（2026-11-05）
-- 状态：**设计/实施计划，未修改代码**
+- 状态：**已实施（2026-11-05）**——Phase 0–3 随 U1/U3/U4/U5 落地（SDK 硬切、`/me` 双前缀→U5 删别名、BFF allowlist 收窄）；Phase 4 文档随各单元同批完成；真机回归与旧路径流量观测待运维（见 tracker U5 偏差）
 - 关联：`0011-security-remediation-plan-20261105.md` A-23（SDK 路径）、A-24（自服务 `/me`）、A-25（BFF 收窄）；A-01（console 授权）为后续独立项
 - 基线：spark-iam-server `2f6a05e`；spark-user-web `2c39bef`
 

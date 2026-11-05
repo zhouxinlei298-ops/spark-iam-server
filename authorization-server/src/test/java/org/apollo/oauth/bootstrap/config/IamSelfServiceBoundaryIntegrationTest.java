@@ -134,9 +134,9 @@ class IamSelfServiceBoundaryIntegrationTest {
     }
 
     @Test
-    void legacyPersonalAliasStillGoesThroughAdminBoundary() throws Exception {
+    void legacyPersonalAliasIsRetiredAfterU5Narrowing() throws Exception {
         mockMvc.perform(get("/admin/personal/info"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
 
         verifyNoInteractions(authorizationService);
     }
@@ -204,10 +204,6 @@ class IamSelfServiceBoundaryIntegrationTest {
             return new SelfServiceProbeController();
         }
 
-        @Bean
-        LegacyPersonalProbeController legacyPersonalProbeController() {
-            return new LegacyPersonalProbeController();
-        }
 
         @Bean
         AdminProbeController adminProbeController() {
@@ -233,27 +229,6 @@ class IamSelfServiceBoundaryIntegrationTest {
 
         @GetMapping("/passkeys")
         String passkeys() {
-            return contextSnapshot();
-        }
-
-        private String contextSnapshot() {
-            return RequestLocalContextHolder.getTenantId() + "|"
-                    + RequestLocalContextHolder.getUserId(String.class);
-        }
-    }
-
-    /**
-     * 旧自服务别名Probe控制器（过渡期仍走 admin 边界）。
-     *
-     * @author zhouxinlei
-     * @since 2026-11-05
-     */
-    @org.springframework.web.bind.annotation.RestController
-    @org.springframework.web.bind.annotation.RequestMapping("/admin/personal")
-    static class LegacyPersonalProbeController {
-
-        @GetMapping("/info")
-        String info() {
             return contextSnapshot();
         }
 

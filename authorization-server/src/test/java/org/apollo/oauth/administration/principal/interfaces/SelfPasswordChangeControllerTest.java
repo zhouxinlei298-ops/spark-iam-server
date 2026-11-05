@@ -16,9 +16,9 @@ class SelfPasswordChangeControllerTest {
     @Test
     void fixesSelfServiceRouteAndRejectsIdentityInputsInTheContract() {
         assertThat(SelfPasswordChangeController.class.getAnnotation(RequestMapping.class).value())
-                .containsExactly("/me/password", "/admin/personal/password");
+                .containsExactly("/me/password");
         assertThat(SelfAvatarController.class.getAnnotation(RequestMapping.class).value())
-                .containsExactly("/me/avatar", "/admin/personal/avatar");
+                .containsExactly("/me/avatar");
         assertThat(SelfPasswordChangeController.CodeRequest.class.getDeclaredFields())
                 .extracting("name").containsExactly("phoneNumber");
         assertThat(SelfPasswordChangeController.ChangeRequest.class.getDeclaredFields())

@@ -20,7 +20,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.iam.shared.context.ApolloOauthContextBinder;
 import org.apollo.oauth.sharedkernel.oauth.OauthConstant;
 import org.apollo.oauth.sharedkernel.security.AdminIdentityContextAttributes;
-import org.apollo.oauth.sharedkernel.security.SelfServiceTenantPolicy;
 import org.apollo.oauth.sharedkernel.security.TenantContextSignature;
 import org.apollo.security.keyring.api.BffTenantContextSigner;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -160,14 +159,8 @@ public class IamAdminBearerInterceptor implements HandlerInterceptor {
 
     private String effectiveTenantId(HttpServletRequest request, String bearerToken,
                                      String registeredClientId, String actorTenantId) {
-        String path = request.getRequestURI();
-        String contextPath = request.getContextPath();
-        if (path != null && StringUtils.isNotEmpty(contextPath) && path.startsWith(contextPath + "/")) {
-            path = path.substring(contextPath.length());
-        }
-        if (SelfServiceTenantPolicy.usesIdentityTenant(path)) {
-            return actorTenantId;
-        }
+        // U5（2026-11-05）：自服务已迁 /me（独立边界），/admin/** 纯 console 面——
+        // 工作租户只能来自 master 客户端的签名 BFF 头，否则回落身份租户
         String source = request.getHeader(TenantContextSignature.SOURCE_HEADER);
         String requestedTenantId = request.getHeader(BaseContextConstants.TENANT_ID);
         String timestamp = request.getHeader(TenantContextSignature.TIMESTAMP_HEADER);

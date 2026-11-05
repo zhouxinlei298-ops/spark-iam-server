@@ -49,7 +49,7 @@ class PasskeyManagementControllerTest {
         RequestMapping mapping = PasskeyManagementController.class.getAnnotation(RequestMapping.class);
 
         assertThat(mapping).isNotNull();
-        assertThat(mapping.value()).containsExactly("/me/passkeys", "/admin/personal/passkeys");
+        assertThat(mapping.value()).containsExactly("/me/passkeys");
     }
 
     @Test
@@ -71,7 +71,7 @@ class PasskeyManagementControllerTest {
         when(service.startRegistration())
                 .thenThrow(new PasskeyConfigurationException("Passkey RP 配置无效，请检查 RP ID 与 origins"));
 
-        mockMvc.perform(post("/admin/personal/passkeys/registration/options"))
+        mockMvc.perform(post("/me/passkeys/registration/options"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.success").value(false))
@@ -82,7 +82,7 @@ class PasskeyManagementControllerTest {
     void frameworkCredentialLimitIsMappedWithoutRepeatingThePolicy() throws Exception {
         when(service.startRegistration()).thenThrow(new com.github.sparkzxl.iam.webauthn.WebAuthnProtocolException(
                 com.github.sparkzxl.iam.webauthn.WebAuthnErrorCodes.CREDENTIAL_LIMIT_REACHED, "credential limit reached"));
-        mockMvc.perform(post("/admin/personal/passkeys/registration/options"))
+        mockMvc.perform(post("/me/passkeys/registration/options"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Passkey 数量已达上限，请先撤销一条后再添加"));
     }
@@ -91,7 +91,7 @@ class PasskeyManagementControllerTest {
     void unavailableFrameworkPolicyIsNotReportedAsBadUserInput() throws Exception {
         when(service.startRegistration()).thenThrow(new com.github.sparkzxl.iam.webauthn.WebAuthnProtocolException(
                 com.github.sparkzxl.iam.webauthn.WebAuthnErrorCodes.POLICY_UNAVAILABLE, "policy unavailable"));
-        mockMvc.perform(post("/admin/personal/passkeys/registration/options"))
+        mockMvc.perform(post("/me/passkeys/registration/options"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.message").value("Passkey 服务暂时不可用，请稍后重试"));
     }

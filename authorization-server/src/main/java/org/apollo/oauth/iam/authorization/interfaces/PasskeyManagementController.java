@@ -38,7 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 @ResponseResult
 @RestController
 @ConditionalOnProperty(prefix = "spark-iam", name = "enabled", havingValue = "true")
-@RequestMapping({"/me/passkeys", "/admin/personal/passkeys"})
+@RequestMapping("/me/passkeys")
 public class PasskeyManagementController {
 
     private final PasskeyManagementService service;

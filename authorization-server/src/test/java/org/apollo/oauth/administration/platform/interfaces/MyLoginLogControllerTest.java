@@ -77,7 +77,7 @@ class MyLoginLogControllerTest {
         page.setRecords(Collections.singletonList(view));
         when(loginLogService.pageByTenantAndUser("tenant-a", 42L, 2, 10)).thenReturn(page);
 
-        mockMvc.perform(get("/admin/personal/login-logs")
+        mockMvc.perform(get("/me/login-logs")
                         .param("current", "2")
                         .param("size", "10")
                         .param("tenantId", "tenant-b")

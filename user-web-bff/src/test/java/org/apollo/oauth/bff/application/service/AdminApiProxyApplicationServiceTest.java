@@ -91,6 +91,29 @@ class AdminApiProxyApplicationServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.selfServicePath("/other/bff/me/info", ""));
     }
 
+    @Test
+    void allowsRegisteredConsoleRoutesThroughTheAllowlist() {
+        assertEquals("/admin/user/page", service.adminPath("/bff/admin/user/page", ""));
+        assertEquals("/admin/platform/attachments/access-url",
+                service.adminPath("/bff/admin/platform/attachments/access-url", ""));
+        assertEquals("/admin/file_operate/upload", service.adminPath("/bff/admin/file_operate/upload", ""));
+        assertEquals("/admin/file_chunk/multipart/init", service.adminPath("/bff/admin/file_chunk/multipart/init", ""));
+        assertEquals("/admin/tenant/getByTenantId", service.adminPath("/bff/admin/tenant/getByTenantId", ""));
+    }
+
+    @Test
+    void rejectsRetiredAndUnregisteredAdminRoutesWithUnknownRoute() {
+        // A-25：SDK 面与自服务面已迁出 /admin/**，未登记前缀一律拒绝（Controller 翻译 404）
+        assertThrows(AdminApiProxyApplicationService.UnknownAdminRouteException.class,
+                () -> service.adminPath("/bff/admin/api/v1/users:page", ""));
+        assertThrows(AdminApiProxyApplicationService.UnknownAdminRouteException.class,
+                () -> service.adminPath("/bff/admin/personal/info", ""));
+        assertThrows(AdminApiProxyApplicationService.UnknownAdminRouteException.class,
+                () -> service.adminPath("/bff/admin/unknown-resource/page", ""));
+        // 非 /admin/ 前缀（如 /bff/me/**）在格式校验层即拒绝，走自服务代理通道
+        assertThrows(IllegalArgumentException.class, () -> service.adminPath("/bff/me/info", ""));
+    }
+
     private BffSession session() {
         return new BffSession("session-1", identity(), "master-client", "csrf-token", "access-token",
                 "refresh-token", "Bearer", Instant.now().plusSeconds(60), Collections.emptySet(),

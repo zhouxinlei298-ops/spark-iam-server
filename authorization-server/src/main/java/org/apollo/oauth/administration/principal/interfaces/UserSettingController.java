@@ -42,7 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @ResponseResult
 @RestController
-@RequestMapping({"/me", "/admin/personal"})
+@RequestMapping("/me")
 @Api(tags = {"个人设置管理"})
 @RequiredArgsConstructor
 public class UserSettingController {

@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @ResponseResult
 @RestController
-@RequestMapping({"/me/login-logs", "/admin/personal/login-logs"})
+@RequestMapping("/me/login-logs")
 @Api(tags = {"当前用户登录记录"})
 @RequiredArgsConstructor
 public class MyLoginLogController {

@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @ResponseResult
 @RequiredArgsConstructor
-@RequestMapping({"/me/contact", "/admin/personal/contact"})
+@RequestMapping("/me/contact")
 @Api(tags = {"登录用户联系方式变更"})
 public class SelfContactChangeController {
 

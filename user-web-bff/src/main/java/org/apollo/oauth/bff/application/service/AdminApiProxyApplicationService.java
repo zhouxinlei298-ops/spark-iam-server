@@ -2,6 +2,7 @@ package org.apollo.oauth.bff.application.service;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import org.apollo.oauth.bff.domain.policy.BffConsolePathPolicy;
 import org.apollo.oauth.bff.infrastructure.api.BffAdminApiClient;
 import org.apollo.oauth.bff.infrastructure.security.BffSession;
 import org.springframework.http.CacheControl;
@@ -100,6 +101,11 @@ public class AdminApiProxyApplicationService {
     /**
      * 管理Path。
      *
+     * <p>A-25（2026-11-05）：在格式校验之上叠加 console allowlist——
+     * {@code /admin/api/v1/**}（SDK 面已迁 {@code /internal/api/v1}）、
+     * {@code /admin/personal/**}（自服务已迁 {@code /me}）与未登记前缀一律拒绝，
+     * 由控制器翻译为 404（不暴露路由存在性）。</p>
+     *
      * @param requestUri  请求URI参数
      * @param contextPath 上下文Path参数
      * @return 字符串结果
@@ -112,6 +118,9 @@ public class AdminApiProxyApplicationService {
         String adminPath = requestUri.substring(prefix.length());
         if (!adminPath.startsWith("/admin/") || adminPath.contains("..")) {
             throw new IllegalArgumentException("Malformed BFF admin route");
+        }
+        if (!BffConsolePathPolicy.allows(adminPath)) {
+            throw new UnknownAdminRouteException(adminPath);
         }
         return adminPath;
     }
@@ -133,5 +142,20 @@ public class AdminApiProxyApplicationService {
             throw new IllegalArgumentException("Malformed BFF self-service route");
         }
         return selfServicePath;
+    }
+
+    /**
+     * 未登记的 console 路径：语义为「代理面不存在」，控制器应翻译为 404。
+     */
+    public static class UnknownAdminRouteException extends IllegalArgumentException {
+
+        /**
+         * UnknownAdminRouteException构造器。
+         *
+         * @param adminPath 未登记的下游路径
+         */
+        public UnknownAdminRouteException(String adminPath) {
+            super("Admin route is not registered in the BFF console allowlist: " + adminPath);
+        }
     }
 }

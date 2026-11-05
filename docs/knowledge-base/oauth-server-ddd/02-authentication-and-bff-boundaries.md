@@ -255,13 +255,15 @@ Purpose: spark-user-web 应用会话
 ## 个人自服务与工作租户
 
 `/user/setting` 的个人自服务请求统一绑定 Access Token 中冻结身份的租户，不能使用
-`/bff/change-tenant` 选择的工作租户。`SelfServiceTenantPolicy` 在 shared-kernel 定义路由范围：
-`/admin/personal/**`（包含基础路径）。BFF 转发这些路径时不发送
-工作租户签名；Administration Bearer 拦截器即使收到有效工作租户签名，也只绑定身份租户。
-非根 servlet context path 会先剥离再匹配。认证主体缺少租户时拒绝请求，不回退到工作租户。
+`/bff/change-tenant` 选择的工作租户。自服务面为 `/me/**`（A-24，2026-11-05；BFF 经
+`/bff/me/**` 代理），由授权服务器 `IamSelfServiceInterceptor` 独立承载：只绑定身份租户、
+不采信 `tenantId` 头、不检查 `userType`、不发工作租户签名。旧 `/admin/personal/**`
+过渡别名已删除（A-25/U5），任一残留映射即被 `BffAdministrationPathContractTest` 拒绝。
+`/bff/admin/**` 由 `BffConsolePathPolicy` allowlist 收窄为 console 基路径，SDK 面
+（`/internal/api/v1/**`）与自服务路径不可代理，未登记前缀返回 404。
 
-设置页头像走 `/admin/personal/avatar/upload`，密码验证码与变更分别走
-`/admin/personal/password/code` 与 `/admin/personal/password`。密码操作不接受用户 ID/租户 ID，
+设置页头像走 `/me/avatar/upload`（BFF `/bff/me/avatar/upload`），密码验证码与变更分别走
+`/me/password/code` 与 `/me/password`。密码操作不接受用户 ID/租户 ID，
 按登录租户的受保护手机号索引核对当前主体，原子消费验证码后只更新该主体密码。
 BFF 会话列表/撤销继续使用已认证会话主体索引，不读取 selectedTenantId。
 其他管理面请求仍保留有效签名的工作租户委托。

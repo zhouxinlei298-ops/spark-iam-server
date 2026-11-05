@@ -40,7 +40,7 @@ import org.springframework.web.bind.annotation.*;
 @ResponseResult
 @RestController
 @ConditionalOnProperty(prefix = "spark-iam", name = "enabled", havingValue = "true")
-@RequestMapping({"/me/verification-credentials", "/admin/personal/verification-credentials"})
+@RequestMapping("/me/verification-credentials")
 public class VerificationCredentialController {
 
     private final VerificationCredentialManagementService service;

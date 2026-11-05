@@ -141,53 +141,6 @@ class IamAdminBearerInterceptorTest {
     }
 
     @Test
-    void ignoresSelectedTenantContextForPersonalIdentityRequests() throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/admin/personal/info");
-        request.addHeader("Authorization", "Bearer signed-token");
-        request.addHeader(TenantContextSignature.SOURCE_HEADER,
-                TenantContextSignature.APOLLO_USER_WEB_ADMIN_SOURCE);
-        request.addHeader("tenantId", "tenant-b");
-        String timestamp = String.valueOf(System.currentTimeMillis());
-        request.addHeader(TenantContextSignature.TIMESTAMP_HEADER, timestamp);
-        request.addHeader(TenantContextSignature.SIGNATURE_HEADER,
-                org.apollo.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET).sign(
-                        TenantContextSignature.APOLLO_USER_WEB_ADMIN_SOURCE, "tenant-b", timestamp,
-                        "signed-token"));
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        trustedAuthorization("authorization_code");
-
-        assertTrue(interceptor().preHandle(request, response, new Object()));
-
-        assertEquals("tenant-a", RequestLocalContextHolder.getTenantId());
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"/admin/personal/basic-info/update", "/admin/personal/contact/phone/code",
-            "/admin/personal/contact/email", "/admin/personal/login-logs", "/admin/personal/authorizations/revoke-all",
-            "/admin/personal/consents", "/admin/personal/social-bindings/1", "/admin/personal/sso-sessions/revoke-all",
-            "/admin/personal/password/code", "/admin/personal/password", "/admin/personal/avatar/upload",
-            "/admin/personal/passkeys", "/admin/personal/passkeys/registration/options",
-            "/admin/personal/verification-credentials", "/admin/personal/verification-credentials/recovery-codes"})
-    void selfServiceAlwaysUsesIdentityTenantWithAContextPath(String path) throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/app" + path);
-        request.setContextPath("/app");
-        request.addHeader("Authorization", "Bearer signed-token");
-        String timestamp = String.valueOf(System.currentTimeMillis());
-        request.addHeader("tenantId", "tenant-b");
-        request.addHeader(TenantContextSignature.SOURCE_HEADER, TenantContextSignature.APOLLO_USER_WEB_ADMIN_SOURCE);
-        request.addHeader(TenantContextSignature.TIMESTAMP_HEADER, timestamp);
-        request.addHeader(TenantContextSignature.SIGNATURE_HEADER, org.apollo.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET).sign(
-                TenantContextSignature.APOLLO_USER_WEB_ADMIN_SOURCE, "tenant-b", timestamp, "signed-token"));
-        trustedAuthorization("authorization_code");
-        IamAdminBearerInterceptor interceptor = interceptor();
-        assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), new Object()));
-        assertEquals("tenant-a", RequestLocalContextHolder.getTenantId());
-        assertEquals("42", RequestLocalContextHolder.getUserId(String.class));
-        interceptor.afterCompletion(request, new MockHttpServletResponse(), new Object(), null);
-        assertEquals("", RequestLocalContextHolder.getTenantId());
-    }
-
-    @Test
     void rejectsIdentityWithoutTenant() throws Exception {
         when(authorizationService.findByToken("signed-token", AuthorizationTokenType.ACCESS_TOKEN))
                 .thenReturn(Optional.of(authorization("authorization_code", "master", identity("42", null))));

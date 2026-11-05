@@ -73,6 +73,10 @@ public class BffAdminApiController {
             return adminApiProxyService.forward((BffSession) sessionAttribute, request.getRequestURI(),
                     request.getContextPath(), method, request.getQueryString(), headers,
                     StreamUtils.copyToByteArray(request.getInputStream()));
+        } catch (AdminApiProxyApplicationService.UnknownAdminRouteException exception) {
+            // A-25：未登记 console 路径按「代理面不存在」返回 404，不暴露路由存在性
+            log.warn("BFF admin API rejected unregistered console path | requestUri={}", request.getRequestURI());
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         } catch (IllegalArgumentException exception) {
             log.warn("BFF admin API rejected malformed admin path | requestUri={}", request.getRequestURI());
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);

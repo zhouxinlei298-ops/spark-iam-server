@@ -25,7 +25,7 @@ class PersonalIdentityControllerTest {
         RequestMapping mapping = PersonalIdentityController.class.getAnnotation(RequestMapping.class);
 
         assertThat(mapping).isNotNull();
-        assertThat(mapping.value()).containsExactly("/me", "/admin/personal");
+        assertThat(mapping.value()).containsExactly("/me");
 
         GetMapping info = null;
         for (java.lang.reflect.Method method : PersonalIdentityController.class.getDeclaredMethods()) {

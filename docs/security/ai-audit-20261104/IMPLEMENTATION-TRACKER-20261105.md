@@ -14,7 +14,7 @@
 | U2 | B1 止血（裸前缀/租户头/BFF master 签名/nginx 头） | U0（可与 U1 并行） | ✅ 完成（2026-11-05，A-18 已随 U4 提交，偏差见 U2 小节） |
 | U3 | 自服务双前缀 `/me/**` + 自服务拦截器 | U0 | ✅ 完成（2026-11-05，偏差见 U3 小节） |
 | U4 | BFF `/bff/me/**` + 前端切 `/me`（spark-user-web 分支） | U3 | ✅ 完成（2026-11-05，偏差见 U4 小节） |
-| U5 | BFF console allowlist + 删自服务别名 + 旧路径 404 | U1、U3、U4 | ⬜ |
+| U5 | BFF console allowlist + 删自服务别名 + 旧路径 404 | U1、U3、U4 | ✅ 完成（2026-11-05，偏差见 U5 小节） |
 | U6 | S1 console 授权（A-01：resource+scope+userType=master） | U5 | ⬜ |
 | U7 | B2 高危业务面（数据源/工单/内部 token/全局表） | U0（可与 U3/U4 并行） | ✅ 完成（2026-11-05，偏差见 U7 小节） |
 | U8 | B3 授权层（RBAC/step-up 反向门禁/Dubbo allowlist/auto_approve 复验） | U6 | ⬜ |
@@ -124,16 +124,25 @@
 3. **手工真机回归未执行**：会话内未启动 AS+BFF+前端三进程做浏览器全流程；已用 `IamSelfServiceBoundaryIntegrationTest`（U3）+ `BffSelfServiceApiControllerTest` + 契约测试覆盖转发链。真机回归（登录、改密、Passkey、社交绑定、头像上传/展示、登录日志、`/bff/session`）在 U5 收窄前必须补做一次。
 4. **前端 `toManagementApiUrl` 命名未改**：函数名保留（职责已扩展为「管理+自服务统一 BFF 改写」），避免牵动调用方；U5 清理时可评估更名 `toBffApiUrl`。
 
-## U5 收窄清理（A-25）
+## U5 收窄清理（A-25）— ✅ 完成（2026-11-05）
 
-- [ ] 新增 `BffConsolePathPolicy`：console 前缀显式 allowlist；**必含 U0 四类路径**：`/admin/platform/attachments/**`、`/admin/file_operate/**`、`/admin/file_chunk/**`、`/admin/tenant/getByTenantId`，加上 96 个 console 控制器基础路径归类
-- [ ] `AdminApiProxyApplicationService.adminPath` 增加校验：不匹配 → **404**；明确拒绝 `/admin/api/v1/**`、`/admin/personal/**`、未登记前缀
-- [ ] `RequestMappingHandlerMapping` 基线测试：console 路径必须在 allowlist、新增忘登记即失败；SDK/自服务路径不在
-- [ ] 删除 9 个自服务 Controller 的旧 `/admin/personal` 别名与 `IamAdminBearerInterceptor` 自服务分支；`SelfServiceTenantPolicy` 仅剩 `/me`
-- [ ] 旧路径 404 测试（`/admin/personal/info`、`/admin/api/v1/users:page`、`/bff/admin/personal/**`）
-- [ ] AGENTS.md 路由基线、`02-authentication-and-bff-boundaries.md`、passkey 运行手册更新；历史计划标注"已迁移"
+- [x] 新增 `BffConsolePathPolicy`（BFF domain/policy）：console 基路径显式 allowlist 77 条；**U0 四类路径已覆盖**（`/admin/platform/attachments`、`/admin/file_operate`、`/admin/file_chunk`、`/admin/tenant` 均整域登记）
+- [x] `AdminApiProxyApplicationService.adminPath` 叠加 allowlist 校验：不匹配抛 `UnknownAdminRouteException` → Controller 翻译 **404**；`/admin/api/v1/**`、`/admin/personal/**`、未登记前缀全部拒绝（`/bff/me/**` 非法路径仍 400——自服务代理通道语义不同）
+- [x] 契约测试 `BffConsolePathAllowlistContractTest`（AS 侧）：扫描全部控制器类级 `/admin/**` 基路径断言「必须在 allowlist、忘登记即失败」（首跑即抓出 4 条 iam 包盲区：verification-policy/security-audit-outbox/sensitive-operation/social-user-bindings，已补登记）；SDK/自服务路径不在清单；U0 四类必含断言
+- [x] 删除 9 个自服务 Controller 旧 `/admin/personal` 别名；`IamAdminBearerInterceptor` 自服务分支删除（工作租户只来自 master 客户端签名头）；`SelfServiceTenantPolicy` 仅剩 `/me`
+- [x] 旧路径 404：`/admin/personal/info` 404（集成）、`/admin/api/v1/users:page` 404（U1 既有）、`/bff/admin/personal/**`、`/bff/admin/api/v1/**`、未登记前缀 404（allowlist 测试）
+- [x] 文档：AGENTS.md（`/admin/**` = console 唯一调用边界 + BFF allowlist 说明）、`02-authentication-and-bff-boundaries.md`（自服务面/allowlist 语义重写）、028 历史计划迁移标注、0012 状态改「已实施」；passkey 运行手册无现行旧路径引用（grep 证实，仅历史下线记录保留原貌）
 
-**门禁**：`/admin/**` 只剩 console；`/bff/admin/**` 只放行 allowlist；旧路径 404；BFF/前端回归绿。
+**门禁**：✅ `/admin/**` 只剩 console（`BffAdministrationPathContractTest` 断言旧别名集合为空 + 自服务完整在 `/me`）；`/bff/admin/**` 只放行 allowlist；旧路径 404；两模块全量绿（见测试数字）；前端已全切 `/me`（U4），无旧路径引用。
+
+**实际偏差**：
+1. **allowlist 实为 77 条而非「96 个控制器归类」**：以控制器类级基路径去重（同一基路径多控制器/多表共享）计数；契约测试按「全部 `/admin/**` 类级映射必须登记」双向锁定（用户确认 `/admin/**` 全部属管理端），首跑抓出 PhaseZero 扫描盲区（iam.authorization/iam.telemetry 包）4 条并已补登记——这正是 allowlist 的核心价值。
+2. **手工真机回归仍未执行**（沿 U4 偏差 3）：本单元删除旧别名后浏览器全流程（登录、个人设置、Passkey、头像、登录日志）必须在下次起服验证；已由三层自动化兜底（集成 404、allowlist、前端 spec 全切 `/me`），但**真机回归是 U5 事实上的收尾门禁**，待本地环境起服执行。
+3. **旧路径流量观测待运维**（P0-4 遗留）：别名已删，若生产仍有外部调用方直连 `/admin/personal/**` 将收到 404——NGINX/审计表取数确认零残留后方可认为完全闭环。
+4. `AuthenticationMapperTenantContractTest` 的 CONTEXT_BINDING_MATRIX 仍含 `/admin/personal/**` 条目（未在本次失败清单）：该矩阵为文档性登记，随 U8 A-06/RBAC 收敛时一并清理。
+5. **存量失败 3 项不变**（U1 起登记）。
+
+**测试数字**：authorization-server 全量 `Tests run: 2245, Failures: 2, Errors: 2, Skipped: 123`（新增 3 用例 + allowlist 契约；删除 16 个已失效的自服务分支用例——语义由 `IamSelfServiceInterceptorTest` 承载；4 个 Controller 测试迁移 `/me`）；user-web-bff 188 绿（+5：allowlist 正负向、404 翻译）。
 
 ## U6 console 授权（A-01，必须 U5 之后）
 

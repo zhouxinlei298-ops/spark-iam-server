@@ -164,8 +164,7 @@ class BffAdministrationPathContractTest {
 
     @Test
     void identityLevelSelfServiceRoutesRemainUnderThePersonalPrefix() {
-        // 过渡期（U3 双前缀）：自服务控制器同时映射 /me（目标态，独立边界）与 /admin/personal
-        // （过渡别名，仍走 admin 边界）。U5 删除别名后本断言收窄为仅 /me。
+        // U5（A-25）收窄完成：/admin/personal 过渡别名已删除，自服务仅存在于 /me（独立边界）。
         Set<String> personalBaseRoutes = new LinkedHashSet<>();
         Set<String> selfServiceBaseRoutes = new LinkedHashSet<>();
         for (Class<?> controller : controllerClasses()) {
@@ -184,15 +183,13 @@ class BffAdministrationPathContractTest {
             }
         }
 
-        // 身份级自服务（忽略前端选择的租户上下文）必须同时在两个前缀下完整存在；
-        // 控制器被删除或单边漏映射时这里会失败，而不是等到运行时 404。
+        // 旧别名必须彻底消失（任一控制器残留 /admin/personal 映射即失败）；
+        // 自服务必须完整落在 /me 下（控制器被删除时这里失败，而不是运行时 404）。
         assertThat(personalBaseRoutes)
-                .as("身份级自服务控制器必须保留在 /admin/personal 下（过渡别名，BFF 会话装配在 U4 前依赖该前缀）")
-                .containsExactlyInAnyOrder("/admin/personal", "/admin/personal/contact", "/admin/personal/password",
-                        "/admin/personal/login-logs", "/admin/personal/avatar", "/admin/personal/social-bindings",
-                        "/admin/personal/passkeys", "/admin/personal/verification-credentials");
+                .as("/admin/personal 过渡别名必须已删除（U5）：自服务只走 /me 独立边界")
+                .isEmpty();
         assertThat(selfServiceBaseRoutes)
-                .as("身份级自服务控制器必须同时映射 /me 目标前缀（A-24 双前缀一个版本）")
+                .as("身份级自服务控制器必须完整映射 /me 目标前缀（A-24）")
                 .containsExactlyInAnyOrder("/me", "/me/contact", "/me/password",
                         "/me/login-logs", "/me/avatar", "/me/social-bindings",
                         "/me/passkeys", "/me/verification-credentials");
@@ -290,7 +287,7 @@ class BffAdministrationPathContractTest {
         return paths;
     }
 
-    private static List<Class<?>> controllerClasses() {
+    static List<Class<?>> controllerClasses() {
         List<Class<?>> controllers = new ArrayList<>();
         ClassLoader classLoader = BffAdministrationPathContractTest.class.getClassLoader();
         PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver(classLoader);

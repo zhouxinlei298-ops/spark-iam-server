@@ -88,7 +88,7 @@ class UserSettingControllerTest {
                         new LinkedHashSet<>(Collections.singletonList("openid")),
                         Instant.now(), Instant.now())));
 
-        mockMvc.perform(get("/admin/personal/authorizations"))
+        mockMvc.perform(get("/me/authorizations"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result[0].registeredClientId").value("master"));
 
@@ -99,7 +99,7 @@ class UserSettingControllerTest {
     void updateMyProfileUsesCurrentUserIdAndDoesNotAcceptContactFields() throws Exception {
         when(userService.updateMyProfile(eq(42L), any(MyProfileUpdateDTO.class))).thenReturn(42L);
 
-        mockMvc.perform(post("/admin/personal/basic-info/update")
+        mockMvc.perform(post("/me/basic-info/update")
                         .contentType("application/json")
                         .content("{\"id\":\"999\",\"name\":\"Alice\",\"nickname\":\"Alice\","
                                 + "\"gender\":\"未知\",\"birthdate\":\"2001-05-17\","
@@ -115,7 +115,7 @@ class UserSettingControllerTest {
     void revokeUsesCurrentSubjectAndTenantWithOnlyAppIdFromRequest() throws Exception {
         when(authorizationQuery.revoke("42", "admin", "tenant-a", "master")).thenReturn(true);
 
-        mockMvc.perform(delete("/admin/personal/authorizations/revoke")
+        mockMvc.perform(delete("/me/authorizations/revoke")
                         .param("appId", "master")
                         .param("subjectId", "another-user")
                         .param("principalName", "another-user")
@@ -131,7 +131,7 @@ class UserSettingControllerTest {
         when(authorizationQuery.revoke("42", "admin", "tenant-a", "client-a")).thenReturn(true);
         when(authorizationQuery.revoke("42", "admin", "tenant-a", "client-b")).thenReturn(false);
 
-        mockMvc.perform(delete("/admin/personal/authorizations/revoke-batch")
+        mockMvc.perform(delete("/me/authorizations/revoke-batch")
                         .contentType("application/json")
                         .content("[\"client-a\",\"client-b\",\"client-a\"]"))
                 .andExpect(status().isOk())
@@ -145,7 +145,7 @@ class UserSettingControllerTest {
     void revokeAllUsesCurrentConsentsAndCountsActualRevocationsOnly() throws Exception {
         when(authorizationQuery.revokeAll("42", "admin", "tenant-a")).thenReturn(2);
 
-        mockMvc.perform(delete("/admin/personal/authorizations/revoke-all")
+        mockMvc.perform(delete("/me/authorizations/revoke-all")
                         .param("subjectId", "another-user")
                         .param("principalName", "another-user")
                         .param("tenantId", "tenant-b"))
@@ -159,7 +159,7 @@ class UserSettingControllerTest {
     void revokeAllSsoSessionsDelegatesToCurrentTenantRevocationOnly() throws Exception {
         when(ssoSessionRevocationServiceRef.revokeAllCurrentTenantSessions()).thenReturn(3);
 
-        mockMvc.perform(post("/admin/personal/sso-sessions/revoke-all")
+        mockMvc.perform(post("/me/sso-sessions/revoke-all")
                         .param("subjectId", "another-user")
                         .param("tenantId", "tenant-b"))
                 .andExpect(status().isOk())
