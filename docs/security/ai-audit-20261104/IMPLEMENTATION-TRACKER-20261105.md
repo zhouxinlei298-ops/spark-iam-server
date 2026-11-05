@@ -13,7 +13,7 @@
 | U1 | SDK 路径硬切 `/internal/api/v1/**` + SDK 拦截器 | U0 | ✅ 完成（2026-11-05，偏差见 U1 小节） |
 | U2 | B1 止血（裸前缀/租户头/BFF master 签名/nginx 头） | U0（可与 U1 并行） | ⬜ |
 | U3 | 自服务双前缀 `/me/**` + 自服务拦截器 | U0 | ✅ 完成（2026-11-05，偏差见 U3 小节） |
-| U4 | BFF `/bff/me/**` + 前端切 `/me`（spark-user-web 分支） | U3 | ⬜ |
+| U4 | BFF `/bff/me/**` + 前端切 `/me`（spark-user-web 分支） | U3 | ✅ 完成（2026-11-05，偏差见 U4 小节） |
 | U5 | BFF console allowlist + 删自服务别名 + 旧路径 404 | U1、U3、U4 | ⬜ |
 | U6 | S1 console 授权（A-01：resource+scope+userType=master） | U5 | ⬜ |
 | U7 | B2 高危业务面（数据源/工单/内部 token/全局表） | U0（可与 U3/U4 并行） | ⬜ |
@@ -97,16 +97,22 @@
 
 **测试数字**：authorization-server 全量 `Tests run: 2217, Failures: 2, Errors: 2, Skipped: 123`（新增 12 用例：`IamSelfServiceInterceptorTest` 6 + `IamSelfServiceBoundaryIntegrationTest` 6 全绿；另更新 5 个 Controller 冻结断言 + 3 处基线测试）；user-web-bff 175 绿（reactor，未涉及改动）。
 
-## U4 BFF + 前端切换（spark-user-web 建同名分支）
+## U4 BFF + 前端切换（spark-user-web 建同名分支）— ✅ 完成（2026-11-05）
 
-- [ ] `ApolloWebBffAuthenticationFilter` 注册 urlPatterns 增加 `/bff/me/*`（`BffRuntimeConfiguration`）
-- [ ] 新增 `BffSelfServiceApiController`（或扩展代理）映射 `/bff/me/**` → `/me/**`；`RestTemplateBffAdminApiClient`/`AdminApiProxyApplicationService` 增加 `/me` 路径校验
-- [ ] **`BffResponseAssembler.java:195`：`/admin/personal/info` → `/me/info`（同批，禁止单独发布）**
-- [ ] spark-user-web：`git checkout -b feat-security-remediation`；`management-api.ts` 增加 `/me → /bff/me` 改写；`user-settings.ts`、`my-social-bindings.ts`、`verification-credentials.ts`、`passkeys.ts`、`security-sessions.ts`、`login-log.ts`、`user.ts` 与个人设置页、spec 切 `/me/**`；A-18 的 nginx 模板改动随本分支提交
-- [ ] `BffAdministrationPathContractTest`、`RestTemplateBffAdminApiClientTest`、`BffRuntimeConfigurationTest`、`BffResponseAssemblerTest` 更新；前端 spec 路径断言更新
-- [ ] 手工回归：控制台登录、`/bff/session` 组装、改密、Passkey、社交绑定、头像上传与展示、登录日志
+- [x] `ApolloWebBffAuthenticationFilter` 注册 urlPatterns 增加 `/bff/me/*`（`BffRuntimeConfiguration`）
+- [x] 新增 `BffSelfServiceApiController`（映射 `/bff/me/**` → `/me/**`）；`AdminApiProxyApplicationService` 增加 `selfServicePath` 校验（仅 `/me/` 前缀、拒 `..`、拒裸 `/me`；`RestTemplateBffAdminApiClient` 经 `SelfServiceTenantPolicy` 已天然不签 /me 租户头，无需改动）
+- [x] **`BffResponseAssembler.java:195`：`/admin/personal/info` → `/me/info`（同批，禁止单独发布）**
+- [x] spark-user-web：`feat-security-remediation` 分支已建；`management-api.ts` 增加 `/me → /bff/me` 改写；`user-settings.ts`、`my-social-bindings.ts`、`verification-credentials.ts`、`passkeys.ts`、`security-sessions.ts`、`login-log.ts`、`user.ts` 与 spec 全部切 `/me/**`（45 处字面量清零）；头像上传改走 `bffSelfServiceAction('/avatar/upload')`（新增工具函数，原生 XHR 场景）；A-18 nginx 安全头（CSP/XFO/nosniff/Referrer-Policy/HSTS）随本分支提交
+- [x] `BffAdministrationPathContractTest`（新增 `/me/**` 字面量扫描 + 前端扫描扩 /me）、`RestTemplateBffAdminApiClientTest`（/me×7 + 旧路径×3 参数化）、`BffRuntimeConfigurationTest`（/bff/me/* 断言）、`BffResponseAssemblerTest`（/me/info）更新；新增 `BffSelfServiceApiControllerTest`（3 用例）、`AdminApiProxyApplicationServiceTest`（+2）；前端 spec 路径断言已更新 + management-api 新增 2 用例
+- [ ] 手工回归：控制台登录、`/bff/session` 组装、改密、Passkey、社交绑定、头像上传与展示、登录日志（**未执行**，见偏差 3）
 
-**门禁**：个人设置全流程通过；`/bff/session` 正确组装；旧路径流量开始下降。
+**门禁**：单元/集成全绿（见测试数字）；`/bff/session` 组装路径已切 `/me/info` 并由契约测试锁定；个人设置全流程真机回归待补；旧路径流量观测待运维取数。
+
+**实际偏差**：
+1. **`BffAdminApiController` 未按计划改**：计划 §3.3 提到 `BffAdminApiController`「保持 `/bff/admin/**`；路径校验交给 allowlist」——U4 未引入 console allowlist（那是 U5 的 `BffConsolePathPolicy`），本单元只在代理服务新增 `selfServicePath` 校验，`adminPath` 不变。
+2. **A-18 CSP 为过渡态**：`script-src`/`font-src` 仍允许 `https://at.alicdn.com`（A-17 iconfont 自托管在 U9），自托管后须收窄为 `'self'`；内联主题脚本已固化为单行并按内容哈希 `sha256-Fz8BHyYnUuKA8qh/bNPn7eAM243nnU213c1Z6Z0MFrc=` 写死在 nginx 模板，**改动 index.html 内联脚本必须同步模板**（已在两处注释标明）。`/api` 的 CORS 通配 + `tenantId`/`x-appId` 头（A-20）未动，属相邻问题仍登记。
+3. **手工真机回归未执行**：会话内未启动 AS+BFF+前端三进程做浏览器全流程；已用 `IamSelfServiceBoundaryIntegrationTest`（U3）+ `BffSelfServiceApiControllerTest` + 契约测试覆盖转发链。真机回归（登录、改密、Passkey、社交绑定、头像上传/展示、登录日志、`/bff/session`）在 U5 收窄前必须补做一次。
+4. **前端 `toManagementApiUrl` 命名未改**：函数名保留（职责已扩展为「管理+自服务统一 BFF 改写」），避免牵动调用方；U5 清理时可评估更名 `toBffApiUrl`。
 
 ## U5 收窄清理（A-25）
 

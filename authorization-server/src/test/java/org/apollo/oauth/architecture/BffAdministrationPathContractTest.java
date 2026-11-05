@@ -66,6 +66,12 @@ class BffAdministrationPathContractTest {
             "spark-user-web/src/api/login-log.ts");
     private static final Pattern ADMIN_PATH_LITERAL =
             Pattern.compile("[\"'`](/admin/[A-Za-z0-9/_.${}-]*)[\"'`]");
+    /**
+     * BFF 依赖的自服务路由（A-24 后 {@code /bff/me/**} → {@code /me/**}）。
+     * {@code /bff/session} 会话装配经 {@code /me/info} 增强，路由缺失会复现 2026-09-15 的登录 500。
+     */
+    private static final Pattern SELF_SERVICE_PATH_LITERAL =
+            Pattern.compile("[\"'`](/me/[A-Za-z0-9/_.${}-]*)[\"'`]");
     private static final List<String> CONTROLLER_PACKAGES = Arrays.asList(
             "org.apollo.oauth.administration",
             "org.apollo.oauth.iam",
@@ -93,6 +99,33 @@ class BffAdministrationPathContractTest {
     }
 
     /**
+     * BFF 主源码引用的 /me/** 自服务路由必须存在（A-24 后会话装配与 /bff/me 代理依赖该前缀）。
+     *
+     * @throws IOException 源码目录不可读时抛出
+     */
+    @Test
+    void everySelfServicePathRequiredByTheBffExistsInThisApplication() throws IOException {
+        Set<String> routes = administrationRoutes();
+        Path sourceRoot = projectRoot().resolve(BFF_SOURCE_ROOT);
+        Set<String> missing = new TreeSet<>();
+        try (Stream<Path> files = Files.walk(sourceRoot)) {
+            for (Path file : (Iterable<Path>) files.filter(path -> path.toString().endsWith(".java"))::iterator) {
+                Matcher matcher = SELF_SERVICE_PATH_LITERAL.matcher(new String(Files.readAllBytes(file),
+                        StandardCharsets.UTF_8));
+                while (matcher.find()) {
+                    String candidate = matcher.group(1);
+                    if (!candidate.endsWith("/") && !matchesAnyRoute(routes, candidate)) {
+                        missing.add(file.getFileName() + " -> " + candidate);
+                    }
+                }
+            }
+        }
+        assertThat(missing)
+                .as("BFF 依赖的自服务路由必须在授权服务器中存在：缺失说明 /me 迁移后调用方未同步")
+                .isEmpty();
+    }
+
+    /**
      * 前端管理面模块引用的管理面路径必须存在。
      *
      * <p>与 BFF 侧同源：管理端点退役或迁移后，前端 API 常量未同步会直接报 404。
@@ -113,17 +146,19 @@ class BffAdministrationPathContractTest {
         for (String module : SPA_ADMINISTRATION_API_MODULES) {
             Path file = workspaceRoot.resolve(module);
             Assumptions.assumeTrue(Files.isRegularFile(file), "前端管理面模块缺失: " + module);
-            Matcher matcher = ADMIN_PATH_LITERAL.matcher(new String(Files.readAllBytes(file),
-                    StandardCharsets.UTF_8));
-            while (matcher.find()) {
-                String candidate = matcher.group(1);
-                if (candidate.endsWith("/") || !matchesAnyRoute(routes, candidate)) {
-                    missing.add(module + " -> " + candidate);
+            String source = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+            for (Pattern pattern : java.util.Arrays.asList(ADMIN_PATH_LITERAL, SELF_SERVICE_PATH_LITERAL)) {
+                Matcher matcher = pattern.matcher(source);
+                while (matcher.find()) {
+                    String candidate = matcher.group(1);
+                    if (candidate.endsWith("/") || !matchesAnyRoute(routes, candidate)) {
+                        missing.add(module + " -> " + candidate);
+                    }
                 }
             }
         }
         assertThat(missing)
-                .as("前端管理面模块引用的管理面路径必须在授权服务器中存在：缺失说明路由迁移后前端未同步")
+                .as("前端管理面/自服务模块引用的路径必须在授权服务器中存在：缺失说明路由迁移后前端未同步")
                 .isEmpty();
     }
 

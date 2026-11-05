@@ -274,6 +274,8 @@ class BffRuntimeConfigurationTest {
                 mock(BffTokenApplicationService.class), new BffCsrfTokenService());
 
         assertTrue(registration.getUrlPatterns().contains("/bff/change-tenant"));
+        assertTrue(registration.getUrlPatterns().contains("/bff/me/*"),
+                "自服务代理 /bff/me/* 必须由 BFF 认证过滤器（会话 + CSRF）保护");
         assertEquals(Ordered.HIGHEST_PRECEDENCE + 1, registration.getOrder());
     }
 

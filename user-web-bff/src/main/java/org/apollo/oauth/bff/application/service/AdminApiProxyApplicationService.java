@@ -41,7 +41,7 @@ public class AdminApiProxyApplicationService {
      */
     public ResponseEntity<?> contextTenant(BffSession session, String tenantId) {
         String query = "tenantId=" + UriUtils.encodeQueryParam(tenantId, StandardCharsets.UTF_8);
-        // 与 /admin/personal/info 同理：内部调用没有浏览器转发的 Accept，客户端会按 byte[] 响应类型推导出
+        // 与 /me/info（会话资料增强）同理：内部调用没有浏览器转发的 Accept，客户端会按 byte[] 响应类型推导出
         // application/octet-stream, application/cbor, ... 的顺序，被类路径里的 CBOR 转换器抢走内容协商。
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
@@ -77,6 +77,27 @@ public class AdminApiProxyApplicationService {
     }
 
     /**
+     * 转发自服务代理（{@code /bff/me/**} → {@code /me/**}）。
+     *
+     * <p>下游由 AS 自服务边界绑定身份租户，BFF 不附加签名租户头；
+     * 路径校验 fail-closed：非 {@code /me} 前缀一律拒绝。</p>
+     *
+     * @param session     会话参数
+     * @param requestUri  请求URI参数
+     * @param contextPath 上下文Path参数
+     * @param method      method参数
+     * @param query       查询参数
+     * @param headers     请求头参数
+     * @param body        body参数
+     * @return 处理结果
+     */
+    public ResponseEntity<?> forwardSelfService(BffSession session, String requestUri, String contextPath,
+                                                HttpMethod method, String query, HttpHeaders headers, byte[] body) {
+        return adminApiClient.forward(method, selfServicePath(requestUri, contextPath),
+                query, headers, body == null ? new byte[0] : body, session);
+    }
+
+    /**
      * 管理Path。
      *
      * @param requestUri  请求URI参数
@@ -93,5 +114,24 @@ public class AdminApiProxyApplicationService {
             throw new IllegalArgumentException("Malformed BFF admin route");
         }
         return adminPath;
+    }
+
+    /**
+     * 自服务Path（{@code /bff/me/**} → {@code /me/**}）。
+     *
+     * @param requestUri  请求URI参数
+     * @param contextPath 上下文Path参数
+     * @return 字符串结果
+     */
+    public String selfServicePath(String requestUri, String contextPath) {
+        String prefix = (contextPath == null ? "" : contextPath) + BFF_ADMIN_PREFIX;
+        if (requestUri == null || !requestUri.startsWith(prefix)) {
+            throw new IllegalArgumentException("Request does not belong to the BFF self-service route");
+        }
+        String selfServicePath = requestUri.substring(prefix.length());
+        if (!selfServicePath.startsWith("/me/") || selfServicePath.contains("..")) {
+            throw new IllegalArgumentException("Malformed BFF self-service route");
+        }
+        return selfServicePath;
     }
 }

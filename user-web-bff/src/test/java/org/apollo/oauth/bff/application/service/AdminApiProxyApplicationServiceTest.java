@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
@@ -62,6 +63,32 @@ class AdminApiProxyApplicationServiceTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals("tenant-2", ((com.fasterxml.jackson.databind.JsonNode) response.getBody())
                 .get("result").get("tenantId").asText());
+    }
+
+    @Test
+    void forwardsSelfServiceRoutesUnderTheMePrefix() throws Exception {
+        doReturn(ResponseEntity.ok(objectMapper.readTree("{\"code\":200}")))
+                .when(adminApiClient).forward(any(HttpMethod.class), any(String.class), any(),
+                        any(HttpHeaders.class), any(byte[].class), any(BffSession.class));
+
+        service.forwardSelfService(session(), "/bff/me/info", "", HttpMethod.GET, null,
+                new HttpHeaders(), new byte[0]);
+        service.forwardSelfService(session(), "/app/bff/me/passkeys/reg", "/app", HttpMethod.POST, null,
+                new HttpHeaders(), new byte[0]);
+
+        verify(adminApiClient).forward(eq(HttpMethod.GET), eq("/me/info"), any(),
+                any(HttpHeaders.class), any(byte[].class), any(BffSession.class));
+        verify(adminApiClient).forward(eq(HttpMethod.POST), eq("/me/passkeys/reg"), any(),
+                any(HttpHeaders.class), any(byte[].class), any(BffSession.class));
+    }
+
+    @Test
+    void rejectsSelfServiceRoutesOutsideTheMePrefix() {
+        assertThrows(IllegalArgumentException.class, () -> service.selfServicePath("/bff/admin/user/page", ""));
+        assertThrows(IllegalArgumentException.class, () -> service.selfServicePath("/bff/me", ""));
+        assertThrows(IllegalArgumentException.class, () -> service.selfServicePath("/bff/me/../admin/user", ""));
+        assertThrows(IllegalArgumentException.class, () -> service.selfServicePath("/bff/api/v1/users", ""));
+        assertThrows(IllegalArgumentException.class, () -> service.selfServicePath("/other/bff/me/info", ""));
     }
 
     private BffSession session() {

@@ -271,9 +271,10 @@ class RestTemplateBffAdminApiClientTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/admin/personal/info", "/admin/personal/login-logs", "/admin/personal/contact/phone",
-            "/admin/personal/password", "/admin/personal/avatar/upload", "/admin/personal/passkeys",
-            "/admin/personal/verification-credentials/recovery-codes"})
+    @ValueSource(strings = {"/me/info", "/me/login-logs", "/me/contact/phone",
+            "/me/password", "/me/avatar/upload", "/me/passkeys",
+            "/me/verification-credentials/recovery-codes", "/admin/personal/info",
+            "/admin/personal/login-logs", "/admin/personal/password"})
     void doesNotDelegateWorkTenantForSelfService(String path) {
         RestTemplate restTemplate = mock(RestTemplate.class);
         when(restTemplate.exchange(eq(URI.create("https://admin.example.test" + path)), eq(HttpMethod.POST),

@@ -574,6 +574,7 @@ public class BffRuntimeConfiguration {
                 "/bff/logout-oidc",
                 "/bff/change-tenant",
                 "/bff/admin/*",
+                "/bff/me/*",
                 "/bff/security/*");
         registration.setUrlPatterns(urlPatterns);
         registration.setName("apolloWebBffAuthenticationFilter");

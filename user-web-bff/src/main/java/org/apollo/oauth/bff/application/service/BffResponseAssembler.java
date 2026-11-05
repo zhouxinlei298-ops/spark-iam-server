@@ -192,7 +192,7 @@ public final class BffResponseAssembler {
         // application/cbor。个人资料固定是 JSON 接口，这里显式声明 Accept，避免被 CBOR 抢走。
         HttpHeaders requestHeaders = new HttpHeaders();
         requestHeaders.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
-        ResponseEntity<?> response = adminApiClient.forward(HttpMethod.GET, "/admin/personal/info", null,
+        ResponseEntity<?> response = adminApiClient.forward(HttpMethod.GET, "/me/info", null,
                 requestHeaders, new byte[0], session);
         HttpStatus downstreamStatus = response.getStatusCode();
         if (!downstreamStatus.is2xxSuccessful() || response.getBody() == null) {

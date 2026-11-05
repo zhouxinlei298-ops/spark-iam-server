@@ -47,7 +47,7 @@ class BffResponseAssemblerTest {
         assembler.sessionBody(identity(), session(), true);
 
         ArgumentCaptor<HttpHeaders> headers = ArgumentCaptor.forClass(HttpHeaders.class);
-        verify(adminApiClient).forward(eq(HttpMethod.GET), eq("/admin/personal/info"), isNull(),
+        verify(adminApiClient).forward(eq(HttpMethod.GET), eq("/me/info"), isNull(),
                 headers.capture(), any(byte[].class), any(BffSession.class));
         assertEquals(Collections.singletonList(MediaType.APPLICATION_JSON), headers.getValue().getAccept());
     }
