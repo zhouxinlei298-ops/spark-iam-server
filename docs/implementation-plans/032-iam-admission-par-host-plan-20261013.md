@@ -4,7 +4,7 @@
 > 当前事实见 [基线核对](../verification/current-document-baseline-20261019.md)，环境门禁见 [验收台账](../deploy/current-environment-acceptance-20261019.md)。
 
 > 状态：待评审。  
-> 关联主计划：[`apollo-iam-server` 实施计划](../../../apollo-iam-server/docs/implementation-plans/apollo-iam-server-implementation-plan-20261013.md)
+> 关联主计划：[`apollo-iam-server` 实施计划](../../../../work-apollo/apollo-iam-server/docs/implementation-plans/apollo-iam-server-implementation-plan-20261013.md)
 
 ## 1. 目标
 
@@ -225,6 +225,6 @@ PAR 端点必须要求客户端认证：
 ## 9. 关联
 
 - [PAR 方案（三）受信内部内省实施计划](033-par-trusted-introspection-plan-20261014.md)
-- [`spark-iam` PAR 与客户端协议能力计划](../../../spark-iam/docs/implementation-plans/par-and-client-protocol-capability-plan-20261013.md)
+- [`spark-iam` PAR 与客户端协议能力计划](../../../spark-iam/docs/implementation-plans/011-par-and-client-protocol-capability-plan-20261013.md)
 - [`spark-signature` OAuth carrier 计划](../../../spark-signature/docs/implementation-plans/oauth-admission-signature-carrier-plan-20261013.md)
 

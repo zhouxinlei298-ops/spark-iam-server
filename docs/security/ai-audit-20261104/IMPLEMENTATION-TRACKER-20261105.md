@@ -1,0 +1,153 @@
+# 实施跟踪：安全修复与 Path 改造（U0–U9）
+
+- 日期：2026-11-05
+- 分支：`feat-security-remediation`（spark-iam-server）；`spark-user-web` 在 U4 时同建同名分支
+- 上游计划：`0011-security-remediation-plan-20261105.md`（修复项）+ `0012-path-migration-plan-20261105.md`（Path 改造）
+- 用法：每个单元完成后勾选并填"实际偏差"；单元内文件级细节以上游计划为准，本文件只管顺序、门禁与结论。
+
+## 状态总览
+
+| 单元 | 内容 | 依赖 | 状态 |
+|---|---|---|---|
+| U0 | 盘点与冻结 | 无 | ✅ 完成（2026-11-05，见 0012 Phase 0） |
+| U1 | SDK 路径硬切 `/internal/api/v1/**` + SDK 拦截器 | U0 | ⬜ |
+| U2 | B1 止血（裸前缀/租户头/BFF master 签名/nginx 头） | U0（可与 U1 并行） | ⬜ |
+| U3 | 自服务双前缀 `/me/**` + 自服务拦截器 | U0 | ⬜ |
+| U4 | BFF `/bff/me/**` + 前端切 `/me`（spark-user-web 分支） | U3 | ⬜ |
+| U5 | BFF console allowlist + 删自服务别名 + 旧路径 404 | U1、U3、U4 | ⬜ |
+| U6 | S1 console 授权（A-01：resource+scope+userType=master） | U5 | ⬜ |
+| U7 | B2 高危业务面（数据源/工单/内部 token/全局表） | U0（可与 U3/U4 并行） | ⬜ |
+| U8 | B3 授权层（RBAC/step-up 反向门禁/Dubbo allowlist/auto_approve 复验） | U6 | ⬜ |
+| U9 | B4 收口（TOTP/日志/iconfont/npm/`//`+XFF/回归/发布清单） | U5 | ⬜ |
+
+## U0 结论（约束后续所有单元）
+
+1. **全工作区 HTTP SDK 消费方 transport 均为 dubbo**（apollo-iam-server 显式配置；apollo-platform 块被注释且 starter 对缺失 transport 启动 fail-fast）→ **D12 硬切成立：U1 不需要旧路径别名**，`/admin/api/v1/**` 直接消失（404）。
+2. **`/admin/personal/**` 唯一调用方是 spark-user-web**，且前端全部端点逐一核对命中 9 个 Controller，无计划外端点 → D13 双前缀一个版本执行。
+3. **A-25 console allowlist 必须包含四类非迁移 console 路径**（否则个人设置与登录链路被打断）：
+   - `/admin/platform/attachments/**`（头像展示/附件下载短期地址）
+   - `/admin/file_operate/**`（SpFileUpload 默认 action）
+   - `/admin/file_chunk/**`（管理端大文件分片；个人设置未用）
+   - `/admin/tenant/getByTenantId`（`/bff/session` 工作租户读取）
+4. 头像上传自包含于 `SelfAvatarController`，随 A-24 迁 `/me/avatar/upload`，无额外依赖。
+5. 待运维（不阻塞 U1–U3）：旧路径流量取数（NGINX/审计表/网关指标）；仓库外运维脚本直连排查。
+
+## 统一实施约束（每个单元都必须遵守）
+
+1. 分支 `feat-security-remediation`；每单元至少一个独立 commit（格式 `ref: Ux <摘要>`，遵守仓库 commit 风格）；不跨单元混提。
+2. 环境：`JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home`；`mvn -o -Dmaven.repo.local=/Users/zhouxinlei/Documents/maven/repository`；仓库根执行；单模块 `-pl <module> -am`；禁止 JDK 21。
+3. Java 编码前加载 java-development-guide 规范；配置类只落 `bootstrap` 或子域 `infrastructure/config`；对外模型在 `application/model`。
+4. 改路径必须同批更新 `ControllerRouteBaselineArchitectureTest`、`BffAdministrationPathContractTest`、AGENTS.md 路由基线。
+5. 完成定义：单元文件级改动完成 + 新增测试（含负向）通过 + 模块全量测试不低于当前基线（authorization-server 全量、涉及 BFF 时 user-web-bff 全量）+ 本文件勾选并记录偏差。
+6. Dubbo SDK 零改动；HTTP SDK 功能与授权模型不变（转发调用方 Bearer、不检查 userType）。
+7. U6 之前禁止对 `/admin/**` 施加 resource/userType 判定。
+
+---
+
+## U1 SDK 路径硬切（A-23 后端）
+
+**改动**（0012 §3.1，按 U0 结论去掉别名）：
+- [ ] `integrations/administration-client-http/.../AdministrationPaths.java`：`ROOT = "/internal/api/v1"`
+- [ ] 8 个 `*AdministrationOperationsHttpController`：`@RequestMapping("/internal/api/v1")`（单映射，无旧别名）
+- [ ] 新增 `SdkApiBoundaryProperties`（`spark-iam.sdk.resource` 必填、`enabled`、read/write scope、`enforce-resource` 观察模式开关，默认 true）
+- [ ] 新增 `IamSdkBearerInterceptor`：仅匹配 `/internal/api/v1/**`；Bearer+active+非 client_credentials+身份租户绑定（忽略 `tenantId` 头）+ sdk resource/scope+**不检查 userType**+审计 `clientId/userType/tenantId/path`
+- [ ] `SpringWebConfiguration` 注册（order -100）
+- [ ] `docs/deploy/administration-sdk-runtime-contract.md`、`docs/guides/administration-user-page-rbac-sdk.md` 路径与网络前提更新；`apollo-iam-server` 架构文档两处 `/admin/api/v1` 引用同批改
+- [ ] 路由基线测试 + SDK 拦截器正负向测试；`/admin/api/v1/**` 404 测试
+
+**门禁**：SDK 契约测试（客户端路径↔服务端映射）通过；`/admin/api/v1/users:page` 404；`/internal/api/v1/users:page` 无 Bearer 401/403、普通用户 200；console resource 调 SDK 面 403。
+
+## U2 B1 止血（与 U1 可并行）
+
+- [ ] A-02：四裸前缀挂 `IamAdminBearerInterceptor`（`addPathPatterns` 追加 `/password-security/**`、`/user-role-relation/**`、`/social-provider-secret-audit/**`、`/openapi/sms/**`）；`/openapi/sms` 改服务凭据或直接删除 Controller（前端 `sendVerificationCode` 是死代码）；补路由基线与无凭证 401/403 测试
+- [ ] A-03：新增 `TenantContextTrustPolicy` + `TenantContextTrustInterceptor`（`/**` order -200；`/admin/**` 保留头由 admin 拦截器覆写，`/bff/**`、`/oauth/**`、`/.well-known/**`、`/{tenant}/registration|auth/**` 用各自可信来源，其余清空 fail-closed）；双租户库负向测试（无凭证 + `tenantId: victim` 读不到/写不进）
+- [ ] A-09：`RestTemplateBffAdminApiClient` 签名前置判定（仅 `tenantId=master` 且 `userType=master` 允许 `selectedTenantId != actorTenantId`）；`BffAuthenticationApplicationService` 选租户校验 actor 归属；测试：非 master 用户选 master 403
+- [ ] A-18：`spark-user-web/default.conf.template` 补 CSP/XFO/frame-ancestors/Referrer-Policy/nosniff/HSTS（`index.html` 内联主题脚本 hash；该文件在 U4 一并提交或本单元先行提交）
+
+**门禁**：四前缀 401/403；`tenantId` 头对裸前缀失效；BFF `change-tenant` 回归通过。
+
+## U3 自服务双前缀（A-24 后端）
+
+- [ ] 9 个自服务 Controller 改双映射 `@RequestMapping({"/me", "/admin/personal"})`（含子路径版本：password/contact/avatar/login-logs/social-bindings/passkeys/verification-credentials；sso-sessions 等在 `UserSettingController`/`PersonalIdentityController` 方法级）
+- [ ] `SelfServiceTenantPolicy`：`usesIdentityTenant` 改为同时认 `/me`（旧 `/admin/personal` 过渡期保留）
+- [ ] 新增 `IamSelfServiceInterceptor`：仅匹配 `/me/**`；Bearer+active+非 client_credentials+身份租户（忽略 `tenantId` 头）+**不检查 userType**+默认不卡 resource+审计
+- [ ] `IamAdminBearerInterceptor` 的自服务分支过渡期保留（旧路径仍走 admin 边界）
+- [ ] `SpringWebConfiguration` 注册 `/me/**`（order -100）
+- [ ] 路由基线 + 自服务正负向测试（普通用户 `/me/info` 200、`/admin/user/page` 403、伪造 `tenantId` 头无效）
+
+**门禁**：新旧自服务路径行为一致；`/me/**` 负向测试绿。
+
+## U4 BFF + 前端切换（spark-user-web 建同名分支）
+
+- [ ] `ApolloWebBffAuthenticationFilter` 注册 urlPatterns 增加 `/bff/me/*`（`BffRuntimeConfiguration`）
+- [ ] 新增 `BffSelfServiceApiController`（或扩展代理）映射 `/bff/me/**` → `/me/**`；`RestTemplateBffAdminApiClient`/`AdminApiProxyApplicationService` 增加 `/me` 路径校验
+- [ ] **`BffResponseAssembler.java:195`：`/admin/personal/info` → `/me/info`（同批，禁止单独发布）**
+- [ ] spark-user-web：`git checkout -b feat-security-remediation`；`management-api.ts` 增加 `/me → /bff/me` 改写；`user-settings.ts`、`my-social-bindings.ts`、`verification-credentials.ts`、`passkeys.ts`、`security-sessions.ts`、`login-log.ts`、`user.ts` 与个人设置页、spec 切 `/me/**`；A-18 的 nginx 模板改动随本分支提交
+- [ ] `BffAdministrationPathContractTest`、`RestTemplateBffAdminApiClientTest`、`BffRuntimeConfigurationTest`、`BffResponseAssemblerTest` 更新；前端 spec 路径断言更新
+- [ ] 手工回归：控制台登录、`/bff/session` 组装、改密、Passkey、社交绑定、头像上传与展示、登录日志
+
+**门禁**：个人设置全流程通过；`/bff/session` 正确组装；旧路径流量开始下降。
+
+## U5 收窄清理（A-25）
+
+- [ ] 新增 `BffConsolePathPolicy`：console 前缀显式 allowlist；**必含 U0 四类路径**：`/admin/platform/attachments/**`、`/admin/file_operate/**`、`/admin/file_chunk/**`、`/admin/tenant/getByTenantId`，加上 96 个 console 控制器基础路径归类
+- [ ] `AdminApiProxyApplicationService.adminPath` 增加校验：不匹配 → **404**；明确拒绝 `/admin/api/v1/**`、`/admin/personal/**`、未登记前缀
+- [ ] `RequestMappingHandlerMapping` 基线测试：console 路径必须在 allowlist、新增忘登记即失败；SDK/自服务路径不在
+- [ ] 删除 9 个自服务 Controller 的旧 `/admin/personal` 别名与 `IamAdminBearerInterceptor` 自服务分支；`SelfServiceTenantPolicy` 仅剩 `/me`
+- [ ] 旧路径 404 测试（`/admin/personal/info`、`/admin/api/v1/users:page`、`/bff/admin/personal/**`）
+- [ ] AGENTS.md 路由基线、`02-authentication-and-bff-boundaries.md`、passkey 运行手册更新；历史计划标注"已迁移"
+
+**门禁**：`/admin/**` 只剩 console；`/bff/admin/**` 只放行 allowlist；旧路径 404；BFF/前端回归绿。
+
+## U6 console 授权（A-01，必须 U5 之后）
+
+- [ ] `AdminBoundaryProperties`：`consoleResource` 必填无默认（缺失启动失败）；`legacyAllowedClientIds`/`legacyEnabled` 默认关
+- [ ] `IamAdminBearerInterceptor.preHandle` 在 `effectiveTenantId` 前增加：resource 匹配、scope 匹配（read/write/platform，`/page`、`/list`、`/getById` 按 read）、`userType=master`、`/admin/platform/**` 加 `tenantId=master`
+- [ ] 审计事件 `ADMIN_BOUNDARY_REJECTED`（clientId/path/reason/resource/scopes/userType）
+- [ ] BFF：PAR `additionalParameters` 带 `consoleResource`+scope；`BffProperties` 增加配置；`createSession` 增加 `userType=master` 纵深校验
+- [ ] 数据：`master` 客户端绑定 consoleResource；签发侧确认 `authorized_resource` 链路（`spark.iam.protocol-plane.issuer` 必须已配置，否则 audience policy 未生效）
+- [ ] 把 `SpringWebConfigurationIntegrationTest#enabledFlagAllowsHumanTokenFromNonMasterClient` 反转为 403；补全 0011 A-01 测试清单全部用例
+
+**门禁**：非 master/无 resource/错误 scope 全 403；BFF 登录/切换租户/登出回归通过。
+
+## U7 B2 高危业务面（可与 U3/U4 并行）
+
+- [ ] A-04：`DatasourceTargetPolicy`（私网/回环/link-local/元数据拒绝 + CIDR allowlist + 连接时二次解析）；`databaseName` 禁 `? ; # / \` + 控制字符；Hikari 关 `allowLoadLocalInfile/allowUrlInLocalInfile/autoDeserialize/allowMultiQueries`；`DATASOURCE_CONFIG_WRITE` step-up；密码维持明文（D8 默认）；保存不连接
+- [ ] A-05：`preQuery` 移出 `saveCheck/updateCheck` 只留 `executePrepared`；`buildPreQuerySql` 仅 QUERY_DRIVEN；JSqlParser 单条 SELECT + 危险函数黑名单 + queryTimeout/maxRows + readOnly；`WORK_ORDER_TEMPLATE_WRITE` step-up + 模板表平台管理员
+- [ ] A-08：`bootstrap.yml` 去默认 token；`ServiceTokenProperties` `@NotBlank @Size(min=32)` fail-fast；两 token 拆分；`context-invalidations` 校验 subject 租户归属；发布清单更新
+- [ ] A-11：`GlobalTableRegistry` + 全局表写 `PLATFORM_ADMIN` + 架构测试
+
+**门禁**：隔离 PoC（SLEEP 模板不执行、私网 400、默认 token 401、未 step-up 403）；模块全量绿。
+
+## U8 B3 授权层（U6 之后）
+
+- [ ] A-06：RBAC 权限写入 `authorities`（或 `AdminAuthorityResolver`）；`@AdminPermission` + 拦截器；`/admin/**` 默认拒绝 + 豁免制；架构门禁（未标注即失败）
+- [ ] A-07：新增 8 个 step-up 场景；标注 0011 附录 B 前 10 端点；反向门禁（写方法必须标注或在带理由豁免清单）
+- [ ] A-12：Dubbo provider 消费方应用名 allowlist + 跨租户拒绝 + 契约文档
+- [ ] A-19：隔离环境复验 `auto_approve` 链路并落结论（D9 裁决后实施：建议禁止第三方 auto_approve）
+
+**门禁**：551 端点全分级；auto_approve 结论落定；架构测试绿。
+
+## U9 B4 收口
+
+- [ ] A-13 TOTP 同窗重放复验/时间步 SETNX；A-14 请求日志敏感字段扫描与脱敏 + 无明文测试
+- [ ] A-17 iconfont 自托管（进 `public/` 或 vendor）；A-21 私有 npm 源 HTTPS + token 轮换清单
+- [ ] A-22 `normalizeGuidanceUrl` 拒 `//` + nginx XFF 覆盖/real_ip
+- [ ] R-01–R-03 回归补强；发布清单、回滚演练、监控指标（旧路径 404、`invalid_target`、`/me/info` 失败率）
+
+**门禁**：发布清单签字；全仓 `mvn test` 绿。
+
+---
+
+## 依赖图
+
+```text
+U0 ✅ ──┬──> U1(SDK硬切) ──────────────┐
+        ├──> U2(B1止血) ──────────────┤（可与主线并行）
+        ├──> U3(/me后端) ─> U4(BFF+前端) ─> U5(收窄) ─> U6(A-01) ─> U8(B3)
+        └──> U7(B2高危) ──────────────┘（U3/U4 期间并行）      └─> U9(B4，U5 后即可)
+```
+
+## 交接提示词用法
+
+每个单元开工时，把 `0011`/`0012` 对应小节 + 本文件该单元清单交给执行代理，并附统一约束（上文"统一实施约束"）。完成一个单元：勾选、填偏差、commit、进入下一单元。

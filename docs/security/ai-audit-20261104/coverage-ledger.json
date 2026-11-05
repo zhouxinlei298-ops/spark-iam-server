@@ -1,0 +1,660 @@
+[
+  {
+    "coverage_id": "%E5%86%85%E9%83%A8%E6%9C%8D%E5%8A%A1%E7%AB%AF%E7%82%B9::%2Finternal%2F%2A%2A%20%E6%9C%8D%E5%8A%A1%E5%87%AD%E6%8D%AE::iam%2Fauthorization%2Finterfaces%20%2B%20bootstrap.yml::Credential%20management",
+    "canonical_refs": {
+      "surface": "内部服务端点",
+      "boundary": "/internal/** 服务凭据",
+      "subsystem": "iam/authorization/interfaces + bootstrap.yml",
+      "attack_class": "Credential management"
+    },
+    "surface": "内部服务端点",
+    "boundary": "/internal/** 服务凭据",
+    "subsystem": "iam/authorization/interfaces + bootstrap.yml",
+    "attack_class": "Credential management",
+    "starting_paths": [
+      "authorization-server/src/main/resources/bootstrap.yml",
+      "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/InteractionCompletionController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/SensitiveOperationContextInvalidationController.java"
+    ],
+    "ordinary_attack_class_block": "Credential management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "prior_needs_validation",
+    "attempts": [],
+    "wave": 2,
+    "status": "candidate",
+    "agent_id": "verifier-workorder",
+    "reviewed_paths": [
+      "authorization-server/src/main/resources/bootstrap.yml",
+      "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/InteractionCompletionController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/SensitiveOperationContextInvalidationController.java"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "verifier-workorder",
+        "reviewed_paths": [
+          "authorization-server/src/main/resources/bootstrap.yml",
+          "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/InteractionCompletionController.java",
+          "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/SensitiveOperationContextInvalidationController.java"
+        ],
+        "invariant": "服务间凭据不得有仓库内公开默认值",
+        "method": "source",
+        "result": "两个内部端点共用一个 43 字节默认 token，默认 enabled=true；发布清单仅要求生产覆盖其中一个",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "default-service-token"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "%E5%8E%86%E5%8F%B2%E8%A3%B8%E5%89%8D%E7%BC%80%E6%8E%A7%E5%88%B6%E5%99%A8::%E8%B7%AF%E7%94%B1%E5%89%8D%E7%BC%80%E8%BE%B9%E7%95%8C::administration%2Fprincipal%20%2B%20administration%2Fplatform::Access%20control",
+    "canonical_refs": {
+      "surface": "历史裸前缀控制器",
+      "boundary": "路由前缀边界",
+      "subsystem": "administration/principal + administration/platform",
+      "attack_class": "Access control"
+    },
+    "surface": "历史裸前缀控制器",
+    "boundary": "路由前缀边界",
+    "subsystem": "administration/principal + administration/platform",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/PasswordSecurityController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/UserRoleRelationController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderSecretAuditController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/SmsController.java"
+    ],
+    "ordinary_attack_class_block": "Access control",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "prior_needs_validation",
+    "attempts": [],
+    "wave": 2,
+    "status": "candidate",
+    "agent_id": "verifier-prefix",
+    "reviewed_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/PasswordSecurityController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/UserRoleRelationController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderSecretAuditController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/SmsController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "verifier-prefix",
+        "reviewed_paths": [
+          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/PasswordSecurityController.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/UserRoleRelationController.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderSecretAuditController.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/SmsController.java",
+          "authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java"
+        ],
+        "invariant": "管理级 CRUD 与短信发送必须经过认证与授权",
+        "method": "source",
+        "result": "四个前缀均无 MVC 拦截器、无方法级授权、无匹配 SecurityFilterChain；应用层零认证",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "legacy-prefix-anonymous-reachability"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "%E5%B7%A5%E5%8D%95%E6%A8%A1%E6%9D%BF%E4%B8%8E%E6%89%A7%E8%A1%8C::%E6%A8%A1%E6%9D%BF%20SQL%20%E5%88%B0%20JdbcTemplate%2FScriptUtils::administration%2Fplatform::Injection",
+    "canonical_refs": {
+      "surface": "工单模板与执行",
+      "boundary": "模板 SQL 到 JdbcTemplate/ScriptUtils",
+      "subsystem": "administration/platform",
+      "attack_class": "Injection"
+    },
+    "surface": "工单模板与执行",
+    "boundary": "模板 SQL 到 JdbcTemplate/ScriptUtils",
+    "subsystem": "administration/platform",
+    "attack_class": "Injection",
+    "starting_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderTemplateController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java"
+    ],
+    "ordinary_attack_class_block": "Injection",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "prior_needs_validation",
+    "attempts": [],
+    "wave": 2,
+    "status": "candidate",
+    "agent_id": "verifier-workorder",
+    "reviewed_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderTemplateController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderSqlBuilder.java"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "verifier-workorder",
+        "reviewed_paths": [
+          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderTemplateController.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderController.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderSqlBuilder.java"
+        ],
+        "invariant": "模板 SQL 不得在未授权/未 step-up 的保存路径执行",
+        "method": "source",
+        "result": "模板 save/update 无守卫且只校验非空与占位符；save/update 在 step-up 前执行 preQuerySql，且不限 QUERY_DRIVEN",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "work-order-prequery-unguarded"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "%E6%95%8F%E6%84%9F%E6%93%8D%E4%BD%9C%E5%AE%88%E5%8D%AB%E8%A6%86%E7%9B%96::step-up%20%E6%89%A7%E8%A1%8C%E9%97%A8::administration%2Fshared%2Fapplication%2Fport%20%2B%20controllers::Access%20control",
+    "canonical_refs": {
+      "surface": "敏感操作守卫覆盖",
+      "boundary": "step-up 执行门",
+      "subsystem": "administration/shared/application/port + controllers",
+      "attack_class": "Access control"
+    },
+    "surface": "敏感操作守卫覆盖",
+    "boundary": "step-up 执行门",
+    "subsystem": "administration/shared/application/port + controllers",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuarded.java",
+      "authorization-server/src/test/java/org/apollo/oauth/architecture/SensitiveOperationGuardArchTest.java"
+    ],
+    "ordinary_attack_class_block": "Access control",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "prior_needs_validation",
+    "attempts": [],
+    "wave": 2,
+    "status": "candidate",
+    "agent_id": "verifier-workorder",
+    "reviewed_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuarded.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuardPort.java",
+      "authorization-server/src/test/java/org/apollo/oauth/architecture/SensitiveOperationGuardArchTest.java"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "verifier-workorder",
+        "reviewed_paths": [
+          "authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuarded.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuardPort.java",
+          "authorization-server/src/test/java/org/apollo/oauth/architecture/SensitiveOperationGuardArchTest.java"
+        ],
+        "invariant": "高价值写端点必须默认要求 step-up，且有反向覆盖门禁",
+        "method": "source",
+        "result": "572 个 /admin 处理方法仅 21 个标注、11 个控制器；架构测试只做正向检查，无反向门禁",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "sensitive-operation-coverage-gap"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "%E6%95%B0%E6%8D%AE%E6%BA%90%E9%85%8D%E7%BD%AE::host%2Fport%2Fdatabase%20%E5%88%B0%20JDBC%20%E8%BF%9E%E6%8E%A5::administration%2Fplatform::SSRF%20and%20secrets",
+    "canonical_refs": {
+      "surface": "数据源配置",
+      "boundary": "host/port/database 到 JDBC 连接",
+      "subsystem": "administration/platform",
+      "attack_class": "SSRF and secrets"
+    },
+    "surface": "数据源配置",
+    "boundary": "host/port/database 到 JDBC 连接",
+    "subsystem": "administration/platform",
+    "attack_class": "SSRF and secrets",
+    "starting_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/DatasourceConfigController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java"
+    ],
+    "ordinary_attack_class_block": "SSRF and secrets",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 2,
+    "status": "candidate",
+    "agent_id": "verifier-prefix",
+    "reviewed_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/DatasourceConfigController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/domain/model/DatabaseType.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/model/DatasourceConfigSaveDTO.java"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "verifier-prefix",
+        "reviewed_paths": [
+          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/DatasourceConfigController.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/domain/model/DatabaseType.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/model/DatasourceConfigSaveDTO.java"
+        ],
+        "invariant": "数据源配置必须限制目标网络与 URL 语义；连接不得由低权限写操作触发",
+        "method": "source",
+        "result": "仅 dbType 枚举/非空/端口范围校验；URL 原样拼接；Hikari 构造即连接；工单 save 触发 getOrCreate",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "datasource-config-arbitrary-jdbc"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "%E7%AE%A1%E7%90%86%E9%9D%A2%20Bearer%20%E8%BE%B9%E7%95%8C::%2Fadmin%2F%2A%2A::administration%2Fshared%2Finfrastructure%2Fsecurity::Access%20control",
+    "canonical_refs": {
+      "surface": "管理面 Bearer 边界",
+      "boundary": "/admin/**",
+      "subsystem": "administration/shared/infrastructure/security",
+      "attack_class": "Access control"
+    },
+    "surface": "管理面 Bearer 边界",
+    "boundary": "/admin/**",
+    "subsystem": "administration/shared/infrastructure/security",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
+      "authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java"
+    ],
+    "ordinary_attack_class_block": "Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md"
+    ],
+    "excluded_blocks": [],
+    "prior_status": "prior_needs_validation",
+    "attempts": [],
+    "wave": 2,
+    "status": "candidate",
+    "agent_id": "verifier-authz",
+    "reviewed_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
+      "authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "verifier-authz",
+        "reviewed_paths": [
+          "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
+          "authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java"
+        ],
+        "invariant": "令牌被接受后必须绑定管理客户端与管理员权限，否则拒绝",
+        "method": "source",
+        "result": "只校验 active/非 client_credentials/身份存在/租户存在；registeredClientId、audience、scope、角色均未校验",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "admin-missing-function-authorization",
+      "iam-admin-bearer-token-audience"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "%E8%AF%B7%E6%B1%82%E4%B8%8A%E4%B8%8B%E6%96%87%E7%A7%9F%E6%88%B7%E9%80%89%E6%8B%A9::HTTP%20%E5%A4%B4%E5%88%B0%20SQL%20%E7%A7%9F%E6%88%B7%E8%B0%93%E8%AF%8D::sparkzxl%20boot%2Fmybatis%20%2B%20bootstrap-mybatis.yaml::Data%20isolation",
+    "canonical_refs": {
+      "surface": "请求上下文租户选择",
+      "boundary": "HTTP 头到 SQL 租户谓词",
+      "subsystem": "sparkzxl boot/mybatis + bootstrap-mybatis.yaml",
+      "attack_class": "Data isolation"
+    },
+    "surface": "请求上下文租户选择",
+    "boundary": "HTTP 头到 SQL 租户谓词",
+    "subsystem": "sparkzxl boot/mybatis + bootstrap-mybatis.yaml",
+    "attack_class": "Data isolation",
+    "starting_paths": [
+      "authorization-server/src/main/resources/config/bootstrap-mybatis.yaml",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/PasswordSecurity.java"
+    ],
+    "ordinary_attack_class_block": "Data isolation",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md"
+    ],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 2,
+    "status": "candidate",
+    "agent_id": "verifier-prefix",
+    "reviewed_paths": [
+      "authorization-server/src/main/resources/config/bootstrap-mybatis.yaml",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/PasswordSecurity.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/UserRoleRelation.java"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "verifier-prefix",
+        "reviewed_paths": [
+          "authorization-server/src/main/resources/config/bootstrap-mybatis.yaml",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/PasswordSecurity.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/UserRoleRelation.java"
+        ],
+        "invariant": "租户必须来自可信身份上下文，不可来自未认证请求头",
+        "method": "source",
+        "result": "BootContextFilter 在 /* 把 tenantId 头写入 ThreadLocal；tenant 插件与 insert 填充均读取该值；裸前缀无覆写",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "legacy-prefix-tenant-header-trust"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "%E8%AF%B7%E6%B1%82%E6%97%A5%E5%BF%97%E6%95%8F%E6%84%9F%E5%AD%97%E6%AE%B5::%40HttpRequestLog%20%E5%85%A5%E5%8F%82%E5%BA%8F%E5%88%97%E5%8C%96::administration%2Fprincipal::Information%20disclosure",
+    "canonical_refs": {
+      "surface": "请求日志敏感字段",
+      "boundary": "@HttpRequestLog 入参序列化",
+      "subsystem": "administration/principal",
+      "attack_class": "Information disclosure"
+    },
+    "surface": "请求日志敏感字段",
+    "boundary": "@HttpRequestLog 入参序列化",
+    "subsystem": "administration/principal",
+    "attack_class": "Information disclosure",
+    "starting_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderConfigController.java"
+    ],
+    "ordinary_attack_class_block": "Information disclosure",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 2,
+    "status": "candidate",
+    "agent_id": "parent-recon",
+    "reviewed_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderConfigController.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/SocialProviderConfigSaveDTO.java",
+      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/SocialProviderConfigSecretWriteDTO.java"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "parent-recon",
+        "reviewed_paths": [
+          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderConfigController.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/SocialProviderConfigSaveDTO.java",
+          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/SocialProviderConfigSecretWriteDTO.java"
+        ],
+        "invariant": "日志不得序列化 clientSecret 等凭据字段",
+        "method": "source",
+        "result": "save/update DTO 不含 clientSecret；含 secret 的 /{id}/secret 端点未标注 @HttpRequestLog",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "social-provider-config-log-secret"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "%E9%83%A8%E7%BD%B2%E8%B7%AF%E7%94%B1%E4%B8%8E%E7%8E%AF%E5%A2%83%E8%A6%86%E7%9B%96::%E5%8F%8D%E5%90%91%E4%BB%A3%E7%90%86%2F%E7%8E%AF%E5%A2%83%E5%8F%98%E9%87%8F::%E9%83%A8%E7%BD%B2%EF%BC%88%E4%BB%93%E5%BA%93%E5%A4%96%EF%BC%89::Deployment",
+    "canonical_refs": {
+      "surface": "部署路由与环境覆盖",
+      "boundary": "反向代理/环境变量",
+      "subsystem": "部署（仓库外）",
+      "attack_class": "Deployment"
+    },
+    "surface": "部署路由与环境覆盖",
+    "boundary": "反向代理/环境变量",
+    "subsystem": "部署（仓库外）",
+    "attack_class": "Deployment",
+    "starting_paths": [
+      "docs/deploy/README.md"
+    ],
+    "ordinary_attack_class_block": "Deployment",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 2,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "四个裸前缀与 /internal/** 的路由、生产 service-token 覆盖、spark-iam.enabled 来源均需部署证据。"
+    ]
+  },
+  {
+    "coverage_id": "%E9%AB%98%E5%8D%B1%E4%B8%9A%E5%8A%A1%E5%AE%9E%E7%8E%B0%EF%BC%88OSS%2F%E7%A4%BE%E4%BA%A4%2FFlow%2F%E6%95%B0%E6%8D%AE%E4%BF%9D%E6%8A%A4%EF%BC%89::%E4%B8%9A%E5%8A%A1%E5%86%99%E6%93%8D%E4%BD%9C::administration%2Fplatform%20%2B%20administration%2Foauth::Business%20logic",
+    "canonical_refs": {
+      "surface": "高危业务实现（OSS/社交/Flow/数据保护）",
+      "boundary": "业务写操作",
+      "subsystem": "administration/platform + administration/oauth",
+      "attack_class": "Business logic"
+    },
+    "surface": "高危业务实现（OSS/社交/Flow/数据保护）",
+    "boundary": "业务写操作",
+    "subsystem": "administration/platform + administration/oauth",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/OssStorageManagementController.java"
+    ],
+    "ordinary_attack_class_block": "Business logic",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 2,
+    "status": "out_of_scope",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "本次只做边界与配置面抽检，未逐条审计 OSS 上传、社交回调、Flow 表达式与数据保护密钥路径。"
+    ]
+  },
+  {
+    "coverage_id": "BFF%20%E4%BC%9A%E8%AF%9D%E4%B8%8E%20CSRF::%2Fbff%2Fadmin%20%E4%BC%9A%E8%AF%9D::user-web-bff::Session%20management",
+    "canonical_refs": {
+      "surface": "BFF 会话与 CSRF",
+      "boundary": "/bff/admin 会话",
+      "subsystem": "user-web-bff",
+      "attack_class": "Session management"
+    },
+    "surface": "BFF 会话与 CSRF",
+    "boundary": "/bff/admin 会话",
+    "subsystem": "user-web-bff",
+    "attack_class": "Session management",
+    "starting_paths": [
+      "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java",
+      "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java"
+    ],
+    "ordinary_attack_class_block": "Session management",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 2,
+    "status": "candidate",
+    "agent_id": "parent-recon",
+    "reviewed_paths": [
+      "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java",
+      "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "parent-recon",
+        "reviewed_paths": [
+          "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java",
+          "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java"
+        ],
+        "invariant": "会话 Cookie 必须 Secure/HttpOnly/SameSite；写请求必须校验 CSRF",
+        "method": "source",
+        "result": "__Host- 强制 Secure；HttpOnly + SameSite=Lax；受保护路径非安全方法校验 X-CSRF-Token",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "bff-cookie-csrf-missing"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "BFF%20return_path%EF%BC%88BFF%20%E7%99%BB%E5%BD%95%E5%9B%9E%E8%B7%B3%E5%8F%82%E6%95%B0%EF%BC%89::%2Fbff%2Flogin%20%E9%87%8D%E5%AE%9A%E5%90%91::user-web-bff::Open%20redirect",
+    "canonical_refs": {
+      "surface": "BFF return_path（BFF 登录回跳参数）",
+      "boundary": "/bff/login 重定向",
+      "subsystem": "user-web-bff",
+      "attack_class": "Open redirect"
+    },
+    "surface": "BFF return_path（BFF 登录回跳参数）",
+    "boundary": "/bff/login 重定向",
+    "subsystem": "user-web-bff",
+    "attack_class": "Open redirect",
+    "starting_paths": [
+      "user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java"
+    ],
+    "ordinary_attack_class_block": "Open redirect",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "prior_covered_same_source",
+    "attempts": [],
+    "wave": 2,
+    "status": "candidate",
+    "agent_id": "parent-recon",
+    "reviewed_paths": [
+      "user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java",
+      "user-web-bff/src/main/java/org/apollo/oauth/bff/interfaces/controller/BffController.java"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "parent-recon",
+        "reviewed_paths": [
+          "user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java",
+          "user-web-bff/src/main/java/org/apollo/oauth/bff/interfaces/controller/BffController.java"
+        ],
+        "invariant": "return_path 不得解析到部署外源",
+        "method": "source",
+        "result": "拒绝绝对 URI/authority/协议相对及 /oauth//api//bff/ 前缀，并相对 browserOrigin 解析",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "bff-open-redirect"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "OAuth%2FOIDC%20%E5%8D%8F%E8%AE%AE%E5%86%85%E6%A0%B8::%E5%8D%8F%E8%AE%AE%E5%8F%82%E6%95%B0%E6%A0%A1%E9%AA%8C::spark-iam%20%E4%BE%9D%E8%B5%96%EF%BC%88%E4%B8%8D%E5%9C%A8%E6%9C%AC%E4%BB%93%EF%BC%89::Protocol",
+    "canonical_refs": {
+      "surface": "OAuth/OIDC 协议内核",
+      "boundary": "协议参数校验",
+      "subsystem": "spark-iam 依赖（不在本仓）",
+      "attack_class": "Protocol"
+    },
+    "surface": "OAuth/OIDC 协议内核",
+    "boundary": "协议参数校验",
+    "subsystem": "spark-iam 依赖（不在本仓）",
+    "attack_class": "Protocol",
+    "starting_paths": [
+      "authorization-server/pom.xml"
+    ],
+    "ordinary_attack_class_block": "Protocol",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 2,
+    "status": "out_of_scope",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "协议内核位于 spark/spark-iam，本次 scoped run 未审计；协议负向矩阵（redirect_uri/PKCE/state/nonce/code 重放）仍待 W1。"
+    ]
+  },
+  {
+    "coverage_id": "SecurityFilterChain%20%E7%BB%84%E5%90%88::servlet%20%E5%AE%89%E5%85%A8%E9%93%BE::bootstrap%2Fconfig%20%2B%20iam%2Fauthorization%2Finfrastructure%2Fconfig%20%2B%20user-web-bff::Access%20control",
+    "canonical_refs": {
+      "surface": "SecurityFilterChain 组合",
+      "boundary": "servlet 安全链",
+      "subsystem": "bootstrap/config + iam/authorization/infrastructure/config + user-web-bff",
+      "attack_class": "Access control"
+    },
+    "surface": "SecurityFilterChain 组合",
+    "boundary": "servlet 安全链",
+    "subsystem": "bootstrap/config + iam/authorization/infrastructure/config + user-web-bff",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java",
+      "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java"
+    ],
+    "ordinary_attack_class_block": "Access control",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "prior_needs_validation",
+    "attempts": [],
+    "wave": 2,
+    "status": "candidate",
+    "agent_id": "verifier-authz",
+    "reviewed_paths": [
+      "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java",
+      "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java",
+      "authorization-server/src/test/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "verifier-authz",
+        "reviewed_paths": [
+          "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java",
+          "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java",
+          "authorization-server/src/test/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java"
+        ],
+        "invariant": "每个受保护写入面必须有匹配的安全链或等价认证控制",
+        "method": "source",
+        "result": "仅两个链：协议白名单与 /bff/**；/admin/** 与四个裸前缀均不被任何链匹配，默认链因存在自定义链而不装配",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "iam-admin-bearer-token-audience"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "TOTP%20%E7%99%BB%E5%BD%95%E9%87%8D%E6%94%BE::TOTP%20%E6%97%B6%E9%97%B4%E7%AA%97::iam%2Fauthorization%20%E8%AE%A4%E8%AF%81::Authentication",
+    "canonical_refs": {
+      "surface": "TOTP 登录重放",
+      "boundary": "TOTP 时间窗",
+      "subsystem": "iam/authorization 认证",
+      "attack_class": "Authentication"
+    },
+    "surface": "TOTP 登录重放",
+    "boundary": "TOTP 时间窗",
+    "subsystem": "iam/authorization 认证",
+    "attack_class": "Authentication",
+    "starting_paths": [
+      "authorization-server/src/main/java"
+    ],
+    "ordinary_attack_class_block": "Authentication",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 2,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "run-1 提出 TOTP 同一时间窗重放线索；本次 scoped run 未覆盖登录 TOTP，保留为后续验证项。"
+    ]
+  }
+]

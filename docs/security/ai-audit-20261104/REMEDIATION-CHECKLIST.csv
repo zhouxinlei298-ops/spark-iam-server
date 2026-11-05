@@ -1,0 +1,29 @@
+id,title,finding_status,severity,batch,owner_suggestion,dependencies,acceptance,code_change_required,open_decision
+A-01,管理面 Bearer 受众绑定（console 面限 userType，/admin/api/v1 SDK 面不限）,CONFIRMED,high,B1/B3,authorization-server/shared-security,D3/D5；BFF PAR + 客户端绑定,console 面非 master 403；/admin/api/v1 面普通用户按设计放行；未绑定 resource 403,是,"D3,D5"
+A-02,四个历史裸前缀零认证,SOURCE-CONFIRMED,待定,B1,authorization-server + 部署,D1；调用方 grep,四前缀 401/403 或已删除；反代 allowlist 不含它们,是,D1
+A-03,tenantId 请求头成为 SQL 租户,SOURCE-CONFIRMED,待定,B1,shared-security,A-01/A-02 顺序,带 tenantId 头无凭证读不到 B 租户；BFF 切换租户通过,是,无
+A-04,数据源任意 JDBC/SSRF,SOURCE-CONFIRMED,待定,B2,platform,A-05；D8,私网/元数据地址 400；密码按 D8；未 step-up 403,是,D8
+A-05,工单前置查询先于 step-up,SOURCE-CONFIRMED,待定,B2,platform,A-04,save 不执行 preQuery；危险 SQL 400；执行需 step-up,是,无
+A-06,管理面缺功能级授权（RBAC）,SOURCE-CONFIRMED,待定,B0/B3,shared + RBAC,D2；A-01,只读角色 write 403；平台写需 PLATFORM_ADMIN；架构门禁生效,是,D2
+A-07,step-up 覆盖 21/572,SOURCE-CONFIRMED,待定,B3,shared + controllers,A-06,551 个未覆盖端点全部有分级结论；反向门禁生效,是,无
+A-08,内部服务默认 token,SOURCE-CONFIRMED,待定,B2,iam/authorization + deploy,发布清单同批,未设 env 启动失败；默认 token 401,是,无
+A-09,BFF 为非 master 用户签 tenantId=master,SOURCE-CONFIRMED,待定,B1,user-web-bff,D2,非 master 用户不能签 master 租户,是,D2
+A-10,spark-iam.enabled=false 时管理面 fail-open,NOT_APPLICABLE,-,-,bootstrap/config,A-01,不适用（用户裁决：全量基于 spark-iam，enabled 恒 true）,否,-
+A-11,全局表缺平台管理员守卫,HARDENING,-,B2,shared + platform/oauth,A-06,任意租户用户不能写全局表,是,无
+A-12,Dubbo 管理 SDK 边界未鉴权,HARDENING,-,B3,integrations + provider,D6,未登记 Dubbo 消费方写操作拒绝,是,D6
+A-13,TOTP 登录窗口重放（run-1 遗留）,OPEN,待定,B4,iam/authorization,先复验,同窗第二次提交拒绝,是,无
+A-14,@HttpRequestLog 敏感字段面,HARDENING,-,B4,controllers/DTO,无,敏感字段不出现在请求日志,是,无
+A-15,appSecret 明文下发（已接受风险）,产品决策,-,B4,oauth/application,D7,维持现状或改掩码+揭示审计,待定,D7
+R-01,BFF return_path 开放重定向（已反驳）,REJECTED,-,B4,user-web-bff,无,现有测试保留；新增编码/反斜杠变体,否,无
+R-02,BFF Cookie/CSRF（已反驳）,REJECTED,-,B4,user-web-bff,无,Cookie 属性断言；CSRF 回归,否,无
+R-03,社交 provider 日志泄露 secret（已反驳）,REJECTED,-,B4,principal,无,secret 不出现在日志,否,无
+A-16,前端角色硬编码为 admin,NOT_APPLICABLE,-,-,spark-user-web/store+router,A-01/A-06；D2,不适用（仅 BFF master 用户可登录控制台，master 即管理端权限）,否,-
+A-17,第三方 iconfont 脚本在登录页/控制台执行,SOURCE-CONFIRMED,medium,B1,spark-user-web/config,D10,不再加载 at.alicdn.com（或 HTTPS+SRI）,是,D10
+A-18,nginx 模板缺 CSP/防框架/Referrer 安全头,SOURCE-CONFIRMED,medium,B1,部署/nginx,D10,CSP/frame-ancestors/Referrer-Policy/nosniff/HSTS 生效,是,D10
+A-19,OAuth 授权请求注入 / auto_approve 静默授权,NEEDS-VALIDATION,待定,B3,后端协议 + 前端交互页,D9,auto_approve 结论落定；第三方强制 consent/交互绑定；攻击者前提=master 管理员/失陷账号,是,D9
+A-20,/api CORS 通配并放行 tenantId/x-appId,HARDENING,low,B2,部署/nginx,A-18,不再 Access-Control-Allow-Origin *,是,-
+A-21,私有 npm 源使用 HTTP,HARDENING,medium,B4,构建/CI,D11,私有源 HTTPS；旧 token 已轮换,是,D11
+A-22,引导地址 // 跳转、XFF 透传,HARDENING,low,B4,后端 + nginx,A-18,// 被拒绝；XFF 不可伪造,是,-
+A-23,HTTP SDK 路径迁移到 /internal/api/v1/** + 独立 SDK 边界,设计定稿,-,B2,integrations/administration-client-http + authorization-server,A-01；D12；网络策略,SDK 面不检查 userType；/admin/** 只剩 console；旧路径 404,是,D12
+A-24,自服务迁到 /me/**，/admin/** 纯管理面,设计定稿,-,B2,9 个自服务 Controller + BFF + spark-user-web,A-01；A-23,/me 任意登录用户（身份租户，不要求 master）；/admin 只剩管理面；旧路径删除后 404,是,D13
+A-25,BFF 管理代理收窄为 console 路径 allowlist,HARDENING,-,B2,user-web-bff,A-23/A-24,/bff/admin 只放行 console 路径；SDK/自服务路径 404,是,-

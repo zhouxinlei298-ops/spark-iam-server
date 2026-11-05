@@ -14,15 +14,15 @@ PAR 方案由三部分组成：
 
 | 部分 | 仓库 | 交付 | 计划 |
 | --- | --- | --- | --- |
-| ① 客户端能力 | `spark-iam` | PAR / introspection / revocation 客户端、共享客户端认证 | [`par-and-client-protocol-capability-plan-20261013.md`](../../../spark-iam/docs/implementation-plans/par-and-client-protocol-capability-plan-20261013.md) |
+| ① 客户端能力 | `spark-iam` | PAR / introspection / revocation 客户端、共享客户端认证 | [`par-and-client-protocol-capability-plan-20261013.md`](../../../spark-iam/docs/implementation-plans/011-par-and-client-protocol-capability-plan-20261013.md) |
 | ② 宿主能力 | `spark-iam-server` | PAR 端点、`request_uri` 生命周期、Discovery、`/authorize` 消费 | [`032-iam-admission-par-host-plan-20261013.md`](032-iam-admission-par-host-plan-20261013.md) |
 | **③ 内省授权策略（本计划）** | `spark-iam` + `spark-iam-server` + `apollo-iam-server` | 受信调用方的范围化内省 | 本文件 |
 
 关联：
 
-- 主计划 [`apollo-iam-server-implementation-plan-20261013.md`](../../../apollo-iam-server/docs/implementation-plans/apollo-iam-server-implementation-plan-20261013.md) §8「PAR 与协议能力」；
-- 阻塞登记 [`standalone-implementation-plan-20261014.md`](../../../apollo-iam-server/docs/implementation-plans/standalone-implementation-plan-20261014.md) §8.1「内省跨客户端语义」；
-- 第三方 userinfo 投影 [`third-party-userinfo-profile-plan-20261014.md`](../../../apollo-iam-server/docs/implementation-plans/third-party-userinfo-profile-plan-20261014.md)。
+- 主计划 [`apollo-iam-server-implementation-plan-20261013.md`](../../../../work-apollo/apollo-iam-server/docs/implementation-plans/apollo-iam-server-implementation-plan-20261013.md) §8「PAR 与协议能力」；
+- 阻塞登记 [`standalone-implementation-plan-20261014.md`](../../../../work-apollo/apollo-iam-server/docs/implementation-plans/standalone-implementation-plan-20261014.md) §8.1「内省跨客户端语义」；
+- 第三方 userinfo 投影 [`third-party-userinfo-profile-plan-20261014.md`](../../../../work-apollo/apollo-iam-server/docs/implementation-plans/third-party-userinfo-profile-plan-20261014.md)。
 
 ## 1. 背景
 
@@ -85,7 +85,7 @@ TokenIntrospectionResponse result = introspectionHandler.introspect(token, token
 - PAR 端点、`request_uri`、Discovery 元数据（属于 ②）；
 - 客户端 SDK 形态与共享客户端认证组件（属于 ①）；
 - 对外 `/api/oauth/introspect` 的第三方语义（第三方自省自己的 token，契约与行为不变）；
-- 第三方 userinfo 的身份来源切换与字段聚合（属 [userinfo 计划](../../../apollo-iam-server/docs/implementation-plans/third-party-userinfo-profile-plan-20261014.md) §5.1；本计划只保证内省结果提供可信 `sub`）；
+- 第三方 userinfo 的身份来源切换与字段聚合（属 [userinfo 计划](../../../../work-apollo/apollo-iam-server/docs/implementation-plans/third-party-userinfo-profile-plan-20261014.md) §5.1；本计划只保证内省结果提供可信 `sub`）；
 - 准入签名与 `spark-signature` carrier；
 - 生产发布与目标环境验收。
 
@@ -275,7 +275,7 @@ IAM 侧 `SparkIamIntrospectionClient` 依赖内省响应的 `client_id` / `tenan
 
 需确认：`tenant_id` / `aud` 是否已在真实内省响应中返回并注册。若未返回，IAM 侧 `checkTokenBinding` 会取到空值并 fail-closed 拒绝，第三方 userinfo 依旧不可用。
 
-同时确认 **`sub`**：第三方 userinfo 的身份来源一旦切换为 IAM 自行聚合（见 [userinfo 计划 §5.1](../../../apollo-iam-server/docs/implementation-plans/third-party-userinfo-profile-plan-20261014.md)），管理面查询必须只以 token 的 `sub` 作为可信主体键，因此内省结果要携带 `sub`。框架响应已包含 `sub`，但 IAM 侧 `TokenIntrospection` 当前只解析 `client_id` / `tenant_id` / `scope` / `aud`，需一并扩展（IAM 侧改动，不涉及下游）。
+同时确认 **`sub`**：第三方 userinfo 的身份来源一旦切换为 IAM 自行聚合（见 [userinfo 计划 §5.1](../../../../work-apollo/apollo-iam-server/docs/implementation-plans/third-party-userinfo-profile-plan-20261014.md)），管理面查询必须只以 token 的 `sub` 作为可信主体键，因此内省结果要携带 `sub`。框架响应已包含 `sub`，但 IAM 侧 `TokenIntrospection` 当前只解析 `client_id` / `tenant_id` / `scope` / `aud`，需一并扩展（IAM 侧改动，不涉及下游）。
 
 ## 9. 灰度与回滚
 
@@ -299,10 +299,10 @@ IAM 侧 `SparkIamIntrospectionClient` 依赖内省响应的 `client_id` / `tenan
 
 ## 11. 关联
 
-- [`apollo-iam-server` 实施计划 §8](../../../apollo-iam-server/docs/implementation-plans/apollo-iam-server-implementation-plan-20261013.md)
-- [独立实施计划 §8.1 阻塞登记](../../../apollo-iam-server/docs/implementation-plans/standalone-implementation-plan-20261014.md)
-- [第三方 userinfo 字段投影计划](../../../apollo-iam-server/docs/implementation-plans/third-party-userinfo-profile-plan-20261014.md)
+- [`apollo-iam-server` 实施计划 §8](../../../../work-apollo/apollo-iam-server/docs/implementation-plans/apollo-iam-server-implementation-plan-20261013.md)
+- [独立实施计划 §8.1 阻塞登记](../../../../work-apollo/apollo-iam-server/docs/implementation-plans/standalone-implementation-plan-20261014.md)
+- [第三方 userinfo 字段投影计划](../../../../work-apollo/apollo-iam-server/docs/implementation-plans/third-party-userinfo-profile-plan-20261014.md)
 - [`spark-iam-server` PAR 与准入宿主计划](032-iam-admission-par-host-plan-20261013.md)
-- [`spark-iam` PAR 与客户端协议能力计划](../../../spark-iam/docs/implementation-plans/par-and-client-protocol-capability-plan-20261013.md)
-- [Nacos 配置契约](../../../apollo-iam-server/docs/configuration/nacos-configuration.md)
-- [ADR 索引](../../../apollo-iam-server/docs/adr/README.md)
+- [`spark-iam` PAR 与客户端协议能力计划](../../../spark-iam/docs/implementation-plans/011-par-and-client-protocol-capability-plan-20261013.md)
+- [Nacos 配置契约](../../../../work-apollo/apollo-iam-server/docs/configuration/nacos-configuration.md)
+- [ADR 索引](../../../../work-apollo/apollo-iam-server/docs/adr/README.md)

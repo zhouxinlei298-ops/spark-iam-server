@@ -15,8 +15,8 @@
 | PAR 宿主装配 | [PushedAuthorizationRequestStoreConfiguration.java](../../authorization-server/src/main/java/org/apollo/oauth/iam/authorization/infrastructure/par/PushedAuthorizationRequestStoreConfiguration.java) | 已有存储装配，不代表指定环境已开启。 |
 | BFF PAR 投递 | [BffAuthenticationApplicationService.java](../../user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffAuthenticationApplicationService.java) | 已有 PAR 授权投递与恢复上下文相关处理；未重新执行浏览器流程。 |
 | 揭示审计准入 | [ProtectedFieldRevealAuditAdministrationOperationsDubboImpl.java](../../authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/operations/ProtectedFieldRevealAuditAdministrationOperationsDubboImpl.java) | page 在 queryService 前读取服务端 caller 并验证 registry，不再描述为缺少 provider 登记。 |
-| 企业公开契约 | [EnterpriseAdministrationOperations.java](../../integrations/administration-api/src/main/java/org/apollo/integration/admin/api/principal/enterprise/EnterpriseAdministrationOperations.java) | 查询、保存、更新契约仍存在，不能宣布宽功能面已退出。 |
-| 企业 Onboarding | [EnterpriseOnboardingAdministrationOperations.java](../../integrations/administration-api/src/main/java/org/apollo/integration/admin/api/principal/onboarding/EnterpriseOnboardingAdministrationOperations.java) | 存在 onboardEnterprise 契约；退役盘点不能只引用旧五接口清单。 |
+| 企业公开契约 | `EnterpriseAdministrationOperations.java`（已随 031 企业宽功能面退役删除） | 查询、保存、更新契约仍存在，不能宣布宽功能面已退出。 |
+| 企业 Onboarding | `EnterpriseOnboardingAdministrationOperations.java`（已随 031 企业宽功能面退役删除） | 存在 onboardEnterprise 契约；退役盘点不能只引用旧五接口清单。 |
 | 企业 HTTP | [EnterpriseController.java](../../authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/EnterpriseController.java) | 仍有 /admin/enterprise 映射；本次不判断实际外部可达性。 |
 | CA 运行链路 | [AdministrationCaIdentityFacade.java](../../authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/adapter/AdministrationCaIdentityFacade.java) | 依赖 CA 仓储与用户身份查询，且更新证书有效时间；不能按纯只读链路处理。 |
 | SDK 版本约束 | [AdministrationSdkVersionArchitectureTest.java](../../authorization-server/src/test/java/org/apollo/oauth/architecture/AdministrationSdkVersionArchitectureTest.java) | 版本守卫源码存在；当前 POM 为 1.0.0-SNAPSHOT；本次不宣称重跑测试通过。 |

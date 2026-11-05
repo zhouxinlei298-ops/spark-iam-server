@@ -1,6 +1,6 @@
 # 有效实施计划：按开发顺序导航
 
-2026-11-01 更新：已删除旧计划、历史记录副本与修订前快照。主目录保留 **43 份有效/在办文档**（001–052 中除待进行项），**待进行计划统一移入 [pending/](pending/README.md)**，在 pending 内按 **0001–0009** 独立重新编号（原编号 020、023、041–046、052）。主目录新增从 **053** 追加，pending 新增从 **0010** 追加。文档编号只表示开发与阅读顺序，不替代 Step、Phase、SQL、ADR 和验收项编号。
+2026-11-01 更新：已删除旧计划、历史记录副本与修订前快照。主目录保留 **44 份有效/在办文档**（001–053 中除待进行项），**待进行计划统一移入 [pending/](pending/README.md)**，在 pending 内按 **0001–0012** 独立重新编号（原编号 020、023、041–046、052；0010 已执行并移入主目录 053；0011/0012 为 2026-11-05 新增的修复与 Path 计划）。主目录新增从 **054** 追加，pending 新增从 **0013** 追加。文档编号只表示开发与阅读顺序，不替代 Step、Phase、SQL、ADR 和验收项编号。
 
 - 待进行（pending/）：未开工、草案或设计待评审的计划；开工后移回主目录并更新本索引。
 - 主目录：已实施、在办、契约、runbook 与历史决策记录。
@@ -71,7 +71,7 @@
 | 039 | [SparkIAM 发布就绪清单：部署参数、影响评估与回滚（2026-10-16）](039-spark-iam-release-readiness-20261016.md) | 发布参数与影响清单，不是当前环境状态报告。 |
 | 040 | [DDD 领域、契约与边界治理实施计划](040-domain-package-consolidation-plan-20261018.md) | 保留架构与验证依据；相关源码已进入 HEAD，部署未核实。 |
 
-## 待进行（pending/，独立编号 0001–0009）
+## 待进行（pending/，独立编号 0001–0012；0010 已移主目录 053）
 
 未开工、草案或设计待评审的计划统一放在 [pending/](pending/README.md)；开工后移回主目录并更新本索引。
 
@@ -86,6 +86,8 @@
 | 0007 | 045 | [M2 身份与凭证生命周期实施计划](pending/0007-identity-credential-lifecycle-plan-20261019.md) | 草案；依赖 0004 M0。 |
 | 0008 | 046 | [M3 风险观察与自适应认证实施计划](pending/0008-risk-adaptive-authentication-plan-20261019.md) | 草案；依赖 0004 M0。 |
 | 0009 | 052 | [平台级密钥管理（内部消费）设计方案](pending/0009-platform-managed-key-plan-20261101.md) | 设计定稿待评审、未实施；用户裁决暂缓（改动过大）。 |
+| 0011 | — | [安全修复总计划](pending/0011-security-remediation-plan-20261105.md) | 设计稿待评审、未实施；基于主目录 053 审计产物，覆盖 A-01–A-25。 |
+| 0012 | — | [Path 改造实施计划](pending/0012-path-migration-plan-20261105.md) | 设计稿待评审、未实施；A-23/A-24/A-25 分阶段实施。 |
 
 ## 维护规则
 
@@ -107,4 +109,10 @@
 
 | 编号 | 文档 | 当前用途 / 限制 |
 | --- | --- | --- |
-| 051 | [敏感操作 MFA 二次验证闭环方案](051-sensitive-operation-stepup-plan-20261031.md) | M1+M2+M3 已实施并验收；enforce-only 已固化（缺证据一律 403）；2026-11-01 修复后真机演练通过（§17）；跨仓影响 spark-user-web；配套 [闭环时序图](../diagrams/051-sensitive-operation-stepup-plan-20261031.drawio) 与 [交互状态机](../diagrams/051-sensitive-operation-stepup-interaction-20261031.drawio)。 |
+| 051 | [敏感操作 MFA 二次验证闭环方案](051-sensitive-operation-stepup-plan-20261031.md) | M1+M2+M3 已实施并验收；enforce-only 已固化（缺证据一律 403）；2026-11-01 修复后真机演练通过（§17）；**2026-11-04 已随 spark-user-web 同批发布至开发环境，§4 发布后验收待回填**；跨仓影响 spark-user-web；配套 [闭环时序图](../diagrams/051-sensitive-operation-stepup-plan-20261031.drawio) 与 [交互状态机](../diagrams/051-sensitive-operation-stepup-interaction-20261031.drawio)。 |
+
+## 053：AI 对抗式代码审计
+
+| 编号 | 文档 | 当前用途 / 限制 |
+| --- | --- | --- |
+| 053 | [AI 对抗式代码审计计划（已执行）](053-ai-adversarial-code-audit-20261104.md) | run-2 已执行；1 confirmed + 7 needs-validation + 3 rejected；产物见 [docs/security/ai-audit-20261104](../security/ai-audit-20261104/README.md)；修复与 Path 计划在 pending 0011/0012。 |

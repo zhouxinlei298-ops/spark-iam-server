@@ -3,7 +3,7 @@
 - 日期：2026-10-23。
 - 状态：**后端已实施并本地验证（2026-10-23，见 §7）**；前端求解器与真实 Redis/浏览器 E2E、目标环境验收未完成。
 - 选型决定：用户于 2026-10-23 确认采用 **ALTCHA（自托管 PoW）** 作为公开账号人机挑战接入方案；联网环境的商业行为式供应商（极验/易盾等）不再作为本阶段前置，可在同一端口上以后续适配器并列接入。
-- 时序图：[docs/diagrams/altcha-challenge-sequence-20261023.drawio](../../../diagrams/altcha-challenge-sequence-20261023.drawio)（同名 PNG/SVG 已导出）。
+- 时序图：[docs/diagrams/altcha-challenge-sequence-20261023.drawio](../../diagrams/altcha-challenge-sequence-20261023.drawio)（同名 PNG/SVG 已导出）。
 - 上游计划：[047 公开注册、验证码与密码重置安全实施计划](../../implementation-plans/047-public-registration-security-plan-20261019.md)。
 
 ## 1. 选型理由与约束

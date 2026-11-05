@@ -12,7 +12,7 @@
 | 边界 | 当前源码证据 | 结论 |
 | --- | --- | --- |
 | 管理 HTTP | [EnterpriseController](../../authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/EnterpriseController.java) 映射 `/admin/enterprise`，另有 Auth/Qualification/Subject/CA Controller | Enterprise/CA Controller 保留；Auth/Qualification/Subject Controller 已退役（2026-10-26） |
-| 公开 SDK | [EnterpriseAdministrationOperations](../../integrations/administration-api/src/main/java/org/apollo/integration/admin/api/principal/enterprise/EnterpriseAdministrationOperations.java) 包含查询、保存与更新；另有 Auth/Qualification/Subject/CA 与 Onboarding 契约 | **已退役**（见 §3） |
+| 公开 SDK | `EnterpriseAdministrationOperations`（源码已随本计划 §3 退役删除） 包含查询、保存与更新；另有 Auth/Qualification/Subject/CA 与 Onboarding 契约 | **已退役**（见 §3） |
 | CA 身份读取 | [AdministrationCaIdentityFacade](../../authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/adapter/AdministrationCaIdentityFacade.java) 使用 EnterpriseCaRepository 与 UserIdentityQuery，并更新证书有效时间 | CA 链路始终保留 |
 | 数据映射 | Enterprise、EnterpriseAuth、EnterpriseQualification、EnterpriseSubject、EnterpriseCa 的实体/仓储 | Enterprise/EnterpriseCa 保留；EnterpriseAuth/EnterpriseQualification/EnterpriseSubject 已退役（2026-10-26） |
 

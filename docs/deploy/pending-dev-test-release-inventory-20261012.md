@@ -33,7 +33,7 @@
 | 多前端落点与部署契约 | [落点与部署契约计划](../implementation-plans/028-multi-frontend-landing-and-deployment-contract-plan-20261010.md) | 授权服务器落点解析 + `spark-user-web` 页面与受控异常页 | `0052` | `apollo.interaction-frontends.*`（`default-app-id`、`frontends[].pages[]`、`error-path`、`status`） | `local` 已演练；**dev/test 未做** |
 | OIDC RP-Initiated Logout | [Logout 计划](../implementation-plans/026-oidc-rp-initiated-logout-plan-20261009.md) | Center + `spark-user-web`（退出确认页、`/signed-out`） | 无 | 无新增（`end_session_endpoint`/`post_logout_redirect_uri` 已登记项） | **未做**（待环境验收） |
 | prompt 语义 + 交互恢复 + SSO 复用证据 | [本批发布单](sso-reuse-and-prompt-batch-release-plan-20261012.md)（ADR-0005 / 0004 / 0006） | spark-iam 两发行线；Center（BFF `prompt=consent` 白名单、恢复端点、会话证据写入） | 无 | 既有项：`interaction-ttl=2m`、`interaction-recovery-ttl=3m`、`bff.state-ttl=10m`、`error-path` | 本地真机全绿；**dev/test 未做** |
-| platform-web 独立前端接入 | [接入评估](../implementation-plans/platform-web-onboarding-assessment-20261011.md) | `platform-web` 尚未交付 | — | — | **不参与本批**（评估阶段） |
+| platform-web 独立前端接入 | `platform-web-onboarding-assessment-20261011.md`（文档已随 2026-11-01 清理删除） | `platform-web` 尚未交付 | — | — | **不参与本批**（评估阶段） |
 
 ## 3. 建议执行顺序（每个环境各做一遍）
 

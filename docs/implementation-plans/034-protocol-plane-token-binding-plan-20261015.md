@@ -370,6 +370,6 @@ apollo:
 - [`PAR 方案（三）：受信内部内省实施计划`](033-par-trusted-introspection-plan-20261014.md)
 - [现行专题：par-trusted-introspection-plan-20261014](033-par-trusted-introspection-plan-20261014.md)
 - [`IAM 准入与 PAR 宿主实施计划`](032-iam-admission-par-host-plan-20261013.md)
-- [`apollo-iam-server` 主实施计划](../../../apollo-iam-server/docs/implementation-plans/apollo-iam-server-implementation-plan-20261013.md)
-- [`apollo-iam-server` 第三方 userinfo 投影计划](../../../apollo-iam-server/docs/implementation-plans/third-party-userinfo-profile-plan-20261014.md)
+- [`apollo-iam-server` 主实施计划](../../../../work-apollo/apollo-iam-server/docs/implementation-plans/apollo-iam-server-implementation-plan-20261013.md)
+- [`apollo-iam-server` 第三方 userinfo 投影计划](../../../../work-apollo/apollo-iam-server/docs/implementation-plans/third-party-userinfo-profile-plan-20261014.md)
 - [`spark-iam` Token Introspection 运行机制契约](../../../spark-iam/docs/23-token-introspection-runtime-contract.md)
