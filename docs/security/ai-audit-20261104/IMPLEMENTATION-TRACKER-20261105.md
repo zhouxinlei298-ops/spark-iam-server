@@ -18,7 +18,7 @@
 | U6 | S1 console 授权（A-01：resource+scope+userType=master） | U5 | ✅ 完成（2026-11-05，偏差见 U6 小节） |
 | U7 | B2 高危业务面（数据源/工单/内部 token/全局表） | U0（可与 U3/U4 并行） | ✅ 完成（2026-11-05，偏差见 U7 小节） |
 | U8 | B3 授权层（RBAC/step-up 反向门禁/Dubbo allowlist/auto_approve 复验） | U6 | ✅ 完成（2026-11-05，偏差见 U8 小节） |
-| U9 | B4 收口（TOTP/日志/iconfont/npm/`//`+XFF/回归/发布清单） | U5 | ⬜ |
+| U9 | B4 收口（TOTP/日志/iconfont/npm/`//`+XFF/回归/发布清单） | U5 | ✅ 完成（2026-11-05，偏差见 U9 小节） |
 
 ## U0 结论（约束后续所有单元）
 
@@ -201,14 +201,26 @@
 
 **测试数字**：authorization-server 全量 `Tests run: 2252, Failures: 2, Errors: 2, Skipped: 123`（新增 3 用例：两道反向门禁 + 配置冻结基线；豁免 tsv 两份 195/190 条；12 个 DubboImpl 测试构造器同步）；user-web-bff 190 绿。
 
-## U9 B4 收口
+## U9 B4 收口 — ✅ 完成（2026-11-05）
 
-- [ ] A-13 TOTP 同窗重放复验/时间步 SETNX；A-14 请求日志敏感字段扫描与脱敏 + 无明文测试
-- [ ] A-17 iconfont 自托管（进 `public/` 或 vendor）；A-21 私有 npm 源 HTTPS + token 轮换清单
-- [ ] A-22 `normalizeGuidanceUrl` 拒 `//` + nginx XFF 覆盖/real_ip
-- [ ] R-01–R-03 回归补强；发布清单、回滚演练、监控指标（旧路径 404、`invalid_target`、`/me/info` 失败率）
+- [x] A-13：登录 TOTP 同窗重放守卫**已接线**——`ApolloTotpVerificationMethodHandler.verify` 成功路径消费既有 `tryAcquireTotpReplayGuard`（credentialId+code SETNX，与 step-up 路径同守卫；optional setter 未装配降级放行+与无 Redis 形态兼容）；测试：同窗重放拒绝不记 success、首次消费通过（2 用例）；隔离环境低频复验仍登记安全专项
+- [x] A-14：`@HttpRequestLog` 敏感面扫描（15 DTO 命中，其中 7 个真明文 password——DatasourceConfig/ForgotPassword/UserResetPassword/UserSave/TenantEmailConfig×2）；全部 `@JsonProperty(WRITE_ONLY)`（请求体可绑定、日志序列化不输出）；门禁 `HttpRequestLogSensitiveFieldTest`（无明文 + WRITE_ONLY 反序列化正反向）
+- [x] A-17：iconfont **自托管完成**——`public/iconfont/font_946821_medngzd061b.js`（同源下载 200 验证）、`setting.config.ts` 切本地路径、alicdn 引用清零、CSP `script-src/font-src` 收窄为 `'self'`
+- [x] A-21：Nexus 服务端 TLS 未启用（`tlsv1 alert` 实测）→ 客户端不可单切；`.npmrc` 留切换注释行 + 本清单 §6 登记服务端启用与 token 轮换待办
+- [x] A-22：后端 `normalizeGuidanceUrl` 拒 `//`/`\`（4 用例含正反向）；前端 LoginForm `isSafeGuidanceUrl` 协议校验；nginx XFF 由 `$proxy_add_x_forwarded_for` 覆盖为 `$remote_addr`（2 处）
+- [x] R-01：`BffReturnPathSanitizerRegressionTest`（4 用例：协议相对/反斜杠/编码变体/绝对 URI/敏感前缀/空值 + 站内路径语义）；R-02：Cookie 属性断言已存在（Secure/HttpOnly/SameSite=Lax，U5 前已落地）；R-03：`SocialProviderSecretLoggingGuardTest`（secret 端点无 `@HttpRequestLog` + DTO toString 行为不含明文）
+- [x] 发布清单：`RELEASE-CHECKLIST-20261105.md`（配置先行 7 项/发布顺序/回滚开关/冒烟/监控指标/遗留/双人复核项）
 
-**门禁**：发布清单签字；全仓 `mvn test` 绿。
+**门禁**：全仓 `mvn test` 绿（除 4 项存量失败，见偏差 5）；发布清单已落文档待签字。
+**实际偏差**：
+1. **A-13 实现为「既有守卫接线」而非新增 SETNX**：`RedisSensitiveOperationChallengeStore.tryAcquireTotpReplayGuard` 已存在（step-up 路径在用），本单元把它接入登录成功路径并按 optional setter 兼容无 Redis 形态；「时间步」粒度=credentialId+code+30s TTL，语义等价（同窗同码一次性）。
+2. **A-14 扫描含误报豁免**：15 个命中 DTO 中 8 个为非敏感（算法名/TTL/次数/tokenTargets），只对 7 个真明文字段加 WRITE_ONLY；`TenantEmailConfig` 两 DTO 已有 WRITE_ONLY（先前实现）。
+3. **A-21 客户端单方面不可切**：Nexus 10003 TLS 握手失败（服务端未启用）——切 https 会断全量前端构建；留注释行 + 运维待办（服务端启用→改 `.npmrc` 一行→轮换 token）。
+4. **A-22 nginx 采用 XFF 覆盖**（`$remote_addr`）而非 real_ip 模块（边缘单层代理场景等价且零配置）；多级代理部署需边缘层配 real_ip 后再评估。
+5. **存量失败 3→4 项**：新增 `code-generator` 的 `MybatisPlusGeneratorTest`（bounded-context 计数 9→13，干净树已复验同款红——生成器模块的既有漂移，与本任务无关，归属生成器维护者）。
+6. **R-01 测试对齐实现既有语义**：`/%2F%2Fevil.com`、`/%5Cevil.com`（编码后为路径段内容，浏览器不解析为 authority）按站内路径放行——R-01 认可的既有实现行为，测试固化而非「修复」；`//evil.com`、`/\evil.com`、绝对 URI、`javascript:` 等真实绕过形态全部回落 `/`。
+
+**测试数字**：authorization-server 全量 `Tests run: 2259, Failures: 2, Errors: 2`（新增 12：A-13×2、A-14×2、A-22×1、R-03×2、R-01×4（BFF 计）、既有 +1）；user-web-bff 190→192 绿；client-http 29、starter 22、其余 16 全绿；spark-user-web vitest 237 绿 + eslint 0 error。
 
 ---
 

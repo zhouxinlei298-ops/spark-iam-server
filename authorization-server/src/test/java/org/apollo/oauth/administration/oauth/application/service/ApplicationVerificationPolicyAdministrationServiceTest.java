@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -38,6 +39,35 @@ class ApplicationVerificationPolicyAdministrationServiceTest {
         when(store.find("master", "master")).thenReturn(Optional.of(definition));
 
         assertThat(service().find(" master ")).isSameAs(definition);
+    }
+
+    @Test
+    void protocolRelativeGuidanceUrlIsRejected() {
+        // A-22（2026-11-05）：`//evil.com` / `\\evil.com` 是协议相对地址，不得按站内路径放行
+        when(tenantProvider.currentTenantId()).thenReturn("master");
+        ApplicationVerificationPolicyCommand command = new ApplicationVerificationPolicyCommand();
+        command.setAppId("master");
+        command.setEnabled(true);
+        command.setTriggerMode("on_high_acr");
+        command.setAllowedVerificationMethods(Arrays.asList("totp"));
+        command.setDefaultVerificationMethod("totp");
+        command.setTargetAcr("urn:spark-iam:acr:mfa-strong");
+        command.setEnrollmentGuidanceUrl("//evil.com");
+
+        assertThatThrownBy(() -> service().update(command))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("协议相对地址");
+
+        command.setEnrollmentGuidanceUrl("\\evil.com");
+        assertThatThrownBy(() -> service().update(command))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("协议相对地址");
+
+        // 站内路径与显式 HTTP(S) 仍放行
+        command.setEnrollmentGuidanceUrl("/personal/setting");
+        assertThatCode(() -> service().update(command)).doesNotThrowAnyException();
+        command.setEnrollmentGuidanceUrl("https://docs.example.test/mfa");
+        assertThatCode(() -> service().update(command)).doesNotThrowAnyException();
     }
 
     @Test

@@ -56,6 +56,39 @@ class ApolloTotpVerificationMethodHandlerTest {
     private TotpEnrollmentQrGenerator qrGenerator;
     @Mock
     private InteractionTotpEnrollmentStore enrollmentStore;
+    @Mock
+    private org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationChallengeStore challengeStore;
+
+    @Test
+    void sameWindowReplayIsRejectedAndDoesNotRecordSuccess() {
+        // A-13（2026-11-05）：登录路径消费同窗重放守卫——同 credentialId+code 的 SETNX 已存在即拒绝
+        when(credentialRepository.findActive("tenant-a", 42L, VerificationMethod.TOTP.value()))
+                .thenReturn(Optional.of(credential()));
+        when(secretCipher.decrypt("ciphertext")).thenReturn("secret");
+        when(totpCodeVerifier.verify("secret", 123456)).thenReturn(true);
+        when(challengeStore.tryAcquireTotpReplayGuard("11", "123456")).thenReturn(false);
+
+        assertThatThrownBy(() -> handler().verify(request("123456")))
+                .isInstanceOfSatisfying(IamException.class,
+                        exception -> assertThat(exception.code())
+                                .isEqualTo(VerificationErrorCode.VERIFICATION_CODE_INVALID.code()));
+
+        verify(credentialRepository, org.mockito.Mockito.never()).recordSuccess(any(), anyLong(), any());
+    }
+
+    @Test
+    void firstUseAcquiresReplayGuardAndRecordsSuccess() {
+        when(credentialRepository.findActive("tenant-a", 42L, VerificationMethod.TOTP.value()))
+                .thenReturn(Optional.of(credential()));
+        when(secretCipher.decrypt("ciphertext")).thenReturn("secret");
+        when(totpCodeVerifier.verify("secret", 123456)).thenReturn(true);
+        when(challengeStore.tryAcquireTotpReplayGuard("11", "123456")).thenReturn(true);
+
+        handler().verify(request("123456"));
+
+        verify(challengeStore).tryAcquireTotpReplayGuard("11", "123456");
+        verify(credentialRepository).recordSuccess("tenant-a", 11L, FIXED_INSTANT);
+    }
 
     @Test
     void wrongCodeReturnsStableVerificationCodeInvalid() {
@@ -186,8 +219,10 @@ class ApolloTotpVerificationMethodHandlerTest {
     }
 
     private ApolloTotpVerificationMethodHandler handler() {
-        return new ApolloTotpVerificationMethodHandler(totpCodeVerifier, credentialRepository, secretCipher,
-                qrGenerator, enrollmentStore, enrollmentProperties());
+        ApolloTotpVerificationMethodHandler handler = new ApolloTotpVerificationMethodHandler(totpCodeVerifier,
+                credentialRepository, secretCipher, qrGenerator, enrollmentStore, enrollmentProperties());
+        handler.setChallengeStore(challengeStore);
+        return handler;
     }
 
     private static TotpEnrollmentProperties enrollmentProperties() {

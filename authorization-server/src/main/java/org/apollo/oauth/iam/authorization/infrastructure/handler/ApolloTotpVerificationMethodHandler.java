@@ -1,39 +1,27 @@
 package org.apollo.oauth.iam.authorization.infrastructure.handler;
 
-import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
-import com.github.sparkzxl.iam.authentication.OtpVerificationProof;
-import com.github.sparkzxl.iam.authentication.VerificationCommand;
-import com.github.sparkzxl.iam.authentication.VerificationErrorCode;
-import com.github.sparkzxl.iam.authentication.VerificationEvidence;
-import com.github.sparkzxl.iam.authentication.VerificationMethod;
-import com.github.sparkzxl.iam.authentication.VerificationMethodDescriptor;
-import com.github.sparkzxl.iam.authentication.VerificationMethodHandler;
-import com.github.sparkzxl.iam.authentication.VerificationProof;
-import com.github.sparkzxl.iam.authentication.VerificationRequest;
-import com.github.sparkzxl.iam.authentication.VerificationResult;
+import com.github.sparkzxl.iam.authentication.*;
 import com.github.sparkzxl.iam.core.exception.IamException;
+import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.iam.authorization.application.model.TotpEnrollmentQrMaterial;
 import org.apollo.oauth.iam.authorization.application.port.TotpCodeVerifier;
 import org.apollo.oauth.iam.authorization.application.port.TotpEnrollmentQrGenerator;
 import org.apollo.oauth.iam.authorization.application.port.VerificationSecretCipher;
-import org.apollo.oauth.iam.authorization.domain.model.VerificationCredential;
-import org.apollo.oauth.iam.authorization.domain.repository.UserVerificationCredentialRepository;
+import org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationChallengeStore;
 import org.apollo.oauth.iam.authorization.application.service.InteractionTotpEnrollmentStore;
 import org.apollo.oauth.iam.authorization.domain.model.InteractionTotpEnrollment;
+import org.apollo.oauth.iam.authorization.domain.model.VerificationCredential;
+import org.apollo.oauth.iam.authorization.domain.repository.UserVerificationCredentialRepository;
 import org.apollo.oauth.iam.authorization.infrastructure.properties.TotpEnrollmentProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.*;
 
 /**
  * <p>
@@ -68,6 +56,7 @@ public class ApolloTotpVerificationMethodHandler implements VerificationMethodHa
     private final TotpEnrollmentQrGenerator qrGenerator;
     private final InteractionTotpEnrollmentStore enrollmentStore;
     private final TotpEnrollmentProperties enrollmentProperties;
+    private SensitiveOperationChallengeStore challengeStore;
 
     /**
      * 创建 TOTP 附加验证处理器。
@@ -94,6 +83,18 @@ public class ApolloTotpVerificationMethodHandler implements VerificationMethodHa
         this.enrollmentStore = Objects.requireNonNull(enrollmentStore, "enrollmentStore must not be null");
         this.enrollmentProperties = Objects.requireNonNull(enrollmentProperties,
                 "enrollmentProperties must not be null");
+    }
+
+    /**
+     * 消费 TOTP 同窗重放守卫（A-13，2026-11-05）：登录路径与 step-up 路径共用
+     * 时间步 SETNX（键含 credentialId+code，TTL 30s）；未装配（无 Redis 部署形态）
+     * 降级放行并告警，不阻断登录主链路。
+     *
+     * @param challengeStore 挑战存储端口参数，不允许为空
+     */
+    @Autowired(required = false)
+    public void setChallengeStore(SensitiveOperationChallengeStore challengeStore) {
+        this.challengeStore = Objects.requireNonNull(challengeStore, "challengeStore");
     }
 
     /**
@@ -160,6 +161,11 @@ public class ApolloTotpVerificationMethodHandler implements VerificationMethodHa
         if (!verified) {
             credentialRepository.recordFailure(credential.tenantId(), credential.id(), request.now());
             throw rejected("TOTP verification failed");
+        }
+        if (challengeStore != null
+                && !challengeStore.tryAcquireTotpReplayGuard(String.valueOf(credential.id()), value)) {
+            // A-13（2026-11-05）：同窗同码已被消费（登录与 step-up 共用守卫），拒绝重放
+            throw rejected("TOTP code already used");
         }
         credentialRepository.recordSuccess(credential.tenantId(), credential.id(), request.now());
         return result(request);

@@ -165,7 +165,15 @@ public class ApplicationVerificationPolicyAdministrationService {
 
     private static String normalizeGuidanceUrl(String value) {
         String normalized = trimToMax(value, 512, "引导地址");
-        if (normalized == null || normalized.startsWith("/")) {
+        if (normalized == null) {
+            return null;
+        }
+        // A-22（2026-11-05）：`//evil.com` 是协议相对地址（浏览器按当前协议跳外部域），
+        // 不能按站内路径放行；仅接受单个 `/` 开头的站内路径或显式 HTTP(S) 绝对地址
+        if (normalized.startsWith("//") || normalized.startsWith("\\")) {
+            throw new IllegalArgumentException("引导地址不允许协议相对地址（// 或 \\ 开头）");
+        }
+        if (normalized.startsWith("/")) {
             return normalized;
         }
         try {

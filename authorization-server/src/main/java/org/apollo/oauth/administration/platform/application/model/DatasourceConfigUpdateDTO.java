@@ -10,6 +10,7 @@ import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 import lombok.*;
 import lombok.experimental.Accessors;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * <p>
@@ -67,6 +68,8 @@ public class DatasourceConfigUpdateDTO implements Serializable {
 
     @ApiModelProperty(value = "数据源密码，留空表示不修改")
     @Size(max = 255, message = "数据源密码长度不能超过255")
+    // A-14（2026-11-05）：WRITE_ONLY——请求体可绑定，@HttpRequestLog 的 Jackson 序列化不输出明文
+    @JsonProperty(value = "password", access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     @ApiModelProperty(value = "是否启用（1是0否）")

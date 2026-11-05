@@ -1,5 +1,6 @@
 package org.apollo.oauth.administration.principal.application.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.github.sparkzxl.core.entity.UploadFileModel;
 import java.util.List;
 
@@ -55,6 +56,8 @@ public class UserSaveDTO extends CustomDTO<Long> implements Serializable {
 
     @ApiModelProperty("密码")
     @NotEmpty(message = "密码不能为空")
+    // A-14（2026-11-05）：WRITE_ONLY——请求体可绑定，@HttpRequestLog 的 Jackson 序列化不输出明文
+    @JsonProperty(value = "password", access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     @ApiModelProperty("组织id")
