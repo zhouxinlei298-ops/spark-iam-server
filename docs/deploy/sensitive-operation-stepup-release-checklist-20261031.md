@@ -1,7 +1,7 @@
 # 敏感操作 MFA 二次验证发布核对单（051）
 
 - 日期：2026-10-31（初版）· **2026-11-01 复核更新（对应 server `896c375` / web `ed7f228`、`d39dc82`、`8f78a48`）**
-- 状态：**待执行**（随 spark-iam-server + spark-user-web 同批发版）
+- 状态：**已发布开发环境（2026-11-04，spark-iam-server + spark-user-web 同批）**；§4 发布后验收尚待逐条回填（可先按 §7.3 用 localhost 端口转发验证 Tier-1）
 - 关联：[051 方案](../implementation-plans/051-sensitive-operation-stepup-plan-20261031.md)（§13/§14/§15 实施、§16 评审修复、§17 真机演练与修复记录）
 - 档位：**enforce-only**（缺证据一律 403，无运行期免验证开关）
 
@@ -170,6 +170,16 @@ dev Nacos `172.16.200.201:8848` / ns `998b79c4-…` 下，`interaction-completio
 ### 7.4 dev 发布顺序
 
 SQL（7.1） → spark-user-web → spark-iam-server（回执端点） → apollo-iam-server（门，最后）。1→2 之间 P0 操作短暂 403 属预期。
+
+### 7.5 dev 发布记录
+
+- 2026-11-04：用户确认 051 已按「spark-iam-server + spark-user-web 同批」发布至开发环境（`apollo-dev`）。
+- 本次记录仅说明发布动作完成，**不等同于 §4 验收通过**；下列回填仍需在 dev 逐条执行并留证：
+  - §4 主链路：Tier-2（TOTP）、Tier-1（Passkey，按 §7.3 走 localhost 端口转发）、无 Passkey 原地注册、强度不足语义；
+  - §4 拒绝与安全：enforce-only 403、重放、D6 最后因子、已下线端点 404、日志脱敏；
+  - §4 审计与上下文：四类审计事件、B7 租户切换失效、跨租户、附录 B 回填计数；
+  - §4 回归抽样：20 个受控端点抽检 + 密码登录/Passkey 登录回归。
+- 若发布过程中执行了 7.1 的 SQL（0012、0008）与附录 B 回填，应把实际执行时间、脚本 SHA 与后验结果补到本节；未执行时需确认 dev 库已由其它批次覆盖，避免协议热路径 `Unknown column`。
 
 ## 附录 A：管理端因子覆盖率统计 SQL
 

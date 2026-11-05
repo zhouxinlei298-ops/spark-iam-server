@@ -1,7 +1,7 @@
 # 051 敏感操作 MFA 二次验证闭环方案
 
 - 日期：2026-10-31
-- 状态：M1+M2+M3 已实施并验收通过；**enforce-only 已固化（②-a 用户裁决，`f4cc0e7`）——缺证据一律 403，无运行期免验证能力（D7）**；D5 审计删除端点已下线（③-e 裁决）、D10/P2 后置评估（③-e 裁决）；真机演练：SQL 工单全链路 + Tier-1 ACR_UNAVAILABLE 拒绝 + enforce-only 拒绝（live）；**2026-10-31 全量代码评审修复见 §16（2 个绕过端点、Passkey 端到端断链、前端伪报成功等 19 项）**；**2026-11-01 §16 修复后本地真机演练见 §17：首轮发现 R1–R9；同日第二轮全部修复并复测通过（§17.5）；R2 最终按用户裁决改为「按链路拆分」（§17.6）——共享路径零改动 + 步进专用 `ForStepUp` 方法 + 独立 WebAuthn 存储，跨租户 Tier-1/Tier-2 与 Passkey 登录回归均真机通过（server 2178 + bff 175 全绿）；改动未提交；新发现应用接口明文下发有效 appSecret，用户裁决暂不动、后置（方案已定，见 §17.5）**
+- 状态：M1+M2+M3 已实施并验收通过；**enforce-only 已固化（②-a 用户裁决，`f4cc0e7`）——缺证据一律 403，无运行期免验证能力（D7）**；D5 审计删除端点已下线（③-e 裁决）、D10/P2 后置评估（③-e 裁决）；真机演练：SQL 工单全链路 + Tier-1 ACR_UNAVAILABLE 拒绝 + enforce-only 拒绝（live）；**2026-10-31 全量代码评审修复见 §16（2 个绕过端点、Passkey 端到端断链、前端伪报成功等 19 项）**；**2026-11-01 §16 修复后本地真机演练见 §17：首轮发现 R1–R9；同日第二轮全部修复并复测通过（§17.5）；R2 最终按用户裁决改为「按链路拆分」（§17.6）——共享路径零改动 + 步进专用 `ForStepUp` 方法 + 独立 WebAuthn 存储，跨租户 Tier-1/Tier-2 与 Passkey 登录回归均真机通过（server 2178 + bff 175 全绿）；该批改动已提交（`896c375`）；新发现应用接口明文下发有效 appSecret，用户裁决暂不动、后置（方案已定，见 §17.5）**；**2026-11-04 已随 spark-user-web 同批发布至开发环境（见[发布核对单 §7.5](../deploy/sensitive-operation-stepup-release-checklist-20261031.md#75-dev-发布记录)），dev 发布后验收待回填**
 - M1 提交：spark-iam-server（见本仓提交）、spark-user-web（见该仓提交）
 - 关联：`spark-iam/docs/implementation-plans/041-next-stage-milestones-20261019.md`（"敏感操作要求适当强度的重新验证"既定方向）；`050-introspection-scope-registration-plan-20261029.md`（管理面 CAS 先例）
 - 图：[闭环时序图](../diagrams/051-sensitive-operation-stepup-plan-20261031.drawio) · [交互状态机](../diagrams/051-sensitive-operation-stepup-interaction-20261031.drawio)（均在 [docs/diagrams](../diagrams/)，含 .svg/.png 导出物）
