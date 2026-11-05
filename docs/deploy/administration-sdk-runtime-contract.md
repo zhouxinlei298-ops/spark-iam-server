@@ -1,9 +1,11 @@
 # Administration SDK 运行时契约（provider / consumer 双侧前提）
 
-- 状态：**Active（2026-10-18）**，由「Administration SDK 标准收敛与旧消费方专有适配清理」实施落地。
+- 状态：**Active（2026-10-18）**，由「Administration SDK 标准收敛与旧消费方专有适配清理」实施落地；
+  2026-11-05（U1/A-23）HTTP 契约面路径硬切至 `/internal/api/v1/**` 并新增 SDK Bearer 边界。
 - 适用仓库：`spark-iam-server`（提供方，`integrations` + `authorization-server`）。
 - 关联材料：[Administration SDK 标准收敛评估与设计](../implementation-plans/030-administration-sdk-standard-convergence-20261014.md) §5.2/§5.5/§5.6/§8.3、
-  [ADR-0006](../knowledge-base/oauth-server-ddd/adr/0006-administration-multi-protocol-clients.md)。
+  [ADR-0006](../knowledge-base/oauth-server-ddd/adr/0006-administration-multi-protocol-clients.md)、
+  [安全修复计划 A-23](../implementation-plans/pending/0011-security-remediation-plan-20261105.md)。
 
 ## 1. 为什么需要这份契约
 
@@ -73,7 +75,21 @@
 | `InvocationContext` 绑定 | 由 `administration-spring-boot-starter` 的 `AdministrationInvocationContextAutoConfiguration` 完成 | 宿主不再手工 `new InvocationContext(...)`；`sparkzxl-core` 为 optional 依赖 |
 | 身份来源可信 | 租户/主体来自 BFF 会话或等价可信来源，**不得**用固定 mock 租户 | mock 租户会成为 Dubbo 线的声明值并被服务端采信 |
 
-### 3.1 调用上下文派生规则
+### 3.1 HTTP 传输前提（2026-11-05，U1/A-23 硬切）
+
+HTTP 传输（`transport: http`）的契约路径已从 `/admin/api/v1/**` **硬切**为 `/internal/api/v1/**`
+（`AdministrationPaths.ROOT`），**无旧路径别名**：旧路径一律 404。工作区当前无 HTTP 传输消费方
+（P0-1 结论，均为 dubbo），硬切不构成兼容窗口。接入 HTTP 传输的消费方必须满足：
+
+| 前提 | 要求 | 说明 |
+| --- | --- | --- |
+| Bearer 凭证 | 每次调用携带**调用方用户** Access Token（`InvocationContext.bearerToken` 自动透传） | 拒绝 `client_credentials` 令牌；不检查 `userType`（用户级授权由消费方负责） |
+| resource 绑定 | 客户端绑定的 resource indicator = `spark-iam.sdk.resource`，授权属性 `authorized_resource` 必须命中 | resource 不匹配一律 403（`RESOURCE_MISMATCH`），console resource 同样拒绝 |
+| scope 要求 | 查询类端点要求 read scope（默认 `iam.admin.read`），写端点要求 write scope（默认 `iam.admin.write`） | `:page`/`:list`/`:tree` 等查询动作按 read；未登记动作按 write（fail-closed） |
+| 租户来源 | 服务端只取**身份租户**，忽略 `tenantId` 请求头 | 消费方不得依赖租户头 |
+| 网络边界 | `/internal/api/v1/**` 只允许消费方服务所在的内网/同命名空间可达，**不得公网暴露** | 与其余 `/internal/**` 服务 token 面一样按精确路径区分认证模型 |
+
+### 3.2 调用上下文派生规则
 
 starter 用 JDK 动态代理包装实现 `org.apollo.integration.admin.api.**.AdministrationOperations` 的 Bean，
 每次调用前从宿主标准请求上下文派生并绑定 `InvocationContext`，调用结束后恢复旧值（异常路径同样恢复）：
@@ -96,6 +112,10 @@ Dubbo 线的上下文传递仍由框架 `RequestContextFilter` 整包传播 `Req
 | `spark.iam-server.administration.http-base-url` | 无 | `transport=http` 时必填 |
 | `spark.iam-server.administration.http-connect-timeout-ms` / `http-read-timeout-ms` | `3000` / `10000` | HTTP 传输超时 |
 | `apollo.administration.reveal.registered-callers` | `apollo-iam-server-dubbo` | 受保护字段揭示的调用方登记（provider 侧） |
+| `spark-iam.sdk.enabled` | `true` | provider 侧 SDK Bearer 边界装配开关；仅用于显式下线该面的部署形态（配合网络层不暴露 `/internal/api/v1/**`） |
+| `spark-iam.sdk.resource` | 无（enforce 时必填） | provider 侧 SDK 面 resource indicator（如 `https://<issuer>/internal/api/v1`）；`enforce-resource=true` 时缺失**启动失败** |
+| `spark-iam.sdk.enforce-resource` | `true` | resource/scope 强制校验（目标态）；迁移观察模式置 `false`（不匹配只告警不拒绝），上线完成后必须关闭 |
+| `spark-iam.sdk.read-scope` / `spark-iam.sdk.write-scope` | `iam.admin.read` / `iam.admin.write` | SDK 面读/写端点所需 scope 名 |
 
 ## 5. 验收门禁
 
@@ -107,6 +127,8 @@ Dubbo 线的上下文传递仍由框架 `RequestContextFilter` 整包传播 `Req
 | provider 运行时前提 | `AdministrationDubboRuntimeContractTest` |
 | 错误码不漂移 | `AdministrationExceptionCodeRegistrationGuardTest` |
 | 揭示准入 | `ProtectedFieldRevealApplicationServiceTest`、`ProtectedFieldRevealAdministrationOperationsDubboImplTest`、`ConfiguredRevealCallerRegistryTest` |
+| SDK 路径契约 | `AdministrationApiPathParityTest`（客户端路径↔服务端映射）、`ControllerRouteBaselineArchitectureTest` / `PhaseZeroArchitectureBaselineTest`（路由基线） |
+| SDK Bearer 边界 | `IamSdkBearerInterceptorTest`（负向矩阵/读写分类/观察模式/审计）、`IamSdkBearerBoundaryIntegrationTest`（无 Bearer 403、普通用户 200、console resource 403、`tenantId` 头忽略、旧路径 `/admin/api/v1/**` 404） |
 
 ## 6. 已知框架侧风险（需在框架仓库确认）
 

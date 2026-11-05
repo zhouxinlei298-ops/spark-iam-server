@@ -63,7 +63,7 @@ class HttpUserAdministrationOperationsTest {
 
         ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
         verify(restOperations).exchange(uri.capture(), eq(HttpMethod.POST), any(HttpEntity.class), eq(String.class));
-        assertThat(uri.getValue().toString()).endsWith("/admin/api/v1/users:page");
+        assertThat(uri.getValue().toString()).endsWith("/internal/api/v1/users:page");
         assertThat(result.getRecords()).hasSize(1);
         assertThat(result.getTotal()).isEqualTo(1);
     }
@@ -77,7 +77,7 @@ class HttpUserAdministrationOperationsTest {
 
         ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
         verify(restOperations).exchange(uri.capture(), eq(HttpMethod.POST), any(HttpEntity.class), eq(String.class));
-        assertThat(uri.getValue().toString()).endsWith("/admin/api/v1/users");
+        assertThat(uri.getValue().toString()).endsWith("/internal/api/v1/users");
         assertThat(id).isEqualTo(42L);
     }
 
@@ -90,7 +90,7 @@ class HttpUserAdministrationOperationsTest {
 
         ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
         verify(restOperations).exchange(uri.capture(), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class));
-        assertThat(uri.getValue().toString()).endsWith("/admin/api/v1/users/7");
+        assertThat(uri.getValue().toString()).endsWith("/internal/api/v1/users/7");
         assertThat(result.getId()).isEqualTo(7L);
     }
 

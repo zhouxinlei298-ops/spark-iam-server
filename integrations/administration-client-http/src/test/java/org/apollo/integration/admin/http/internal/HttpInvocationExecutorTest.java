@@ -52,7 +52,7 @@ import static org.mockito.Mockito.when;
 class HttpInvocationExecutorTest {
 
     private static final String BASE = "http://apollo.test";
-    private static final String PATH = "/admin/api/v1/dictionaries:list";
+    private static final String PATH = "/internal/api/v1/dictionaries:list";
 
     @Mock
     private RestOperations restOperations;
@@ -129,7 +129,7 @@ class HttpInvocationExecutorTest {
         // 模拟  返回 response.sendError(403)：Spring Boot 产生默认错误 JSON，而不是 R<T> 业务信封。
         String body = "{\"timestamp\":\"2026-07-27T10:00:00.000+00:00\","
                 + "\"status\":403,\"error\":\"Forbidden\","
-                + "\"message\":\"Access Denied\",\"path\":\"/admin/api/v1/users\"}";
+                + "\"message\":\"Access Denied\",\"path\":\"/internal/api/v1/users\"}";
         stubHttpErrorWithBody(HttpStatus.FORBIDDEN, body);
 
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
@@ -141,7 +141,7 @@ class HttpInvocationExecutorTest {
     void springBootDefaultErrorJsonWithoutMessageFallsBackToErrorField() {
         // 未启用 server.error.include-message 时，只存在 "error" 字段（HTTP 原因短语）。
         String body = "{\"timestamp\":\"2026-07-27T10:00:00.000+00:00\","
-                + "\"status\":403,\"error\":\"Forbidden\",\"path\":\"/admin/api/v1/users\"}";
+                + "\"status\":403,\"error\":\"Forbidden\",\"path\":\"/internal/api/v1/users\"}";
         stubHttpErrorWithBody(HttpStatus.FORBIDDEN, body);
 
         assertThatThrownBy(() -> executor.postForObject(PATH, Collections.emptyMap(), String.class))
@@ -253,7 +253,7 @@ class HttpInvocationExecutorTest {
 
         executor.getForObject(PATH, Map.class);
 
-        assertThat(captor.getValue().toString()).startsWith("http://apollo.test/admin/api/v1/dictionaries:list");
+        assertThat(captor.getValue().toString()).startsWith("http://apollo.test/internal/api/v1/dictionaries:list");
     }
 
     @Test

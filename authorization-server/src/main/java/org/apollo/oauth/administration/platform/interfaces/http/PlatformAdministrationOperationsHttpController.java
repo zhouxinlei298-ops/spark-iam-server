@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @ResponseResult
 @RestController
-@RequestMapping("/admin/api/v1")
+@RequestMapping("/internal/api/v1")
 @RequiredArgsConstructor
 public class PlatformAdministrationOperationsHttpController {
 

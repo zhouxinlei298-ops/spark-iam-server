@@ -63,6 +63,11 @@ spark:
       http-base-url: http://127.0.0.1:8701
 ```
 
+HTTP 传输的契约路径是 `/internal/api/v1/**`（2026-11-05 自 `/admin/api/v1/**` 硬切，无旧路径别名），
+由 SDK Bearer 边界保护：调用方用户 Bearer 必须命中 sdk resource 并携带所需 scope
+（查询 `iam.admin.read`、写入 `iam.admin.write`），租户只取身份租户；前提与配置键见
+[Administration SDK 运行时契约 §3.1](../deploy/administration-sdk-runtime-contract.md)。
+
 传输、调用上下文、错误码和 Dubbo 运行时前提见
 [Administration SDK 运行时契约](../deploy/administration-sdk-runtime-contract.md)。
 

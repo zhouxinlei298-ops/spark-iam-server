@@ -39,7 +39,7 @@
         },
         {
           "value": "http",
-          "description": "HTTP client (administration-client-http) against /admin/api/v1/** endpoints. Requires http-base-url."
+          "description": "HTTP client (administration-client-http) against /internal/api/v1/** endpoints (Bearer + sdk resource boundary). Requires http-base-url."
         }
       ]
     }

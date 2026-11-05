@@ -57,7 +57,7 @@ class HttpDictionaryAdministrationOperationsTest {
 
         ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
         verify(restOperations).exchange(uri.capture(), eq(HttpMethod.POST), any(HttpEntity.class), eq(String.class));
-        assertThat(uri.getValue().toString()).endsWith("/admin/api/v1/dictionaries:list");
+        assertThat(uri.getValue().toString()).endsWith("/internal/api/v1/dictionaries:list");
         assertThat(result).hasSize(1);
     }
 

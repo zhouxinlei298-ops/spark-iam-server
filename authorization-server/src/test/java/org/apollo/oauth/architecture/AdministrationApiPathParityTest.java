@@ -33,7 +33,7 @@ class AdministrationApiPathParityTest {
         Set<String> serverRoutes = new TreeSet<>();
         Pattern mapping = Pattern.compile("@(Get|Post|Delete|Put|Patch)Mapping\\(\"([^\"]+)\"\\)");
         for (String source : AdministrationApiSourceSupport.sources(Paths.get("src/main/java/org/apollo/oauth/administration")).values()) {
-            if (!source.contains("@RequestMapping(\"/admin/api/v1\")")) { continue; }
+            if (!source.contains("@RequestMapping(\"/internal/api/v1\")")) { continue; }
             Matcher mappings = mapping.matcher(source);
             while (mappings.find()) { serverRoutes.add(mappings.group(1).toUpperCase(Locale.ROOT) + " " + mappings.group(2)); }
         }

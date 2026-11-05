@@ -57,7 +57,7 @@ class HttpAreaAdministrationOperationsTest {
 
         ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
         verify(restOperations).exchange(uri.capture(), eq(HttpMethod.POST), any(HttpEntity.class), eq(String.class));
-        assertThat(uri.getValue().toString()).endsWith("/admin/api/v1/areas:list");
+        assertThat(uri.getValue().toString()).endsWith("/internal/api/v1/areas:list");
         assertThat(result).hasSize(1);
     }
 
@@ -71,7 +71,7 @@ class HttpAreaAdministrationOperationsTest {
 
         ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
         verify(restOperations).exchange(uri.capture(), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class));
-        assertThat(uri.getValue().toString()).contains("/admin/api/v1/areas:tree");
+        assertThat(uri.getValue().toString()).contains("/internal/api/v1/areas:tree");
         assertThat(uri.getValue().toString()).contains("level=1");
         assertThat(result).hasSize(1);
     }

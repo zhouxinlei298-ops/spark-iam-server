@@ -31,7 +31,7 @@ import static org.apollo.oauth.administration.shared.interfaces.http.Administrat
 @Slf4j
 @ResponseResult
 @RestController
-@RequestMapping("/admin/api/v1")
+@RequestMapping("/internal/api/v1")
 @RequiredArgsConstructor
 public class OrganizationGroupAdministrationOperationsHttpController {
 

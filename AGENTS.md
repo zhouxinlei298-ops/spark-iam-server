@@ -79,11 +79,15 @@
 路由前缀即安全边界，未在架构基线中声明的前缀一律视为越界。
 
 - 对外 HTTP 接口只能落在已声明前缀内：`/oauth/**`（授权服务器协议）、`/.well-known/**`（发现）、
-  `/bff/**`（BFF）、`/admin/**`（管理面，以及已登录用户对自身凭证的自服务操作）。
+  `/bff/**`（BFF）、`/admin/**`（管理面，以及已登录用户对自身凭证的自服务操作）、
+  `/internal/api/v1/**`（HTTP 管理 SDK 契约面，2026-11-05 自 `/admin/api/v1/**` 硬切迁移，无旧路径别名）。
 - 禁止新增 `/api/**`、`/passkey/**`、`/authenticators/**` 等未声明前缀。历史遗留的裸前缀
   （`/password-security`、`/user-role-relation`、`/social-provider-secret-audit`、`/openapi/sms`）
   只允许维护，不得复制此形态；迁移它们必须与前端同批发布。`/internal/**` 仅用于服务间入口
-  （例如 BFF 到授权服务器的安全审计上报），不得被浏览器或管理面复用。
+  （例如 BFF 到授权服务器的安全审计上报），不得被浏览器或管理面复用；唯一例外是
+  `/internal/api/v1/**`——HTTP 管理 SDK 契约（用户 Bearer + sdk resource/scope，不检查
+  `userType`，租户取身份租户），由 `IamSdkBearerInterceptor` 独立保护，不得与其他 `/internal/**`
+  服务 token 面共用拦截器或认证模型。
 - 基础路径统一为 `/admin/<域>/<资源>`：域段与本项目的 DDD 包对齐
   （`authentication`、`application`、`platform`、`protection`、`observability` 等），资源段使用 kebab-case，
   同一资源保持单复数与命名一致。

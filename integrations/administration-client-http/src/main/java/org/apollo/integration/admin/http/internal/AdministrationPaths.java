@@ -3,10 +3,10 @@ package org.apollo.integration.admin.http.internal;
 /**
  * Central registry of the HTTP resource paths consumed by the administration proxies.
  *
- * <p>The paths live under the versioned {@code /admin/api/v1} sub-tree so they are
- * distinct from the legacy BFF-facing controllers (which use ad-hoc DTOs under
- * {@code /admin/{resource}}). The legacy controllers speak their own request/response
- * model and are out of scope for the multi-protocol contract; these paths are the
+ * <p>The paths live under the versioned {@code /internal/api/v1} sub-tree（2026-11-05
+ * 自 {@code /admin/api/v1} 硬切迁移，无旧路径别名），由
+ * {@code IamSdkBearerInterceptor} 独立承载 SDK Bearer 边界，与 console 管理面
+ * {@code /admin/{resource}} 完全分离。
  * /**
  * 管理Paths。
  *
@@ -18,7 +18,7 @@ public final class AdministrationPaths {
     /**
      * 根
      */
-    public static final String ROOT = "/admin/api/v1";
+    public static final String ROOT = "/internal/api/v1";
 
     private AdministrationPaths() {
     }

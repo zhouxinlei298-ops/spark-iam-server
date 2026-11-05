@@ -62,7 +62,7 @@ class RoleAdministrationOperationsHttpControllerTest {
         RoleResult record = RoleResult.builder().id(1L).name("admin").build();
         when(operations.pageRoles(any(RolePageQuery.class)))
                 .thenReturn(PageResult.of(Collections.singletonList(record), 1, 1, 10));
-        mockMvc.perform(post("/admin/api/v1/roles:page")
+        mockMvc.perform(post("/internal/api/v1/roles:page")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(RolePageQuery.builder().current(1).size(10).build())))
                 .andExpect(status().isOk())
@@ -72,7 +72,7 @@ class RoleAdministrationOperationsHttpControllerTest {
     @Test
     void saveRoleRoutesBarePathAndReturnsId() throws Exception {
         when(operations.saveRole(any(RoleSaveCommand.class))).thenReturn(RoleWriteResult.of(7L));
-        mockMvc.perform(post("/admin/api/v1/roles")
+        mockMvc.perform(post("/internal/api/v1/roles")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(RoleSaveCommand.builder().name("operator").build())))
                 .andExpect(status().isOk())
@@ -82,7 +82,7 @@ class RoleAdministrationOperationsHttpControllerTest {
     @Test
     void deleteRoleReturningFalseIsWrappedAsFailure() throws Exception {
         when(operations.deleteRoleById(3L)).thenReturn(RoleActionResult.of(Boolean.FALSE));
-        mockMvc.perform(delete("/admin/api/v1/roles/3"))
+        mockMvc.perform(delete("/internal/api/v1/roles/3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(false));
     }

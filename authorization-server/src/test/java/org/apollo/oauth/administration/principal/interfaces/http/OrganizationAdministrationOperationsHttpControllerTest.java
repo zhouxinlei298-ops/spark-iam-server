@@ -63,7 +63,7 @@ class OrganizationAdministrationOperationsHttpControllerTest {
         OrganizationResult record = OrganizationResult.builder().id(10L).label("root").build();
         when(operations.pageOrganizations(any(OrganizationPageQuery.class)))
                 .thenReturn(PageResult.of(Collections.singletonList(record), 1, 1, 10));
-        mockMvc.perform(post("/admin/api/v1/organizations:page")
+        mockMvc.perform(post("/internal/api/v1/organizations:page")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(OrganizationPageQuery.builder().current(1).size(10).build())))
                 .andExpect(status().isOk())
@@ -74,7 +74,7 @@ class OrganizationAdministrationOperationsHttpControllerTest {
     @Test
     void parentIdsRoutesThroughCombinedPathVariableAndAction() throws Exception {
         when(operations.findAllParentIds(eq(5L))).thenReturn(Arrays.asList(1L, 3L, 5L));
-        mockMvc.perform(get("/admin/api/v1/organizations/5:parent-ids"))
+        mockMvc.perform(get("/internal/api/v1/organizations/5:parent-ids"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.result[0]").value(1))
@@ -84,7 +84,7 @@ class OrganizationAdministrationOperationsHttpControllerTest {
     @Test
     void countOrganizationsRoutesAndWrapsLongResult() throws Exception {
         when(operations.countOrganizations(any(OrganizationQuery.class))).thenReturn(OrganizationCountResult.of(42L));
-        mockMvc.perform(post("/admin/api/v1/organizations:count")
+        mockMvc.perform(post("/internal/api/v1/organizations:count")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(OrganizationQuery.builder().build())))
                 .andExpect(status().isOk())

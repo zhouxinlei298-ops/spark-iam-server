@@ -71,7 +71,7 @@ class UserAdministrationOperationsHttpControllerTest {
         when(operations.pageUsers(any(UserPageQuery.class)))
                 .thenReturn(PageResult.of(Collections.singletonList(record), 1, 1, 10));
 
-        mockMvc.perform(post("/admin/api/v1/users:page")
+        mockMvc.perform(post("/internal/api/v1/users:page")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 UserPageQuery.builder().current(1).size(10).build())))
@@ -87,7 +87,7 @@ class UserAdministrationOperationsHttpControllerTest {
     void saveUserReturnsIdWrappedAsSuccess() throws Exception {
         when(operations.saveUser(any(UserSaveCommand.class))).thenReturn(UserWriteResult.of(42L));
 
-        mockMvc.perform(post("/admin/api/v1/users")
+        mockMvc.perform(post("/internal/api/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 UserSaveCommand.builder().username("bob").build())))
@@ -100,7 +100,7 @@ class UserAdministrationOperationsHttpControllerTest {
     void getUserByIdRoutesThroughPathSegment() throws Exception {
         when(operations.getUserById(7L)).thenReturn(UserResult.builder().id(7L).build());
 
-        mockMvc.perform(get("/admin/api/v1/users/7"))
+        mockMvc.perform(get("/internal/api/v1/users/7"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.result.id").value(7));
@@ -110,7 +110,7 @@ class UserAdministrationOperationsHttpControllerTest {
     void deleteReturningFalseIsWrappedAsFailure() throws Exception {
         when(operations.deleteUserById(9L)).thenReturn(UserActionResult.of(Boolean.FALSE));
 
-        mockMvc.perform(delete("/admin/api/v1/users/9"))
+        mockMvc.perform(delete("/internal/api/v1/users/9"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(false));
     }
@@ -119,7 +119,7 @@ class UserAdministrationOperationsHttpControllerTest {
     void updateUserUsesPathIdAsCommandId() throws Exception {
         when(operations.updateUser(any(UserUpdateCommand.class))).thenReturn(UserWriteResult.of(8L));
 
-        mockMvc.perform(post("/admin/api/v1/users/8")
+        mockMvc.perform(post("/internal/api/v1/users/8")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(UserUpdateCommand.builder()
                                 .username("alice")
@@ -136,7 +136,7 @@ class UserAdministrationOperationsHttpControllerTest {
     void changePasswordUsesPathIdAsCommandId() throws Exception {
         when(operations.changePassword(any(ChangePasswordCommand.class))).thenReturn(UserActionResult.of(Boolean.TRUE));
 
-        mockMvc.perform(post("/admin/api/v1/users/8:change-password")
+        mockMvc.perform(post("/internal/api/v1/users/8:change-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(ChangePasswordCommand.builder()
                                 .password("secret")

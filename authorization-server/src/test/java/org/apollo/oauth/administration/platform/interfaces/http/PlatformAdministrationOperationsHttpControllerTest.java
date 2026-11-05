@@ -71,7 +71,7 @@ class PlatformAdministrationOperationsHttpControllerTest {
         when(dictionaryOperations.listDictionaries(any(DictionaryQuery.class)))
                 .thenReturn(Collections.singletonList(entry));
 
-        mockMvc.perform(post("/admin/api/v1/dictionaries:list")
+        mockMvc.perform(post("/internal/api/v1/dictionaries:list")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 DictionaryQuery.builder().dataType("user_status").build())))
@@ -88,7 +88,7 @@ class PlatformAdministrationOperationsHttpControllerTest {
         when(areaOperations.areaTree(any(AreaQuery.class)))
                 .thenReturn(Collections.singletonList(AreaTreeResult.builder().id(1L).build()));
 
-        mockMvc.perform(get("/admin/api/v1/areas:tree").param("level", "1"))
+        mockMvc.perform(get("/internal/api/v1/areas:tree").param("level", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.result[0].id").value(1));
@@ -101,7 +101,7 @@ class PlatformAdministrationOperationsHttpControllerTest {
         when(areaOperations.listAreas(any(AreaQuery.class)))
                 .thenReturn(Collections.singletonList(AreaResult.builder().id(2L).build()));
 
-        mockMvc.perform(post("/admin/api/v1/areas:list")
+        mockMvc.perform(post("/internal/api/v1/areas:list")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 AreaQuery.builder().level(2).build())))

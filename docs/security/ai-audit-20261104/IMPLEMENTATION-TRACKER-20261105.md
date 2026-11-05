@@ -10,7 +10,7 @@
 | 单元 | 内容 | 依赖 | 状态 |
 |---|---|---|---|
 | U0 | 盘点与冻结 | 无 | ✅ 完成（2026-11-05，见 0012 Phase 0） |
-| U1 | SDK 路径硬切 `/internal/api/v1/**` + SDK 拦截器 | U0 | ⬜ |
+| U1 | SDK 路径硬切 `/internal/api/v1/**` + SDK 拦截器 | U0 | ✅ 完成（2026-11-05，偏差见 U1 小节） |
 | U2 | B1 止血（裸前缀/租户头/BFF master 签名/nginx 头） | U0（可与 U1 并行） | ⬜ |
 | U3 | 自服务双前缀 `/me/**` + 自服务拦截器 | U0 | ⬜ |
 | U4 | BFF `/bff/me/**` + 前端切 `/me`（spark-user-web 分支） | U3 | ⬜ |
@@ -44,18 +44,28 @@
 
 ---
 
-## U1 SDK 路径硬切（A-23 后端）
+## U1 SDK 路径硬切（A-23 后端）— ✅ 完成（2026-11-05）
 
 **改动**（0012 §3.1，按 U0 结论去掉别名）：
-- [ ] `integrations/administration-client-http/.../AdministrationPaths.java`：`ROOT = "/internal/api/v1"`
-- [ ] 8 个 `*AdministrationOperationsHttpController`：`@RequestMapping("/internal/api/v1")`（单映射，无旧别名）
-- [ ] 新增 `SdkApiBoundaryProperties`（`spark-iam.sdk.resource` 必填、`enabled`、read/write scope、`enforce-resource` 观察模式开关，默认 true）
-- [ ] 新增 `IamSdkBearerInterceptor`：仅匹配 `/internal/api/v1/**`；Bearer+active+非 client_credentials+身份租户绑定（忽略 `tenantId` 头）+ sdk resource/scope+**不检查 userType**+审计 `clientId/userType/tenantId/path`
-- [ ] `SpringWebConfiguration` 注册（order -100）
-- [ ] `docs/deploy/administration-sdk-runtime-contract.md`、`docs/guides/administration-user-page-rbac-sdk.md` 路径与网络前提更新；`apollo-iam-server` 架构文档两处 `/admin/api/v1` 引用同批改
-- [ ] 路由基线测试 + SDK 拦截器正负向测试；`/admin/api/v1/**` 404 测试
+- [x] `integrations/administration-client-http/.../AdministrationPaths.java`：`ROOT = "/internal/api/v1"`
+- [x] 8 个 `*AdministrationOperationsHttpController`：`@RequestMapping("/internal/api/v1")`（单映射，无旧别名）
+- [x] 新增 `SdkApiBoundaryProperties`（`spark-iam.sdk.resource` 必填、`enabled`、read/write scope、`enforce-resource` 观察模式开关，默认 true）
+- [x] 新增 `IamSdkBearerInterceptor`：仅匹配 `/internal/api/v1/**`；Bearer+active+非 client_credentials+身份租户绑定（忽略 `tenantId` 头）+ sdk resource/scope+**不检查 userType**+审计 `clientId/userType/tenantId/path`
+- [x] `SpringWebConfiguration` 注册（order -100）
+- [x] `docs/deploy/administration-sdk-runtime-contract.md`、`docs/guides/administration-user-page-rbac-sdk.md` 路径与网络前提更新；`apollo-iam-server` 架构文档两处 `/admin/api/v1` 引用同批改（该仓 `feat-1.0` 单独提交）
+- [x] 路由基线测试 + SDK 拦截器正负向测试；`/admin/api/v1/**` 404 测试
 
-**门禁**：SDK 契约测试（客户端路径↔服务端映射）通过；`/admin/api/v1/users:page` 404；`/internal/api/v1/users:page` 无 Bearer 401/403、普通用户 200；console resource 调 SDK 面 403。
+**门禁**：✅ SDK 契约测试（`AdministrationApiPathParityTest` 客户端路径↔服务端映射）通过；`/admin/api/v1/users:page` 404（`IamSdkBearerBoundaryIntegrationTest`）；`/internal/api/v1/users:page` 无 Bearer 403、普通用户 200；console resource 调 SDK 面 403；`tenantId` 头忽略；client_credentials 403；写路径缺 write scope 403。
+
+**实际偏差**：
+1. **审计载体分层**：outbox 事件 `SDK_BOUNDARY_REJECTED` 受框架 `IamAuditAttribute` 闭合 schema 限制，只携带 clientId/tenantId/actorRef + POLICY_ID/POLICY_DECISION/REASON_CODE；**path 与 userType 落 WARN 日志**（`reason/clientId/userType/tenantId/path`），待框架补 path/userType 属性后再入 outbox。观察模式（`enforce-resource=false`）的 resource 不匹配只告警日志，不入 outbox。
+2. **世代校验**：拦截器额外消费 `CredentialGenerationValidator`（optional setter，与 `IamAdminBearerInterceptor` 一致）——SDK 面同为管理面上下文，缺世代会绕过既有严格模式；计划未列，属 10.1 fail-closed 加固。
+3. **read/write 判定**：POST 按路径末端冒号动作白名单（page/list/list-recursive/count/by-code/by-username/by-phone/by-param/by-role/routers/tree/parent-ids 共 12 个）判 read；**未登记动作 fail-closed 按 write**；新增查询动作须同步 `IamSdkBearerInterceptor.READ_ACTIONS`。scope 名默认 `iam.admin.read`/`iam.admin.write`（`spark-iam.sdk.read-scope/write-scope` 可配）。
+4. **部署前置**：`enforce-resource` 默认 true 且 resource 必填 → **未配置 `spark-iam.sdk.resource` 的环境升级即启动失败**；迁移期可显式 `spark-iam.sdk.enforce-resource=false`。已写入 SDK 运行时契约 §3.1/§4；发版时需同步 Nacos/bootstrap 配置与消费方 resource 绑定数据。
+5. **配置冻结基线**：`SdkApiBoundaryProperties` 已登记 `configuration.tsv`；路由冻结 `routes.tsv` 与 `PhaseZeroArchitectureBaselineTest` 基线同步更新。
+6. **存量失败（与 U1 无关，干净树已复验相同）**：`SparkIamMigrationExecutionManifestContractTest`（v2 清单缺 0008）、`AdministrationMutationResultTest`（`UserUpdateCommand.customData` 与断言冲突）、`ApplicationGlobalIdConstraintTest`（baseline not found，环境依赖）。未在本单元处理，待归属单元裁决。
+
+**测试数字**：authorization-server 全量 `Tests run: 2205, Failures: 2, Errors: 2, Skipped: 123`（新增 18 用例：`IamSdkBearerInterceptorTest` 11 + `IamSdkBearerBoundaryIntegrationTest` 7 全绿；失败项=上条存量问题，基线一致）；`administration-client-http` 29/29 绿（路径断言已切）；user-web-bff 175 绿（reactor，未涉及改动）。
 
 ## U2 B1 止血（与 U1 可并行）
 
