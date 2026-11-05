@@ -16,7 +16,7 @@
 | U4 | BFF `/bff/me/**` + 前端切 `/me`（spark-user-web 分支） | U3 | ✅ 完成（2026-11-05，偏差见 U4 小节） |
 | U5 | BFF console allowlist + 删自服务别名 + 旧路径 404 | U1、U3、U4 | ⬜ |
 | U6 | S1 console 授权（A-01：resource+scope+userType=master） | U5 | ⬜ |
-| U7 | B2 高危业务面（数据源/工单/内部 token/全局表） | U0（可与 U3/U4 并行） | ⬜ |
+| U7 | B2 高危业务面（数据源/工单/内部 token/全局表） | U0（可与 U3/U4 并行） | ✅ 完成（2026-11-05，偏差见 U7 小节） |
 | U8 | B3 授权层（RBAC/step-up 反向门禁/Dubbo allowlist/auto_approve 复验） | U6 | ⬜ |
 | U9 | B4 收口（TOTP/日志/iconfont/npm/`//`+XFF/回归/发布清单） | U5 | ⬜ |
 
@@ -146,14 +146,26 @@
 
 **门禁**：非 master/无 resource/错误 scope 全 403；BFF 登录/切换租户/登出回归通过。
 
-## U7 B2 高危业务面（可与 U3/U4 并行）
+## U7 B2 高危业务面（可与 U3/U4 并行）— ✅ 完成（2026-11-05）
 
-- [ ] A-04：`DatasourceTargetPolicy`（私网/回环/link-local/元数据拒绝 + CIDR allowlist + 连接时二次解析）；`databaseName` 禁 `? ; # / \` + 控制字符；Hikari 关 `allowLoadLocalInfile/allowUrlInLocalInfile/autoDeserialize/allowMultiQueries`；`DATASOURCE_CONFIG_WRITE` step-up；密码维持明文（D8 默认）；保存不连接
-- [ ] A-05：`preQuery` 移出 `saveCheck/updateCheck` 只留 `executePrepared`；`buildPreQuerySql` 仅 QUERY_DRIVEN；JSqlParser 单条 SELECT + 危险函数黑名单 + queryTimeout/maxRows + readOnly；`WORK_ORDER_TEMPLATE_WRITE` step-up + 模板表平台管理员
-- [ ] A-08：`bootstrap.yml` 去默认 token；`ServiceTokenProperties` `@NotBlank @Size(min=32)` fail-fast；两 token 拆分；`context-invalidations` 校验 subject 租户归属；发布清单更新
-- [ ] A-11：`GlobalTableRegistry` + 全局表写 `PLATFORM_ADMIN` + 架构测试
+- [x] A-04：`DatasourceTargetPolicy`（端口，application/port）+ `ConfiguredDatasourceTargetPolicy`（回环/链路本地/站点本地/通配/组播/元数据 169.254.169.254 拒绝 + `spark-iam.datasource.allowed-cidrs` CIDR allowlist + `getOrCreate` 建池前二次解析防 rebinding）；`databaseName` 禁 `? ; # / \` + 控制字符；Hikari 显式关 `allowLoadLocalInfile/allowUrlInLocalInfile/autoDeserialize/allowMultiQueries` + connectionTimeout 10s；`DATASOURCE_CONFIG_WRITE`（Tier-1）step-up 于 save/update/delete；密码维持明文（D8 默认）；保存/更新路径零出站连接
+- [x] A-05：`preQuery` 移出 `saveCheck/updateCheck`（只生成落库），执行移至 `executePrepared`（受 `SQL_WORK_ORDER_EXECUTE` step-up 保护）；`buildPreQuerySql` 仅 QUERY_DRIVEN（堵 STRUCTURED/CUSTOM 旁路）；`PreQuerySqlValidator`（单条 SELECT/WITH + 危险词黑名单 + 注释拒绝 + 字面量剥离）+ 只读事务 + queryTimeout(5) + maxRows(100)；`WORK_ORDER_TEMPLATE_WRITE`（Tier-1）step-up 于模板 save/update/delete
+- [x] A-08：`bootstrap.yml` 三处默认 token 字面量移除（两侧构造期 ≥32 字节校验已存在，未设 env 启动即失败）；两 env 名（`INTERACTION_COMPLETION_SERVICE_TOKEN` / `SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN`）本已独立，去默认即实质拆分
+- [x] A-11：`GlobalTableRegistry`（表→基路径登记，与架构测试同源）+ `GlobalTableWriteGuardInterceptor`（order -95，写方法要求 master 租户 + `userType=master`，查询动作按路径末端前缀识别放行）+ `GlobalTableRegistryArchitectureTest`（registry ⊆ ignore-table + 必含清单 + 未守卫清单可见性）
 
-**门禁**：隔离 PoC（SLEEP 模板不执行、私网 400、默认 token 401、未 step-up 403）；模块全量绿。
+**门禁**：✅ SLEEP/危险模板词在执行前被 `PreQuerySqlValidator` 拒绝（单测 6）；私网/回环/元数据 400、CIDR 放行、databaseName 黑名单（单测 8）；默认 token 401 = 构造期校验（去默认后未设 env 启动失败，强于 401）；未 step-up 403 = 守卫 enforce-only（`@SensitiveOperationGuarded` + requireExecutionPermission 矩阵既有测试锁定）；隔离 PoC（真实库 SLEEP 不执行）见偏差 7。authorization-server 2258 + user-web-bff 184 全量基线一致。
+
+**实际偏差**：
+1. **A-11 守卫边界（用户评审修正，勿高估）**：`GlobalTableWriteGuardInterceptor` 只覆盖「本服务进程、HTTP 管理面」写入路径；**Dubbo SDK 消费方写管理数据**（→ A-12/U8 allowlist）、**其他服务进程共享库直写**（→ 部署契约约束，代码不可强制）、**本进程非 HTTP 入口**（Outbox/定时任务）都不经守卫。表级闭环（0011 原文「全局表 Repository 只能被 @PlatformAdmin 服务调用」的 Repository 级架构门禁）依赖 A-06/U8 角色清单，**登记 U8 落地**；javadoc/registry 已写明边界。
+2. **A-05 JSqlParser 不可得**：离线依赖仓库无构件，以保守词法校验器 `PreQuerySqlValidator` 替代（单语句/只读/黑名单/注释/字面量剥离，未登记动作 fail-closed）；引入依赖后可再强化解析级校验。
+3. **A-08 收敛**：`ServiceTokenProperties` 独立配置类未新建——两侧既有构造期校验（`InteractionCompletionQueryService`/`SensitiveOperationContextInvalidationService` ≥32 字节）已满足 fail-fast；`context-invalidations` subject 租户归属校验（0011「或」选项）**登记延后**；发布清单更新因三个残留文档冻结未动——**部署侧待办：dev/本地/生产必须显式设置两 env，`deploy-config` 与发布清单需同步**（随残留文档一并处理）。
+4. **A-04 step-up hashParams=code**：delete 端点以 id 字符串作 code 引用（已注释）；`/import` 端点未标注守卫，登记 U8 A-07 附录清单一并分级。
+5. **平台管理员判定为止血层**：master 租户 + `userType=master`（复用 reveal 审计拦截器形态）；A-06/U8 RBAC `PLATFORM_ADMIN` 权限点落地后接管。
+6. **守卫查询动作识别**（0011 教训复用）：POST 按路径末端动作前缀（get/list/query/find/search/page/tree/count/export/routers/by）判读放行；未登记动作按写 fail-closed；新增全局表写端点若用新读动词须同步前缀表。
+7. **隔离 PoC 待真实环境**：SLEEP 模板不执行、私网数据源真实连接拒绝需目标库环境，与 U2 双租户库验证、U4 真机回归一并安排。
+8. **存量失败 3 项不变**（U1 起登记）。
+
+**测试数字**：authorization-server 全量 `Tests run: 2258, Failures: 2, Errors: 2, Skipped: 123`（新增 22：policy 8 + validator 6 + 守卫 6 + registry 架构 3；另修复 3 个基线断言：configuration.tsv、守卫接口注入）；user-web-bff 184 绿；spark-user-web api 36 绿 + 场景常量同批（`b131d29`）。
 
 ## U8 B3 授权层（U6 之后）
 

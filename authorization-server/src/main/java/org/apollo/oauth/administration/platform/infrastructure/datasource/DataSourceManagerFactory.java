@@ -7,6 +7,7 @@ import javax.annotation.PreDestroy;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apollo.oauth.administration.platform.application.port.DatasourceTargetPolicy;
 import org.apollo.oauth.administration.platform.domain.model.DatabaseType;
 import org.apollo.oauth.administration.platform.infrastructure.entity.DatasourceConfig;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
@@ -31,6 +32,7 @@ public class DataSourceManagerFactory {
     private final ConcurrentHashMap<String, DataSourceBundle> cache = new ConcurrentHashMap<>();
 
     private final CurrentTenantProvider currentTenantProvider;
+    private final DatasourceTargetPolicy datasourceTargetPolicy;
 
     /**
      * 获取或创建数据源，若缓存中已存在则直接返回
@@ -45,6 +47,9 @@ public class DataSourceManagerFactory {
             if (existing != null) {
                 return existing;
             }
+            // A-04（2026-11-05）：建池前对目标地址二次解析校验（保存时已校验过一次），
+            // 保证实际连接的 IP 与保存时判定一致，防 DNS rebinding。
+            datasourceTargetPolicy.assertConnectable(config.getHost());
             DataSourceBundle created = createBundle(config);
             cache.put(cacheKey, created);
             return created;
@@ -124,8 +129,15 @@ public class DataSourceManagerFactory {
         hikariConfig.setPassword(config.getPassword());
         hikariConfig.setDriverClassName(dbType.driverClassName());
         hikariConfig.setMaximumPoolSize(10);
-        hikariConfig.setConnectionTimeout(30000);
+        // A-04：连接超时设上限，防保存/执行路径长时间挂起
+        hikariConfig.setConnectionTimeout(10_000);
         hikariConfig.setIdleTimeout(600000);
+        // A-04：显式关闭 MySQL 驱动的高危连接参数（防御纵深；未知属性被其他驱动忽略），
+        // 防 LOCAL INFILE 读取服务端文件、反序列化 gadget 与多语句注入面
+        hikariConfig.addDataSourceProperty("allowLoadLocalInfile", "false");
+        hikariConfig.addDataSourceProperty("allowUrlInLocalInfile", "false");
+        hikariConfig.addDataSourceProperty("autoDeserialize", "false");
+        hikariConfig.addDataSourceProperty("allowMultiQueries", "false");
         return new HikariDataSource(hikariConfig);
     }
 

@@ -1,6 +1,8 @@
 package org.apollo.oauth.bootstrap.config;
 
 import org.apollo.oauth.administration.authentication.infrastructure.security.TenantAuthPageAssetGeneratedCrudGuard;
+import org.apollo.oauth.administration.shared.infrastructure.security.GlobalTableRegistry;
+import org.apollo.oauth.administration.shared.infrastructure.security.GlobalTableWriteGuardInterceptor;
 import org.apollo.oauth.administration.shared.infrastructure.security.IamAdminBearerInterceptor;
 import org.apollo.oauth.administration.shared.infrastructure.security.IamSelfServiceInterceptor;
 import org.apollo.oauth.administration.shared.infrastructure.security.IamSdkBearerInterceptor;
@@ -77,6 +79,11 @@ public class SpringWebConfiguration implements WebMvcConfigurer {
         registry.addInterceptor(new ProtectedFieldRevealAuditAdminAccessInterceptor())
                 .addPathPatterns("/admin/protection/reveal-audit/**")
                 .order(-90);
+        // A-11（2026-11-05）：ignore-table 全局表的写操作要求平台管理员（master 租户 + userType=master），
+        // 路径清单与 GlobalTableRegistry 同源；RBAC（A-06/U8）落地后由权限点接管
+        registry.addInterceptor(new GlobalTableWriteGuardInterceptor())
+                .addPathPatterns(GlobalTableRegistry.protectedBasePaths())
+                .order(-95);
     }
 
 }

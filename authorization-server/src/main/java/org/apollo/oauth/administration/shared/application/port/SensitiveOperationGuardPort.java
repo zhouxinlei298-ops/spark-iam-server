@@ -23,6 +23,10 @@ public interface SensitiveOperationGuardPort {
      * SQL 工单执行场景名（与后端注册表枚举名一致）。
      */
     String SQL_WORK_ORDER_EXECUTE = "SQL_WORK_ORDER_EXECUTE";
+    /** 数据源配置写入（A-04）。 */
+    String DATASOURCE_CONFIG_WRITE = "DATASOURCE_CONFIG_WRITE";
+    /** SQL 工单模板写入（A-05）。 */
+    String WORK_ORDER_TEMPLATE_WRITE = "WORK_ORDER_TEMPLATE_WRITE";
     /** 客户端密钥签发。 */
     String CLIENT_SECRET_GENERATE = "CLIENT_SECRET_GENERATE";
     /** 客户端密钥轮换。 */

@@ -132,8 +132,10 @@ spark-iam:
     # 供网关（apollo-iam-server）出站拦截时查询。
     # 开启顺序硬约束：本能力必须先于 apollo 侧 enterprise-certification-gate.enabled 开启，
     # 两侧 service-token 同值（apollo 为 ENTERPRISE_CERTIFICATION_GATE_SERVICE_TOKEN）。
+    # A-08（2026-11-05）：不再提供默认 token——未设置 env 时构造期校验（≥32 字节）启动失败，
+    # 「未设置」不是合法部署状态。
     enabled: ${INTERACTION_COMPLETION_ENABLED:true}
-    service-token: ${INTERACTION_COMPLETION_SERVICE_TOKEN:kJ2RnCssXzNfEQnyXBEfWWeg-VqHXgKyeb58b640-ns}
+    service-token: ${INTERACTION_COMPLETION_SERVICE_TOKEN:}
     ttl-seconds: 300
   sensitive-operation:
     # 敏感操作 MFA 二次验证（051）：执行守卫 enforce-only（缺证据一律 403 拒绝，②-a 固化）。
@@ -141,7 +143,8 @@ spark-iam:
       # 工作租户切换/登出时 BFF 经部署内部端点作废该主体全部活跃挑战与未消费证据（B7）。
       # 两侧 service-token 同值（BFF 为 SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN）。
       enabled: ${SENSITIVE_OPERATION_CONTEXT_INVALIDATION_ENABLED:true}
-      service-token: ${SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN:kJ2RnCssXzNfEQnyXBEfWWeg-VqHXgKyeb58b640-ns}
+      # A-08：无默认值；enabled=true 且 token 缺失/过短 → 作废端点装配失败
+      service-token: ${SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN:}
   bff:
     sensitive-operation-invalidation:
       # 051 评审修复：BFF 侧作废客户端此前缺省关闭且无任何 yml 配置，B7 在默认部署下
@@ -151,4 +154,6 @@ spark-iam:
       # dev 这类 8080 端口的部署上连不通 → 作废静默失败、只剩 TTL）。
       enabled: ${SENSITIVE_OPERATION_CONTEXT_INVALIDATION_ENABLED:true}
       invalidation-uri: ${SENSITIVE_OPERATION_BFF_INVALIDATION_URI:http://127.0.0.1:${server.port:8701}/internal/sensitive-operation/context-invalidations}
-      service-token: ${SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN:kJ2RnCssXzNfEQnyXBEfWWeg-VqHXgKyeb58b640-ns}
+      # A-08：无默认值；enabled=true 且 token 缺失时作废客户端调用被下游 401，B7 静默失效不可接受——
+      # 部署必须显式设置本 env（与 AS 侧同值）
+      service-token: ${SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN:}

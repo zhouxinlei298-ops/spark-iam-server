@@ -19,6 +19,10 @@ import org.apollo.oauth.administration.platform.application.service.DatasourceCo
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import java.util.Collections;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 
 /**
  * <p>
@@ -37,6 +41,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class DatasourceConfigController {
 
     private final DatasourceConfigService datasourceConfigService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 数据源配置分页查询。
@@ -93,8 +98,21 @@ public class DatasourceConfigController {
     @ApiOperation(value = "数据源配置新增", httpMethod = "POST", response = Boolean.class)
     @HttpRequestLog(value = "数据源配置新增")
     @PostMapping("/save")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.DATASOURCE_CONFIG_WRITE)
     public Boolean saveDatasourceConfig(@Validated @RequestBody DatasourceConfigSaveDTO datasourceConfigSaveDto) {
-        return datasourceConfigService.save(datasourceConfigSaveDto);
+        // A-04：数据源写操作走 step-up（出站 JDBC 连接面）；证据按 code 绑定
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.DATASOURCE_CONFIG_WRITE, datasourceConfigSaveDto.getCode(),
+                Collections.singletonMap("code", datasourceConfigSaveDto.getCode()));
+        Boolean result;
+        try {
+            result = datasourceConfigService.save(datasourceConfigSaveDto);
+        } catch (RuntimeException exception) {
+            sensitiveOperationGuard.reportExecution(ticket, false);
+            throw exception;
+        }
+        sensitiveOperationGuard.reportExecution(ticket, Boolean.TRUE.equals(result));
+        return result;
     }
 
     /**
@@ -106,8 +124,20 @@ public class DatasourceConfigController {
     @ApiOperation(value = "数据源配置修改", httpMethod = "POST", response = Boolean.class)
     @HttpRequestLog(value = "数据源配置修改")
     @PostMapping("/update")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.DATASOURCE_CONFIG_WRITE)
     public Boolean updateDatasourceConfig(@Validated @RequestBody DatasourceConfigUpdateDTO datasourceConfigUpdateDto) {
-        return datasourceConfigService.updateById(datasourceConfigUpdateDto);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.DATASOURCE_CONFIG_WRITE, datasourceConfigUpdateDto.getCode(),
+                Collections.singletonMap("code", datasourceConfigUpdateDto.getCode()));
+        Boolean result;
+        try {
+            result = datasourceConfigService.updateById(datasourceConfigUpdateDto);
+        } catch (RuntimeException exception) {
+            sensitiveOperationGuard.reportExecution(ticket, false);
+            throw exception;
+        }
+        sensitiveOperationGuard.reportExecution(ticket, Boolean.TRUE.equals(result));
+        return result;
     }
 
     /**
@@ -119,8 +149,21 @@ public class DatasourceConfigController {
     @ApiOperation(value = "数据源配置删除", httpMethod = "DELETE", response = Boolean.class)
     @HttpRequestLog(value = "数据源配置删除")
     @DeleteMapping("/delete")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.DATASOURCE_CONFIG_WRITE)
     public Boolean deleteById(@RequestParam(value = "id") Long id) {
-        return datasourceConfigService.deleteById(id);
+        // delete 无业务编码，以 id 字符串作为操作引用（证据绑定键语义一致）
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.DATASOURCE_CONFIG_WRITE, String.valueOf(id),
+                Collections.singletonMap("code", String.valueOf(id)));
+        Boolean result;
+        try {
+            result = datasourceConfigService.deleteById(id);
+        } catch (RuntimeException exception) {
+            sensitiveOperationGuard.reportExecution(ticket, false);
+            throw exception;
+        }
+        sensitiveOperationGuard.reportExecution(ticket, Boolean.TRUE.equals(result));
+        return result;
     }
 
     /**

@@ -126,6 +126,11 @@ public class WorkOrderSqlBuilder {
     public String buildPreQuerySql(WorkOrderTemplate template,
                                    List<WorkOrderTemplateField> fields,
                                    List<WorkOrderFieldValueDTO> fieldValues) {
+        // A-05（2026-11-05）：前置查询只允许 QUERY_DRIVEN 模式——堵住 STRUCTURED/CUSTOM
+        // 模板携带 preQuerySql 的旁路（此前只判非空）
+        if (!WorkOrderSqlModeEnum.QUERY_DRIVEN.getCode().equals(template.getSqlMode())) {
+            return null;
+        }
         String preQuery = template.getPreQuerySql();
         if (StrUtil.isBlank(preQuery)) {
             return null;

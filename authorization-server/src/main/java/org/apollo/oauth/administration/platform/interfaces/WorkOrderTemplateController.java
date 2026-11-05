@@ -19,6 +19,10 @@ import org.apollo.oauth.administration.platform.application.service.WorkOrderTem
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import java.util.Collections;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 
 /**
  * <p>
@@ -37,6 +41,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class WorkOrderTemplateController {
 
     private final WorkOrderTemplateService workOrderTemplateService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 工单排序模板分页查询。
@@ -93,8 +98,21 @@ public class WorkOrderTemplateController {
     @ApiOperation(value = "工单模板新增", httpMethod = "POST", response = Boolean.class)
     @HttpRequestLog(value = "工单模板新增")
     @PostMapping("/save")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.WORK_ORDER_TEMPLATE_WRITE)
     public Boolean saveWorkOrderTemplate(@Validated @RequestBody WorkOrderTemplateSaveDTO workOrderTemplateSaveDto) {
-        return workOrderTemplateService.save(workOrderTemplateSaveDto);
+        // A-05：模板为全局面，写入走 step-up；证据按 code 绑定
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.WORK_ORDER_TEMPLATE_WRITE, workOrderTemplateSaveDto.getCode(),
+                Collections.singletonMap("code", workOrderTemplateSaveDto.getCode()));
+        Boolean result;
+        try {
+            result = workOrderTemplateService.save(workOrderTemplateSaveDto);
+        } catch (RuntimeException exception) {
+            sensitiveOperationGuard.reportExecution(ticket, false);
+            throw exception;
+        }
+        sensitiveOperationGuard.reportExecution(ticket, Boolean.TRUE.equals(result));
+        return result;
     }
 
     /**
@@ -106,8 +124,20 @@ public class WorkOrderTemplateController {
     @ApiOperation(value = "工单模板修改", httpMethod = "POST", response = Boolean.class)
     @HttpRequestLog(value = "工单模板修改")
     @PostMapping("/update")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.WORK_ORDER_TEMPLATE_WRITE)
     public Boolean updateWorkOrderTemplate(@Validated @RequestBody WorkOrderTemplateUpdateDTO workOrderTemplateUpdateDto) {
-        return workOrderTemplateService.updateById(workOrderTemplateUpdateDto);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.WORK_ORDER_TEMPLATE_WRITE, workOrderTemplateUpdateDto.getCode(),
+                Collections.singletonMap("code", workOrderTemplateUpdateDto.getCode()));
+        Boolean result;
+        try {
+            result = workOrderTemplateService.updateById(workOrderTemplateUpdateDto);
+        } catch (RuntimeException exception) {
+            sensitiveOperationGuard.reportExecution(ticket, false);
+            throw exception;
+        }
+        sensitiveOperationGuard.reportExecution(ticket, Boolean.TRUE.equals(result));
+        return result;
     }
 
     /**
@@ -119,8 +149,20 @@ public class WorkOrderTemplateController {
     @ApiOperation(value = "工单模板删除", httpMethod = "DELETE", response = Boolean.class)
     @HttpRequestLog(value = "工单模板删除")
     @DeleteMapping("/delete")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.WORK_ORDER_TEMPLATE_WRITE)
     public Boolean deleteById(@RequestParam(value = "id") Long id) {
-        return workOrderTemplateService.deleteById(id);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.WORK_ORDER_TEMPLATE_WRITE, String.valueOf(id),
+                Collections.singletonMap("code", String.valueOf(id)));
+        Boolean result;
+        try {
+            result = workOrderTemplateService.deleteById(id);
+        } catch (RuntimeException exception) {
+            sensitiveOperationGuard.reportExecution(ticket, false);
+            throw exception;
+        }
+        sensitiveOperationGuard.reportExecution(ticket, Boolean.TRUE.equals(result));
+        return result;
     }
 
     /**

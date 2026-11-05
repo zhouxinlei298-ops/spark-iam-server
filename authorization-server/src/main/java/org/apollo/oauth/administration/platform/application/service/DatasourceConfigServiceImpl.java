@@ -40,6 +40,7 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
 
     private final DatasourceConfigRepository datasourceConfigRepository;
     private final DataSourceManagerFactory dataSourceManagerFactory;
+    private final org.apollo.oauth.administration.platform.application.port.DatasourceTargetPolicy datasourceTargetPolicy;
 
     /**
      * 分页条件查询
@@ -276,6 +277,10 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     private void saveCheck(DatasourceConfigSaveDTO datasourceConfigSaveDto) {
         assertDatabaseType(datasourceConfigSaveDto.getDbType(), datasourceConfigSaveDto.getHost(),
                 datasourceConfigSaveDto.getPort());
+        // A-04（2026-11-05）：保存前校验目标地址（私网/元数据拒绝 + databaseName 字符集），
+        // 保存动作本身不建立连接
+        datasourceTargetPolicy.validateTarget(datasourceConfigSaveDto.getHost(),
+                datasourceConfigSaveDto.getDatabaseName());
         ArgumentAssert.isTrue(datasourceConfigRepository.getByCode(datasourceConfigSaveDto.getCode()) == null,
                 "数据源编码已存在");
     }
@@ -330,6 +335,9 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
     private void updateCheck(DatasourceConfigUpdateDTO datasourceConfigUpdateDto) {
         assertDatabaseType(datasourceConfigUpdateDto.getDbType(), datasourceConfigUpdateDto.getHost(),
                 datasourceConfigUpdateDto.getPort());
+        // A-04：更新前同套目标校验
+        datasourceTargetPolicy.validateTarget(datasourceConfigUpdateDto.getHost(),
+                datasourceConfigUpdateDto.getDatabaseName());
         DatasourceConfig existingByCode = datasourceConfigRepository.getByCode(datasourceConfigUpdateDto.getCode());
         ArgumentAssert.isTrue(existingByCode == null || existingByCode.getId().equals(datasourceConfigUpdateDto.getId()),
                 "数据源编码已存在");

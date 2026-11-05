@@ -29,6 +29,22 @@ public enum SensitiveOperationType {
     SQL_WORK_ORDER_EXECUTE(Tier.TIER_1, Collections.singletonList("id"),
             "执行 SQL 工单「{reference}」"),
 
+    /**
+     * 数据源配置写入（保存/更新/删除，A-04）：目标地址可驱动服务端出站 JDBC 连接（SSRF 面）。
+     *
+     * <p>hashParams 含 code：数据源业务编码；delete 端点以 id 字符串作为 code 引用参与。</p>
+     */
+    DATASOURCE_CONFIG_WRITE(Tier.TIER_1, Collections.singletonList("code"),
+            "写入数据源配置「{reference}」"),
+
+    /**
+     * SQL 工单模板写入（A-05/A-11）：模板是全局表，错误或恶意模板影响所有租户工单执行。
+     *
+     * <p>hashParams 含 code：模板业务编码。</p>
+     */
+    WORK_ORDER_TEMPLATE_WRITE(Tier.TIER_1, Collections.singletonList("code"),
+            "写入 SQL 工单模板「{reference}」"),
+
     /** 客户端密钥签发：hashParams 含 appId 与 expiresAt。 */
     CLIENT_SECRET_GENERATE(Tier.TIER_2, Arrays.asList("appId", "expiresAt"),
             "签发应用「{reference}」的客户端密钥"),

@@ -49,6 +49,7 @@ import org.apollo.oauth.administration.platform.infrastructure.entity.WorkOrderT
 import org.apollo.oauth.administration.shared.domain.constant.enums.WorkOrderOperationTypeEnum;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.stereotype.Service;
@@ -375,23 +376,9 @@ public class WorkOrderServiceImpl implements WorkOrderService {
         paramValidator.validate(template, fields, workOrderSaveDto.getFieldValues());
         // 4. 生成SQL
         String mainSql = sqlBuilder.buildSql(template, fields, workOrderSaveDto.getFieldValues());
-        // 5. 生成前置查询SQL（如果有）
+        // 5. 生成前置查询SQL（如果有）。A-05（2026-11-05）：保存只生成与落库，不再执行——
+        // 前置查询（含目标库连接）统一推迟到 executePrepared（受 SQL_WORK_ORDER_EXECUTE step-up 保护）
         String preQuerySql = sqlBuilder.buildPreQuerySql(template, fields, workOrderSaveDto.getFieldValues());
-        // 6. QUERY_DRIVEN 模式：执行前置查询，将结果注入到主SQL中
-        if (StrUtil.isNotBlank(preQuerySql)) {
-            String orderDataBase = workOrderSaveDto.getOrderDataBase();
-            ArgumentAssert.notBlank(orderDataBase, "工单数据库编码不能为空");
-            DatasourceConfig datasourceConfig = datasourceConfigRepository.getByCode(orderDataBase);
-            ArgumentAssert.notNull(datasourceConfig, "数据源未配置");
-            DataSourceBundle bundle = dataSourceManagerFactory.getOrCreate(datasourceConfig);
-            Map<String, String> preResults = executePreQuery(bundle, preQuerySql);
-            // 前置查询无数据，提示用户
-            if (preResults == null || preResults.isEmpty()) {
-                throw new ArgumentException("前置查询未返回任何数据，请检查查询条件");
-            }
-            mainSql = injectPreQueryResults(mainSql, preResults);
-            log.info("QUERY_DRIVEN模式：保存时前置查询已执行，结果已注入到主SQL");
-        }
         return new SqlBuildResult(mainSql, preQuerySql);
     }
 
@@ -460,23 +447,9 @@ public class WorkOrderServiceImpl implements WorkOrderService {
         paramValidator.validate(template, fields, workOrderUpdateDto.getFieldValues());
         // 4. 生成SQL
         String mainSql = sqlBuilder.buildSql(template, fields, workOrderUpdateDto.getFieldValues());
-        // 5. 生成前置查询SQL（如果有）
+        // 5. 生成前置查询SQL（如果有）。A-05：与 save 一致，更新只生成与落库，
+        // 前置查询统一推迟到 executePrepared（受 SQL_WORK_ORDER_EXECUTE step-up 保护）
         String preQuerySql = sqlBuilder.buildPreQuerySql(template, fields, workOrderUpdateDto.getFieldValues());
-        // 6. QUERY_DRIVEN 模式：执行前置查询，将结果注入到主SQL中
-        if (StrUtil.isNotBlank(preQuerySql)) {
-            String orderDataBase = workOrderUpdateDto.getOrderDataBase();
-            ArgumentAssert.notBlank(orderDataBase, "工单数据库编码不能为空");
-            DatasourceConfig datasourceConfig = datasourceConfigRepository.getByCode(orderDataBase);
-            ArgumentAssert.notNull(datasourceConfig, "数据源未配置");
-            DataSourceBundle bundle = dataSourceManagerFactory.getOrCreate(datasourceConfig);
-            Map<String, String> preResults = executePreQuery(bundle, preQuerySql);
-            // 前置查询无数据，提示用户
-            if (preResults == null || preResults.isEmpty()) {
-                throw new ArgumentException("前置查询未返回任何数据，请检查查询条件");
-            }
-            mainSql = injectPreQueryResults(mainSql, preResults);
-            log.info("QUERY_DRIVEN模式：更新时前置查询已执行，结果已注入到主SQL");
-        }
         return new SqlBuildResult(mainSql, preQuerySql);
     }
 
@@ -570,6 +543,17 @@ public class WorkOrderServiceImpl implements WorkOrderService {
             String executeSql = workOrder.getOrderSql();
             ArgumentAssert.notBlank(executeSql, "工单SQL不能为空");
 
+            // 5.0 A-05（2026-11-05）：QUERY_DRIVEN 前置查询在执行期（step-up 之后）运行——
+            // 校验只读 SELECT、超时与行数上限，再把结果注入主 SQL；前置查询无数据直接失败
+            if (StrUtil.isNotBlank(workOrder.getPreQuerySql())) {
+                PreQuerySqlValidator.validate(workOrder.getPreQuerySql());
+                Map<String, String> preResults = executePreQuery(bundle, workOrder.getPreQuerySql());
+                if (preResults == null || preResults.isEmpty()) {
+                    throw new ArgumentException("前置查询未返回任何数据，请检查查询条件");
+                }
+                executeSql = injectPreQueryResults(executeSql, preResults);
+            }
+
             // 5.1 使用 ScriptUtils 执行多语句SQL（整个SQL作为事务单元）
             final String finalSql = executeSql;
             bundle.getTransactionTemplate().execute(status -> {
@@ -634,7 +618,17 @@ public class WorkOrderServiceImpl implements WorkOrderService {
      * @return 列名到IN列表字符串的映射
      */
     private Map<String, String> executePreQuery(DataSourceBundle bundle, String preQuerySql) {
-        return bundle.getJdbcTemplate().query(preQuerySql, rs -> {
+        PreQuerySqlValidator.validate(preQuerySql);
+        // A-05：前置查询以只读事务 + 语句超时 + 行数上限运行，防 DoS 与越权写；
+        // 超时/行数设置只作用于本查询（bundle 的 JdbcTemplate 不承载其他查询路径）
+        org.springframework.transaction.support.TransactionTemplate readOnlyTemplate =
+                new org.springframework.transaction.support.TransactionTemplate(bundle.getTransactionManager());
+        readOnlyTemplate.setReadOnly(true);
+        Map<String, String> queryResult = readOnlyTemplate.execute(status -> {
+            JdbcTemplate jdbcTemplate = bundle.getJdbcTemplate();
+            jdbcTemplate.setQueryTimeout(5);
+            jdbcTemplate.setMaxRows(100);
+            return jdbcTemplate.query(preQuerySql, rs -> {
             Map<String, List<String>> columnValues = new LinkedHashMap<>();
             ResultSetMetaData meta = rs.getMetaData();
             int colCount = meta.getColumnCount();
@@ -657,7 +651,9 @@ public class WorkOrderServiceImpl implements WorkOrderService {
             columnValues.forEach((col, vals) ->
                     result.put(col, "(" + String.join(",", vals) + ")"));
             return result;
+            });
         });
+        return queryResult == null ? new LinkedHashMap<>() : queryResult;
     }
 
     /**
