@@ -27,12 +27,14 @@ import org.springframework.stereotype.Service;
 public class RoleAuthorityAdministrationOperationsDubboImpl implements RoleAuthorityAdministrationOperations {
 
     private final RoleAuthorityService roleAuthorityService;
+    private final org.apollo.oauth.administration.platform.application.port.AdministrationDubboConsumerGuardPort consumerGuard;
 
     /**
      * {@inheritDoc}
      */
     @Override
     public RoleResourceResult roleResourceList(Long roleId, String menuType) {
+        consumerGuard.assertAllowed();
         RoleResourceVO vo = roleAuthorityService.getRoleResource(roleId, menuType);
         return toResult(vo);
     }
@@ -42,6 +44,7 @@ public class RoleAuthorityAdministrationOperationsDubboImpl implements RoleAutho
      */
     @Override
     public RoleAuthorityActionResult saveRoleAuthorityBatch(RoleAuthoritySaveCommand command) {
+        consumerGuard.assertAllowed();
         return RoleAuthorityActionResult.of(roleAuthorityService.saveRoleAuthorityBatch(toSaveDto(command)));
     }
 

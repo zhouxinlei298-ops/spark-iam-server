@@ -71,6 +71,7 @@ class PublicRegistrationControllerLayeringTest {
     @Test
     void tenantPolicyControllersOnlyDependOnApplicationServices() throws IOException {
         assertThinController(TenantLoginPolicyController.class, TenantLoginPolicyApplicationService.class,
+                org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort.class,
                 CurrentTenantProvider.class);
         assertThinController(PublicTenantAuthPolicyController.class, TenantAuthPolicyApplicationService.class);
         assertThat(source(TenantLoginPolicyController.class))

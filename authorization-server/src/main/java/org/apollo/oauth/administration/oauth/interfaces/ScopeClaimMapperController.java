@@ -17,6 +17,11 @@ import org.apollo.oauth.administration.oauth.application.model.ScopeClaimMapperV
 import org.apollo.oauth.administration.oauth.application.service.ScopeClaimMapperService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import java.util.Collections;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 
 /**
  * <p>
@@ -35,6 +40,7 @@ import org.springframework.web.bind.annotation.*;
 public class ScopeClaimMapperController {
 
     private final ScopeClaimMapperService scopeClaimMapperService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 作用域声明Mapper分页查询。
@@ -91,8 +97,13 @@ public class ScopeClaimMapperController {
     @ApiOperation(value = "Scope扩展声明映射器新增", httpMethod = "POST", response = Boolean.class)
     @HttpRequestLog(value = "Scope扩展声明映射器新增")
     @PostMapping("/save")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.CLAIM_MAPPER_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean saveScopeClaimMapper(@Validated @RequestBody ScopeClaimMapperSaveDTO scopeClaimMapperSaveDto) {
-        return scopeClaimMapperService.save(scopeClaimMapperSaveDto);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.CLAIM_MAPPER_WRITE, String.valueOf(scopeClaimMapperSaveDto.getId() != null ? scopeClaimMapperSaveDto.getId() : "new"),
+                Collections.singletonMap("id", String.valueOf(scopeClaimMapperSaveDto.getId() != null ? scopeClaimMapperSaveDto.getId() : "new")));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> scopeClaimMapperService.save(scopeClaimMapperSaveDto));
     }
 
     /**
@@ -104,8 +115,13 @@ public class ScopeClaimMapperController {
     @ApiOperation(value = "Scope扩展声明映射器修改", httpMethod = "POST", response = Boolean.class)
     @HttpRequestLog(value = "Scope扩展声明映射器修改")
     @PostMapping("/update")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.CLAIM_MAPPER_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean updateScopeClaimMapper(@Validated @RequestBody ScopeClaimMapperUpdateDTO scopeClaimMapperUpdateDto) {
-        return scopeClaimMapperService.updateById(scopeClaimMapperUpdateDto);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.CLAIM_MAPPER_WRITE, String.valueOf(scopeClaimMapperUpdateDto.getId()),
+                Collections.singletonMap("id", String.valueOf(scopeClaimMapperUpdateDto.getId())));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> scopeClaimMapperService.updateById(scopeClaimMapperUpdateDto));
     }
 
     /**

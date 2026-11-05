@@ -12,6 +12,7 @@ import org.apollo.oauth.administration.oauth.application.model.ApplicationClient
 import org.apollo.oauth.administration.oauth.application.service.ApplicationClientSecretService;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationClientSecretIssueDTO;
 import org.springframework.validation.annotation.Validated;
@@ -50,6 +51,7 @@ public class ApplicationClientSecretController {
     @OptLogRecord(bizNo = "#p0.appId", category = "应用客户端密钥", template = "生成应用客户端密钥")
     @PostMapping("/generate")
     @SensitiveOperationGuarded("CLIENT_SECRET_GENERATE")
+    @AdminPermission("platform:admin")
     public ApplicationClientSecretIssueResult generate(@Validated @RequestBody ApplicationClientSecretIssueDTO request) {
         // 051 评审修复：expiresAt 参与注册表哈希，遗漏会使"设置到期时间"的签发验证后必失配。
         java.util.Map<String, String> guardParams = new java.util.LinkedHashMap<>();
@@ -72,6 +74,7 @@ public class ApplicationClientSecretController {
     @OptLogRecord(bizNo = "#p0.appId", category = "应用客户端密钥", template = "轮换应用客户端密钥")
     @PostMapping("/rotate")
     @SensitiveOperationGuarded("CLIENT_SECRET_ROTATE")
+    @AdminPermission("platform:admin")
     public ApplicationClientSecretIssueResult rotate(@Validated @RequestBody ApplicationClientSecretIssueDTO request) {
         java.util.Map<String, String> guardParams = new java.util.LinkedHashMap<>();
         guardParams.put("appId", request.getAppId());
@@ -93,6 +96,7 @@ public class ApplicationClientSecretController {
     @OptLogRecord(bizNo = "#p0", category = "应用客户端密钥", template = "吊销应用客户端密钥")
     @PostMapping("/{id}/revoke")
     @SensitiveOperationGuarded("CLIENT_SECRET_REVOKE")
+    @AdminPermission("platform:admin")
     public Boolean revoke(@PathVariable Long id) {
         SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.CLIENT_SECRET_REVOKE, String.valueOf(id),

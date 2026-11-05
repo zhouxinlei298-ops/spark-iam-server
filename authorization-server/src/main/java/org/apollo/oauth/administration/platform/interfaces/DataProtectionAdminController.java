@@ -12,6 +12,7 @@ import org.apollo.oauth.administration.platform.application.model.ProtectionTask
 import org.apollo.oauth.administration.platform.application.model.ProtectionTaskVO;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.platform.application.service.DataProtectionAdminApplicationService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -60,6 +61,7 @@ public class DataProtectionAdminController {
     @OptLogRecord(category = "数据保护", template = "切换保护运行模式")
     @PostMapping("/mode/switch")
     @SensitiveOperationGuarded("DATA_PROTECTION_MODE_SWITCH")
+    @AdminPermission("platform:admin")
     public ProtectionModeStatusVO switchMode(@RequestBody ProtectionModeSwitchDTO dto) {
         // 廉价校验前置：expectedVersion 非空在证据消费前确认（仅 master 租户等校验在服务内，消费后失败=重新验证，已记录）。
         ArgumentAssert.notNull(dto.getExpectedVersion(), "expectedVersion 不能为空");
@@ -85,6 +87,7 @@ public class DataProtectionAdminController {
     @OptLogRecord(category = "数据保护", template = "创建数据保护任务「#{[operationType]}」")
     @PostMapping("/tasks")
     @SensitiveOperationGuarded("DATA_PROTECTION_TASK_CREATE")
+    @AdminPermission("platform:admin")
     public ProtectionTaskVO createTask(@RequestBody ProtectionTaskCreateDTO dto) {
         // 廉价校验前置：operationType/reasonCode 非空在证据消费前确认；taskId 由服务端生成，hash 不含。
         ArgumentAssert.notBlank(dto.getOperationType(), "operationType 不能为空");

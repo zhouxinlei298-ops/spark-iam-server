@@ -25,6 +25,18 @@ public interface SensitiveOperationGuardPort {
     String SQL_WORK_ORDER_EXECUTE = "SQL_WORK_ORDER_EXECUTE";
     /** 数据源配置写入（A-04）。 */
     String DATASOURCE_CONFIG_WRITE = "DATASOURCE_CONFIG_WRITE";
+    /** 社交供应商 secret 写入（A-07）。 */
+    String SOCIAL_PROVIDER_CONFIG_WRITE = "SOCIAL_PROVIDER_CONFIG_WRITE";
+    /** OAuth Scope 写入（A-07）。 */
+    String OAUTH_SCOPE_WRITE = "OAUTH_SCOPE_WRITE";
+    /** Scope Claim 映射写入（A-07）。 */
+    String CLAIM_MAPPER_WRITE = "CLAIM_MAPPER_WRITE";
+    /** 租户登录策略写入（A-07）。 */
+    String TENANT_POLICY_WRITE = "TENANT_POLICY_WRITE";
+    /** 应用客户端域写入（A-07）。 */
+    String APPLICATION_CLIENT_WRITE = "APPLICATION_CLIENT_WRITE";
+    /** OSS 存储配置写入（A-07）。 */
+    String OSS_STORAGE_CONFIG_WRITE = "OSS_STORAGE_CONFIG_WRITE";
     /** SQL 工单模板写入（A-05）。 */
     String WORK_ORDER_TEMPLATE_WRITE = "WORK_ORDER_TEMPLATE_WRITE";
     /** 客户端密钥签发。 */

@@ -18,6 +18,11 @@ import org.apollo.oauth.administration.oauth.application.model.ApplicationSecuri
 import org.apollo.oauth.administration.oauth.application.service.ApplicationSecurityPolicyService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import java.util.Collections;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 
 /**
  * <p>
@@ -36,6 +41,7 @@ import org.springframework.web.bind.annotation.*;
 public class ApplicationSecurityPolicyController {
 
     private final ApplicationSecurityPolicyService applicationSecurityPolicyService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 应用安全策略分页查询。
@@ -107,8 +113,13 @@ public class ApplicationSecurityPolicyController {
     @HttpRequestLog(value = "应用安全策略修改")
     @OptLogRecord(bizNo = "#p0.id", category = "应用安全策略", template = "修改应用安全策略，所属应用「#{[appId]}」")
     @PostMapping("/update")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.APPLICATION_CLIENT_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean updateApplicationSecurityPolicy(@Validated @RequestBody ApplicationSecurityPolicyUpdateDTO applicationSecurityPolicyUpdateDto) {
-        return applicationSecurityPolicyService.updateById(applicationSecurityPolicyUpdateDto);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.APPLICATION_CLIENT_WRITE, String.valueOf(applicationSecurityPolicyUpdateDto.getId()),
+                Collections.singletonMap("id", String.valueOf(applicationSecurityPolicyUpdateDto.getId())));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> applicationSecurityPolicyService.updateById(applicationSecurityPolicyUpdateDto));
     }
 
     /**
@@ -135,7 +146,12 @@ public class ApplicationSecurityPolicyController {
     @HttpRequestLog(value = "解除应用客户端认证锁定")
     @OptLogRecord(bizNo = "#p0", category = "应用安全策略", template = "解除应用客户端认证锁定")
     @PostMapping("/unlock")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.APPLICATION_CLIENT_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean unlock(@RequestParam(value = "appId") String appId) {
-        return applicationSecurityPolicyService.unlock(appId);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.APPLICATION_CLIENT_WRITE, String.valueOf(appId),
+                Collections.singletonMap("id", String.valueOf(appId)));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> applicationSecurityPolicyService.unlock(appId));
     }
 }

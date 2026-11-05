@@ -20,6 +20,11 @@ import org.apollo.oauth.administration.shared.contract.token.AuthorizationRecord
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import java.util.Collections;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 
 /**
  * <p>
@@ -38,6 +43,7 @@ import org.springframework.web.bind.annotation.*;
 public class ApplicationTokenPolicyController {
 
     private final ApplicationTokenPolicyService applicationTokenPolicyService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
     private final ObjectProvider<AuthorizationRecordQuery> authorizationRecordQueryProvider;
 
     /**
@@ -108,8 +114,13 @@ public class ApplicationTokenPolicyController {
     @ApiOperation(value = "应用令牌TTL覆盖策略修改", httpMethod = "POST", response = Boolean.class)
     @HttpRequestLog(value = "应用令牌TTL覆盖策略修改")
     @PostMapping("/update")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.APPLICATION_CLIENT_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean updateApplicationTokenPolicy(@Validated @RequestBody ApplicationTokenPolicyUpdateDTO applicationTokenPolicyUpdateDto) {
-        return applicationTokenPolicyService.updateById(applicationTokenPolicyUpdateDto);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.APPLICATION_CLIENT_WRITE, String.valueOf(applicationTokenPolicyUpdateDto.getId()),
+                Collections.singletonMap("id", String.valueOf(applicationTokenPolicyUpdateDto.getId())));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> applicationTokenPolicyService.updateById(applicationTokenPolicyUpdateDto));
     }
 
     /**

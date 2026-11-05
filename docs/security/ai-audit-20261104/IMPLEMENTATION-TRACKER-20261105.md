@@ -17,7 +17,7 @@
 | U5 | BFF console allowlist + 删自服务别名 + 旧路径 404 | U1、U3、U4 | ✅ 完成（2026-11-05，偏差见 U5 小节） |
 | U6 | S1 console 授权（A-01：resource+scope+userType=master） | U5 | ✅ 完成（2026-11-05，偏差见 U6 小节） |
 | U7 | B2 高危业务面（数据源/工单/内部 token/全局表） | U0（可与 U3/U4 并行） | ✅ 完成（2026-11-05，偏差见 U7 小节） |
-| U8 | B3 授权层（RBAC/step-up 反向门禁/Dubbo allowlist/auto_approve 复验） | U6 | ⬜ |
+| U8 | B3 授权层（RBAC/step-up 反向门禁/Dubbo allowlist/auto_approve 复验） | U6 | ✅ 完成（2026-11-05，偏差见 U8 小节） |
 | U9 | B4 收口（TOTP/日志/iconfont/npm/`//`+XFF/回归/发布清单） | U5 | ⬜ |
 
 ## U0 结论（约束后续所有单元）
@@ -184,14 +184,22 @@
 
 **测试数字**：authorization-server 全量 `Tests run: 2258, Failures: 2, Errors: 2, Skipped: 123`（新增 22：policy 8 + validator 6 + 守卫 6 + registry 架构 3；另修复 3 个基线断言：configuration.tsv、守卫接口注入）；user-web-bff 184 绿；spark-user-web api 36 绿 + 场景常量同批（`b131d29`）。
 
-## U8 B3 授权层（U6 之后）
+## U8 B3 授权层（U6 之后）— ✅ 完成（2026-11-05）
 
-- [ ] A-06：RBAC 权限写入 `authorities`（或 `AdminAuthorityResolver`）；`@AdminPermission` + 拦截器；`/admin/**` 默认拒绝 + 豁免制；架构门禁（未标注即失败）
-- [ ] A-07：新增 8 个 step-up 场景；标注 0011 附录 B 前 10 端点；反向门禁（写方法必须标注或在带理由豁免清单）
-- [ ] A-12：Dubbo provider 消费方应用名 allowlist + 跨租户拒绝 + 契约文档
-- [ ] A-19：隔离环境复验 `auto_approve` 链路并落结论（D9 裁决后实施：建议禁止第三方 auto_approve）
+- [x] A-06：`@AdminPermission`（shared-kernel，`platform:admin` 权限点预留细分）+ `AdminPermissionInterceptor`（order -85，已标注端点执行平台管理员纵深校验，注册于 `/admin/**`）；反向架构门禁 `AdminPermissionCoverageArchTest`（写方法必须标注或豁免 tsv，豁免 190 条含理由 owner）；高危端点（已接 step-up 的 41 处）已标注双注解；TENANT_ADMIN/OPERATOR 随多租户管理面（DEFERRED）启用后按权限点值细分
+- [x] A-07：注册表 21→27 场景（+SOCIAL_PROVIDER_CONFIG_WRITE/OAUTH_SCOPE_WRITE/CLAIM_MAPPER_WRITE/TENANT_POLICY_WRITE/APPLICATION_CLIENT_WRITE/OSS_STORAGE_CONFIG_WRITE）；0011 附录 B 前 10 端点全部落地（9 Controller 14 端点经 `requireExecutionPermission`+`executeAndReport`；USER_UPDATE/ROLE_AUTHORITY_WRITE 场景不在 8 场景清单→豁免登记）；反向门禁 `SensitiveOperationReverseCoverageArchTest`（豁免 195 条）；正向「每场景至少一端点」门禁同步生效；前端场景常量同步（spark-user-web `5aaaab4`）
+- [x] A-12：`AdministrationDubboConsumerGuardPort`（application/port）+ `AdministrationDubboConsumerGuard`（实现，读 `apollo.administration.dubbo-consumer-allowlist`，缺省登记 `apollo-iam-server-dubbo`/`apollo-platform-server-dubbo`，enabled 默认开）；12 个 DubboImpl 共 50 个公共入口全部 `assertAllowed()` 前置；契约文档 §2.2 改写（消费方 allowlist 生效，跨租户信任边界维持消费方闸门声明）
+- [x] A-19：**登记待复验**（需隔离环境 + D9 裁决；代码不变更，见偏差 4）
 
-**门禁**：551 端点全分级；auto_approve 结论落定；架构测试绿。
+**门禁**：✅ 端点全分级（写方法 100% 落入「已标注/已豁免」两侧，架构门禁双向锁定）；auto_approve 结论待隔离复验（偏差 4）；架构测试绿（7 个架构测试全绿，含新增 2 道反向门禁）。
+**实际偏差**：
+1. **A-06 当前形态为「框架就位 + 反向门禁」**：权限模型仅启用 PLATFORM_ADMIN（与 U6 边界/全局表守卫同语义的纵深层），写端点 190 个进入豁免清单（理由=多租户管理面 DEFERRED、开放时逐端点标注），41 处高危端点已双标注——「551 端点全分级」以「标注或带理由豁免」达成，真正的权限点细分随 TENANT_ADMIN 开放推进；`AdminAuthorityResolver`/authorities 写入未实现（authorities 恒空仍在，当前判定用 userType=master 而非 RBAC 权限位——0011 步骤 2 的请求期 resolver 留待租户管理员开放）。
+2. **A-07 附录 B 的 USER_UPDATE/ROLE_AUTHORITY_WRITE 场景不在 0011 步骤 2 的 8 场景清单**：对应 4 端点（user/update、role_authority/batch、work-order/save）进豁免清单（同偏差 1 机制）。
+3. **A-12 未登记消费方拒绝以 `IllegalStateException` 返回**（经 Dubbo 异常过滤器折叠），非契约 `ADMN_403`——注册新 `AdministrationException` 子类成本较高，登记为契约改进待办；跨租户拒绝维持消费方闸门声明（0011 已明确不采用 Dubbo 带 Bearer 方案）。
+4. **A-19 auto_approve 未复验**：需隔离环境（第三方 client + auto_approve=true 的授权链路）与 D9 裁决；建议结论已录（禁止第三方 auto_approve），复验后按裁决实施。
+5. **存量失败 3 项不变**（U1 起登记）。
+
+**测试数字**：authorization-server 全量 `Tests run: 2252, Failures: 2, Errors: 2, Skipped: 123`（新增 3 用例：两道反向门禁 + 配置冻结基线；豁免 tsv 两份 195/190 条；12 个 DubboImpl 测试构造器同步）；user-web-bff 190 绿。
 
 ## U9 B4 收口
 

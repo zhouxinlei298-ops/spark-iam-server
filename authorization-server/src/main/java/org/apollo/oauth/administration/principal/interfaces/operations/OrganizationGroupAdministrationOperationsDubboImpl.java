@@ -33,12 +33,14 @@ import org.springframework.stereotype.Service;
 public class OrganizationGroupAdministrationOperationsDubboImpl implements OrganizationGroupAdministrationOperations {
 
     private final OrganizationGroupService organizationGroupService;
+    private final org.apollo.oauth.administration.platform.application.port.AdministrationDubboConsumerGuardPort consumerGuard;
 
     /**
      * {@inheritDoc}
      */
     @Override
     public PageResult<OrganizationGroupResult> pageOrganizationGroups(OrganizationGroupPageQuery query) {
+        consumerGuard.assertAllowed();
         if (query == null) {
             return PageResult.of(Collections.emptyList(), 0, 0, 0);
         }
@@ -55,6 +57,7 @@ public class OrganizationGroupAdministrationOperationsDubboImpl implements Organ
      */
     @Override
     public List<OrganizationGroupResult> listOrganizationGroups(OrganizationGroupQuery query) {
+        consumerGuard.assertAllowed();
         OrganizationGroupDTO dto = toDto(query);
         List<OrganizationGroupVO> vos = organizationGroupService.list(dto);
         return vos.stream().map(OrganizationGroupAdministrationOperationsDubboImpl::toResult).collect(Collectors.toList());
@@ -65,6 +68,7 @@ public class OrganizationGroupAdministrationOperationsDubboImpl implements Organ
      */
     @Override
     public OrganizationGroupResult getOrganizationGroupById(Long id) {
+        consumerGuard.assertAllowed();
         return toResult(organizationGroupService.getById(id));
     }
 
@@ -73,6 +77,7 @@ public class OrganizationGroupAdministrationOperationsDubboImpl implements Organ
      */
     @Override
     public OrganizationGroupActionResult saveOrganizationGroup(OrganizationGroupSaveCommand command) {
+        consumerGuard.assertAllowed();
         return OrganizationGroupActionResult.of(organizationGroupService.save(toSaveDto(command)));
     }
 
@@ -81,6 +86,7 @@ public class OrganizationGroupAdministrationOperationsDubboImpl implements Organ
      */
     @Override
     public OrganizationGroupActionResult updateOrganizationGroup(OrganizationGroupUpdateCommand command) {
+        consumerGuard.assertAllowed();
         return OrganizationGroupActionResult.of(organizationGroupService.updateById(toUpdateDto(command)));
     }
 
@@ -89,6 +95,7 @@ public class OrganizationGroupAdministrationOperationsDubboImpl implements Organ
      */
     @Override
     public OrganizationGroupActionResult deleteOrganizationGroupById(Long id) {
+        consumerGuard.assertAllowed();
         return OrganizationGroupActionResult.of(organizationGroupService.deleteById(id));
     }
 

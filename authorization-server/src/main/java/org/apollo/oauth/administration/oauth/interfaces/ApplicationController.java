@@ -17,6 +17,7 @@ import org.apollo.oauth.administration.oauth.application.model.ApplicationUpdate
 import org.apollo.oauth.administration.oauth.application.model.ApplicationVO;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.oauth.application.service.ApplicationService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -140,6 +141,7 @@ public class ApplicationController {
     @OptLogRecord(bizNo = "#p0", category = "应用", template = "删除应用")
     @DeleteMapping("/delete")
     @SensitiveOperationGuarded("APPLICATION_DELETE")
+    @AdminPermission("platform:admin")
     public Boolean deleteById(@RequestParam(value = "id") Long id) {
         // 廉价校验前置（B10/T3）：先查应用并以 appId 作操作引用（051 §6），证据消费后再执行级联删除。
         org.apollo.oauth.administration.oauth.application.model.ApplicationVO application =

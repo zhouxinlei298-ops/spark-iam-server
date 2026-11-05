@@ -36,12 +36,14 @@ import org.springframework.stereotype.Service;
 public class StationAdministrationOperationsDubboImpl implements StationAdministrationOperations {
 
     private final StationService stationService;
+    private final org.apollo.oauth.administration.platform.application.port.AdministrationDubboConsumerGuardPort consumerGuard;
 
     /**
      * {@inheritDoc}
      */
     @Override
     public PageResult<StationResult> pageStations(StationPageQuery query) {
+        consumerGuard.assertAllowed();
         if (query == null) {
             return PageResult.of(Collections.emptyList(), 0, 0, 0);
         }
@@ -58,6 +60,7 @@ public class StationAdministrationOperationsDubboImpl implements StationAdminist
      */
     @Override
     public List<StationResult> listStations(StationQuery query) {
+        consumerGuard.assertAllowed();
         StationDTO dto = toDto(query);
         List<StationVO> vos = stationService.list(dto);
         return vos.stream().map(StationAdministrationOperationsDubboImpl::toResult).collect(Collectors.toList());
@@ -68,6 +71,7 @@ public class StationAdministrationOperationsDubboImpl implements StationAdminist
      */
     @Override
     public StationResult getStationById(Long id) {
+        consumerGuard.assertAllowed();
         return toResult(stationService.getById(id));
     }
 
@@ -76,6 +80,7 @@ public class StationAdministrationOperationsDubboImpl implements StationAdminist
      */
     @Override
     public StationWriteResult saveStation(StationSaveCommand command) {
+        consumerGuard.assertAllowed();
         return StationWriteResult.of(stationService.save(toSaveDto(command)));
     }
 
@@ -84,6 +89,7 @@ public class StationAdministrationOperationsDubboImpl implements StationAdminist
      */
     @Override
     public StationWriteResult updateStation(StationUpdateCommand command) {
+        consumerGuard.assertAllowed();
         return StationWriteResult.of(stationService.updateById(toUpdateDto(command)));
     }
 
@@ -92,6 +98,7 @@ public class StationAdministrationOperationsDubboImpl implements StationAdminist
      */
     @Override
     public StationActionResult deleteStationById(Long id) {
+        consumerGuard.assertAllowed();
         return StationActionResult.of(stationService.deleteById(id));
     }
 

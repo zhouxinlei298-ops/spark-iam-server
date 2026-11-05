@@ -13,6 +13,7 @@ import org.apollo.oauth.iam.authorization.application.model.IamSignKeyPublishCom
 import org.apollo.oauth.iam.authorization.application.port.CurrentActorProvider;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.iam.authorization.application.service.IamSignKeyService;
 import org.springframework.beans.factory.ObjectProvider;
@@ -71,6 +72,7 @@ public class IamSignKeyController {
     @ApiOperation("发布签名密钥")
     @PostMapping("/publish")
     @SensitiveOperationGuarded("SIGNING_KEY_PUBLISH")
+    @AdminPermission("platform:admin")
     public IamSignKeyLifecycleVO publish(@Validated @RequestBody IamSignKeyPublishCommand command) {
         // 廉价校验前置：命令参数非空在证据消费前确认（发布为新建型操作，无实体存在性校验）。
         SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
@@ -97,6 +99,7 @@ public class IamSignKeyController {
     @HttpRequestLog("激活平台签名密钥")
     @PostMapping("/{id}/activate")
     @SensitiveOperationGuarded("SIGNING_KEY_ACTIVATE")
+    @AdminPermission("platform:admin")
     public IamSignKeyLifecycleVO activate(@PathVariable Long id,
                                           @Validated @RequestBody IamSignKeyLifecycleCommand command) {
         java.util.Map<String, String> guardParams = new java.util.LinkedHashMap<>();
@@ -120,6 +123,7 @@ public class IamSignKeyController {
     @HttpRequestLog("退役平台签名密钥")
     @PostMapping("/{id}/retire")
     @SensitiveOperationGuarded("SIGNING_KEY_RETIRE")
+    @AdminPermission("platform:admin")
     public IamSignKeyLifecycleVO retire(@PathVariable Long id,
                                         @Validated @RequestBody IamSignKeyLifecycleCommand command) {
         java.util.Map<String, String> guardParams = new java.util.LinkedHashMap<>();
@@ -143,6 +147,7 @@ public class IamSignKeyController {
     @HttpRequestLog("撤销平台签名密钥")
     @PostMapping("/{id}/revoke")
     @SensitiveOperationGuarded("SIGNING_KEY_REVOKE")
+    @AdminPermission("platform:admin")
     public IamSignKeyLifecycleVO revoke(@PathVariable Long id,
                                         @Validated @RequestBody IamSignKeyLifecycleCommand command) {
         java.util.Map<String, String> guardParams = new java.util.LinkedHashMap<>();

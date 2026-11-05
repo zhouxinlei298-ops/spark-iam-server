@@ -30,7 +30,7 @@ class AdministrationResourceReferenceTest {
         UserVO user = new UserVO().setId(1L).setStatus(true).setRbacData(new RBACData().setRbacModel("RBAC0").setRbac0(membership));
         UserService service = mock(UserService.class);
         when(service.getById(1L)).thenReturn(user);
-        UserResult result = new UserAdministrationOperationsDubboImpl(service).getUserById(1L);
+        UserResult result = new UserAdministrationOperationsDubboImpl(service, org.mockito.Mockito.mock(org.apollo.oauth.administration.platform.infrastructure.security.AdministrationDubboConsumerGuard.class)).getUserById(1L);
         assertEquals(2L, result.getRbacData().getRbac0().getOrganization().getId());
         assertEquals("reader", result.getRbacData().getRbac0().getRoleList().get(0).getCode());
         assertEquals(5L, result.getRbacData().getRbac0().getStationList().get(0).getId());

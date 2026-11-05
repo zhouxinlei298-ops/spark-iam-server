@@ -45,6 +45,44 @@ public enum SensitiveOperationType {
     WORK_ORDER_TEMPLATE_WRITE(Tier.TIER_1, Collections.singletonList("code"),
             "写入 SQL 工单模板「{reference}」"),
 
+    /**
+     * 社交供应商 secret 写入（A-07 附录 B：/{id}/secret）。
+     *
+     * <p>hashParams 含 id：供应商配置主键（路径变量）。</p>
+     */
+    SOCIAL_PROVIDER_CONFIG_WRITE(Tier.TIER_2, Collections.singletonList("id"),
+            "写入社交供应商「{reference}」的 secret"),
+
+    /**
+     * OAuth Scope 写入（A-07：全局表面，平台级协议配置）。
+     */
+    OAUTH_SCOPE_WRITE(Tier.TIER_1, Collections.singletonList("id"),
+            "写入 OAuth Scope「{reference}」"),
+
+    /**
+     * Scope↔Claim 映射写入（A-07：全局表面）。
+     */
+    CLAIM_MAPPER_WRITE(Tier.TIER_1, Collections.singletonList("id"),
+            "写入 Scope Claim 映射「{reference}」"),
+
+    /**
+     * 租户登录策略写入（A-07：影响租户登录链路）。
+     */
+    TENANT_POLICY_WRITE(Tier.TIER_1, Collections.singletonList("id"),
+            "写入租户登录策略「{reference}」"),
+
+    /**
+     * 应用客户端域写入（A-07 附录 B：client、client-scope、security-policy、token-policy）。
+     */
+    APPLICATION_CLIENT_WRITE(Tier.TIER_2, Collections.singletonList("id"),
+            "写入应用客户端配置「{reference}」"),
+
+    /**
+     * OSS 存储配置写入（A-07：全局表面）。
+     */
+    OSS_STORAGE_CONFIG_WRITE(Tier.TIER_1, Collections.singletonList("id"),
+            "写入 OSS 存储配置「{reference}」"),
+
     /** 客户端密钥签发：hashParams 含 appId 与 expiresAt。 */
     CLIENT_SECRET_GENERATE(Tier.TIER_2, Arrays.asList("appId", "expiresAt"),
             "签发应用「{reference}」的客户端密钥"),

@@ -24,12 +24,14 @@ import org.springframework.stereotype.Service;
 public class DictionaryAdministrationOperationsDubboImpl implements DictionaryAdministrationOperations {
 
     private final DictService dictService;
+    private final org.apollo.oauth.administration.platform.application.port.AdministrationDubboConsumerGuardPort consumerGuard;
 
     /**
      * {@inheritDoc}
      */
     @Override
     public List<DictionaryEntryResult> listDictionaries(DictionaryQuery query) {
+        consumerGuard.assertAllowed();
         if (query == null || query.getDataType() == null) {
             return Collections.emptyList();
         }

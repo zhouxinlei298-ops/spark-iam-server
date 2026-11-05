@@ -64,10 +64,28 @@ class TenantLoginPolicyControllerTest {
         properties = new ApolloDeploymentProperties();
         properties.getSso().getHardLimits().setMaxLifetimeCeiling(Duration.ofHours(24));
         persistentSessionCeiling = new PersistentSessionCeilingService(properties);
+        // 手写 pass-through 实现（不经 Mockito：default 方法真实执行、无 strict stubbing 纠缠）
+        org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort sensitiveOperationGuard =
+                new org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort() {
+                    @Override
+                    public org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket requireExecutionPermission(
+                            String operationType, String operationReference, java.util.Map<String, String> params) {
+                        return new org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket(
+                                operationType, operationReference, "master", "42", "master", "0");
+                    }
+
+                    @Override
+                    public void reportExecution(
+                            org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket ticket,
+                            boolean succeeded) {
+                        // 测试无审计依赖，no-op
+                    }
+                };
         controller = new TenantLoginPolicyController(new TenantLoginPolicyApplicationService(
                 repository, passkeyConfigRepository, persistentSessionCeiling,
                 TenantAuthPolicyTestSupport.projectionProvider(mock(TenantInfoRepository.class),
                         mock(TenantLoginPolicyRepository.class))),
+                sensitiveOperationGuard,
                 new RequestContextCurrentTenantProvider());
     }
 

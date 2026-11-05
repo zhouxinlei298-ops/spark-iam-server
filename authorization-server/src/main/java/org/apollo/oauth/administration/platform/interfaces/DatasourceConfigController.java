@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.Collections;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 
@@ -99,6 +100,7 @@ public class DatasourceConfigController {
     @HttpRequestLog(value = "数据源配置新增")
     @PostMapping("/save")
     @SensitiveOperationGuarded(SensitiveOperationGuardPort.DATASOURCE_CONFIG_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean saveDatasourceConfig(@Validated @RequestBody DatasourceConfigSaveDTO datasourceConfigSaveDto) {
         // A-04：数据源写操作走 step-up（出站 JDBC 连接面）；证据按 code 绑定
         SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
@@ -125,6 +127,7 @@ public class DatasourceConfigController {
     @HttpRequestLog(value = "数据源配置修改")
     @PostMapping("/update")
     @SensitiveOperationGuarded(SensitiveOperationGuardPort.DATASOURCE_CONFIG_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean updateDatasourceConfig(@Validated @RequestBody DatasourceConfigUpdateDTO datasourceConfigUpdateDto) {
         SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.DATASOURCE_CONFIG_WRITE, datasourceConfigUpdateDto.getCode(),
@@ -150,6 +153,7 @@ public class DatasourceConfigController {
     @HttpRequestLog(value = "数据源配置删除")
     @DeleteMapping("/delete")
     @SensitiveOperationGuarded(SensitiveOperationGuardPort.DATASOURCE_CONFIG_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean deleteById(@RequestParam(value = "id") Long id) {
         // delete 无业务编码，以 id 字符串作为操作引用（证据绑定键语义一致）
         SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(

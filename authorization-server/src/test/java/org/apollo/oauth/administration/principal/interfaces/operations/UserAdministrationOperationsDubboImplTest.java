@@ -50,7 +50,7 @@ class UserAdministrationOperationsDubboImplTest {
      */
     @BeforeEach
     void setUp() {
-        operations = new UserAdministrationOperationsDubboImpl(userService);
+        operations = new UserAdministrationOperationsDubboImpl(userService, org.mockito.Mockito.mock(org.apollo.oauth.administration.platform.infrastructure.security.AdministrationDubboConsumerGuard.class));
     }
 
     /**

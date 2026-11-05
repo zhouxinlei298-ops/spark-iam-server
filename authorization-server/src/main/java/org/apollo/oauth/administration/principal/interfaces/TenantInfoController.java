@@ -25,6 +25,7 @@ import org.apollo.oauth.administration.platform.application.model.*;
 import org.apollo.oauth.administration.principal.application.service.TenantBootstrapPlanService;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.principal.application.service.TenantInfoService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -149,6 +150,7 @@ public class TenantInfoController {
     @OptLogRecord(bizNo = "#p0.tenantId", category = "租户信息", template = "新增租户「#{[name]}」（租户：#{[tenantId]}）")
     @PostMapping("/bootstrap")
     @SensitiveOperationGuarded("TENANT_BOOTSTRAP")
+    @AdminPermission("platform:admin")
     public Boolean bootstrapTenant(@Validated @RequestBody TenantInfoSaveDTO tenantInfoSaveDTO) {
         // 廉价校验前置：name 非空在证据消费前确认；租户唯一性等 DB 校验在服务内（消费后失败=重新验证，已记录）。
         ArgumentAssert.notBlank(tenantInfoSaveDTO.getName(), "租户名称不能为空");
@@ -200,6 +202,7 @@ public class TenantInfoController {
     @OptLogRecord(bizNo = "#p0", category = "租户信息", template = "删除租户")
     @DeleteMapping("/delete")
     @SensitiveOperationGuarded("TENANT_DELETE")
+    @AdminPermission("platform:admin")
     public Boolean deleteById(@RequestParam(value = "id") Long id) {
         // 廉价校验前置：存在性在证据消费前确认（服务内另有 master 禁删等校验，消费后失败将重新验证）。
         ArgumentAssert.notNull(tenantInfoService.getById(id), "租户信息不存在");

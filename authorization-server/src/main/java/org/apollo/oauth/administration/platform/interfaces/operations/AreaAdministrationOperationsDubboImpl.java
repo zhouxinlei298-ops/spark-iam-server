@@ -27,12 +27,14 @@ import org.springframework.stereotype.Service;
 public class AreaAdministrationOperationsDubboImpl implements AreaAdministrationOperations {
 
     private final AreaService areaService;
+    private final org.apollo.oauth.administration.platform.application.port.AdministrationDubboConsumerGuardPort consumerGuard;
 
     /**
      * {@inheritDoc}
      */
     @Override
     public List<AreaResult> listAreas(AreaQuery query) {
+        consumerGuard.assertAllowed();
         AreaDTO areaDto = toAreaDto(query);
         List<AreaVO> areaVos = areaService.list(areaDto);
         return areaVos.stream()
@@ -45,6 +47,7 @@ public class AreaAdministrationOperationsDubboImpl implements AreaAdministration
      */
     @Override
     public List<AreaTreeResult> areaTree(AreaQuery query) {
+        consumerGuard.assertAllowed();
         AreaDTO areaDto = toAreaDto(query);
         List<AreaTree> areaTrees = areaService.areaTreeList(areaDto);
         return areaTrees.stream()

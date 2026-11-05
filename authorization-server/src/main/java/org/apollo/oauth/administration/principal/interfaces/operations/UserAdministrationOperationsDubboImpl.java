@@ -71,6 +71,7 @@ import java.util.stream.Collectors;
 public class UserAdministrationOperationsDubboImpl implements UserAdministrationOperations {
 
     private final UserService userService;
+    private final org.apollo.oauth.administration.platform.application.port.AdministrationDubboConsumerGuardPort consumerGuard;
 
     /**
      * 通过 Dubbo 执行 RBAC 用户分页。
@@ -82,6 +83,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
      */
     @Override
     public PageResult<UserResult> pageUsers(UserPageQuery query) {
+        consumerGuard.assertAllowed();
         if (query == null) {
             return PageResult.of(Collections.emptyList(), 0, 0, 0);
         }
@@ -99,6 +101,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
      */
     @Override
     public List<UserResult> listUsers(UserQuery query) {
+        consumerGuard.assertAllowed();
         UserDTO userDto = toUserDto(query);
         List<UserVO> userVos = userService.list(userDto);
         return userVos.stream()
@@ -111,6 +114,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
      */
     @Override
     public UserResult getUserById(Long id) {
+        consumerGuard.assertAllowed();
         return toUserResult(userService.getById(id));
     }
 
@@ -119,6 +123,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
      */
     @Override
     public UserResult getUserByCode(String code) {
+        consumerGuard.assertAllowed();
         return toUserResult(userService.getByCode(code));
     }
 
@@ -127,6 +132,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
      */
     @Override
     public UserResult getUserByUsername(String username) {
+        consumerGuard.assertAllowed();
         return toUserResult(userService.getByUsername(username));
     }
 
@@ -135,6 +141,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
      */
     @Override
     public UserResult getUserByPhoneNumber(String phoneNumber) {
+        consumerGuard.assertAllowed();
         return toUserResult(userService.getByPhoneNumber(phoneNumber));
     }
 
@@ -143,6 +150,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
      */
     @Override
     public UserWriteResult saveUser(UserSaveCommand command) {
+        consumerGuard.assertAllowed();
         return UserWriteResult.of(userService.save(toSaveDto(command)));
     }
 
@@ -151,6 +159,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
      */
     @Override
     public UserWriteResult updateUser(UserUpdateCommand command) {
+        consumerGuard.assertAllowed();
         return UserWriteResult.of(userService.updateById(toUpdateDto(command)));
     }
 
@@ -159,6 +168,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
      */
     @Override
     public UserActionResult changePassword(ChangePasswordCommand command) {
+        consumerGuard.assertAllowed();
         UserPasswordDTO dto = new UserPasswordDTO();
         dto.setId(command.getId());
         dto.setOriginalPassword(command.getOriginalPassword());
@@ -171,6 +181,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
      */
     @Override
     public UserActionResult forgotPassword(ForgotPasswordCommand command) {
+        consumerGuard.assertAllowed();
         ForgotPasswordDTO dto = new ForgotPasswordDTO();
         dto.setPhoneNumber(command.getPhoneNumber());
         dto.setVerificationCode(command.getVerificationCode());
@@ -183,6 +194,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
      */
     @Override
     public UserActionResult deleteUserById(Long id) {
+        consumerGuard.assertAllowed();
         return UserActionResult.of(userService.deleteById(id));
     }
 
@@ -191,6 +203,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
      */
     @Override
     public UserActionResult deleteUserPhysicalById(Long id) {
+        consumerGuard.assertAllowed();
         return UserActionResult.of(userService.deletePhysicalById(id));
     }
 

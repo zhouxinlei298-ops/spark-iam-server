@@ -19,6 +19,11 @@ import org.apollo.oauth.administration.principal.application.service.SocialProvi
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import java.util.Collections;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 
 /**
  * <p>
@@ -37,6 +42,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class SocialProviderConfigController {
 
     private final SocialProviderConfigService socialProviderConfigService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
     private final SocialProviderConfigSecretService socialProviderConfigSecretService;
 
     /**
@@ -124,9 +130,14 @@ public class SocialProviderConfigController {
     @ApiOperation(value = "写入或轮换社交供应商客户端密钥", httpMethod = "POST", response = Boolean.class)
     @OptLogRecord(bizNo = "#p0", category = "社交供应商配置", template = "写入或轮换社交供应商客户端密钥")
     @PostMapping("/{id}/secret")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.SOCIAL_PROVIDER_CONFIG_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean writeSocialProviderConfigSecret(@PathVariable Long id,
                                                    @Validated @RequestBody SocialProviderConfigSecretWriteDTO request) {
-        return socialProviderConfigSecretService.writeClientSecret(id, request.getClientSecret());
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.SOCIAL_PROVIDER_CONFIG_WRITE, String.valueOf(id),
+                Collections.singletonMap("id", String.valueOf(id)));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> socialProviderConfigSecretService.writeClientSecret(id, request.getClientSecret()));
     }
 
     /**

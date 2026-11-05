@@ -33,7 +33,7 @@ class PlatformCapabilitySplitTest {
     @Test
     void dictionaryMissingQueryRemainsEmptyWithoutAccessingService() {
         DictService service = mock(DictService.class);
-        DictionaryAdministrationOperationsDubboImpl provider = new DictionaryAdministrationOperationsDubboImpl(service);
+        DictionaryAdministrationOperationsDubboImpl provider = new DictionaryAdministrationOperationsDubboImpl(service, org.mockito.Mockito.mock(org.apollo.oauth.administration.platform.infrastructure.security.AdministrationDubboConsumerGuard.class));
         assertTrue(provider.listDictionaries(null).isEmpty());
         assertTrue(provider.listDictionaries(DictionaryQuery.builder().build()).isEmpty());
         verifyNoInteractions(service);
@@ -44,7 +44,7 @@ class PlatformCapabilitySplitTest {
         DictService service = mock(DictService.class);
         RuntimeException failure = new IllegalStateException("unavailable");
         when(service.listByDataType("status")).thenThrow(failure);
-        DictionaryAdministrationOperationsDubboImpl provider = new DictionaryAdministrationOperationsDubboImpl(service);
+        DictionaryAdministrationOperationsDubboImpl provider = new DictionaryAdministrationOperationsDubboImpl(service, org.mockito.Mockito.mock(org.apollo.oauth.administration.platform.infrastructure.security.AdministrationDubboConsumerGuard.class));
         assertSame(failure, assertThrows(IllegalStateException.class, () -> provider.listDictionaries(
                 DictionaryQuery.builder().dataType("status").build())));
         verify(service).listByDataType("status");

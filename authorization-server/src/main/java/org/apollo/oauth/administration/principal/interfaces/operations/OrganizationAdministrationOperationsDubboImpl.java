@@ -39,12 +39,14 @@ import org.springframework.stereotype.Service;
 public class OrganizationAdministrationOperationsDubboImpl implements OrganizationAdministrationOperations {
 
     private final OrganizationService organizationService;
+    private final org.apollo.oauth.administration.platform.application.port.AdministrationDubboConsumerGuardPort consumerGuard;
 
     /**
      * {@inheritDoc}
      */
     @Override
     public PageResult<OrganizationResult> pageOrganizations(OrganizationPageQuery query) {
+        consumerGuard.assertAllowed();
         if (query == null) {
             return PageResult.of(Collections.emptyList(), 0, 0, 0);
         }
@@ -61,6 +63,7 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
      */
     @Override
     public List<OrganizationResult> listOrganizations(OrganizationQuery query) {
+        consumerGuard.assertAllowed();
         OrganizationDTO dto = toDto(query);
         List<OrganizationVO> vos = organizationService.list(dto);
         return vos.stream().map(OrganizationAdministrationOperationsDubboImpl::toResult).collect(Collectors.toList());
@@ -71,6 +74,7 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
      */
     @Override
     public List<OrganizationResult> recursiveListOrganizations(OrganizationQuery query) {
+        consumerGuard.assertAllowed();
         OrganizationDTO dto = toDto(query);
         List<OrganizationVO> vos = organizationService.organizationRecursiveList(dto);
         return vos.stream().map(OrganizationAdministrationOperationsDubboImpl::toResult).collect(Collectors.toList());
@@ -81,6 +85,7 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
      */
     @Override
     public OrganizationCountResult countOrganizations(OrganizationQuery query) {
+        consumerGuard.assertAllowed();
         return OrganizationCountResult.of(organizationService.count(toDto(query)));
     }
 
@@ -89,6 +94,7 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
      */
     @Override
     public OrganizationResult getOrganizationById(Long id) {
+        consumerGuard.assertAllowed();
         return toResult(organizationService.getById(id));
     }
 
@@ -97,6 +103,7 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
      */
     @Override
     public OrganizationResult getOrganizationByParam(OrganizationQuery query) {
+        consumerGuard.assertAllowed();
         return toResult(organizationService.getByParam(toDto(query)));
     }
 
@@ -105,6 +112,7 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
      */
     @Override
     public List<Long> findAllParentIds(Long id) {
+        consumerGuard.assertAllowed();
         return organizationService.findAllParentIdListWithZero(id);
     }
 
@@ -113,6 +121,7 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
      */
     @Override
     public OrganizationWriteResult saveOrganization(OrganizationSaveCommand command) {
+        consumerGuard.assertAllowed();
         return OrganizationWriteResult.of(organizationService.save(toSaveDto(command)));
     }
 
@@ -121,6 +130,7 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
      */
     @Override
     public OrganizationWriteResult updateOrganization(OrganizationUpdateCommand command) {
+        consumerGuard.assertAllowed();
         return OrganizationWriteResult.of(organizationService.updateById(toUpdateDto(command)));
     }
 
@@ -129,6 +139,7 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
      */
     @Override
     public OrganizationActionResult deleteOrganizationById(Long id) {
+        consumerGuard.assertAllowed();
         return OrganizationActionResult.of(organizationService.deleteById(id));
     }
 

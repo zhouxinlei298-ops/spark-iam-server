@@ -30,6 +30,7 @@ public class UserPlaintextDataAdministrationOperationsDubboImpl implements UserP
     private final UserPlaintextDataApplicationService applicationService;
     private final RevealCallerProvider revealCallerProvider;
     private final RevealCallerRegistry revealCallerRegistry;
+    private final org.apollo.oauth.administration.platform.application.port.AdministrationDubboConsumerGuardPort consumerGuard;
 
     /**
      * 调用组合服务执行定向单用户明文数据揭示。
@@ -39,6 +40,7 @@ public class UserPlaintextDataAdministrationOperationsDubboImpl implements UserP
      */
     @Override
     public UserPlaintextDataResult revealUserData(UserPlaintextDataCommand command) {
+        consumerGuard.assertAllowed();
         String callerId = revealCallerProvider.currentCallerId();
         if (!revealCallerRegistry.isRegistered(callerId)) {
             throw new ForbiddenException("揭示调用方未登记: " + callerId);

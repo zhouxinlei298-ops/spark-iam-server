@@ -34,7 +34,7 @@ class ProtectedFieldRevealAuditAdministrationOperationsDubboImplTest {
     @BeforeEach
     void setUp() {
         operations = new ProtectedFieldRevealAuditAdministrationOperationsDubboImpl(
-                queryService, revealCallerProvider, caller -> REGISTERED_CALLER.equals(caller));
+                queryService, revealCallerProvider, caller -> REGISTERED_CALLER.equals(caller), org.mockito.Mockito.mock(org.apollo.oauth.administration.platform.infrastructure.security.AdministrationDubboConsumerGuard.class));
     }
 
     @Test

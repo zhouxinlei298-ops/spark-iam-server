@@ -26,12 +26,14 @@ import org.springframework.stereotype.Service;
 public class MenuAdministrationOperationsDubboImpl implements MenuAdministrationOperations {
 
     private final MenuService menuService;
+    private final org.apollo.oauth.administration.platform.application.port.AdministrationDubboConsumerGuardPort consumerGuard;
 
     /**
      * {@inheritDoc}
      */
     @Override
     public List<MenuInfoTreeResult> routers(String appId, List<Long> roleIdList) {
+        consumerGuard.assertAllowed();
         List<MenuInfoTree> trees = menuService.routers(appId, roleIdList);
         return toResultList(trees);
     }
@@ -41,6 +43,7 @@ public class MenuAdministrationOperationsDubboImpl implements MenuAdministration
      */
     @Override
     public List<MenuInfoTreeResult> findMenuTreeList(String type, String code, String label) {
+        consumerGuard.assertAllowed();
         List<MenuInfoTree> trees = menuService.findMenuTreeList(buildFilterDto(type, code, label));
         return toResultList(trees);
     }

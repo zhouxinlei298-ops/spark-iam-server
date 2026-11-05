@@ -17,6 +17,11 @@ import org.apollo.oauth.administration.oauth.application.model.OauthScopeVO;
 import org.apollo.oauth.administration.oauth.application.service.OauthScopeService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import java.util.Collections;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 
 /**
  * <p>
@@ -35,6 +40,7 @@ import org.springframework.web.bind.annotation.*;
 public class OauthScopeController {
 
     private final OauthScopeService oauthScopeService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * OAuth作用域分页查询。
@@ -91,8 +97,13 @@ public class OauthScopeController {
     @ApiOperation(value = "全局Scope目录新增", httpMethod = "POST", response = Boolean.class)
     @HttpRequestLog(value = "全局Scope目录新增")
     @PostMapping("/save")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.OAUTH_SCOPE_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean saveOauthScope(@Validated @RequestBody OauthScopeSaveDTO oauthScopeSaveDto) {
-        return oauthScopeService.save(oauthScopeSaveDto);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.OAUTH_SCOPE_WRITE, String.valueOf(oauthScopeSaveDto.getId() != null ? oauthScopeSaveDto.getId() : "new"),
+                Collections.singletonMap("id", String.valueOf(oauthScopeSaveDto.getId() != null ? oauthScopeSaveDto.getId() : "new")));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> oauthScopeService.save(oauthScopeSaveDto));
     }
 
     /**
@@ -104,8 +115,13 @@ public class OauthScopeController {
     @ApiOperation(value = "全局Scope目录修改", httpMethod = "POST", response = Boolean.class)
     @HttpRequestLog(value = "全局Scope目录修改")
     @PostMapping("/update")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.OAUTH_SCOPE_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean updateOauthScope(@Validated @RequestBody OauthScopeUpdateDTO oauthScopeUpdateDto) {
-        return oauthScopeService.updateById(oauthScopeUpdateDto);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.OAUTH_SCOPE_WRITE, String.valueOf(oauthScopeUpdateDto.getId()),
+                Collections.singletonMap("id", String.valueOf(oauthScopeUpdateDto.getId())));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> oauthScopeService.updateById(oauthScopeUpdateDto));
     }
 
     /**

@@ -20,6 +20,11 @@ import org.apollo.oauth.administration.oauth.application.service.ApplicationClie
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import java.util.Collections;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 
 /**
  * <p>
@@ -38,6 +43,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class ApplicationClientController {
 
     private final ApplicationClientService applicationClientService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 应用客户端分页查询。
@@ -108,8 +114,13 @@ public class ApplicationClientController {
     @HttpRequestLog(value = "应用客户端配置新增")
     @OptLogRecord(bizNo = "#p0.appId", category = "应用客户端配置", template = "新增应用客户端配置，所属应用「#{[appId]}」")
     @PostMapping("/save")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.APPLICATION_CLIENT_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean saveApplicationClient(@Validated @RequestBody ApplicationClientSaveDTO applicationClientSaveDto) {
-        return applicationClientService.save(applicationClientSaveDto);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.APPLICATION_CLIENT_WRITE, String.valueOf(applicationClientSaveDto.getId() != null ? applicationClientSaveDto.getId() : applicationClientSaveDto.getAppId()),
+                Collections.singletonMap("id", String.valueOf(applicationClientSaveDto.getId() != null ? applicationClientSaveDto.getId() : applicationClientSaveDto.getAppId())));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> applicationClientService.save(applicationClientSaveDto));
     }
 
     /**
@@ -122,8 +133,13 @@ public class ApplicationClientController {
     @HttpRequestLog(value = "应用客户端配置修改")
     @OptLogRecord(bizNo = "#p0.id", category = "应用客户端配置", template = "修改应用客户端配置，所属应用「#{[appId]}」")
     @PostMapping("/update")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.APPLICATION_CLIENT_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean updateApplicationClient(@Validated @RequestBody ApplicationClientUpdateDTO applicationClientUpdateDto) {
-        return applicationClientService.updateById(applicationClientUpdateDto);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.APPLICATION_CLIENT_WRITE, String.valueOf(applicationClientUpdateDto.getId()),
+                Collections.singletonMap("id", String.valueOf(applicationClientUpdateDto.getId())));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> applicationClientService.updateById(applicationClientUpdateDto));
     }
 
     /**

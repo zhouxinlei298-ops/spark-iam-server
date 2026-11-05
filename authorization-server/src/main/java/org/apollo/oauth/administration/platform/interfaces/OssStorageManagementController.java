@@ -21,6 +21,8 @@ import org.apollo.oauth.administration.platform.application.port.oss.OssPublicat
 import org.apollo.oauth.administration.platform.application.service.OssBucketManagementService;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
+import java.util.Collections;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.platform.application.service.OssStorageManagementService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -109,9 +111,14 @@ public class OssStorageManagementController {
             httpMethod = "POST",
             response = OssPublicationReceiptVO.class)
     @PostMapping("/save")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.OSS_STORAGE_CONFIG_WRITE)
+    @AdminPermission("platform:admin")
     public OssPublicationReceiptVO saveOssStorageConfig(
             @Validated @RequestBody OssStorageConfigSaveDTO ossStorageConfigSaveDto) {
-        return receipt(ossStorageManagementService.save(ossStorageConfigSaveDto.command()));
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.OSS_STORAGE_CONFIG_WRITE, "new",
+                Collections.singletonMap("id", "new"));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> receipt(ossStorageManagementService.save(ossStorageConfigSaveDto.command())));
     }
 
     /**
@@ -125,9 +132,14 @@ public class OssStorageManagementController {
             httpMethod = "POST",
             response = OssPublicationReceiptVO.class)
     @PostMapping("/update")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.OSS_STORAGE_CONFIG_WRITE)
+    @AdminPermission("platform:admin")
     public OssPublicationReceiptVO updateOssStorageConfig(
             @Validated @RequestBody OssStorageConfigUpdateDTO ossStorageConfigUpdateDto) {
-        return receipt(ossStorageManagementService.save(ossStorageConfigUpdateDto.command()));
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.OSS_STORAGE_CONFIG_WRITE, String.valueOf(ossStorageConfigUpdateDto.getId()),
+                Collections.singletonMap("id", String.valueOf(ossStorageConfigUpdateDto.getId())));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> receipt(ossStorageManagementService.save(ossStorageConfigUpdateDto.command())));
     }
 
     /**
@@ -143,6 +155,7 @@ public class OssStorageManagementController {
             response = OssPublicationReceiptVO.class)
     @DeleteMapping("/delete")
     @SensitiveOperationGuarded("OSS_STORAGE_CONFIG_DELETE")
+    @AdminPermission("platform:admin")
     public OssPublicationReceiptVO deleteOssStorageConfig(
             @RequestParam("id") Long id, @RequestParam("version") Long version) {
         // 廉价校验前置：存在性在证据消费前确认（版本冲突/被引用校验在服务内，消费后失败=重新验证，已记录）。

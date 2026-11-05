@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.Collections;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 
@@ -99,6 +100,7 @@ public class WorkOrderTemplateController {
     @HttpRequestLog(value = "工单模板新增")
     @PostMapping("/save")
     @SensitiveOperationGuarded(SensitiveOperationGuardPort.WORK_ORDER_TEMPLATE_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean saveWorkOrderTemplate(@Validated @RequestBody WorkOrderTemplateSaveDTO workOrderTemplateSaveDto) {
         // A-05：模板为全局面，写入走 step-up；证据按 code 绑定
         SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
@@ -125,6 +127,7 @@ public class WorkOrderTemplateController {
     @HttpRequestLog(value = "工单模板修改")
     @PostMapping("/update")
     @SensitiveOperationGuarded(SensitiveOperationGuardPort.WORK_ORDER_TEMPLATE_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean updateWorkOrderTemplate(@Validated @RequestBody WorkOrderTemplateUpdateDTO workOrderTemplateUpdateDto) {
         SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.WORK_ORDER_TEMPLATE_WRITE, workOrderTemplateUpdateDto.getCode(),
@@ -150,6 +153,7 @@ public class WorkOrderTemplateController {
     @HttpRequestLog(value = "工单模板删除")
     @DeleteMapping("/delete")
     @SensitiveOperationGuarded(SensitiveOperationGuardPort.WORK_ORDER_TEMPLATE_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean deleteById(@RequestParam(value = "id") Long id) {
         SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.WORK_ORDER_TEMPLATE_WRITE, String.valueOf(id),

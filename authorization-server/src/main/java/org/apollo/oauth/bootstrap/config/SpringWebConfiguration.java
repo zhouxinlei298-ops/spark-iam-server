@@ -1,6 +1,7 @@
 package org.apollo.oauth.bootstrap.config;
 
 import org.apollo.oauth.administration.authentication.infrastructure.security.TenantAuthPageAssetGeneratedCrudGuard;
+import org.apollo.oauth.administration.shared.infrastructure.security.AdminPermissionInterceptor;
 import org.apollo.oauth.administration.shared.infrastructure.security.GlobalTableRegistry;
 import org.apollo.oauth.administration.shared.infrastructure.security.GlobalTableWriteGuardInterceptor;
 import org.apollo.oauth.administration.shared.infrastructure.security.IamAdminBearerInterceptor;
@@ -84,6 +85,11 @@ public class SpringWebConfiguration implements WebMvcConfigurer {
         registry.addInterceptor(new GlobalTableWriteGuardInterceptor())
                 .addPathPatterns(GlobalTableRegistry.protectedBasePaths())
                 .order(-95);
+        // A-06（2026-11-05）：功能级权限点拦截器——已标注 @AdminPermission 的写端点
+        // 执行平台管理员纵深校验；未标注端点不在此拦（反向由架构门禁覆盖）
+        registry.addInterceptor(new AdminPermissionInterceptor())
+                .addPathPatterns("/admin/**")
+                .order(-85);
     }
 
 }

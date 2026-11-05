@@ -15,6 +15,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import java.util.Collections;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 
 /**
  * <p>
@@ -35,17 +40,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class TenantLoginPolicyController {
 
     private final TenantLoginPolicyApplicationService applicationService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
     private final CurrentTenantProvider currentTenantProvider;
 
     /**
      * 创建租户登录策略管理 HTTP 接口
      *
-     * @param applicationService    租户登录策略应用服务
-     * @param currentTenantProvider 当前请求租户读取端口
+     * @param applicationService      租户登录策略应用服务
+     * @param sensitiveOperationGuard 敏感操作执行守卫参数
+     * @param currentTenantProvider   当前请求租户读取端口
      */
     public TenantLoginPolicyController(TenantLoginPolicyApplicationService applicationService,
+                                       SensitiveOperationGuardPort sensitiveOperationGuard,
                                        CurrentTenantProvider currentTenantProvider) {
         this.applicationService = applicationService;
+        this.sensitiveOperationGuard = sensitiveOperationGuard;
         this.currentTenantProvider = currentTenantProvider;
     }
 
@@ -79,9 +88,14 @@ public class TenantLoginPolicyController {
      * @throws IllegalStateException    策略版本冲突时抛出
      */
     @PostMapping("/current")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.TENANT_POLICY_WRITE)
+    @AdminPermission("platform:admin")
     @HttpRequestLog("保存租户登录策略")
     public boolean saveCurrent(@RequestBody TenantLoginPolicySaveCommand command) {
-        return applicationService.saveCurrent(currentTenant(), command);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.TENANT_POLICY_WRITE, "current",
+                Collections.singletonMap("id", "current"));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> applicationService.saveCurrent(currentTenant(), command));
     }
 
     /**

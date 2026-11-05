@@ -17,6 +17,11 @@ import org.apollo.oauth.administration.oauth.application.model.ApplicationClient
 import org.apollo.oauth.administration.oauth.application.service.ApplicationClientScopeService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import java.util.Collections;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
+import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 
 /**
  * <p>
@@ -35,6 +40,7 @@ import org.springframework.web.bind.annotation.*;
 public class ApplicationClientScopeController {
 
     private final ApplicationClientScopeService applicationClientScopeService;
+    private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
      * 应用客户端作用域分页查询。
@@ -91,8 +97,13 @@ public class ApplicationClientScopeController {
     @ApiOperation(value = "客户端Scope关联表新增", httpMethod = "POST", response = Boolean.class)
     @HttpRequestLog(value = "客户端Scope关联表新增")
     @PostMapping("/save")
+    @SensitiveOperationGuarded(SensitiveOperationGuardPort.APPLICATION_CLIENT_WRITE)
+    @AdminPermission("platform:admin")
     public Boolean saveApplicationClientScope(@Validated @RequestBody ApplicationClientScopeSaveDTO applicationClientScopeSaveDto) {
-        return applicationClientScopeService.save(applicationClientScopeSaveDto);
+        SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
+                SensitiveOperationGuardPort.APPLICATION_CLIENT_WRITE, String.valueOf(applicationClientScopeSaveDto.getId() != null ? applicationClientScopeSaveDto.getId() : applicationClientScopeSaveDto.getAppId()),
+                Collections.singletonMap("id", String.valueOf(applicationClientScopeSaveDto.getId() != null ? applicationClientScopeSaveDto.getId() : applicationClientScopeSaveDto.getAppId())));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> applicationClientScopeService.save(applicationClientScopeSaveDto));
     }
 
     /**

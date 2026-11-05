@@ -46,18 +46,25 @@
   `RevealCallerProvider` + `RevealCallerRegistry`，未登记调用方在进入查询服务前返回 `ADMN_403`；
   HTTP 管理路径仍由 `ProtectedFieldRevealAuditAdminAccessInterceptor` 保护。
 
-### 2.2 管理面 Dubbo 准入范围（2026-10-15 已定，不得重开）
+### 2.2 管理面 Dubbo 准入范围（2026-11-05 A-12 更新：消费方应用名 allowlist 生效）
 
-除揭示面外，**administration-api 的其余 Dubbo 面不在 provider 侧做二次鉴权**：调用方身份与租户的信任锚
-是消费方 HTTP 入口的会话闸门（`apollo-iam-server` 的 `AdminSessionContextInterceptor`，BFF 会话 +
-写操作 CSRF），Dubbo 线只承担"把已认证请求的上下文传播到 provider"。
+**provider 侧消费方准入已生效**（A-12）：全部 `*AdministrationOperationsDubboImpl` 公共入口先经
+`AdministrationDubboConsumerGuard.assertAllowed()`——按消费方声明应用名对照
+`apollo.administration.dubbo-consumer-allowlist.allowed-consumers`（缺省登记 `apollo-iam-server-dubbo`
+与 `apollo-platform-server-dubbo`，后者准入已确认 2026-10-15、transport 启用即生效），
+未登记应用名 fail-closed 拒绝。揭示面另保留更严的 `RevealCallerRegistry` 登记（§2.1），两层并存。
+
+调用方身份与租户的信任锚仍是消费方 HTTP 入口的会话闸门（`apollo-iam-server` 的
+`AdminSessionContextInterceptor`），Dubbo 线只承担"把已认证请求的上下文传播到 provider"；
+声明值不构成授权。
 
 由此产生的部署前提（不在本仓可验证）：
 
 | 前提 | 要求 |
 | --- | --- |
 | Dubbo 端口与注册中心可见范围 | 只允许已认证消费方可达；`/admin/**` 不得公网暴露 |
-| 新增面 | 新增 Dubbo 管理面之前必须说明等价的身份来源，不得默认"已被消费方闸门保护" |
+| 新增消费方 | 先在 `allowed-consumers` 登记应用名，再启用其 transport=dubbo；新增 Dubbo 管理面之前必须说明等价的身份来源 |
+| 关闭准入 | `enabled=false` 仅用于显式下线 Dubbo 管理面的部署形态；生产保持缺省开启 |
 
 残留风险：Dubbo 线上到达的租户/主体仍是消费方声明值；provider 的租户条件只保证数据隔离一致性，
 不构成授权。要把它变回可信身份需改走"Dubbo 带 Bearer、provider 反解"（本决策已明确不采用）。

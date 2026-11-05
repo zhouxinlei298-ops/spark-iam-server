@@ -34,12 +34,14 @@ import org.springframework.stereotype.Service;
 public class RoleAdministrationOperationsDubboImpl implements RoleAdministrationOperations {
 
     private final RoleService roleService;
+    private final org.apollo.oauth.administration.platform.application.port.AdministrationDubboConsumerGuardPort consumerGuard;
 
     /**
      * {@inheritDoc}
      */
     @Override
     public PageResult<RoleResult> pageRoles(RolePageQuery query) {
+        consumerGuard.assertAllowed();
         if (query == null) {
             return PageResult.of(Collections.emptyList(), 0, 0, 0);
         }
@@ -56,6 +58,7 @@ public class RoleAdministrationOperationsDubboImpl implements RoleAdministration
      */
     @Override
     public List<RoleResult> listRoles(RoleQuery query) {
+        consumerGuard.assertAllowed();
         RoleDTO dto = toDto(query);
         List<RoleVO> vos = roleService.list(dto);
         return vos.stream().map(RoleAdministrationOperationsDubboImpl::toResult).collect(Collectors.toList());
@@ -66,6 +69,7 @@ public class RoleAdministrationOperationsDubboImpl implements RoleAdministration
      */
     @Override
     public RoleResult getRoleById(Long id) {
+        consumerGuard.assertAllowed();
         return toResult(roleService.getById(id));
     }
 
@@ -74,6 +78,7 @@ public class RoleAdministrationOperationsDubboImpl implements RoleAdministration
      */
     @Override
     public RoleWriteResult saveRole(RoleSaveCommand command) {
+        consumerGuard.assertAllowed();
         return RoleWriteResult.of(roleService.save(toSaveDto(command)));
     }
 
@@ -82,6 +87,7 @@ public class RoleAdministrationOperationsDubboImpl implements RoleAdministration
      */
     @Override
     public RoleWriteResult updateRole(RoleUpdateCommand command) {
+        consumerGuard.assertAllowed();
         return RoleWriteResult.of(roleService.updateById(toUpdateDto(command)));
     }
 
@@ -90,6 +96,7 @@ public class RoleAdministrationOperationsDubboImpl implements RoleAdministration
      */
     @Override
     public RoleActionResult deleteRoleById(Long id) {
+        consumerGuard.assertAllowed();
         return RoleActionResult.of(roleService.deleteById(id));
     }
 

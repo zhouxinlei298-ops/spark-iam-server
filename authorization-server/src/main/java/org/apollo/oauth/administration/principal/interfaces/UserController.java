@@ -20,6 +20,7 @@ import org.apollo.oauth.administration.principal.application.model.UserVO;
 import org.apollo.oauth.administration.principal.application.service.UserConsentQueryService;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.principal.application.service.UserService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -224,6 +225,7 @@ public class UserController {
     @OptLogRecord(bizNo = "#p0.id", category = "用户信息", template = "重置用户密码")
     @PostMapping("/resetPassword")
     @SensitiveOperationGuarded("USER_PASSWORD_RESET")
+    @AdminPermission("platform:admin")
     public boolean resetPassword(@Validated @RequestBody UserResetPasswordDTO resetUserPasswordDto) {
         // 密码值是执行载荷不进 hash；存在性校验在证据消费前完成。
         ArgumentAssert.notNull(userService.getById(resetUserPasswordDto.getId()), "用户不存在");
@@ -245,6 +247,7 @@ public class UserController {
     @OptLogRecord(bizNo = "#p0", category = "用户信息", template = "删除用户")
     @DeleteMapping("/delete")
     @SensitiveOperationGuarded("USER_DELETE")
+    @AdminPermission("platform:admin")
     public Boolean deleteById(@RequestParam(value = "id") Long id) {
         // 廉价校验前置：存在性在证据消费前确认（B10/T3）。
         ArgumentAssert.notNull(userService.getById(id), "用户不存在");
@@ -265,6 +268,7 @@ public class UserController {
     @OptLogRecord(bizNo = "#p0", category = "用户信息", template = "物理删除用户")
     @DeleteMapping("/deletePhysical")
     @SensitiveOperationGuarded("USER_PHYSICAL_DELETE")
+    @AdminPermission("platform:admin")
     public Boolean deletePhysicalById(@RequestParam(value = "id") Long id) {
         ArgumentAssert.notNull(userService.getById(id), "用户不存在");
         SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(

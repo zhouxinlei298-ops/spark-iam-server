@@ -30,12 +30,14 @@ public class ProtectedFieldRevealAuditAdministrationOperationsDubboImpl
     private final ProtectedFieldRevealAuditQueryService queryService;
     private final RevealCallerProvider revealCallerProvider;
     private final RevealCallerRegistry revealCallerRegistry;
+    private final org.apollo.oauth.administration.platform.application.port.AdministrationDubboConsumerGuardPort consumerGuard;
 
     /**
      * {@inheritDoc}
      */
     @Override
     public PageResult<ProtectedFieldRevealAuditResult> page(ProtectedFieldRevealAuditQuery query) {
+        consumerGuard.assertAllowed();
         String callerId = revealCallerProvider.currentCallerId();
         if (!revealCallerRegistry.isRegistered(callerId)) {
             throw new ForbiddenException("揭示审计调用方未登记: " + callerId);

@@ -43,7 +43,7 @@ class UserPlaintextDataAdministrationOperationsDubboImplTest {
     void setUp() {
         RevealCallerRegistry registry = caller -> REGISTERED_CALLER.equals(caller);
         operations = new UserPlaintextDataAdministrationOperationsDubboImpl(applicationService,
-                revealCallerProvider, registry);
+                revealCallerProvider, registry, org.mockito.Mockito.mock(org.apollo.oauth.administration.platform.infrastructure.security.AdministrationDubboConsumerGuard.class));
     }
 
     @Test
@@ -93,7 +93,7 @@ class UserPlaintextDataAdministrationOperationsDubboImplTest {
         RevealCallerRegistry registry = caller -> RevealCallerProvider.IN_PROCESS_CALLER.equals(caller);
         UserPlaintextDataAdministrationOperationsDubboImpl inProcessOperations =
                 new UserPlaintextDataAdministrationOperationsDubboImpl(applicationService,
-                        () -> RevealCallerProvider.IN_PROCESS_CALLER, registry);
+                        () -> RevealCallerProvider.IN_PROCESS_CALLER, registry, org.mockito.Mockito.mock(org.apollo.oauth.administration.platform.infrastructure.security.AdministrationDubboConsumerGuard.class));
 
         inProcessOperations.revealUserData(command());
 

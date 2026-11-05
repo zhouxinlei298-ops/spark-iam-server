@@ -11,6 +11,7 @@ import org.apollo.oauth.administration.platform.application.model.ClientConfigDr
 import org.apollo.oauth.administration.platform.application.model.ClientConfigDriftScanResult;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
+import org.apollo.oauth.sharedkernel.security.AdminPermission;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import org.apollo.oauth.administration.platform.application.service.ClientConfigDriftApplicationService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -88,6 +89,7 @@ public class ClientConfigDriftController {
     @HttpRequestLog(value = "执行漂移修复")
     @PostMapping("/apply")
     @SensitiveOperationGuarded("CLIENT_CONFIG_DRIFT_APPLY")
+    @AdminPermission("platform:admin")
     public ClientConfigDriftApplyResult apply(@Validated @RequestBody ClientConfigDriftApplyRequest request) {
         // 廉价校验前置：fingerprint 非空在证据消费前确认；指纹一致性（环境变化即拒绝）在服务内（消费后失败=重新验证，已记录）。
         ArgumentAssert.notBlank(request.getFingerprint(), "fingerprint 不能为空");
