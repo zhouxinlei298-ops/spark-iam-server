@@ -39,7 +39,22 @@
 
 **额外硬前提**（脚本只校验、不创建）：`sys_application` 存在 `app_id='master' AND tenant_id='master'`，且 `sys_application_protocol_profile` 有对应 `enabled=1` 行。**缺 profile 行时资源绑定会被整条忽略**（`boundResourceIndicators` 直接返回空集合）——这是最容易漏的一环。
 
-## 1b. 其他应用要不要绑？——按 resource 定向，不要全量绑
+## 1b. 不变量：**console 恒为 master**（2026-11-05 确认）
+
+console client 与 `master` 应用是 **1:1**，这条不变量有三处载体，全部已固化：
+
+| # | 载体 | 固化方式 |
+|---|---|---|
+| 1 | 数据侧 | SQL 0009：SECTION 1c 检出「非 master 应用绑了 console resource」（期望 0 行）；SECTION 6.2b 断言 `bound_total=1 / master_bound=1 / others=0` |
+| 2 | BFF | `BffConsoleRegistrationInvariantTest`：默认 `registrationId` 必须为 `master`，改即失败 |
+| 3 | AS | `/admin/**` 判定要求主体 `userType=master`（`NOT_MASTER_USER`） |
+
+**推论**：不存在「某个租户的 console 客户端」这种形态；租户管理员控制台属 DEFERRED（不开放）。
+`scripts/sql/v2/*/0010-*` 的批量绑定模板对 console resource 做了硬拒绝——`@bind_resource` 为该值时
+只允许落到 `master`（`AND (a.app_id = 'master' OR @bind_resource <> '<console resource>')`），
+批量操作无法绕过这条不变量。
+
+## 1c. 其他应用要不要绑？——按 resource 定向，不要全量绑
 
 `sys_application` 里除 `master` 外的应用**不需要** console resource。判定规则：
 

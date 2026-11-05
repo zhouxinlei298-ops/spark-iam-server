@@ -6,9 +6,9 @@
 --        任何签发请求（授权码/刷新/client_credentials）**未携带 resource 参数**就直接 invalid_target，
 --        与本脚本绑没绑定无关。绑定只解决"应用带了这个 resource，服务端是否允许"。
 --        因此：给应用绑 resource 的同时，必须确认该应用的登录流程真的会带 resource=<同值>。
--- 规则 2【console resource 不要全量绑】：console resource（urn:apollo:iam:console 或 https://<issuer>/admin）
---        只服务 /admin/** 管理面，正常只有 master（控制台客户端）需要。绑给所有应用会放大受众面，
---        不等于修复任何问题。
+-- 规则 2【console resource 与 master 是 1:1】：console client 恒为 master（2026-11-05 确认）。
+--        console resource 只允许绑 master；任何"批量绑 console"都是误配，会放大受众面。
+--        SECTION 1b 会检出这类误绑，SECTION 4 对 console resource 做了硬拒绝（见该节守卫）。
 -- 规则 3【每个应用绑它自己的 resource】：站内业务 API / SDK 面各有一个 resource 标识，
 --        应用登录带哪个就必须绑哪个；一个应用可以同时绑多个（令牌一次只携带一个）。
 --
@@ -33,6 +33,13 @@ LEFT JOIN sys_application_client_scope cs    ON cs.app_id = a.app_id
 GROUP BY a.tenant_id, a.app_id, a.name, p.app_id, p.enabled
 ORDER BY binding_count, a.tenant_id, a.app_id;
 
+-- ===== SECTION 1b 不变量检查：console resource 是否被非 master 应用绑定（期望 0 行）=====
+-- 若返回行：说明有人把 console resource 批量绑给了其它应用（误配），需人工撤销。
+SELECT 'ANOMALY_CONSOLE_BOUND_WITHOUT_MASTER' AS anomaly, b.app_id, b.tenant_id, b.enabled
+FROM sys_application_resource_binding b
+WHERE b.resource_indicator IN ('urn:apollo:iam:console')
+  AND b.app_id <> 'master';
+
 -- ===== SECTION 2 绑定明细（谁绑了什么；enabled=0 也列出）=====
 SELECT b.tenant_id, b.app_id, b.resource_indicator, b.audience, b.enabled, b.version,
        r.resource_scope, r.enabled AS catalog_enabled, r.tenant_id AS catalog_tenant
@@ -52,6 +59,8 @@ ORDER BY resource_scope, resource_indicator;
 --   @bind_tenant     只处理该租户的应用；置 NULL = 全部租户
 --   @bind_app_prefix 只处理 app_id 以该前缀开头的应用；置 NULL = 不按前缀过滤
 -- 安全：已存在启用绑定则跳过（幂等）；TENANT 型资源仅在同租户内绑定（读取侧会校验，跨租户必被忽略）。
+-- 硬守卫：@bind_resource 若等于 console resource，则只允许落到 master（WHERE 子句已加约束）——
+--         console 恒为 master，这条不变量不允许被批量操作绕过。
 -- SET @bind_resource   = 'urn:apollo:iam:console';
 -- SET @bind_tenant     = NULL;
 -- SET @bind_app_prefix = NULL;
@@ -63,6 +72,7 @@ ORDER BY resource_scope, resource_indicator;
 -- FROM sys_application a
 -- WHERE (@bind_tenant IS NULL OR a.tenant_id = @bind_tenant)
 --   AND (@bind_app_prefix IS NULL OR a.app_id LIKE CONCAT(@bind_app_prefix, '%'))
+--   AND (a.app_id = 'master' OR @bind_resource <> 'urn:apollo:iam:console')   -- console 恒为 master
 --   AND NOT EXISTS (SELECT 1 FROM sys_application_resource_binding b
 --                   WHERE b.app_id = a.app_id AND b.resource_indicator = @bind_resource AND b.enabled = 1);
 --
@@ -74,6 +84,7 @@ ORDER BY resource_scope, resource_indicator;
 -- FROM sys_application a
 -- WHERE (@bind_tenant IS NULL OR a.tenant_id = @bind_tenant)
 --   AND (@bind_app_prefix IS NULL OR a.app_id LIKE CONCAT(@bind_app_prefix, '%'))
+--   AND (a.app_id = 'master' OR @bind_resource <> 'urn:apollo:iam:console')   -- console 恒为 master
 --   AND NOT EXISTS (SELECT 1 FROM sys_application_resource_binding b
 --                   WHERE b.app_id = a.app_id AND b.resource_indicator = @bind_resource AND b.enabled = 1);
 

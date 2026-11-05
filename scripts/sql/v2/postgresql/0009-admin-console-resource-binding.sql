@@ -21,6 +21,12 @@ FROM sys_application_resource_binding WHERE app_id = 'master';
 SELECT 'BEFORE_CLIENT_SCOPE' AS snapshot, string_agg(scope_code, ',' ORDER BY scope_code) AS scopes
 FROM sys_application_client_scope WHERE app_id = 'master';
 
+-- ===== SECTION 1c 不变量预检：console resource 只允许 master 绑定（期望 0 行）=====
+SELECT 'PRECHECK_UNEXPECTED_CONSOLE_BINDING' AS anomaly, b.app_id, b.tenant_id, b.enabled
+FROM sys_application_resource_binding b
+WHERE b.resource_indicator = :'console_resource'
+  AND b.app_id <> 'master';
+
 -- ===== SECTION 2 scope 目录 =====
 INSERT INTO sys_oauth_scope
     (id, scope_code, scope_name, scope_type, description, min_acr,
@@ -81,6 +87,14 @@ FROM sys_oauth_scope
 WHERE scope_code IN ('iam.admin.read', 'iam.admin.write', 'iam.admin.platform')
 ORDER BY scope_code;
 
+SELECT 'VERIFY_CONSOLE_BINDING_INVARIANT' AS check_item,
+       (SELECT COUNT(*) FROM sys_application_resource_binding
+         WHERE resource_indicator = :'console_resource' AND enabled = 1) AS bound_total,
+       (SELECT COUNT(*) FROM sys_application_resource_binding
+         WHERE resource_indicator = :'console_resource' AND enabled = 1 AND app_id = 'master') AS master_bound,
+       (SELECT COUNT(*) FROM sys_application_resource_binding
+         WHERE resource_indicator = :'console_resource' AND enabled = 1 AND app_id <> 'master') AS others_bound;
+
 SELECT 'VERIFY_CLIENT_SCOPES' AS check_item, scope_code
 FROM sys_application_client_scope
 WHERE app_id = 'master' AND scope_code LIKE 'iam.admin.%'
@@ -88,7 +102,7 @@ ORDER BY scope_code;
 
 -- ===== 回滚（仅撤销本脚本新增行）=====
 -- DELETE FROM sys_application_resource_binding
---  WHERE app_id = 'master' AND resource_indicator = 'urn:apollo:iam:console';
+--  WHERE resource_indicator = 'urn:apollo:iam:console';   -- console 恒为 master：按 resource 整体撤销
 -- DELETE FROM sys_api_resource WHERE resource_indicator = 'urn:apollo:iam:console';
 -- DELETE FROM sys_application_client_scope
 --  WHERE app_id = 'master' AND scope_code IN ('iam.admin.read','iam.admin.write','iam.admin.platform');

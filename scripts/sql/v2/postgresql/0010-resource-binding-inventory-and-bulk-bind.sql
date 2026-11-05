@@ -7,7 +7,8 @@
 -- 三条规则（同 MySQL 版，务必先读）：
 -- 规则 1：audience-policy 缺省 REQUIRED_RESOURCE——签发请求未携带 resource 即 invalid_target，
 --         与是否绑定无关；绑定只决定"带了这个 resource 是否允许"。
--- 规则 2：console resource 只给 master（控制台客户端），不要全量绑。
+-- 规则 2：console client 恒为 master（2026-11-05 确认）——console resource 与 master 是 1:1；
+--         任何"批量绑 console"都是误配，会放大受众面（SECTION 1b 检出，SECTION 4 硬拒绝）。
 -- 规则 3：每个应用绑它自己在用的 resource；登录带哪个就必须绑哪个。
 
 -- ===== SECTION 1 应用 × 绑定 清点 =====
@@ -26,6 +27,12 @@ LEFT JOIN sys_application_resource_binding b ON b.app_id = a.app_id AND b.enable
 LEFT JOIN sys_application_client_scope cs    ON cs.app_id = a.app_id
 GROUP BY a.tenant_id, a.app_id, a.name, p.app_id, p.enabled
 ORDER BY binding_count, a.tenant_id, a.app_id;
+
+-- ===== SECTION 1b 不变量检查：console resource 是否被非 master 应用绑定（期望 0 行）=====
+SELECT 'ANOMALY_CONSOLE_BOUND_WITHOUT_MASTER' AS anomaly, b.app_id, b.tenant_id, b.enabled
+FROM sys_application_resource_binding b
+WHERE b.resource_indicator = :'console_resource'
+  AND b.app_id <> 'master';
 
 -- ===== SECTION 2 绑定明细 =====
 SELECT b.tenant_id, b.app_id, b.resource_indicator, b.audience, b.enabled, b.version,
@@ -51,6 +58,7 @@ ORDER BY resource_scope, resource_indicator;
 -- FROM sys_application a
 -- WHERE (NULLIF(:'bind_tenant', '') IS NULL OR a.tenant_id = :'bind_tenant')
 --   AND (NULLIF(:'bind_app_prefix', '') IS NULL OR a.app_id LIKE :'bind_app_prefix' || '%')
+--   AND (a.app_id = 'master' OR :'bind_resource' <> :'console_resource')   -- console 恒为 master
 --   AND NOT EXISTS (SELECT 1 FROM sys_application_resource_binding b
 --                   WHERE b.app_id = a.app_id
 --                     AND b.resource_indicator = :'bind_resource'
