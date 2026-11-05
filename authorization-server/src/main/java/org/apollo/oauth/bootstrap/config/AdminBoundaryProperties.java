@@ -1,7 +1,5 @@
 package org.apollo.oauth.bootstrap.config;
 
-import java.util.ArrayList;
-import java.util.List;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -14,7 +12,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * {@code userType=master}、平台路径绑定租户为 master。旧令牌（无 resource）默认 403，
  * 仅可按 client 显式开启限时迁移例外（默认关闭）。</p>
  *
- * <p>{@link #consoleResource} 无默认值：缺失即启动失败（fail-fast，不落 pass-through）。</p>
+ * <p>{@link #consoleResource} 无默认值：缺失即启动失败（fail-fast，不落 pass-through）。
+ * 无「旧令牌例外」开关：目标态要求一次性正确绑定（resource 目录 + client 绑定 +
+ * client scopes + 两侧配置同值），不做迁移期豁免。</p>
  *
  * @author zhouxinlei
  * @since 2026-11-05
@@ -43,13 +43,4 @@ public class AdminBoundaryProperties {
      */
     private String platformScope = "iam.admin.platform";
 
-    /**
-     * 迁移期例外开关：true 时仅 {@link #legacyAllowedClientIds} 中的 client 可用无 resource 旧令牌。
-     */
-    private boolean legacyEnabled = false;
-
-    /**
-     * 限时迁移例外 client 白名单（默认空）。
-     */
-    private List<String> legacyAllowedClientIds = new ArrayList<>();
 }

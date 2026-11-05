@@ -198,6 +198,23 @@ class BffServiceTest {
     }
 
     @Test
+    void loginRequestsConsoleScopesSoSessionTokenCarriesAdminAuthority() {
+        // A-01：console 会话令牌必须带 iam.admin.*，否则 admin 边界 SCOPE_MISSING——登录即显式请求
+        properties.setRegistrationId("spark-user-web");
+        properties.setConsoleResource("urn:apollo:iam:console");
+        OidcClientRegistration registration = loginRegistration();
+        when(registrationRepository.findByRegistrationId("spark-user-web")).thenReturn(Optional.of(registration));
+        BffService loginService = loginService();
+
+        String location = loginService.login("/", null).getHeaders().getFirst(HttpHeaders.LOCATION);
+
+        assertNotNull(location);
+        assertTrue(location.contains("iam.admin.read"), "授权 URL 应请求 iam.admin.read: " + location);
+        assertTrue(location.contains("iam.admin.write"), "授权 URL 应请求 iam.admin.write: " + location);
+        assertTrue(location.contains("iam.admin.platform"), "授权 URL 应请求 iam.admin.platform: " + location);
+    }
+
+    @Test
     void loginOmitsResourceParameterWhenConsoleResourceIsBlank() {
         properties.setRegistrationId("spark-user-web");
         properties.setConsoleResource("");

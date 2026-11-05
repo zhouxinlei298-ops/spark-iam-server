@@ -52,7 +52,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
  * A-01（2026-11-05）起为 console 唯一调用边界：令牌 {@code authorized_resource} 必须命中
  * {@code spark-iam.admin-boundary.console-resource}，携带路由所需 scope（read/write；
  * {@code /admin/platform/**} 另需 platform scope 且绑定租户为 master），主体
- * {@code userType=master}。旧令牌（无 resource）默认 403，仅按 client 显式限时例外放行。
+ * {@code userType=master}。旧令牌（无 resource）一律 403，不设迁移例外。
  * 挂入同一拦截器的三个历史裸前缀随 console 边界同判（遗留维护面统一收口）。</p>
  *
  * <p>拒绝一律 fail-closed（403）并出 {@code ADMIN_BOUNDARY_REJECTED} 审计
@@ -183,14 +183,9 @@ public class IamAdminBearerInterceptor implements HandlerInterceptor, Initializi
         String registeredClientId = authorization.registeredClientId();
 
         // —— A-01 console 授权判定链（在绑定租户上下文之前 fail-closed）——
-        if (!properties.isLegacyEnabled()
-                || !properties.getLegacyAllowedClientIds().contains(registeredClientId)) {
-            String authorizedResource = authorizedResourceOf(authorization);
-            if (!properties.getConsoleResource().equals(authorizedResource)) {
-                return reject(response, AdminBoundaryReason.RESOURCE_MISMATCH, authorization, path);
-            }
-        } else {
-            log.warn("Admin boundary legacy exception active | clientId={} path={}", registeredClientId, path);
+        // 无迁移例外：resource 必须命中 console resource（一次性正确绑定，不留旧令牌通道）
+        if (!properties.getConsoleResource().equals(authorizedResourceOf(authorization))) {
+            return reject(response, AdminBoundaryReason.RESOURCE_MISMATCH, authorization, path);
         }
         if (!isMasterUser(identity)) {
             return reject(response, AdminBoundaryReason.NOT_MASTER_USER, authorization, path);

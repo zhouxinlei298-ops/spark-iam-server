@@ -57,8 +57,7 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppC
 @TestPropertySource(properties = {
         "spark-iam.enabled=true",
         "spring.web.interceptor-config-list[0].name=preAuth",
-        "spark-iam.admin-boundary.console-resource=https://oauth.example.test/admin",
-        "spark-iam.admin-boundary.legacy-enabled=false"
+        "spark-iam.admin-boundary.console-resource=https://oauth.example.test/admin"
 })
 class SpringWebConfigurationIntegrationTest {
 
@@ -174,12 +173,13 @@ class SpringWebConfigurationIntegrationTest {
     }
 
     @Test
-    void legacyExceptionAdmitsWhitelistedClientWithoutResource() throws Exception {
-        // legacy 例外默认关；此处仅验证开关逻辑由单元测试覆盖（本上下文关闭 → 无 resource 一律 403）
-        when(authorizationService.findByToken("legacy-token", AuthorizationTokenType.ACCESS_TOKEN))
-                .thenReturn(Optional.of(authorization("legacy-client", null, "master", scopes("iam.admin.write"))));
+    void clientWithoutResourceIsRejectedEvenWhenOtherClaimsAreValid() throws Exception {
+        // 无迁移例外：master 用户 + 正确 scopes，但 token 无 authorized_resource → 403
+        when(authorizationService.findByToken("no-resource-token", AuthorizationTokenType.ACCESS_TOKEN))
+                .thenReturn(Optional.of(authorization("master", null, "master",
+                        scopes("iam.admin.read", "iam.admin.write", "iam.admin.platform"))));
 
-        mockMvc.perform(get("/admin/probe").header("Authorization", "Bearer legacy-token"))
+        mockMvc.perform(get("/admin/probe").header("Authorization", "Bearer no-resource-token"))
                 .andExpect(status().isForbidden());
     }
 

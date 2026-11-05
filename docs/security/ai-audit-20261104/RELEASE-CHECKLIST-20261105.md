@@ -9,7 +9,9 @@
 | # | 项 | 说明 | 未完成的后果 |
 |---|---|---|---|
 | 1 | `spark.iam.protocol-plane.issuer` 已配置 | audience policy `REQUIRED_RESOURCE` 生效前提；缺失时 pass-through，A-01/U6 判定形同虚设 | console 授权不生效 |
-| 2 | master 客户端绑定 consoleResource + scopes | registration scopes 增 `iam.admin.read/write/platform`；`authorized_resource=https://<issuer>/admin` | BFF 登录后所有 `/bff/admin/**` 403 |
+| 2 | master 客户端绑定 consoleResource + scopes | **执行 `scripts/sql/v2/{mysql,postgresql}/0009-admin-console-resource-binding.sql`**（resource 目录+绑定、scope 目录、客户端允许集；幂等；详见 `A-01-CONSOLE-BINDING-RUNBOOK.md`） | BFF 登录 `invalid_target`/`invalid_scope`，登录后 `/bff/admin/**` 全 403 |
+| 2b | `sys_application_protocol_profile` 有 master 的 `enabled=1` 行 | SQL 0009 预检已校验；缺行时资源绑定被整条忽略 | 同 2 |
+| 2c | BFF `spark-iam.bff.console-scopes` 含 `iam.admin.*` | 缺省已含，登录显式请求（不依赖注册默认 scopes） | 令牌缺 scope → `SCOPE_MISSING` |
 | 3 | AS `spark-iam.admin-boundary.console-resource` | 与 2 同值；缺失启动失败（fail-fast，属预期） | 启动失败 |
 | 4 | BFF `spark-iam.bff.console-resource` | 同值；空则授权请求不带 resource | 同 2 |
 | 5 | `INTERACTION_COMPLETION_SERVICE_TOKEN`、`SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN` | A-08 已去默认值；未设置启动失败/作废静默失效 | 启动失败（强于 401，属预期） |
@@ -27,7 +29,7 @@
 
 | 项 | 开关 | 位置 |
 |---|---|---|
-| console 授权（A-01/U6） | `spark-iam.admin-boundary.legacy-enabled=true` + `legacy-allowed-client-ids=[...]`（限时） | Nacos/bootstrap |
+| console 授权（A-01/U6） | **无开关**（2026-11-05 裁决删除 legacy 例外）：回滚=回旧镜像 + 执行 SQL 0009 回滚块 | 部署平台 + SQL |
 | SDK 面观察模式（U1） | `spark-iam.sdk.enforce-resource=false` | Nacos/bootstrap |
 | Dubbo 消费方准入（A-12） | `apollo.administration.dubbo-consumer-allowlist.enabled=false`（应急；默认必须开） | Nacos |
 | Path 改造回滚 | 无配置开关——回退镜像版本（双前缀窗口已结束，回滚=回旧镜像） | 部署平台 |

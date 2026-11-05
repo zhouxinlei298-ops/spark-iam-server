@@ -142,10 +142,7 @@ public class BffAuthenticationApplicationService {
         }
         // state 与 nonce 只能由框架生成：宿主不再提供 state，也不再把 nonce 塞进授权参数或会话属性
         OAuth2AuthorizationRequest authorizationRequest = oidcAuthorizationRequestService.authorizationRequest(
-                OidcLoginRequest.builder(registration, redirectUri)
-                        .stateTtl(properties.getStateTtl())
-                        .additionalParameters(additionalParameters)
-                        .build());
+                consoleLoginRequest(registration, redirectUri, additionalParameters));
         bffSessionStore.saveLoginContext(authorizationRequest.state(),
                 new BffLoginContext(responseAssembler.normalizeReturnTo(returnPath), normalizedPrompt),
                 properties.getStateTtl());
@@ -237,10 +234,7 @@ public class BffAuthenticationApplicationService {
             additionalParameters.put(OAuth2ParameterNames.PROMPT, loginContext.prompt());
         }
         OAuth2AuthorizationRequest authorizationRequest = oidcAuthorizationRequestService.authorizationRequest(
-                OidcLoginRequest.builder(registration, redirectUri)
-                        .stateTtl(properties.getStateTtl())
-                        .additionalParameters(additionalParameters)
-                        .build());
+                consoleLoginRequest(registration, redirectUri, additionalParameters));
         bffSessionStore.saveLoginContext(authorizationRequest.state(),
                 new BffLoginContext(responseAssembler.normalizeReturnTo(returnTo), loginContext.prompt()),
                 properties.getStateTtl());
@@ -330,6 +324,31 @@ public class BffAuthenticationApplicationService {
                 BffResponseAssembler.normalizeTenantId(properties.getDefaultTenantId()),
                 tokenService.generate(), issuedAt, issuedAt,
                 BffClientRequestEvidence.clientIp(request), BffClientRequestEvidence.userAgent(request));
+    }
+
+    /**
+     * 构造 console 登录请求（A-01，2026-11-05）。
+     *
+     * <p>console 会话令牌必须同时携带两件事实，否则 admin 边界无从判定：
+     * ① {@code authorized_resource} 命中 console resource（RFC 8707）；
+     * ② {@code iam.admin.read/write/platform} 出现在 authorizedScopes。
+     * 两者都在此处显式请求——不依赖注册侧默认 scopes，避免"配置漂移导致会话静默缺权"。</p>
+     *
+     * @param registration         客户端注册信息
+     * @param redirectUri          回调地址
+     * @param additionalParameters 其他授权参数（prompt/recovery_token 等）
+     * @return 授权请求
+     */
+    private OidcLoginRequest consoleLoginRequest(OidcClientRegistration registration, URI redirectUri,
+                                                 Map<String, String> additionalParameters) {
+        OidcLoginRequest.Builder builder = OidcLoginRequest.builder(registration, redirectUri)
+                .stateTtl(properties.getStateTtl())
+                .additionalParameters(additionalParameters);
+        java.util.List<String> consoleScopes = properties.getConsoleScopes();
+        if (consoleScopes != null && !consoleScopes.isEmpty()) {
+            builder.scopes(new LinkedHashSet<>(consoleScopes));
+        }
+        return builder.build();
     }
 
     private void publishSessionCreated(BffSession bffSession) {

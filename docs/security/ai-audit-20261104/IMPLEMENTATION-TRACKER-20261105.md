@@ -146,22 +146,26 @@
 
 ## U6 console 授权（A-01，必须 U5 之后）— ✅ 完成（2026-11-05）
 
-- [x] `AdminBoundaryProperties`（`spark-iam.admin-boundary`）：`consoleResource` 必填无默认（`afterPropertiesSet` 校验，缺失启动失败）；`legacyEnabled`/`legacyAllowedClientIds` 默认关/空；read/write/platform scope 可配（默认 `iam.admin.*`）
-- [x] `IamAdminBearerInterceptor.preHandle` 在 `effectiveTenantId` 前判定链：resource 匹配（legacy 例外按 client 白名单）→ `userType=master` → read/write scope（查询动作前缀识别，未登记按写 fail-closed）→ `/admin/platform/**` 另需 platform scope 且 `effectiveTenantId=master`；三裸前缀随同一拦截器同判（偏差 1）
+- [x] `AdminBoundaryProperties`（`spark-iam.admin-boundary`）：`consoleResource` 必填无默认（`afterPropertiesSet` 校验，缺失启动失败）；read/write/platform scope 可配（默认 `iam.admin.*`）。**迁移例外开关已按 2026-11-05 裁决删除**（`legacyEnabled`/`legacyAllowedClientIds` 不再存在，改为一次性正确绑定）
+- [x] `IamAdminBearerInterceptor.preHandle` 在 `effectiveTenantId` 前判定链：resource 严格匹配（无例外）→ `userType=master` → read/write scope（查询动作前缀识别，未登记按写 fail-closed）→ `/admin/platform/**` 另需 platform scope 且 `effectiveTenantId=master`；三裸前缀随同一拦截器同判（偏差 1）
 - [x] 审计 `ADMIN_BOUNDARY_REJECTED`（outbox：clientId/tenantId/actorRef + POLICY_ID/DECISION/REASON_CODE；path/userType 落 WARN——框架闭合 schema 限制同 U1 偏差 1）
 - [x] BFF：`BffProperties.consoleResource/consoleScopes`；`login()` 授权请求追加 `resource=`（RFC 8707，未配置不伪造）；`createSession` 增加 `userType=master` 纵深校验（RuntimeException → callback 按 AUTHENTICATION_FAILED 渲染并丢弃半建会话）
-- [ ] 数据/签发侧（部署前置，**代码外**）：master 客户端绑定 consoleResource + registration scopes 增 `iam.admin.*`；`spark.iam.protocol-plane.issuer` 必须已配置（否则 audience policy pass-through，见偏差 2）
-- [x] `SpringWebConfigurationIntegrationTest` 反转（无 resource 旧令牌 403）+ A-01 矩阵补全（master+resource+write 放行、system-in-master 403、read scope 允许 POST /page 拒绝 /save、platform 缺 scope 403、platform 切非 master 租户 403、legacy 关闭时无 resource 403）
+- [x] 数据/签发侧制品已补齐（2026-11-05 二次）：
+  - **SQL**：`scripts/sql/v2/mysql/0009-admin-console-resource-binding.sql` + `postgresql/0009-admin-console-resource-binding.sql`（幂等种子：`sys_oauth_scope` 三 scope、`sys_application_client_scope` master 允许集、`sys_api_resource` 目录、`sys_application_resource_binding` 绑定；含预检/后置校验/回滚块；已登记 `execution-manifest.json` 第 9 步）
+  - **配置手册**：`A-01-CONSOLE-BINDING-RUNBOOK.md`（两侧 Nacos 键值、resource 取值 trade-off、判定链与 REASON_CODE 对照、端到端 V1–V8 验证、故障速查、旧会话需重登、回滚）
+  - **代码补漏**：BFF 登录此前只带 `resource` 未请求 console scopes（令牌永远缺 `iam.admin.*` → `SCOPE_MISSING`）——已改为 `consoleLoginRequest(...)` 显式 `scopes(consoleScopes)`，正常登录与 recovery 重启两路径一致，并补测试
+- [x] `SpringWebConfigurationIntegrationTest` 反转（无 resource 旧令牌 403）+ A-01 矩阵补全（master+resource+write 放行、system-in-master 403、read scope 允许 POST /page 拒绝 /save、platform 缺 scope 403、platform 切非 master 租户 403、master+正确 scopes 但无 resource 仍 403）
 
 **门禁**：✅ 非 master/无 resource/错误 scope/平台越租户全 403（集成矩阵 12 用例 + 拦截器单测 18 用例）；BFF 登录 resource 参数正负向 2 用例；切换租户/登出回归绿（既有测试全绿）。
 **实际偏差**：
-1. **三裸前缀随 console 边界同判**（0011 A-01 只述 `/admin/**`）：裸前缀挂同一拦截器实例，A-01 判定链对它们同样生效——遗留维护面统一收口，运维直连脚本需换 console 令牌；如需过渡，用 `legacyEnabled`+client 白名单（默认关）。
-2. **部署前置是 U6 生效的硬前提（代码外，运维/数据侧执行）**：① `spark.iam.protocol-plane.issuer` 已配置（audience policy `REQUIRED_RESOURCE` 才生效，缺失即 pass-through——本单元未改）；② master OIDC 客户端 registration scopes 增加 `iam.admin.read/write/platform`；③ master 客户端绑定 consoleResource（`spark-iam.bff.console-resource` 与 AS `spark-iam.admin-boundary.console-resource` 同值，如 `https://<issuer>/admin`）；④ BFF `spark-iam.bff.console-resource` 配置发布。**顺序：配置先行 → 代码发布 → 观察拒绝审计**。回滚开关：`legacyEnabled=true` + client 白名单（限时）；或极端回退版本。
+1. **三裸前缀随 console 边界同判**（0011 A-01 只述 `/admin/**`）：裸前缀挂同一拦截器实例，A-01 判定链对它们同样生效——遗留维护面统一收口，运维直连脚本需换 console 令牌。
+   **2026-11-05 裁决删除迁移例外**（用户：应一次性正确绑定，不留旧令牌通道）：`legacy-enabled`/`legacy-allowed-client-ids` 已从 Properties 与拦截器移除；集成测试改为「master + 正确 scopes 但无 resource 仍 403」。
+2. **部署前置现已有可执行制品**（`A-01-CONSOLE-BINDING-RUNBOOK.md`）：① SQL 0009 建 resource 目录/绑定/scope 目录/客户端允许集；② AS `spark-iam.admin-boundary.console-resource`、BFF `spark-iam.bff.console-resource` 与 SQL 值**三处同值**；③ `spark.iam.protocol-plane.issuer` 必须已配置（否则 audience policy pass-through）；④ 额外硬前提：`sys_application_protocol_profile` 必须有 master 的 `enabled=1` 行，否则绑定被整条忽略。**顺序：SQL+配置先行 → 代码发布 → 全员重登 → 观察 `ADMIN_BOUNDARY_REJECTED`**。回滚：**无开关**（例外已删），回滚=回旧镜像 + 执行 SQL 回滚块。
 3. **BFF createSession 非 master 负向用例未单独编写**：纵深第二道的拒绝路径由 callback 既有 catch（RuntimeException → AUTHENTICATION_FAILED + 丢弃半建会话）承载，mock 全链路成本高；AS 边界矩阵已全绿（第一道），BFF 负向并入真机回归清单。
 4. **BffServiceTest 既有登录用例未受 consoleResource 影响**（默认空串不携带 resource）——生产部署必须配置（偏差 2），未配置时 AS 侧拒绝所有会话令牌（fail-closed）。
 5. **存量失败 3 项不变**（U1 起登记）。
 
-**测试数字**：authorization-server 全量 `Tests run: 2250, Failures: 2, Errors: 2, Skipped: 123`（新增 11：集成矩阵 +7 反转/补全、拦截器 helper 升级 console 合规默认身份；configuration.tsv 登记 AdminBoundaryProperties）；user-web-bff 190 绿（+2：login resource 正负向）。
+**测试数字**：移除例外后 authorization-server 全量 `Tests run: 2259, Failures: 2, Errors: 2, Skipped: 123`（U6 净新增 11，含 1 条例外删除后的等价替换）；user-web-bff **195** 绿（login resource 正负向 2 + console scopes 请求 1 + 后续单元累计）。
 
 ## U7 B2 高危业务面（可与 U3/U4 并行）— ✅ 完成（2026-11-05）
 
