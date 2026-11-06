@@ -14,7 +14,7 @@ build:
   volumes:
     - name: maven-settings
       secret:
-        secretName: spark-iam-server-maven-settings
+        secretName: spark-iam-maven-settings
   # workingDir: backend
 
 artifact:
