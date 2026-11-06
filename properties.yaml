@@ -6,7 +6,7 @@ project:
 
 build:
   type: maven
-  image: cngongbao-registry.cn-hangzhou.cr.aliyuncs.com/base/maven:3.9.9-eclipse-temurin-21
+  image: cngongbao-registry.cn-hangzhou.cr.aliyuncs.com/base/zadig-maven:3.6.3
   volumeMounts:
     - name: maven-settings
       mountPath: /root/.m2/settings.xml
