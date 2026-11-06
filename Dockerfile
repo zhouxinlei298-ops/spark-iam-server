@@ -1,4 +1,4 @@
-FROM cngongbao-registry.cn-hangzhou.cr.aliyuncs.com/base/eclipse-temurin:21-jre-jammy-diy-env
+FROM cngongbao-registry.cn-hangzhou.cr.aliyuncs.com/base/oracle-jdk-env:8u241
 
 WORKDIR /app
 
