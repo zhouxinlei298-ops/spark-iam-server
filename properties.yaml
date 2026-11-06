@@ -1,2 +1,34 @@
-buildType: maven
-srvType: jar
+agent:
+  mode: kubernetes
+
+project:
+  service: spark-iam-server
+
+build:
+  type: maven
+  image: cngongbao-registry.cn-hangzhou.cr.aliyuncs.com/base/maven:3.9.9-eclipse-temurin-21
+  volumeMounts:
+    - name: maven-settings
+      mountPath: /root/.m2/settings.xml
+      subPath: settings.xml
+  volumes:
+    - name: maven-settings
+      secret:
+        secretName: spark-iam-server-maven-settings
+  # workingDir: backend
+
+artifact:
+  enabled: true
+  # 多模块才需要指定，例如：
+  # searchDir: service-openapi/target
+
+docker:
+  imageName: spark-iam-server
+  dockerfilePath: Dockerfile
+  buildContext: .
+
+# deploy:
+#   enabled: true
+#   branches:
+#     test:
+#       - test
