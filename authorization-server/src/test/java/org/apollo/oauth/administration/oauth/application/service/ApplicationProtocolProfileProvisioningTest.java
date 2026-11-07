@@ -1,14 +1,14 @@
 package org.apollo.oauth.administration.oauth.application.service;
 
-import java.math.BigDecimal;
 import java.util.Collections;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationSaveDTO;
 import org.apollo.oauth.administration.oauth.domain.repository.*;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.Application;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClient;
 import org.apollo.oauth.administration.oauth.application.service.ApplicationClientFlowProvisioner;
-import org.apollo.oauth.administration.platform.domain.repository.AutoSegmentSequenceRepository;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
+import org.apollo.oauth.administration.shared.contract.application.AppTypeEnum;
+import org.apollo.oauth.administration.shared.domain.service.RequestKeyDeriver;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -21,6 +21,9 @@ import static org.mockito.Mockito.*;
 /** 默认 profile 必须复用已保存应用的可信身份，登记失败不得继续初始化客户端。 */
 @ExtendWith(MockitoExtension.class)
 class ApplicationProtocolProfileProvisioningTest {
+
+    private static final String REQUEST_KEY = "6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11";
+    private static final String GENERATED_APP_ID = RequestKeyDeriver.deriveApplicationId("platform-iam", REQUEST_KEY);
     @Mock private ApplicationRepository applicationRepository;
     @Mock private ApplicationProtocolProfileRepository applicationProtocolProfileRepository;
     @Mock private ApplicationClientRepository applicationClientRepository;
@@ -29,7 +32,6 @@ class ApplicationProtocolProfileProvisioningTest {
     @Mock private ApplicationResourceRepository applicationResourceRepository;
     @Mock private ApplicationClientScopeRepository applicationClientScopeRepository;
     @Mock private ApplicationScopeUserRepository applicationScopeUserRepository;
-    @Mock private AutoSegmentSequenceRepository autoSegmentSequenceRepository;
     @Mock private ApplicationProvisioningPolicy applicationProvisioningPolicy;
     @Mock private ApplicationClientFlowProvisioner tenantAuthenticationFlowProvisioner;
     @Mock private ApplicationClientAdmissionValidator applicationClientAdmissionValidator;
@@ -38,7 +40,6 @@ class ApplicationProtocolProfileProvisioningTest {
 
     private void prepare() {
         when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
-        when(autoSegmentSequenceRepository.getSegmentSequenceId("application")).thenReturn(BigDecimal.ONE);
         when(applicationProvisioningPolicy.defaultClient(any())).thenReturn(new ApplicationClient());
         when(applicationProvisioningPolicy.defaultScopeCodes(any())).thenReturn(Collections.emptySet());
         when(applicationRepository.save(any())).thenAnswer(invocation -> {
@@ -50,8 +51,10 @@ class ApplicationProtocolProfileProvisioningTest {
     @Test
     void registersDefaultUsingCurrentTenantRatherThanSubmittedTenant() {
         prepare();
-        assertThat(service.save(new ApplicationSaveDTO().setTenantId("submitted-tenant"))).isTrue();
-        verify(applicationProtocolProfileRepository).createDefault("AP1", "platform-iam", 7L);
+        assertThat(service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.SERVER.getCode())
+                .setTenantId("submitted-tenant")
+                .setRequestKey(REQUEST_KEY))).isTrue();
+        verify(applicationProtocolProfileRepository).createDefault(GENERATED_APP_ID, "platform-iam", 7L);
         verify(applicationRepository).save(argThat(application -> "platform-iam".equals(application.getTenantId())));
         verify(applicationClientRepository).save(any());
     }
@@ -81,8 +84,8 @@ class ApplicationProtocolProfileProvisioningTest {
     void failsApplicationCreationWhenDefaultRegistrationFails() {
         prepare();
         doThrow(new IllegalStateException("profile persistence rejected"))
-                .when(applicationProtocolProfileRepository).createDefault("AP1", "platform-iam", 7L);
-        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO()))
+                .when(applicationProtocolProfileRepository).createDefault(GENERATED_APP_ID, "platform-iam", 7L);
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.SERVER.getCode())))
                 .isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(applicationClientRepository, tenantAuthenticationFlowProvisioner);
     }
@@ -94,9 +97,9 @@ class ApplicationProtocolProfileProvisioningTest {
                 new ApplicationClient().setAppId(((Application) invocation.getArgument(0)).getAppId()));
         when(applicationProvisioningPolicy.defaultScopeCodes(any())).thenReturn(Collections.emptySet());
         when(applicationRepository.save(any())).thenReturn(true);
-        assertThat(service.save(new ApplicationSaveDTO().setTenantId("submitted-tenant")
+        assertThat(service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.SERVER.getCode())
+                .setTenantId("submitted-tenant")
                 .setAppId("  apollo-iam-introspection  "))).isTrue();
-        verifyNoInteractions(autoSegmentSequenceRepository);
         verify(applicationRepository).existsByAppIdGlobally("apollo-iam-introspection");
         verify(applicationRepository).save(argThat(app -> "apollo-iam-introspection".equals(app.getAppId())));
         verify(applicationClientRepository).save(argThat(client -> "apollo-iam-introspection".equals(client.getAppId())));
@@ -110,9 +113,21 @@ class ApplicationProtocolProfileProvisioningTest {
     @org.junit.jupiter.params.provider.ValueSource(strings = {"   "})
     void absentOrBlankIdKeepsAutomaticGeneration(String requested) {
         prepare();
-        assertThat(service.save(new ApplicationSaveDTO().setAppId(requested))).isTrue();
-        verify(applicationRepository).existsByAppIdGlobally("AP1");
-        verify(applicationRepository).save(argThat(app -> "AP1".equals(app.getAppId())));
+        assertThat(service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.SERVER.getCode())
+                .setRequestKey(REQUEST_KEY))).isTrue();
+        verify(applicationRepository).existsByAppIdGlobally(GENERATED_APP_ID);
+        verify(applicationRepository).save(argThat(app -> GENERATED_APP_ID.equals(app.getAppId())));
+    }
+
+    @Test
+    void blankAutomaticIdRequiresStableRequestKey() {
+        when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO()
+                .setAppType(AppTypeEnum.SERVER.getCode())))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("Idempotency-Key");
+        verifyNoInteractions(applicationRepository, applicationProvisioningPolicy,
+                applicationClientRepository, applicationProtocolProfileRepository);
     }
 
     @org.junit.jupiter.params.ParameterizedTest
@@ -120,9 +135,10 @@ class ApplicationProtocolProfileProvisioningTest {
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})
     void invalidOrReservedCustomIdFailsBeforeAnyWrite(String requested) {
         when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
-        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppId(requested)))
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.SERVER.getCode())
+                .setAppId(requested)))
                 .isInstanceOf(RuntimeException.class);
-        verifyNoInteractions(applicationRepository, autoSegmentSequenceRepository, applicationProvisioningPolicy,
+        verifyNoInteractions(applicationRepository, applicationProvisioningPolicy,
                 applicationClientRepository, applicationProtocolProfileRepository);
     }
 
@@ -130,19 +146,20 @@ class ApplicationProtocolProfileProvisioningTest {
     void globalConflictFailsBeforeProvisioningWithoutFallingBackToGeneratedId() {
         when(applicationRepository.existsByAppIdGlobally("taken-id")).thenReturn(true);
         when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
-        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setTenantId("another-tenant").setAppId("taken-id")))
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.SERVER.getCode())
+                .setTenantId("another-tenant").setAppId("taken-id")))
                 .isInstanceOf(RuntimeException.class).hasMessageContaining("应用标识已被使用");
         verify(applicationRepository, never()).save(any());
-        verifyNoInteractions(autoSegmentSequenceRepository, applicationProvisioningPolicy,
+        verifyNoInteractions(applicationProvisioningPolicy,
                 applicationClientRepository, applicationProtocolProfileRepository);
     }
 
     @Test
     void generatedCollisionFailsClosedWithoutPartialProvisioning() {
-        when(autoSegmentSequenceRepository.getSegmentSequenceId("application")).thenReturn(BigDecimal.ONE);
-        when(applicationRepository.existsByAppIdGlobally("AP1")).thenReturn(true);
+        when(applicationRepository.existsByAppIdGlobally(GENERATED_APP_ID)).thenReturn(true);
         when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
-        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO()))
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.SERVER.getCode())
+                .setRequestKey(REQUEST_KEY)))
                 .isInstanceOf(RuntimeException.class).hasMessageContaining("应用标识已被使用");
         verifyNoInteractions(applicationProvisioningPolicy, applicationClientRepository, applicationProtocolProfileRepository);
     }
@@ -153,7 +170,8 @@ class ApplicationProtocolProfileProvisioningTest {
         when(applicationProvisioningPolicy.defaultScopeCodes(any())).thenReturn(Collections.emptySet());
         when(applicationRepository.save(any())).thenThrow(new IllegalStateException("namespace conflict"));
         when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
-        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppId("claimed-id")))
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.SERVER.getCode())
+                .setAppId("claimed-id")))
                 .hasMessage("namespace conflict");
         verifyNoInteractions(applicationProtocolProfileRepository, applicationClientRepository,
                 applicationClientSecretRepository, applicationClientScopeRepository,
@@ -177,5 +195,46 @@ class ApplicationProtocolProfileProvisioningTest {
         verifyNoInteractions(applicationRepository, applicationProvisioningPolicy,
                 applicationClientAdmissionValidator, applicationClientRepository,
                 applicationProtocolProfileRepository);
+    }
+
+    @Test
+    void publicClientWithoutRedirectFailsBeforeAppIdResolutionOrAnyWrite() {
+        when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.PC.getCode())))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("必须配置登录回调");
+        verifyNoInteractions(applicationRepository,
+                applicationProvisioningPolicy, applicationClientAdmissionValidator,
+                applicationClientRepository, applicationProtocolProfileRepository);
+    }
+
+    @Test
+    void serverLogoutRedirectRequiresLoginRedirect() {
+        when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO()
+                .setAppType(AppTypeEnum.SERVER.getCode())
+                .setAppId("server-no-callback")
+                .setLogoutRedirectUri("https://example.test/signed-out")))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("注销回调时必须同时配置登录回调");
+        verifyNoInteractions(applicationRepository,
+                applicationProvisioningPolicy, applicationClientAdmissionValidator,
+                applicationClientRepository, applicationProtocolProfileRepository);
+    }
+
+    @Test
+    void serverWithoutRedirectKeepsNonBrowserProtocolBoundary() {
+        when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
+        when(applicationProvisioningPolicy.defaultClient(any())).thenReturn(new ApplicationClient());
+        when(applicationProvisioningPolicy.defaultScopeCodes(any())).thenReturn(Collections.emptySet());
+        when(applicationRepository.save(any())).thenReturn(true);
+
+        assertThat(service.save(new ApplicationSaveDTO()
+                .setAppType(AppTypeEnum.SERVER.getCode())
+                .setAppId("server-no-callback"))).isTrue();
+
+        verify(applicationClientAdmissionValidator).validate(any(), any(), isNull(), any());
+        verify(applicationRepository).save(any(Application.class));
+        verify(applicationClientRepository).save(any(ApplicationClient.class));
     }
 }

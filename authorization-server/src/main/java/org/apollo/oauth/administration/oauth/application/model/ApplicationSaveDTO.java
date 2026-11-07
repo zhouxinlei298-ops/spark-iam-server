@@ -1,5 +1,6 @@
 package org.apollo.oauth.administration.oauth.application.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.github.sparkzxl.log.annotation.OptLogParam;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -30,6 +31,13 @@ public class ApplicationSaveDTO implements Serializable {
 
     @ApiModelProperty("应用标识（OAuth Client ID），留空自动生成，全局唯一且创建后不可修改")
     private String appId;
+
+    /**
+     * 请求键只由 HTTP 边界注入，不作为业务请求体契约，也不映射到持久化模型。
+     */
+    @JsonIgnore
+    @ApiModelProperty(hidden = true)
+    private String requestKey;
 
     @ApiModelProperty("所属租户ID")
     @OptLogParam("tenantId")

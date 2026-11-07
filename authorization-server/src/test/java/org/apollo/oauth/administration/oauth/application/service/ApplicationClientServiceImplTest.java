@@ -87,6 +87,25 @@ class ApplicationClientServiceImplTest {
     }
 
     @Test
+    void saveDerivesAuthorizationCodeResponseWhenLegacyValueIsBlank() {
+        when(applicationClientRepository.save(any())).thenReturn(true);
+        when(applicationRepository.getByAppId("client-a"))
+                .thenReturn(new Application().setAppId("client-a").setTenantId("tenant-a"));
+        ApplicationClientSaveDTO request = new ApplicationClientSaveDTO()
+                .setAppId("client-a")
+                .setGrantTypes("authorization_code")
+                .setResponseTypeCode(" ")
+                .setEnablePkce(Boolean.TRUE);
+
+        service.save(request);
+
+        ArgumentCaptor<ApplicationClient> captor = ArgumentCaptor.forClass(ApplicationClient.class);
+        verify(applicationClientRepository).save(captor.capture());
+        assertEquals("code", captor.getValue().getResponseTypeCode());
+        assertEquals("code", captor.getValue().getResponseTypes());
+    }
+
+    @Test
     void updateRejectsUnsupportedResponseType() {
         when(applicationClientRepository.getById(1L)).thenReturn(new ApplicationClient());
         ApplicationClientUpdateDTO request = updateRequest()
@@ -145,6 +164,25 @@ class ApplicationClientServiceImplTest {
         verify(applicationClientRepository).update(captor.capture(), any());
         assertEquals("", captor.getValue().getResponseTypes());
         assertEquals("", captor.getValue().getResponseTypeCode());
+    }
+
+    @Test
+    void switchingLegacyBlankResponseToAuthorizationCodeDerivesCode() {
+        when(applicationClientRepository.getById(1L)).thenReturn(new ApplicationClient()
+                .setId(1L).setAppId("client-a").setGrantTypes("client_credentials")
+                .setResponseTypeCode(""));
+        when(applicationRepository.getByAppId("client-a"))
+                .thenReturn(new Application().setAppId("client-a").setTenantId("tenant-a"));
+        when(applicationClientRepository.update(any(), any())).thenReturn(true);
+        ApplicationClientUpdateDTO request = new ApplicationClientUpdateDTO().setId(1L)
+                .setGrantTypeList(Collections.singletonList("authorization_code"));
+
+        service.updateById(request);
+
+        ArgumentCaptor<ApplicationClient> captor = ArgumentCaptor.forClass(ApplicationClient.class);
+        verify(applicationClientRepository).update(captor.capture(), any());
+        assertEquals("code", captor.getValue().getResponseTypeCode());
+        assertEquals("code", captor.getValue().getResponseTypes());
     }
 
     private ApplicationClientUpdateDTO updateRequest() {
