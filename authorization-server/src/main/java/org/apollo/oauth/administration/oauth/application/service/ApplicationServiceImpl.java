@@ -293,7 +293,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         application.setAppId(applicationId);
         application.setAppSecret(applicationProvisioningPolicy.appSecret(application));
         ApplicationClient applicationClient = applicationProvisioningPolicy.defaultClient(application);
-        if (org.apache.commons.lang3.StringUtils.isNotBlank(applicationSaveDto.getRedirectUri())) {
+        if (StringUtils.isNotBlank(applicationSaveDto.getRedirectUri())) {
             applicationClient.setRedirectUri(applicationSaveDto.getRedirectUri());
             applicationClient.setLogoutRedirectUri(applicationSaveDto.getLogoutRedirectUri());
             // 公共客户端准入只允许 authorization_code；refresh_token 仅授予可信服务端客户端。
