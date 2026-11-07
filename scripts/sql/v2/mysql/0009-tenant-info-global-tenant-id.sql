@@ -8,7 +8,7 @@ SELECT 'PRECHECK_FAILED' anomaly, LOWER(tenant_id) AS tenant_id FROM tenant_info
 GROUP BY LOWER(tenant_id) HAVING COUNT(*) > 1;
 SELECT 'PRECHECK_FAILED' anomaly, tenant_id FROM tenant_info
 WHERE tenant_id IS NULL OR TRIM(tenant_id) = '' OR CHAR_LENGTH(tenant_id) > 64
-   OR BINARY tenant_id <> BINARY LOWER(tenant_id);
+   OR CAST(tenant_id AS BINARY) <> CAST(LOWER(tenant_id) AS BINARY);
 SELECT 'PRECHECK_FAILED' anomaly, tenant_id FROM tenant_info
 WHERE tenant_id REGEXP '^t-[0-9a-f]{32}$';
 
@@ -28,6 +28,7 @@ DEALLOCATE PREPARE tenant_id_ddl;
 
 -- SECTION 3 后验：必须为未截断的 tenant_id 单列唯一索引，且仍无重复。
 SELECT 'POSTCHECK_FAILED' anomaly, 'global tenant id unique index invalid' reason
+FROM DUAL
 WHERE (
     SELECT COUNT(*) FROM information_schema.statistics
     WHERE table_schema = DATABASE()
