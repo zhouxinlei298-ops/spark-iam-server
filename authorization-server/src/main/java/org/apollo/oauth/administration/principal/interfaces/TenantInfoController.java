@@ -147,10 +147,13 @@ public class TenantInfoController {
      * @return Boolean
      */
     @ApiOperation(value = "新租户聚合初始化", httpMethod = "POST", response = Boolean.class)
+    @ApiImplicitParam(name = "Idempotency-Key", value = "租户聚合创建请求键", required = true,
+            paramType = "header", dataTypeClass = String.class)
     @OptLogRecord(bizNo = "#p0.tenantId", category = "租户信息", template = "新增租户「#{[name]}」（租户：#{[tenantId]}）")
     @PostMapping("/bootstrap")
     @SensitiveOperationGuarded("TENANT_BOOTSTRAP")
     public Boolean bootstrapTenant(
+            javax.servlet.http.HttpServletResponse response,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @Validated @RequestBody TenantInfoSaveDTO tenantInfoSaveDTO) {
         // 廉价校验前置：name 非空在证据消费前确认；租户唯一性等 DB 校验在服务内（消费后失败=重新验证，已记录）。
@@ -161,11 +164,17 @@ public class TenantInfoController {
         java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
         params.put("tenantId", tenantInfoSaveDTO.getTenantId() == null ? "" : tenantInfoSaveDTO.getTenantId());
         params.put("name", tenantInfoSaveDTO.getName());
+        params.put("requestKey", requestKey);
         String reference = java.util.Optional.ofNullable(tenantInfoSaveDTO.getTenantId())
                 .filter(v -> !v.trim().isEmpty()).orElse(tenantInfoSaveDTO.getName());
         SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.TENANT_BOOTSTRAP, reference, params);
-        return sensitiveOperationGuard.executeAndReport(ticket, () -> tenantInfoService.bootstrap(tenantInfoSaveDTO));
+        Boolean created = sensitiveOperationGuard.executeAndReport(ticket,
+                () -> tenantInfoService.bootstrap(tenantInfoSaveDTO));
+        if (Boolean.TRUE.equals(created)) {
+            response.setHeader("X-Created-Tenant-Id", tenantInfoSaveDTO.getTenantId());
+        }
+        return created;
     }
 
     /**

@@ -46,6 +46,11 @@
           "step": 8,
           "file": "mysql/0008-datasource-config-reshape.sql",
           "gate": "051 发布前置：确认新列尚不存在、旧列 url/driver_class_name 为历史 NOT NULL、表数据量为 0；执行后按 data_type/长度/可空性/注释核对四列且旧列已删除；行数>0 时禁止直接执行，须先备份并人工回填"
+        },
+        {
+          "step": 9,
+          "file": "mysql/0009-tenant-info-global-tenant-id.sql",
+          "gate": "请求键派生租户 ID 发布前置：关闭租户创建/聚合初始化入口；预检重复、大小写差异、空白和保留命名空间必须零行；执行后核对 tenant_info 单列全局唯一索引存在且有效"
         }
       ]
     },
@@ -91,6 +96,11 @@
           "step": 8,
           "file": "postgresql/0008-datasource-config-reshape.sql",
           "gate": "051 发布前置：确认新列尚不存在、旧列 url/driver_class_name 为历史 NOT NULL、表数据量为 0；执行后按 data_type/长度/可空性/注释核对四列且旧列已删除；行数>0 时禁止直接执行，须先备份并人工回填"
+        },
+        {
+          "step": 9,
+          "file": "postgresql/0009-tenant-info-global-tenant-id.sql",
+          "gate": "请求键派生租户 ID 发布前置：关闭租户创建/聚合初始化入口；预检大小写不敏感重复、空白和保留命名空间必须零行；执行后核对 tenant_info 单列全局唯一索引存在且有效"
         }
       ]
     }

@@ -7,8 +7,9 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
-import java.util.List;
 import java.util.Map;
+import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,7 @@ import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRep
 import org.apollo.oauth.administration.principal.infrastructure.entity.TenantInfo;
 import org.apollo.oauth.administration.shared.application.port.RequestContextScope;
 import org.apollo.oauth.administration.shared.domain.model.TenantSlug;
+import org.apollo.oauth.administration.shared.domain.exception.CreationRequestConflictException;
 import org.apollo.oauth.administration.shared.domain.service.RequestKeyDeriver;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
@@ -289,11 +291,20 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public boolean bootstrap(TenantInfoSaveDTO tenantInfoSaveDto) {
+        boolean generatedTenantId = StringUtils.isBlank(tenantInfoSaveDto.getTenantId());
         bootstrapCheck(tenantInfoSaveDto);
         TenantBootstrapPlan bootstrapPlan = tenantBootstrapPlanService.prepare(tenantInfoSaveDto);
         TenantInfo tenantInfo = convertTenantInfoSaveModel(tenantInfoSaveDto);
         return requestContextScope.runAsTenant(tenantInfo.getTenantId(), () -> {
-            boolean saved = tenantInfoRepository.save(tenantInfo);
+            boolean saved;
+            try {
+                saved = tenantInfoRepository.save(tenantInfo);
+            } catch (CreationRequestConflictException exception) {
+                if (!generatedTenantId) {
+                    ArgumentAssert.isTrue(false, exception.getMessage());
+                }
+                throw exception;
+            }
             if (saved) {
                 tenantAuthenticationFlowProvisioner.initializeDefaultFlows(tenantInfo.getTenantId());
                 tenantLoginPolicyProvisioner.provisionDefault(tenantInfo.getTenantId());
@@ -318,13 +329,23 @@ public class TenantInfoServiceImpl implements TenantInfoService {
         ArgumentAssert.notEmpty(tenantInfoSaveDto.getName(), "租户名称不能为空");
         ArgumentAssert.notEmpty(tenantInfoSaveDto.getRequestKey(), "租户聚合初始化必须携带Idempotency-Key");
         if (StringUtils.isEmpty(tenantInfoSaveDto.getTenantId())) {
-            tenantInfoSaveDto.setTenantId(RequestKeyDeriver.deriveTenantId(tenantInfoSaveDto.getRequestKey()));
+            String derivedTenantId = "t-" + RequestKeyDeriver.hex(
+                    RequestKeyDeriver.derivation("tenant:bootstrap")
+                            .requestKey(tenantInfoSaveDto.getRequestKey())
+                            .build(),
+                    128);
+            tenantInfoSaveDto.setTenantId(derivedTenantId);
             return;
         }
+        String tenantId = tenantInfoSaveDto.getTenantId().trim().toLowerCase(Locale.ROOT);
+        tenantInfoSaveDto.setTenantId(tenantId);
         // 租户标识会拼进交互页 URL，格式约束在建租户入口收敛；运行期不再重复校验。
-        ArgumentAssert.isTrue(TenantSlug.isValid(tenantInfoSaveDto.getTenantId()),
+        ArgumentAssert.isTrue(TenantSlug.isValid(tenantId),
                 "租户ID只能由字母或数字开头，且只能包含字母、数字、下划线和短横线，最长64位");
-        ArgumentAssert.isNull(tenantInfoRepository.getByTenantId(tenantInfoSaveDto.getTenantId()), "租户ID已存在");
+        ArgumentAssert.isTrue(!tenantId.matches("t-[0-9a-f]{32}"), "租户ID占用了系统自动生成命名空间");
+        if (tenantInfoRepository.getByTenantId(tenantId) != null) {
+            throw new CreationRequestConflictException("tenant", tenantId, "租户ID已存在");
+        }
     }
 
     /**

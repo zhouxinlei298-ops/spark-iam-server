@@ -30,6 +30,8 @@
 
 `0008-datasource-config-reshape.sql` 将 `sys_datasource_config` 从历史 `url + driver_class_name`（均 NOT NULL）改为基线的 `db_type/host/port/database_name`。当前代码按后者映射且不写旧列，结构不一致会让数据源管理与工单执行直接报错（SELECT `Unknown column`、INSERT 因 NOT NULL 无默认值失败）。本步骤假定目标表为 0 行：直接新增四列并删除旧两列；行数 >0 时禁止直接执行——须先备份、加列时放开 NOT NULL、从旧 `url` 人工解析回填（禁止猜测）、再收严并删旧列。执行前确认新列尚不存在；执行后按 `data_type`/字符长度/可空性/注释核对四列，并确认旧列已删除。两方言按各自清单执行，不交叉执行。
 
+`0009-tenant-info-global-tenant-id.sql` 为 `tenant_info.tenant_id` 增加全局单列唯一索引。请求键派生租户 ID 依赖该约束兜底并发创建；逻辑删除不会释放租户 ID。执行前必须关闭租户创建与聚合初始化入口，并确认大小写不敏感重复、空白、超长和保留命名空间 `t-<32位小写hex>` 预检为零行；如存在重复或大小写差异，先人工裁决并归一，不得自动改写存量数据。执行后核对唯一索引名称、单列、非截断、唯一且有效。MySQL 基线已同步该索引；PostgreSQL/KingbaseES 增量仍须按目标库独立验收。
+
 ## 手工脚本附页（manualScripts）
 
 `sys_platform_flow-clean-dml.sql`（仅 MySQL）是停服维护窗口的平台 Flow 基线重置脚本：清空 `sys_platform_flow_*` 系列表后仅回填 5 个平台默认 Flow 的已发布版本，与 `FlowContentHashTool` 的维护窗口流程配套使用。它不是编号迁移步骤，登记在 execution-manifest.json 的 `manualScripts` 附页中；执行前必须备份并核对默认定义与内容摘要，不得自动执行、不得在业务时段运行。PostgreSQL 无对应维护场景，不提供该方言版本。

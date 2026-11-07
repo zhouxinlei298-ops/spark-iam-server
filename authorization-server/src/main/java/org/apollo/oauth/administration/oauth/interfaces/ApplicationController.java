@@ -109,14 +109,23 @@ public class ApplicationController {
      * @return 是否成功
      */
     @ApiOperation(value = "应用新增", httpMethod = "POST", response = Boolean.class)
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "Idempotency-Key", value = "创建请求键；留空自动生成应用标识时必填",
+                    required = false, paramType = "header", dataTypeClass = String.class)
+    })
     @HttpRequestLog(value = "应用新增")
     @OptLogRecord(category = "应用", template = "新增应用「#{[appName]}」")
     @PostMapping("/save")
     public Boolean saveApplication(
+            javax.servlet.http.HttpServletResponse response,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @Validated @RequestBody ApplicationSaveDTO applicationSaveDto) {
         applicationSaveDto.setRequestKey(RequestKeyDeriver.normalizeOptional(idempotencyKey));
-        return applicationService.save(applicationSaveDto);
+        Boolean saved = applicationService.save(applicationSaveDto);
+        if (Boolean.TRUE.equals(saved)) {
+            response.setHeader("X-Created-App-Id", applicationSaveDto.getAppId());
+        }
+        return saved;
     }
 
     /**

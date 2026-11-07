@@ -147,7 +147,7 @@ public class TenantBootstrapPlanService {
             application.setBootstrapGroup(application.getAppType());
             application.setAppType("server");
             application.setRequestKey(RequestKeyDeriver.branchRequestKey(
-                    request.getRequestKey(), application.getAppType()));
+                    request.getRequestKey(), application.getBootstrapGroup()));
             application.setAppName(requestApplication.getAppName().trim());
             application.setDescribe(requestApplication.getDescribe());
             application.setRedirectUri(requestApplication.getRedirectUri());

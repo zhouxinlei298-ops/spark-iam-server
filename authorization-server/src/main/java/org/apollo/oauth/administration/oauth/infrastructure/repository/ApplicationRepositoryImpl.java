@@ -17,6 +17,7 @@ import org.apollo.oauth.administration.oauth.domain.repository.ApplicationReposi
 import org.apollo.oauth.administration.oauth.infrastructure.entity.Application;
 import org.apollo.oauth.administration.oauth.infrastructure.mapper.ApplicationMapper;
 import org.apollo.oauth.administration.shared.infrastructure.cache.ApplicationAppIdCacheKeyBuilder;
+import org.apollo.oauth.administration.shared.domain.exception.CreationRequestConflictException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 
@@ -109,7 +110,8 @@ public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Ap
         } catch (DuplicateKeyException exception) {
             Throwable cause = exception.getMostSpecificCause();
             if (cause.getMessage() != null && cause.getMessage().contains("uk_application_app_id")) {
-                ArgumentAssert.isTrue(false, "应用标识已被使用，请更换");
+                throw new CreationRequestConflictException("application", entity.getAppId(),
+                        "应用标识已被使用，请更换");
             }
             throw exception;
         }

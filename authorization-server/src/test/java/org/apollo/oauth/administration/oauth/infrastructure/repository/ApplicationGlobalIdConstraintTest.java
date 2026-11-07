@@ -23,11 +23,15 @@ class ApplicationGlobalIdConstraintTest {
         JdbcDataSource source = new JdbcDataSource();
         source.setURL("jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
         Path root = Paths.get("").toAbsolutePath();
-        while (!Files.exists(root.resolve("init/spark-iam-server-baseline-schema-mysql57.sql"))) {
+        while (!Files.exists(root.resolve("init/spark-iam-server-baseline-schema-mysql57.sql"))
+                && !Files.exists(root.resolve("init/spark-iam-server-baseline-full-mysql57.sql"))) {
             root = root.getParent();
             if (root == null) throw new IllegalStateException("baseline not found");
         }
-        String baseline = new String(Files.readAllBytes(root.resolve("init/spark-iam-server-baseline-schema-mysql57.sql")), StandardCharsets.UTF_8);
+        Path baselinePath = Files.exists(root.resolve("init/spark-iam-server-baseline-schema-mysql57.sql"))
+                ? root.resolve("init/spark-iam-server-baseline-schema-mysql57.sql")
+                : root.resolve("init/spark-iam-server-baseline-full-mysql57.sql");
+        String baseline = new String(Files.readAllBytes(baselinePath), StandardCharsets.UTF_8);
         String namespaceKey = "UNIQUE KEY `uk_application_app_id` (`app_id`)";
         assertThat(baseline).contains(namespaceKey);
         try (Connection connection = source.getConnection()) {

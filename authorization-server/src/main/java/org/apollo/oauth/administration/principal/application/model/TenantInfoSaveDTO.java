@@ -2,6 +2,7 @@ package org.apollo.oauth.administration.principal.application.model;
 
 import org.apollo.oauth.administration.platform.application.model.TenantOssBootstrapDTO;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.github.sparkzxl.log.annotation.OptLogParam;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -79,4 +80,3 @@ public class TenantInfoSaveDTO implements Serializable {
     private TenantOssBootstrapDTO oss;
 
 }
-import com.fasterxml.jackson.annotation.JsonIgnore;

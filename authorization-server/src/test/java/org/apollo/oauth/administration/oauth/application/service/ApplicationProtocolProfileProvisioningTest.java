@@ -8,6 +8,7 @@ import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationCl
 import org.apollo.oauth.administration.oauth.application.service.ApplicationClientFlowProvisioner;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.administration.shared.contract.application.AppTypeEnum;
+import org.apollo.oauth.administration.shared.domain.exception.CreationRequestConflictException;
 import org.apollo.oauth.administration.shared.domain.service.RequestKeyDeriver;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,7 +24,12 @@ import static org.mockito.Mockito.*;
 class ApplicationProtocolProfileProvisioningTest {
 
     private static final String REQUEST_KEY = "6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11";
-    private static final String GENERATED_APP_ID = RequestKeyDeriver.deriveApplicationId("platform-iam", REQUEST_KEY);
+    private static final String GENERATED_APP_ID = "AP" + RequestKeyDeriver.unsignedDecimal(
+            RequestKeyDeriver.derivation("application:create")
+                    .scope("platform-iam")
+                    .requestKey(REQUEST_KEY)
+                    .build(),
+            64);
     @Mock private ApplicationRepository applicationRepository;
     @Mock private ApplicationProtocolProfileRepository applicationProtocolProfileRepository;
     @Mock private ApplicationClientRepository applicationClientRepository;
@@ -64,6 +70,7 @@ class ApplicationProtocolProfileProvisioningTest {
         prepare();
         assertThat(service.save(new ApplicationSaveDTO().setAppType("pc")
                 .setRedirectUri("http://172.16.22.191:3000/callback")
+                .setRequestKey(REQUEST_KEY)
                 .setLogoutRedirectUri("http://172.16.22.191:3000/logout-callback"))).isTrue();
         verify(applicationClientRepository).save(argThat(client ->
                 "authorization_code".equals(client.getGrantTypes())
@@ -76,6 +83,7 @@ class ApplicationProtocolProfileProvisioningTest {
         prepare();
         assertThat(service.save(new ApplicationSaveDTO().setAppType("server")
                 .setRedirectUri("http://172.16.22.191:3000/callback")
+                .setRequestKey(REQUEST_KEY)
                 .setLogoutRedirectUri("http://172.16.22.191:3000/logout-callback"))).isTrue();
         verify(applicationClientRepository).save(argThat(client ->
                 "authorization_code refresh_token".equals(client.getGrantTypes())));
@@ -85,7 +93,8 @@ class ApplicationProtocolProfileProvisioningTest {
         prepare();
         doThrow(new IllegalStateException("profile persistence rejected"))
                 .when(applicationProtocolProfileRepository).createDefault(GENERATED_APP_ID, "platform-iam", 7L);
-        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.SERVER.getCode())))
+        assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.SERVER.getCode())
+                .setRequestKey(REQUEST_KEY)))
                 .isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(applicationClientRepository, tenantAuthenticationFlowProvisioner);
     }
@@ -99,6 +108,7 @@ class ApplicationProtocolProfileProvisioningTest {
         when(applicationRepository.save(any())).thenReturn(true);
         assertThat(service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.SERVER.getCode())
                 .setTenantId("submitted-tenant")
+                .setRequestKey(REQUEST_KEY)
                 .setAppId("  apollo-iam-introspection  "))).isTrue();
         verify(applicationRepository).existsByAppIdGlobally("apollo-iam-introspection");
         verify(applicationRepository).save(argThat(app -> "apollo-iam-introspection".equals(app.getAppId())));
@@ -160,7 +170,9 @@ class ApplicationProtocolProfileProvisioningTest {
         when(currentTenantProvider.currentTenantId()).thenReturn("platform-iam");
         assertThatThrownBy(() -> service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.SERVER.getCode())
                 .setRequestKey(REQUEST_KEY)))
-                .isInstanceOf(RuntimeException.class).hasMessageContaining("应用标识已被使用");
+                .isInstanceOf(CreationRequestConflictException.class)
+                .hasMessageContaining("该创建请求可能已提交")
+                .hasFieldOrPropertyWithValue("resourceId", GENERATED_APP_ID);
         verifyNoInteractions(applicationProvisioningPolicy, applicationClientRepository, applicationProtocolProfileRepository);
     }
 

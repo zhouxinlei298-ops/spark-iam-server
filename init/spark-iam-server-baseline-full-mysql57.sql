@@ -3052,7 +3052,8 @@ CREATE TABLE `tenant_info` (
   `created_at` datetime NOT NULL COMMENT '创建时间',
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   `upload_init_version` bigint NOT NULL DEFAULT '0' COMMENT '上传初始化并发版本号',
-  PRIMARY KEY (`id`) USING BTREE
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE KEY `uk_tenant_info_tenant_id` (`tenant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='租户信息';
 /*!40101 SET character_set_client = @saved_cs_client */;
 

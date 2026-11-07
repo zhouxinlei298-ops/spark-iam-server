@@ -21,6 +21,7 @@ import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationCl
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClientSecret;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationMfa;
 import org.apollo.oauth.administration.shared.contract.application.AppTypeEnum;
+import org.apollo.oauth.administration.shared.domain.exception.CreationRequestConflictException;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.administration.shared.domain.service.RequestKeyDeriver;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
@@ -290,7 +291,10 @@ public class ApplicationServiceImpl implements ApplicationService {
         AppTypeEnum appType = requiredAppType(applicationSaveDto.getAppType());
         application.setAppType(appType.getCode());
         validateProtocolInput(appType, applicationSaveDto);
-        String applicationId = resolveApplicationId(applicationSaveDto.getAppId(), tenantId);
+        boolean generatedApplicationId = StringUtils.isBlank(applicationSaveDto.getAppId());
+        String applicationId = resolveApplicationId(applicationSaveDto.getAppId(), tenantId,
+                applicationSaveDto.getRequestKey());
+        applicationSaveDto.setAppId(applicationId);
         application.setAppId(applicationId);
         application.setAppSecret(applicationProvisioningPolicy.appSecret(application));
         ApplicationClient applicationClient = applicationProvisioningPolicy.defaultClient(application);
@@ -310,7 +314,15 @@ public class ApplicationServiceImpl implements ApplicationService {
         Set<String> scopeCodes = applicationProvisioningPolicy.defaultScopeCodes(applicationClient);
         applicationClientAdmissionValidator.validate(application, applicationClient, null,
                 clientSecret == null ? Collections.emptySet() : Collections.singleton(clientSecret.getSecretHash()));
-        boolean saved = applicationRepository.save(application);
+        boolean saved;
+        try {
+            saved = applicationRepository.save(application);
+        } catch (CreationRequestConflictException exception) {
+            if (!generatedApplicationId) {
+                ArgumentAssert.isTrue(false, exception.getMessage());
+            }
+            throw exception;
+        }
         if (saved) {
             applicationProtocolProfileRepository.createDefault(application.getAppId(), application.getTenantId(), application.getCreatedBy());
             applicationClientRepository.save(applicationClient);
@@ -365,21 +377,30 @@ public class ApplicationServiceImpl implements ApplicationService {
                 appType.getDesc() + "必须配置登录回调");
     }
 
-    private String resolveApplicationId(String requestedId, String tenantId) {
+    private String resolveApplicationId(String requestedId, String tenantId, String requestKey) {
         String applicationId = requestedId == null ? "" : requestedId.trim();
+        boolean generatedApplicationId = applicationId.isEmpty();
         if (applicationId.isEmpty()) {
-            ArgumentAssert.notBlank(applicationSaveDto.getRequestKey(),
-                    "留空自动生成应用标识必须携带Idempotency-Key");
-            applicationId = RequestKeyDeriver.deriveApplicationId(tenantId,
-                    applicationSaveDto.getRequestKey());
+            ArgumentAssert.notBlank(requestKey, "留空自动生成应用标识必须携带Idempotency-Key");
+            applicationId = "AP" + RequestKeyDeriver.unsignedDecimal(
+                    RequestKeyDeriver.derivation("application:create")
+                            .scope(tenantId)
+                            .requestKey(requestKey)
+                            .build(),
+                    64);
         } else {
             ArgumentAssert.isTrue(applicationId.matches("[a-z][a-z0-9-]{0,63}"),
                     "应用标识须以小写字母开头，仅支持小写字母、数字和连字符，长度不超过64");
             ArgumentAssert.isTrue(!applicationId.matches("(?i)ap[0-9]+"),
                     "应用标识不能占用系统自动生成的AP数字命名空间");
         }
-        ArgumentAssert.isTrue(!applicationRepository.existsByAppIdGlobally(applicationId),
-                "应用标识已被使用，请更换");
+        if (applicationRepository.existsByAppIdGlobally(applicationId)) {
+            if (generatedApplicationId) {
+                throw new CreationRequestConflictException("application", applicationId,
+                        "该创建请求可能已提交，请勿重复创建");
+            }
+            ArgumentAssert.isTrue(false, "应用标识已被使用，请更换");
+        }
         return applicationId;
     }
 
