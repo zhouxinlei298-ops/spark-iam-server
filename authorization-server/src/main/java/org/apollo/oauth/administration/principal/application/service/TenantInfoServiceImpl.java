@@ -3,7 +3,6 @@ package org.apollo.oauth.administration.principal.application.service;
 import org.apollo.oauth.administration.platform.application.service.TenantDataDeletionService;
 import org.apollo.oauth.administration.platform.application.service.TenantOssBootstrapProvisioner;
 
-import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -30,6 +29,7 @@ import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRep
 import org.apollo.oauth.administration.principal.infrastructure.entity.TenantInfo;
 import org.apollo.oauth.administration.shared.application.port.RequestContextScope;
 import org.apollo.oauth.administration.shared.domain.model.TenantSlug;
+import org.apollo.oauth.administration.shared.domain.service.RequestKeyDeriver;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -316,8 +316,9 @@ public class TenantInfoServiceImpl implements TenantInfoService {
      */
     private void bootstrapCheck(TenantInfoSaveDTO tenantInfoSaveDto) {
         ArgumentAssert.notEmpty(tenantInfoSaveDto.getName(), "租户名称不能为空");
+        ArgumentAssert.notEmpty(tenantInfoSaveDto.getRequestKey(), "租户聚合初始化必须携带Idempotency-Key");
         if (StringUtils.isEmpty(tenantInfoSaveDto.getTenantId())) {
-            tenantInfoSaveDto.setTenantId(IdUtil.fastSimpleUUID());
+            tenantInfoSaveDto.setTenantId(RequestKeyDeriver.deriveTenantId(tenantInfoSaveDto.getRequestKey()));
             return;
         }
         // 租户标识会拼进交互页 URL，格式约束在建租户入口收敛；运行期不再重复校验。

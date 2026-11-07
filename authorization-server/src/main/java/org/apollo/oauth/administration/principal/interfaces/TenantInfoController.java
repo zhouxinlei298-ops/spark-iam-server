@@ -26,6 +26,7 @@ import org.apollo.oauth.administration.principal.application.service.TenantBoots
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
+import org.apollo.oauth.administration.shared.domain.service.RequestKeyDeriver;
 import org.apollo.oauth.administration.principal.application.service.TenantInfoService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.apollo.oauth.administration.platform.application.service.TenantOssBootstrapProvisioner;
@@ -149,9 +150,14 @@ public class TenantInfoController {
     @OptLogRecord(bizNo = "#p0.tenantId", category = "租户信息", template = "新增租户「#{[name]}」（租户：#{[tenantId]}）")
     @PostMapping("/bootstrap")
     @SensitiveOperationGuarded("TENANT_BOOTSTRAP")
-    public Boolean bootstrapTenant(@Validated @RequestBody TenantInfoSaveDTO tenantInfoSaveDTO) {
+    public Boolean bootstrapTenant(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @Validated @RequestBody TenantInfoSaveDTO tenantInfoSaveDTO) {
         // 廉价校验前置：name 非空在证据消费前确认；租户唯一性等 DB 校验在服务内（消费后失败=重新验证，已记录）。
         ArgumentAssert.notBlank(tenantInfoSaveDTO.getName(), "租户名称不能为空");
+        String requestKey = RequestKeyDeriver.normalizeOptional(idempotencyKey);
+        ArgumentAssert.notEmpty(requestKey, "租户聚合初始化必须携带Idempotency-Key");
+        tenantInfoSaveDTO.setRequestKey(requestKey);
         java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
         params.put("tenantId", tenantInfoSaveDTO.getTenantId() == null ? "" : tenantInfoSaveDTO.getTenantId());
         params.put("name", tenantInfoSaveDTO.getName());
