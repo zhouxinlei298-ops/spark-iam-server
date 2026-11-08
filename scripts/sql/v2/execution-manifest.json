@@ -56,6 +56,11 @@
           "step": 10,
           "file": "mysql/0010-resource-binding-inventory-and-bulk-bind.sql",
           "gate": "A-01 清点+批量绑定模板（默认只读；写操作在 SECTION 4/5 需显式放开）：先看 SECTION 1 哪些应用 binding_count=0，再决定绑哪个 resource；必须同时确认该应用登录流程会带同值 resource 参数（audience-policy 缺省 REQUIRED_RESOURCE，未带即 invalid_target）；SECTION 6 四条件全 OK 才算生效"
+        },
+        {
+          "step": 11,
+          "file": "mysql/0011-tenant-info-global-tenant-id.sql",
+          "gate": "请求键派生租户 ID 发布前置：关闭租户创建/聚合初始化入口；预检重复、大小写差异、空白和保留命名空间必须零行；执行后核对 tenant_info 单列全局唯一索引存在且有效"
         }
       ]
     },
@@ -111,6 +116,11 @@
           "step": 10,
           "file": "postgresql/0010-resource-binding-inventory-and-bulk-bind.sql",
           "gate": "同 MySQL 版 0010；psql -v bind_resource/bind_tenant/bind_app_prefix 传参；金仓需 currentSchema=public,sys_catalog"
+        },
+        {
+          "step": 11,
+          "file": "postgresql/0011-tenant-info-global-tenant-id.sql",
+          "gate": "请求键派生租户 ID 发布前置：关闭租户创建/聚合初始化入口；预检大小写不敏感重复、空白和保留命名空间必须零行；执行后核对 tenant_info 单列全局唯一索引存在且有效"
         }
       ]
     }

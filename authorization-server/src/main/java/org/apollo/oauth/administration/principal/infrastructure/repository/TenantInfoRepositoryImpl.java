@@ -2,10 +2,12 @@ package org.apollo.oauth.administration.principal.infrastructure.repository;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.dao.DuplicateKeyException;
 import java.util.List;
 import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
 import org.apollo.oauth.administration.principal.infrastructure.entity.TenantInfo;
 import org.apollo.oauth.administration.principal.infrastructure.mapper.TenantInfoMapper;
+import org.apollo.oauth.administration.shared.domain.exception.CreationRequestConflictException;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -18,6 +20,19 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class TenantInfoRepositoryImpl extends ServiceImpl<TenantInfoMapper, TenantInfo> implements TenantInfoRepository {
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean save(TenantInfo entity) {
+        try {
+            return super.save(entity);
+        } catch (DuplicateKeyException exception) {
+            throw new CreationRequestConflictException("tenant", entity == null ? null : entity.getTenantId(),
+                    "租户ID已存在", exception);
+        }
+    }
 
     /**
      * {@inheritDoc}

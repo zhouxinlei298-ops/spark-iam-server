@@ -6,6 +6,7 @@ import com.github.sparkzxl.iam.webauthn.WebAuthnProtocolException;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.platform.domain.model.oss.OssErrorCodeEnum;
 import org.apollo.oauth.administration.platform.infrastructure.exception.FlowGraphContractUpgradeRequiredException;
+import org.apollo.oauth.administration.shared.domain.exception.CreationRequestConflictException;
 import org.apollo.oauth.administration.platform.infrastructure.oss.file.OssUploadContentVerifier;
 import org.apollo.oauth.administration.platform.infrastructure.oss.secret.OssCredentialException;
 import org.apollo.oauth.iam.authorization.application.exception.PasskeyConfigurationException;
@@ -154,6 +155,26 @@ public class GlobalExceptionHandler implements Ordered {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(R.fail(HttpStatus.CONFLICT.value(), exception.getMessage())
                         .setErrorCode(FlowGraphContractUpgradeRequiredException.CODE));
+    }
+
+    /**
+     * 将同一创建请求派生标识冲突映射为稳定 409 契约。
+     *
+     * @param exception 创建请求冲突异常
+     * @return 409 响应、稳定错误码与已存在资源标识
+     */
+    @ExceptionHandler(CreationRequestConflictException.class)
+    public ResponseEntity<R<Object>> handleCreationRequestConflictException(
+            CreationRequestConflictException exception) {
+        java.util.LinkedHashMap<String, Object> details = new java.util.LinkedHashMap<>();
+        details.put("resourceType", exception.resourceType());
+        details.put("resourceId", exception.resourceId());
+        String resourceIdHeader = "application".equals(exception.resourceType())
+                ? "X-Created-App-Id" : "X-Created-Tenant-Id";
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .header(resourceIdHeader, exception.resourceId())
+                .body(R.fail(HttpStatus.CONFLICT.value(), exception.getMessage(), details)
+                        .setErrorCode(CreationRequestConflictException.ERROR_CODE));
     }
 
     /**

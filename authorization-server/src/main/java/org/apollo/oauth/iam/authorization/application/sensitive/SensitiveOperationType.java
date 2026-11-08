@@ -127,8 +127,8 @@ public enum SensitiveOperationType {
     TENANT_DELETE(Tier.TIER_1, Collections.singletonList("id"),
             "删除租户「{reference}」"),
 
-    /** 租户聚合初始化：tenantId 为空时服务端生成，hash 以传入值（可空串）参与。 */
-    TENANT_BOOTSTRAP(Tier.TIER_1, Arrays.asList("tenantId", "name"),
+    /** 租户聚合初始化：tenantId 为空时服务端生成；requestKey 绑定同一创建请求及其派生应用分支。 */
+    TENANT_BOOTSTRAP(Tier.TIER_1, Arrays.asList("tenantId", "name", "requestKey"),
             "初始化租户「{reference}」"),
 
     /** 企业删除（物理删 + 数据保护清理，影响该企业认证状态）。 */

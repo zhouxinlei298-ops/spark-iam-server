@@ -13,6 +13,7 @@ import org.apollo.oauth.administration.principal.application.model.TenantInfoSav
 import org.apollo.oauth.administration.principal.application.model.TenantInfoUpdateDTO;
 import org.apollo.oauth.administration.principal.domain.repository.TenantInfoRepository;
 import org.apollo.oauth.administration.shared.application.port.RequestContextScope;
+import org.apollo.oauth.administration.shared.domain.service.RequestKeyDeriver;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,8 +32,9 @@ import static org.mockito.Mockito.mock;
  */
 class TenantInfoServiceImplTenantSlugTest {
 
+    private final TenantInfoRepository tenantInfoRepository = mock(TenantInfoRepository.class);
     private final TenantInfoServiceImpl service = new TenantInfoServiceImpl(
-            mock(TenantInfoRepository.class),
+            tenantInfoRepository,
             mock(UserRepository.class),
             mock(AuthenticationFlowProvisioningPort.class),
             mock(TenantLoginPolicyProvisioner.class),
@@ -47,7 +49,8 @@ class TenantInfoServiceImplTenantSlugTest {
     @Test
     void bootstrapRejectsTenantIdThatIsNotAUrlSafeSlug() {
         ArgumentException exception = assertThrows(ArgumentException.class, () -> service.bootstrap(
-                new TenantInfoSaveDTO().setName("Tenant A").setTenantId("tenant A/../x")));
+                new TenantInfoSaveDTO().setName("Tenant A").setTenantId("tenant A/../x")
+                        .setRequestKey(RequestKeyDeriver.normalize("6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11"))));
 
         assertThat(exception.getMessage()).contains("租户ID");
     }
@@ -58,5 +61,31 @@ class TenantInfoServiceImplTenantSlugTest {
                 new TenantInfoUpdateDTO().setId(1L).setTenantId("租户")));
 
         assertThat(exception.getMessage()).contains("租户ID");
+    }
+
+    @Test
+    void bootstrapNormalizesExplicitTenantIdToLowercaseSlug() {
+        TenantInfoSaveDTO request = new TenantInfoSaveDTO()
+                .setName("Tenant A")
+                .setTenantId("  Tenant-A  ")
+                .setRequestKey("6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11");
+
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "bootstrapCheck", request);
+
+        assertThat(request.getTenantId()).isEqualTo("tenant-a");
+        org.mockito.Mockito.verify(tenantInfoRepository).getByTenantId("tenant-a");
+    }
+
+    @Test
+    void bootstrapRejectsReservedDerivedTenantNamespace() {
+        TenantInfoSaveDTO request = new TenantInfoSaveDTO()
+                .setName("Tenant A")
+                .setTenantId("T-00000000000000000000000000000000")
+                .setRequestKey("6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11");
+
+        ArgumentException exception = assertThrows(ArgumentException.class, () ->
+                org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "bootstrapCheck", request));
+
+        assertThat(exception.getMessage()).contains("自动生成命名空间");
     }
 }

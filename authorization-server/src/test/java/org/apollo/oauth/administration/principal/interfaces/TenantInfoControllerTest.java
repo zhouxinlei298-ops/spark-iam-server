@@ -67,6 +67,7 @@ class TenantInfoControllerTest {
                                 .setAppUrl("https://tenant-a.example.com/h5")
                                 .setRedirectUri("https://tenant-a.example.com/h5/login/callback")
                                 .setLogoutRedirectUri("https://tenant-a.example.com/h5/signed-out")));
+        request.setRequestKey("6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11");
         when(tenantInfoService.bootstrap(request)).thenReturn(true);
 
         mockMvc.perform(post("/admin/tenant/save").contentType(MediaType.APPLICATION_JSON).content("{}"))
@@ -82,6 +83,7 @@ class TenantInfoControllerTest {
                 + "\"redirectUri\":\"https://tenant-a.example.com/h5/login/callback\","
                 + "\"logoutRedirectUri\":\"https://tenant-a.example.com/h5/signed-out\"}]}";
         mockMvc.perform(post("/admin/tenant/bootstrap").contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", "6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11")
                         .content(payload))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").value(true));

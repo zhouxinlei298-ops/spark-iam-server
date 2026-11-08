@@ -22,6 +22,7 @@ import org.apollo.oauth.administration.principal.application.model.TenantBootstr
 import org.apollo.oauth.administration.principal.application.model.TenantBootstrapTemplateVO;
 import org.apollo.oauth.administration.principal.application.model.TenantInfoSaveDTO;
 import org.apollo.oauth.administration.shared.domain.constant.enums.UserTypeEnum;
+import org.apollo.oauth.administration.shared.domain.service.RequestKeyDeriver;
 import org.apollo.oauth.administration.shared.infrastructure.utils.RandomValueUtil;
 import org.springframework.stereotype.Service;
 
@@ -145,6 +146,8 @@ public class TenantBootstrapPlanService {
             clientSpecification.validateCallbackUris(requestApplication.getLogoutRedirectUri());
             application.setBootstrapGroup(application.getAppType());
             application.setAppType("server");
+            application.setRequestKey(RequestKeyDeriver.branchRequestKey(
+                    request.getRequestKey(), application.getBootstrapGroup()));
             application.setAppName(requestApplication.getAppName().trim());
             application.setDescribe(requestApplication.getDescribe());
             application.setRedirectUri(requestApplication.getRedirectUri());

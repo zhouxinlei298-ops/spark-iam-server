@@ -2,6 +2,7 @@ package org.apollo.oauth.administration.principal.application.model;
 
 import org.apollo.oauth.administration.platform.application.model.TenantOssBootstrapDTO;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.github.sparkzxl.log.annotation.OptLogParam;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -33,6 +34,13 @@ public class TenantInfoSaveDTO implements Serializable {
     @ApiModelProperty("租户id")
     @OptLogParam("tenantId")
     private String tenantId;
+
+    /**
+     * 请求键只由 HTTP 边界注入，用于派生自动租户标识和聚合内应用分支；不映射到持久化模型。
+     */
+    @JsonIgnore
+    @ApiModelProperty(hidden = true)
+    private String requestKey;
 
     @ApiModelProperty("名称")
     @OptLogParam("name")

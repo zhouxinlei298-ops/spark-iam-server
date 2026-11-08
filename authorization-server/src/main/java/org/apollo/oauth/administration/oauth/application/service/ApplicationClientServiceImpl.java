@@ -392,7 +392,7 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
     private void normalizeSparkIamClient(ApplicationClientUpdateDTO applicationClientUpdateDto, ApplicationClient existing) {
         String responseType = responseTypeForGrants(
                 defaultIfNull(applicationClientUpdateDto.getGrantTypes(), existing.getGrantTypes()),
-                defaultIfNull(applicationClientUpdateDto.getResponseTypeCode(), existing.getResponseTypeCode()));
+                defaultIfBlank(applicationClientUpdateDto.getResponseTypeCode(), existing.getResponseTypeCode()));
         applicationClientUpdateDto.setResponseTypeCode(responseType);
         applicationClientUpdateDto.setResponseTypes(responseType);
         applicationClientUpdateDto.setCodeChallengeMethod(normalizeCodeChallengeMethod(
@@ -403,7 +403,11 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
         if (!splitScopes(grantTypes).contains(OAuth2Grant.AUTHORIZATION_CODE.value())) {
             return StringUtils.EMPTY;
         }
-        ArgumentAssert.isTrue(OAuth2ResponseTypes.CODE.equalsIgnoreCase(responseTypeCode),
+        // 授权码是 SparkIAM 唯一支持的响应类型。历史非授权码客户端 response_type 为空；
+        // 后续切换到 authorization_code 时应自动归一为 code，显式传入其它值才拒绝。
+        String requestedResponseType = StringUtils.trimToNull(responseTypeCode);
+        ArgumentAssert.isTrue(requestedResponseType == null
+                        || OAuth2ResponseTypes.CODE.equalsIgnoreCase(requestedResponseType),
                 "SparkIAM仅支持授权码响应类型");
         return OAuth2ResponseTypes.CODE;
     }
@@ -499,6 +503,10 @@ public class ApplicationClientServiceImpl implements ApplicationClientService {
 
     private <T> T defaultIfNull(T value, T fallback) {
         return value == null ? fallback : value;
+    }
+
+    private String defaultIfBlank(String value, String fallback) {
+        return StringUtils.isBlank(value) ? fallback : value;
     }
 
     /**

@@ -8,6 +8,7 @@ import org.apollo.oauth.administration.principal.application.model.TenantBootstr
 import org.apollo.oauth.administration.principal.application.model.TenantBootstrapDefaultVO;
 import org.apollo.oauth.administration.principal.application.model.TenantBootstrapPlan;
 import org.apollo.oauth.administration.principal.application.model.TenantInfoSaveDTO;
+import org.apollo.oauth.administration.shared.domain.service.RequestKeyDeriver;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,6 +60,9 @@ class TenantBootstrapPlanServiceTest {
                 .containsExactlyInAnyOrder("工作台", "移动入口");
         assertThat(result.getApplications()).extracting("appUrl")
                 .contains("https://tenant-a.example.com", "https://tenant-a.example.com/h5");
+        assertThat(result.getApplications()).extracting("requestKey").containsExactlyInAnyOrder(
+                RequestKeyDeriver.branchRequestKey("6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11", "pc"),
+                RequestKeyDeriver.branchRequestKey("6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11", "wap"));
         assertThat(request().getAdmin().toString()).doesNotContain(PASSWORD);
         assertThat(service.preview(request()).toString()).doesNotContain(PASSWORD);
         assertThat(service.preview(request()).getRoleCount()).isEqualTo(5);
@@ -90,6 +94,7 @@ class TenantBootstrapPlanServiceTest {
     private TenantInfoSaveDTO request() {
         return new TenantInfoSaveDTO()
                 .setTenantId("tenant-a")
+                .setRequestKey("6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11")
                 .setName("Tenant A")
                 .setAdmin(new TenantAdminBootstrapDTO().setUsername("tenant-admin").setPassword(PASSWORD))
                 .setApplications(Arrays.asList(

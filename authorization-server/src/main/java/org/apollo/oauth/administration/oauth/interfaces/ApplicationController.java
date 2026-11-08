@@ -19,6 +19,7 @@ import org.apollo.oauth.administration.shared.application.port.SensitiveOperatio
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import org.apollo.oauth.sharedkernel.security.AdminPermission;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
+import org.apollo.oauth.administration.shared.domain.service.RequestKeyDeriver;
 import org.apollo.oauth.administration.oauth.application.service.ApplicationService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.validation.annotation.Validated;
@@ -109,11 +110,23 @@ public class ApplicationController {
      * @return 是否成功
      */
     @ApiOperation(value = "应用新增", httpMethod = "POST", response = Boolean.class)
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "Idempotency-Key", value = "创建请求键；留空自动生成应用标识时必填",
+                    required = false, paramType = "header", dataTypeClass = String.class)
+    })
     @HttpRequestLog(value = "应用新增")
     @OptLogRecord(category = "应用", template = "新增应用「#{[appName]}」")
     @PostMapping("/save")
-    public Boolean saveApplication(@Validated @RequestBody ApplicationSaveDTO applicationSaveDto) {
-        return applicationService.save(applicationSaveDto);
+    public Boolean saveApplication(
+            javax.servlet.http.HttpServletResponse response,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @Validated @RequestBody ApplicationSaveDTO applicationSaveDto) {
+        applicationSaveDto.setRequestKey(RequestKeyDeriver.normalizeOptional(idempotencyKey));
+        Boolean saved = applicationService.save(applicationSaveDto);
+        if (Boolean.TRUE.equals(saved)) {
+            response.setHeader("X-Created-App-Id", applicationSaveDto.getAppId());
+        }
+        return saved;
     }
 
     /**

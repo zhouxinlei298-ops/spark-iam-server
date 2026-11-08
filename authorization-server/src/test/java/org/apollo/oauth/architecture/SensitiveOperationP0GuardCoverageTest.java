@@ -158,7 +158,9 @@ class SensitiveOperationP0GuardCoverageTest {
                 new org.apollo.oauth.administration.principal.application.model.TenantInfoSaveDTO();
         dto.setTenantId("acme");
         dto.setName("Acme");
-        assertRequired(() -> controller.bootstrapTenant(dto));
+        assertRequired(() -> controller.bootstrapTenant(
+                new org.springframework.mock.web.MockHttpServletResponse(),
+                "6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11", dto));
     }
 
     @Test

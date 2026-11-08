@@ -21,15 +21,15 @@ import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationCl
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClientSecret;
 import org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationMfa;
 import org.apollo.oauth.administration.shared.contract.application.AppTypeEnum;
+import org.apollo.oauth.administration.shared.domain.exception.CreationRequestConflictException;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
-import org.apollo.oauth.administration.platform.domain.repository.AutoSegmentSequenceRepository;
+import org.apollo.oauth.administration.shared.domain.service.RequestKeyDeriver;
 import org.apollo.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -56,7 +56,6 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ApplicationResourceRepository applicationResourceRepository;
     private final ApplicationClientScopeRepository applicationClientScopeRepository;
     private final ApplicationScopeUserRepository applicationScopeUserRepository;
-    private final AutoSegmentSequenceRepository autoSegmentSequenceRepository;
     private final ApplicationProvisioningPolicy applicationProvisioningPolicy;
     private final ApplicationClientFlowProvisioner tenantAuthenticationFlowProvisioner;
     private final ApplicationClientAdmissionValidator applicationClientAdmissionValidator;
@@ -289,11 +288,17 @@ public class ApplicationServiceImpl implements ApplicationService {
         Application application = convertApplicationSaveModel(applicationSaveDto);
         // 租户只来自请求上下文；请求体里的 tenantId 仅作为兼容字段保留，创建时必须覆盖，防止跨租户写入。
         application.setTenantId(tenantId);
-        String applicationId = resolveApplicationId(applicationSaveDto.getAppId());
+        AppTypeEnum appType = requiredAppType(applicationSaveDto.getAppType());
+        application.setAppType(appType.getCode());
+        validateProtocolInput(appType, applicationSaveDto);
+        boolean generatedApplicationId = StringUtils.isBlank(applicationSaveDto.getAppId());
+        String applicationId = resolveApplicationId(applicationSaveDto.getAppId(), tenantId,
+                applicationSaveDto.getRequestKey());
+        applicationSaveDto.setAppId(applicationId);
         application.setAppId(applicationId);
         application.setAppSecret(applicationProvisioningPolicy.appSecret(application));
         ApplicationClient applicationClient = applicationProvisioningPolicy.defaultClient(application);
-        if (org.apache.commons.lang3.StringUtils.isNotBlank(applicationSaveDto.getRedirectUri())) {
+        if (StringUtils.isNotBlank(applicationSaveDto.getRedirectUri())) {
             applicationClient.setRedirectUri(applicationSaveDto.getRedirectUri());
             applicationClient.setLogoutRedirectUri(applicationSaveDto.getLogoutRedirectUri());
             // 公共客户端准入只允许 authorization_code；refresh_token 仅授予可信服务端客户端。
@@ -309,7 +314,15 @@ public class ApplicationServiceImpl implements ApplicationService {
         Set<String> scopeCodes = applicationProvisioningPolicy.defaultScopeCodes(applicationClient);
         applicationClientAdmissionValidator.validate(application, applicationClient, null,
                 clientSecret == null ? Collections.emptySet() : Collections.singleton(clientSecret.getSecretHash()));
-        boolean saved = applicationRepository.save(application);
+        boolean saved;
+        try {
+            saved = applicationRepository.save(application);
+        } catch (CreationRequestConflictException exception) {
+            if (!generatedApplicationId) {
+                ArgumentAssert.isTrue(false, exception.getMessage());
+            }
+            throw exception;
+        }
         if (saved) {
             applicationProtocolProfileRepository.createDefault(application.getAppId(), application.getTenantId(), application.getCreatedBy());
             applicationClientRepository.save(applicationClient);
@@ -336,19 +349,58 @@ public class ApplicationServiceImpl implements ApplicationService {
         ArgumentAssert.notNull(applicationSaveDto, "应用创建参数不能为空");
     }
 
-    private String resolveApplicationId(String requestedId) {
+    private AppTypeEnum requiredAppType(String code) {
+        String normalizedCode = StringUtils.trimToEmpty(code).toLowerCase();
+        AppTypeEnum matched = null;
+        for (AppTypeEnum value : AppTypeEnum.values()) {
+            if (value.getCode().equals(normalizedCode)) {
+                matched = value;
+                break;
+            }
+        }
+        ArgumentAssert.isTrue(matched != null, "应用类型必须是 SERVER、PC、APP 或 WAP");
+        return matched;
+    }
+
+    private void validateProtocolInput(AppTypeEnum appType, ApplicationSaveDTO applicationSaveDto) {
+        boolean redirectConfigured = StringUtils.isNotBlank(applicationSaveDto.getRedirectUri());
+        boolean logoutConfigured = StringUtils.isNotBlank(applicationSaveDto.getLogoutRedirectUri());
+        if (appType == AppTypeEnum.SERVER) {
+            // SERVER 默认是非浏览器协议（refresh/password/CA），可以没有浏览器回调。
+            // 只有显式配置登录回调时才升级为 authorization_code；注销回调不能脱离登录回调单独存在。
+            ArgumentAssert.isTrue(!logoutConfigured || redirectConfigured,
+                    "服务端应用配置注销回调时必须同时配置登录回调");
+            return;
+        }
+        // PC/APP/WAP 是公共客户端，默认即 authorization_code + PKCE；没有回调就无法完成授权码流程。
+        ArgumentAssert.isTrue(redirectConfigured,
+                appType.getDesc() + "必须配置登录回调");
+    }
+
+    private String resolveApplicationId(String requestedId, String tenantId, String requestKey) {
         String applicationId = requestedId == null ? "" : requestedId.trim();
+        boolean generatedApplicationId = applicationId.isEmpty();
         if (applicationId.isEmpty()) {
-            BigDecimal sequence = autoSegmentSequenceRepository.getSegmentSequenceId("application");
-            applicationId = "AP" + sequence.toPlainString();
+            ArgumentAssert.notBlank(requestKey, "留空自动生成应用标识必须携带Idempotency-Key");
+            applicationId = "AP" + RequestKeyDeriver.unsignedDecimal(
+                    RequestKeyDeriver.derivation("application:create")
+                            .scope(tenantId)
+                            .requestKey(requestKey)
+                            .build(),
+                    64);
         } else {
             ArgumentAssert.isTrue(applicationId.matches("[a-z][a-z0-9-]{0,63}"),
                     "应用标识须以小写字母开头，仅支持小写字母、数字和连字符，长度不超过64");
             ArgumentAssert.isTrue(!applicationId.matches("(?i)ap[0-9]+"),
                     "应用标识不能占用系统自动生成的AP数字命名空间");
         }
-        ArgumentAssert.isTrue(!applicationRepository.existsByAppIdGlobally(applicationId),
-                "应用标识已被使用，请更换");
+        if (applicationRepository.existsByAppIdGlobally(applicationId)) {
+            if (generatedApplicationId) {
+                throw new CreationRequestConflictException("application", applicationId,
+                        "该创建请求可能已提交，请勿重复创建");
+            }
+            ArgumentAssert.isTrue(false, "应用标识已被使用，请更换");
+        }
         return applicationId;
     }
 

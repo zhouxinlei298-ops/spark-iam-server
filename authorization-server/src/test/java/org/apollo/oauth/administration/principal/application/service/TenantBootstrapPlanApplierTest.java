@@ -69,6 +69,7 @@ class TenantBootstrapPlanApplierTest {
     void applyMasterRoleAssociationApplicationsAndTemplateFields() {
         TenantInfoSaveDTO request = new TenantInfoSaveDTO()
                 .setName("Tenant A")
+                .setRequestKey("6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11")
                 .setAdmin(new TenantAdminBootstrapDTO().setUsername("tenant-admin").setPassword(PASSWORD))
                 .setApplications(java.util.Arrays.asList(
                         new TenantBootstrapApplicationDTO().setAppType("pc").setAppName("工作台").setRedirectUri("https://tenant-a.example.com/callback")

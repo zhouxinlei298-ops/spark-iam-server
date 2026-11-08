@@ -27,6 +27,7 @@ import org.apollo.oauth.administration.shared.application.port.SensitiveOperatio
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import org.apollo.oauth.sharedkernel.security.AdminPermission;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuarded;
+import org.apollo.oauth.administration.shared.domain.service.RequestKeyDeriver;
 import org.apollo.oauth.administration.principal.application.service.TenantInfoService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.apollo.oauth.administration.platform.application.service.TenantOssBootstrapProvisioner;
@@ -143,25 +144,41 @@ public class TenantInfoController {
     /**
      * 聚合初始化新租户。
      *
+     * @param response 写入新建租户标识的响应
+     * @param idempotencyKey 创建请求幂等键
      * @param tenantInfoSaveDTO 租户初始化参数
      * @return Boolean
      */
     @ApiOperation(value = "新租户聚合初始化", httpMethod = "POST", response = Boolean.class)
-    @OptLogRecord(bizNo = "#p0.tenantId", category = "租户信息", template = "新增租户「#{[name]}」（租户：#{[tenantId]}）")
+    @ApiImplicitParam(name = "Idempotency-Key", value = "租户聚合创建请求键", required = true,
+            paramType = "header", dataTypeClass = String.class)
+    @OptLogRecord(bizNo = "#p2.tenantId", category = "租户信息", template = "新增租户「#{[name]}」（租户：#{[tenantId]}）")
     @PostMapping("/bootstrap")
     @SensitiveOperationGuarded("TENANT_BOOTSTRAP")
     @AdminPermission("platform:admin")
-    public Boolean bootstrapTenant(@Validated @RequestBody TenantInfoSaveDTO tenantInfoSaveDTO) {
+    public Boolean bootstrapTenant(
+            javax.servlet.http.HttpServletResponse response,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @Validated @RequestBody TenantInfoSaveDTO tenantInfoSaveDTO) {
         // 廉价校验前置：name 非空在证据消费前确认；租户唯一性等 DB 校验在服务内（消费后失败=重新验证，已记录）。
         ArgumentAssert.notBlank(tenantInfoSaveDTO.getName(), "租户名称不能为空");
+        String requestKey = RequestKeyDeriver.normalizeOptional(idempotencyKey);
+        ArgumentAssert.notEmpty(requestKey, "租户聚合初始化必须携带Idempotency-Key");
+        tenantInfoSaveDTO.setRequestKey(requestKey);
         java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
         params.put("tenantId", tenantInfoSaveDTO.getTenantId() == null ? "" : tenantInfoSaveDTO.getTenantId());
         params.put("name", tenantInfoSaveDTO.getName());
+        params.put("requestKey", requestKey);
         String reference = java.util.Optional.ofNullable(tenantInfoSaveDTO.getTenantId())
                 .filter(v -> !v.trim().isEmpty()).orElse(tenantInfoSaveDTO.getName());
         SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.TENANT_BOOTSTRAP, reference, params);
-        return sensitiveOperationGuard.executeAndReport(ticket, () -> tenantInfoService.bootstrap(tenantInfoSaveDTO));
+        Boolean created = sensitiveOperationGuard.executeAndReport(ticket,
+                () -> tenantInfoService.bootstrap(tenantInfoSaveDTO));
+        if (Boolean.TRUE.equals(created)) {
+            response.setHeader("X-Created-Tenant-Id", tenantInfoSaveDTO.getTenantId());
+        }
+        return created;
     }
 
     /**
