@@ -787,10 +787,13 @@ sys_account_lock_audit
 | `trigger_dimension` | `USER` / `IP` / `SUBNET` / `GLOBAL` |
 | `reason_code` | `PASSWORD_MISMATCH` / `USER_NOT_FOUND` / `TENANT_MISMATCH` / `ACCOUNT_DISABLED` |
 | `attempt_count` | 触发时的窗口内失败次数 |
+| `attempt_threshold` | 触发锁定时的策略阈值 |
 | `window_seconds` | 统计窗口 |
 | `lock_duration_seconds` | 锁定时长 |
 | `locked_at` | 锁定时间 |
 | `expires_at` | Redis TTL 预计过期时间 |
+| `source_attempt_id` | 可选；触发锁定的最后一次原始尝试 ID，不加外键 |
+| `correlation_id` | 可选；串联网关、交互和认证尝试 |
 | `status` | `ACTIVE` / `EXPIRED` / `UNLOCKED` |
 | `unlocked_at` | 管理员解锁时间；自然过期可为空 |
 | `unlocked_by` | 解锁管理员；自然过期为空 |
@@ -805,9 +808,36 @@ sys_account_lock_audit
 4. 未知主体只保存 `identifier_hash`，不保存原始用户名；
 5. 已知用户可在查询时按权限关联用户，展示脱敏账号。
 
+`attempt_count` 是**锁定发生时的快照**，管理端回答“用户尝试了多少次”时直接读该字段，不以 `sys_client_auth_attempt` 的当前行数动态计算。原因是原始尝试表可能按留存策略清理，旧数据已裁决可作废，不能作为锁定审计的统计依赖。
+
+推荐展示：
+
+```text
+本次锁定前窗口内失败次数：attempt_count
+策略阈值：attempt_threshold
+统计窗口：window_seconds
+```
+
+`source_attempt_id` 只用于可选追溯最近一次尝试，不建立数据库外键；原始尝试表清空后，锁定审计仍应保持完整可读。
+
 审计写入失败不应阻断 Redis 锁定状态转换，但必须打安全告警。如果评审认为锁定审计必须强一致，可改为本地事件 + outbox；该取舍需在 Phase 0 决策。
 
 ### 9.2 事件类型草案
+
+| 事件 | 说明 |
+| --- | --- |
+| `CREDENTIAL_FAILURE_RECORDED` | 凭据失败计数 |
+| `CREDENTIAL_LOCK_TRIGGERED` | 本次失败触发锁 |
+| `CREDENTIAL_LOCKED_REQUEST` | 已锁定期间收到请求 |
+| `LOGIN_ABUSE_IP_THRESHOLD` | IP 维度命中 |
+| `LOGIN_ABUSE_SUBNET_THRESHOLD` | 子网维度命中 |
+| `LOGIN_ABUSE_GLOBAL_THRESHOLD` | 应用 / 租户全局命中 |
+| `LOGIN_CAPTCHA_REQUIRED` | 要求 CAPTCHA |
+| `LOGIN_CAPTCHA_PASSED` | CAPTCHA 通过 |
+| `LOGIN_CAPTCHA_FAILED` | CAPTCHA 失败或重放 |
+| `RISK_STEPUP_REQUIRED` | 高风险账号要求 Step-up |
+| `RISK_STEPUP_PASSED` | Step-up 通过 |
+| `RISK_STEPUP_BLOCKED` | 无可用方法，阻断待审查 |
 
 ### 9.3 事件字段要求
 
@@ -995,7 +1025,297 @@ sys_account_lock_audit
 是否自然过期？
 ```
 
-#### 9.5.5 管理 API 草案
+##### 9.5.4.1 页面表格渲染
+
+建议拆成两个 Tab，不要用一张表同时承担“当前状态”和“历史审计”：
+
+1. **当前锁定**：只展示 Redis 仍有效的锁；
+2. **历史审计**：展示全部锁定记录和最终状态。
+
+当前锁定表格建议列：
+
+| 列 | 数据 | 说明 |
+| --- | --- | --- |
+| 状态 | 锁定中 | 来源 Redis EXISTS + TTL |
+| 租户 | `tenant_id` | 当前租户上下文显示名称 |
+| 应用 | `app_id` | 锁定所属 client/app |
+| 用户 | 脱敏用户名 / 用户 ID | 已知用户展示脱敏账号；未知主体显示“未知账号 + hash 前缀” |
+| 触发原因 | `reason_code` 映射 | 密码错误 / 用户不存在 / 租户不匹配 / 账号停用 |
+| 失败次数 | `attempt_count` | 达到阈值的失败次数 |
+| 锁定时间 | `locked_at` | 优先展示业务时区 |
+| 剩余时间 | Redis TTL | 实时或按页面刷新时间计算 |
+| 预计解锁 | `expires_at` | 到期时间 |
+| 操作 | 查看详情 / 解锁 | 解锁需要二次确认和操作原因 |
+
+历史审计表格建议列：
+
+| 列 | 数据 | 说明 |
+| --- | --- | --- |
+| 状态 | `ACTIVE` / `EXPIRED` / `UNLOCKED` | 状态徽标展示 |
+| 租户 / 应用 | `tenant_id` / `app_id` | 支持筛选 |
+| 用户 | `subject_id` / 脱敏用户名 / hash 前缀 | 未知主体不可伪造展示 |
+| 触发原因 | `reason_code` | 展示标准中文映射 |
+| 触发维度 | `USER` / `IP` / `SUBNET` / `GLOBAL` | 账号锁通常为 `USER` |
+| 失败次数 | `attempt_count` | 触发阈值时的数量 |
+| 锁定时长 | `lock_duration_seconds` | 秒或格式化 |
+| 锁定时间 | `locked_at` | 默认倒序 |
+| 预计/实际解锁 | `expires_at` / `unlocked_at` | 展示自然过期和管理员解锁差异 |
+| 解锁人 | `unlocked_by` | 自然过期为空 |
+| 解锁原因 | `unlock_reason_code` | `TTL_EXPIRED` / `ADMIN_UNLOCK` / `SUCCESS_LOGIN` |
+
+表格默认值：
+
+```text
+当前锁定默认排序：locked_at DESC
+历史审计默认排序：locked_at DESC
+当前锁定默认筛选：ACTIVE
+历史审计默认时间范围：最近 7 天
+分页：服务端分页，禁止一次性拉全量
+```
+
+当前锁定列表的数据来源建议：
+
+```text
+优先查询 sys_account_lock_audit 中 expires_at > now 的候选记录，
+再用 Redis lock key 确认是否仍然锁定。
+```
+
+不能直接对 Redis 做全量 `SCAN`。审计表承担“可管理、可分页的读模型”，Redis 承担“运行期事实源”。
+
+如果审计写入失败但 Redis 已锁定，管理列表可能暂时看不到该锁；此时精确用户名查询仍应直接查 Redis，并产生告警事件。
+
+##### 9.5.4.2 用户列表如何提示“该用户被锁定”
+
+只在“账号锁定审计”页面里查询，管理员很难主动发现用户被锁。**采纳：在用户管理页面增加轻量登录限制提示。**
+
+用户管理列表增加：
+
+| 列/动作 | 说明 |
+| --- | --- |
+| 登录状态 | `正常` / `存在登录限制` |
+| 限制数量 | 当前租户下有效的应用锁数量 |
+| 登录限制入口 | 打开当前用户在各应用的锁定详情 |
+
+注意：当前锁是应用维度，不是用户全局状态。建议显示：
+
+```text
+当前租户存在 1 个应用登录限制
+```
+
+而不是简单显示“用户已被全局锁定”。
+
+用户列表批量查询建议由后端提供批量接口：
+
+```text
+tenant_id + user_ids[]
+-> 批量解析用户名摘要
+-> 批量查询当前有效锁（优先审计读模型 + Redis 确认）
+-> 返回 user_id -> active_locks[]
+```
+
+避免在用户列表逐行调用 Redis 或逐行查询数据库，形成 N+1。
+
+用户详情页展示：
+
+| 内容 | 说明 |
+| --- | --- |
+| 当前是否受限 | 按应用展示 |
+| 锁定应用 | app_id / 应用名称 |
+| 锁定原因 | 密码错误 / 用户不存在 / 租户不匹配 / 账号停用 |
+| 剩余时间 | Redis TTL |
+| 预计解锁 | 时间 |
+| 操作 | 查看审计 / 受控解锁 |
+
+用户列表的“登录状态”仅作为管理提示，不能作为登录授权判断依据；最终仍以 Redis lock key 为准。
+
+#### 9.5.4.3 `sys_client_auth_attempt` 的去留结论
+
+结论：**保留 `sys_client_auth_attempt`，不能由 `sys_account_lock_audit` 替代，也不建议在本计划中退役。**
+
+当前表存在一个明确的管理可见性缺口：
+
+```text
+identifier = username hash
+identifier_type = USERNAME_HASH
+```
+
+管理端无法从 hash 反推出用户，也无法在用户详情页直接按用户 ID 查询历史尝试。
+这不是删除该表的理由，而是需要补齐用户主体关联字段。
+
+两张表的职责不同：
+
+| 表 | 语义 | 典型内容 |
+| --- | --- | --- |
+| `sys_client_auth_attempt` | 原始认证尝试流水 | 每次客户端认证 / 资源拥有者凭据认证，成功或失败 |
+| `sys_account_lock_audit` | 账号锁定生命周期审计 | 本次失败是否触发锁定、锁定原因、阈值、TTL、解锁信息 |
+
+`sys_client_auth_attempt` 当前承载两类记录：
+
+```text
+CLIENT_AUTH
+RESOURCE_OWNER_CREDENTIAL
+```
+
+它同时记录成功和失败。`RESOURCE_OWNER_CREDENTIAL` 成功记录还可用于：
+
+1. 登录行为分析；
+2. 密码喷洒检测；
+3. 失败趋势和攻击面统计；
+4. 管理端“认证尝试记录”查询；
+5. 锁定前后的上下文关联。
+
+`sys_account_lock_audit` 只在达到阈值并触发锁定时写入，无法记录：
+
+```text
+未达到阈值的单次密码错误
+认证成功但未触发锁定的记录
+客户端认证失败
+客户端认证成功
+完整失败序列
+密码喷洒分布
+```
+
+因此如果删除 `sys_client_auth_attempt`，会丢失原始认证流水和管理端现有“认证尝试记录”能力。
+
+两者建议的关联方式：
+
+1. `sys_account_lock_audit` 增加可选的 `source_attempt_id` 或 `correlation_id`，关联触发锁定的最后一次原始尝试；
+2. 保持原始尝试流水不保存密码、token、CAPTCHA solution；
+3. `sys_client_auth_attempt` 增加可空 `subject_id`：认证成功或已知用户失败时写入用户 ID；用户不存在 / 未知主体保持为空；
+4. 仍保留 `identifier_hash`：未知用户、历史数据、无主体场景仍可按精确用户名摘要查询；
+5. 不保存明文用户名，也不通过 hash 反查用户；
+6. 新数据优先按 `subject_id` 做用户页查询，旧数据按 `tenant + app + identifier_hash` 精确查询；
+7. 两张表都使用脱敏标识摘要，不保存明文用户名；
+8. 可分别设置留存周期：原始尝试流水按安全分析周期保留，锁定审计按合规审计周期保留；
+9. 管理端可在一个详情抽屉中同时展示“锁定事件”和“最近失败尝试”，但不做物理合并。
+
+建议索引：
+
+```text
+(tenant_id, subject_id, attempt_type, occurred_at)
+(tenant_id, app_id, identifier_type, identifier, occurred_at)
+```
+
+历史数据处理结论（2026-11-10 业务裁决）：
+
+```text
+sys_client_auth_attempt 旧数据可以作废，不要求保留，也不做 subject_id 回填。
+```
+
+因此切换方案不采用“历史 hash 匹配回填”，而是采用“旧数据清空后从新结构重新起算”：
+
+1. 确认旧表数据没有必须保留的外部合规留档要求；
+2. 在维护窗口内停止该表写入；
+3. 可先导出一次性离线备份，备份是否保留由部署/合规决定；
+4. 清空旧数据：优先将旧表重命名为 `sys_client_auth_attempt_legacy_20261110`，或经批准后 `TRUNCATE`；
+5. 新表增加可空 `subject_id` 和相应索引；
+6. 切换应用写入路径并验证新记录带 `subject_id`；
+7. 验证完成后删除 legacy 表或按清理制度归档；
+8. 新数据从切换时间点重新开始统计和查询，管理端明确提示历史已重置。
+
+推荐的实施方式：
+
+```text
+创建新结构表 sys_client_auth_attempt_new
+-> 应用切换到新表
+-> 验证写入、查询、索引和 subject_id
+-> 旧表重命名/下线
+-> 新表重命名为 sys_client_auth_attempt
+```
+
+或在不要求零停机且可接受短窗口时：
+
+```text
+TRUNCATE sys_client_auth_attempt
+-> ALTER TABLE ADD subject_id
+-> 补索引
+-> 恢复写入
+```
+
+约束：
+
+1. 该操作是破坏性数据操作，必须单独审批和执行，不在本计划文档评审阶段执行；
+2. 旧数据清空后无法恢复，除非保留离线备份；
+3. `sys_account_lock_audit` 不随本次旧数据清空，账号锁定历史仍保留；
+4. 新 `sys_client_auth_attempt` 从切换后开始积累数据；
+5. 用户不存在 / 未知主体的新记录仍允许 `subject_id = null`。
+
+管理端查询策略：
+
+| 场景 | 查询方式 |
+| --- | --- |
+| 用户详情页 / 用户列表 | 新记录按 `subject_id` 查询；旧记录按用户精确用户名计算 hash 后补充查询 |
+| 精确用户名搜索 | `tenant + app + identifier_hash` |
+| 未知主体 | 只展示 hash 前缀，不能反推为某个用户 |
+| 锁定详情 | 通过 `source_attempt_id` 关联最近原始尝试 |
+
+如果担心重复存储，可做“逻辑关联 + 分别留存”，不建议直接删除旧的尝试审计表。
+
+#### 9.5.5 按用户筛选被锁定记录
+
+管理页面支持两种精确定位方式：
+
+| 输入 | 后端处理 | 适用范围 |
+| --- | --- | --- |
+| 精确用户名 | `trim + lowercase + SHA-256/Base64`，换算成运行期相同的 `identifier_hash` 后查询 | 可覆盖已知用户和未知用户名的历史锁定 |
+| 用户 ID / `subject_id` | 直接按 `tenant_id + subject_id` 查询审计表；查询 Redis 当前锁时先反查用户名再计算 hash | 已知用户 |
+
+查询约束：
+
+1. 必须先选择租户；因为同一用户名可能在不同租户、应用产生独立锁；
+2. 查询当前是否锁定时必须选择应用 / client；因为锁是 `tenant + app + username` 维度；
+3. 用户名只支持精确匹配，不支持模糊搜索；
+4. 不允许对 `identifier_hash` 做模糊查询；
+5. 后端不得在 URL / 查询日志中记录明文用户名；
+6. 前端展示用户名时按权限脱敏。
+
+当前锁定查询流程：
+
+```text
+管理员输入租户 + 应用 + 精确用户名
+-> 后端按运行期规则计算 identifier_hash
+-> 组装 Redis lock key 并查询 EXISTS / TTL
+-> EXISTS = true：当前锁定，返回剩余时间
+-> EXISTS = false：当前未锁定
+```
+
+历史审计查询流程：
+
+```text
+管理员输入租户 + 应用 + 精确用户名，或选择已知用户
+-> 后端优先按 tenant_id + app_id + identifier_hash 查询
+-> 已知用户可叠加 tenant_id + subject_id 查询
+-> 返回命中过的锁定审计记录
+```
+
+推荐索引：
+
+| 索引 | 用途 |
+| --- | --- |
+| `(tenant_id, app_id, identifier_hash, locked_at)` | 按精确用户名查询历史锁定 |
+| `(tenant_id, subject_id, locked_at)` | 按已知用户 ID查询历史锁定 |
+| `(tenant_id, app_id, status, expires_at)` | 管理端查看当前有效锁 |
+
+状态口径：
+
+| 页面语义 | 数据来源 |
+| --- | --- |
+| 当前是否锁定 | Redis lock key 是否存在，TTL 是否大于 0 |
+| 曾经是否锁定 | `sys_account_lock_audit` 是否有记录 |
+| 审计状态 `ACTIVE` | `expires_at > now` 且 Redis lock key 仍存在 |
+| 审计状态 `EXPIRED` / `UNLOCKED` | 审计记录历史状态；`EXPIRED` 可在查询时根据时间投影，不要求定时任务实时回填 |
+
+对未知用户名：
+
+```text
+触发锁定时 subject_id 为空，
+审计只能按 identifier_hash 查询；
+如果后续真实用户使用相同用户名创建，历史记录不会自动补齐 subject_id。
+```
+
+因此“查询某个用户”建议优先从用户管理页携带用户 ID / 用户名进入，后端用精确用户名计算 hash，而不是在锁定审计页面对 hash 做模糊搜索。
+
+#### 9.5.6 管理 API 草案
 
 以下 API 只是职责草案，实际路径需在实施设计冻结。
 
@@ -1005,9 +1325,10 @@ sys_account_lock_audit
 | `/bff/admin/login-protection/abuse-policies` | `POST` | 新增策略 |
 | `/bff/admin/login-protection/abuse-policies/{id}` | `PUT` | 更新策略 |
 | `/bff/admin/login-protection/captcha-config` | `GET` / `PUT` | 查询 / 更新 CAPTCHA 配置 |
-| `/bff/admin/login-protection/account-locks` | `GET` | 查询 Redis 当前锁定 |
+| `/bff/admin/login-protection/account-locks/search` | `POST` | 按租户 / 应用 / 精确用户名 / 用户 ID查询当前锁定 |
+| `/bff/admin/login-protection/account-locks/{lockKeyReference}` | `GET` | 查询单个当前锁定详情 |
 | `/bff/admin/login-protection/account-locks/unlock` | `POST` | 受控解锁 |
-| `/bff/admin/login-protection/lock-audits` | `GET` | 查询锁定审计 |
+| `/bff/admin/login-protection/lock-audits/search` | `POST` | 按租户 / 应用 / 用户 / 原因 / 状态 / 时间查询锁定审计 |
 | `/bff/admin/user-security/risk-policies` | `GET` | 查询高风险账号 Step-up 策略 |
 | `/bff/admin/user-security/risk-policies` | `POST` | 设置高风险账号策略 |
 | `/bff/admin/user-security/risk-policies/{id}` | `DELETE` | 撤销策略，恢复 `INHERIT` |
@@ -1019,6 +1340,7 @@ sys_account_lock_audit
 3. 校验功能权限和数据租户边界；
 4. 写管理操作审计；
 5. 对高风险修改可叠加 Step-up。
+6. 精确用户名查询和用户选择查询都必须记录管理查询审计；请求体中的明文用户名不得写入普通访问日志。
 
 ---
 
@@ -1187,6 +1509,10 @@ account_is_high_risk
 | D11 | 账号锁定审计是否新增 `sys_account_lock_audit` | 建议：是；否则管理端无法回答锁定原因和历史 |
 | D12 | 解锁时是否同时清空失败窗口 | 建议：管理员确认合法后默认清空，避免立即再锁 |
 | D13 | CAPTCHA secret 是否由 Spark User Web 维护 | 建议只维护 secret alias，不允许明文 secret |
+| D14 | 是否退役 `sys_client_auth_attempt` | 建议：不退役；保留原始认证流水，与锁定审计通过事件/尝试 ID 关联 |
+| D15 | 是否给 `sys_client_auth_attempt` 增加可空 `subject_id` | 建议：是；否则管理端无法按用户 ID 查看原始认证尝试 |
+| D16 | `sys_client_auth_attempt` 旧数据是否保留 | 2026-11-10 裁决：可以作废；不回填历史，不保留为运行时依赖 |
+| D17 | 锁定审计的尝试次数是否依赖 `sys_client_auth_attempt` 统计 | 建议：不依赖；`sys_account_lock_audit.attempt_count` 保存锁定快照，原始尝试只用于可选明细追溯 |
 
 ---
 
