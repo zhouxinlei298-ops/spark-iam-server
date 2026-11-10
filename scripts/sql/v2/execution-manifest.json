@@ -61,6 +61,11 @@
           "step": 11,
           "file": "mysql/0011-tenant-info-global-tenant-id.sql",
           "gate": "请求键派生租户 ID 发布前置：关闭租户创建/聚合初始化入口；预检重复、大小写差异、空白和保留命名空间必须零行；执行后核对 tenant_info 单列全局唯一索引存在且有效"
+        },
+        {
+          "step": 12,
+          "file": "mysql/0012-standard-oidc-logout-policy.sql",
+          "gate": "标准 OIDC logout 发布前置：先备份 sys_application_client_policy；确认无实例仍读取旧值 TRUSTED_INTENT_ALLOWED；执行后核对零残留旧值、列默认值为 CONFIRMATION_NOT_REQUIRED 且注释完整；master 免确认只在 BFF 已发送 id_token_hint 后生效，回退改回 CONFIRMATION_REQUIRED"
         }
       ]
     },
@@ -121,6 +126,11 @@
           "step": 11,
           "file": "postgresql/0011-tenant-info-global-tenant-id.sql",
           "gate": "请求键派生租户 ID 发布前置：关闭租户创建/聚合初始化入口；预检大小写不敏感重复、空白和保留命名空间必须零行；执行后核对 tenant_info 单列全局唯一索引存在且有效"
+        },
+        {
+          "step": 12,
+          "file": "postgresql/0012-standard-oidc-logout-policy.sql",
+          "gate": "同 MySQL 版 0012；金仓执行需 URL 带 currentSchema=public,sys_catalog；执行后核对零残留旧值、列默认值与 COMMENT 完整"
         }
       ]
     }
