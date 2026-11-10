@@ -15,10 +15,15 @@
 
 ## 2. 数据库（生产执行前先备份五表）
 
+> **生产是 Kingbase（PostgreSQL 兼容），不是 MySQL**——不能直接执行 dev 的 MySQL 脚本，使用生产专用脚本。
+
 | 脚本 | 关键点 |
 | --- | --- |
-| `apollo_dev_iam_upgrade.sql` | **执行前把 `@console_origin` 改为生产浏览器 origin**；`@console_resource` 保持 `urn:apollo:iam:console`；master 策略 REQUIRED，其余默认 ALLOWED |
-| `sdk-resource-binding.sql` | `urn:apollo:iam:sdk` 资源 + 消费方绑定；**绑定 tenant_id 必须等于应用租户**（勿写死 master）；消费方 client 按生产实际调整 |
+| `init/prod/apollo_prod_iam_upgrade.sql` | Kingbase/PG 版一次性脚本；已在临时 PG 导入生产全量验证（幂等两次、无 ERROR）；包含策略列/行、scope、console URN 资源、redirect 修正、SDK 资源/绑定 |
+| 生产前端地址 | redirect 修正目标为 **`https://oauth.zjnjzx.com`**（交互前端 `apollo-iam-web` 的 origin），不是 admin 的 `oauth-admin.zjnjzx.com` |
+| SDK 消费方 | 默认 `apollo-platform-client`、`AP20261016101`；有其他调用方补 INSERT |
+| 表结构差异（踩坑） | 生产 `sys_oauth_scope` 用 `scope_name/scope_type`（无 `display_name/enabled`）、`sys_application_client_scope.auto_approve` 是 `smallint`、`sys_application_client_scope.id` 是 identity（不显式插 id） |
+| 绑定租户 | `tenant_id` 必须等于应用租户（勿写死 master） |
 
 校验 SQL：
 ```sql
@@ -40,7 +45,7 @@ SELECT app_id, tenant_id, resource_indicator FROM sys_application_resource_bindi
 | `iam.introspection.scope` | 统一只放 `spark-user-iam.yaml`（4 项），`spark-iam-server.yaml` 不重复 |
 | `apollo.administration.dubbo-consumer-allowlist` | enabled + allowed-consumers（按生产消费方） |
 | Cookie 名 | 生产用 `_PROD` 命名，`cookie-secure: true`（HTTPS） |
-| `apollo.interaction-frontends` | **origin 无尾斜杠**（`isSafeOrigin` 要求 path 为空；带 `/` 启动失败） |
+| `apollo.interaction-frontends` | **origin 无尾斜杠**（`isSafeOrigin` 要求 path 为空；带 `/` 启动失败）；生产 `apollo-iam-web` origin = `https://oauth.zjnjzx.com` |
 | `browser-origin` / `issuer` | 生产域名，issuer=`${browser-origin}/api` |
 
 ## 4. Nacos 配置（apollo-iam-server）
@@ -60,6 +65,7 @@ SELECT app_id, tenant_id, resource_indicator FROM sys_application_resource_bindi
 | apollo `*AdministrationOperations` 注入 | 全部 `@DubboReference` 字段注入（不能构造器注入——Dubbo 代理不是 Spring bean） |
 | 框架构建 | 双 JDK 混合：toolchains（Boot2→JDK8、Boot3→JDK17），Maven 进程用 JDK21 |
 | 构建命令 | `cd spark-iam && mvn -DskipTests install`；`cd spark-iam-server && mvn -pl security-crypto,authorization-server,user-web-bff,integrations -am -DskipTests install` |
+| 框架测试适配（已修） | `LogoutConfirmationStore` 新签名（claim 6 参 / complete 5 参）需同步 Boot2/Boot3 的 `IamAuthorizationServerWebAutoConfigurationTest`；`RedisOperationConfirmationEvidenceStoreTest` 泛型需显式 `DefaultRedisScript<String>` |
 
 ## 6. 发布顺序
 
