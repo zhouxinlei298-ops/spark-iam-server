@@ -55,6 +55,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ApplicationMfaRepository applicationMfaRepository;
     private final ApplicationResourceRepository applicationResourceRepository;
     private final ApplicationClientScopeRepository applicationClientScopeRepository;
+    private final ApplicationClientPolicyRepository applicationClientPolicyRepository;
     private final ApplicationScopeUserRepository applicationScopeUserRepository;
     private final ApplicationProvisioningPolicy applicationProvisioningPolicy;
     private final ApplicationClientFlowProvisioner tenantAuthenticationFlowProvisioner;
@@ -326,6 +327,10 @@ public class ApplicationServiceImpl implements ApplicationService {
         if (saved) {
             applicationProtocolProfileRepository.createDefault(application.getAppId(), application.getTenantId(), application.getCreatedBy());
             applicationClientRepository.save(applicationClient);
+            applicationClientPolicyRepository.save(new org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClientPolicy()
+                    .setAppId(application.getAppId())
+                    .setLogoutConfirmationPolicy(com.github.sparkzxl.iam.core.oauth2.LogoutConfirmationPolicy
+                            .TRUSTED_INTENT_ALLOWED.name()));
             tenantAuthenticationFlowProvisioner.bindClient(application, applicationClient);
             applicationClientScopeRepository.replaceByAppId(application.getTenantId(), applicationId, scopeCodes);
             if (clientSecret != null) {

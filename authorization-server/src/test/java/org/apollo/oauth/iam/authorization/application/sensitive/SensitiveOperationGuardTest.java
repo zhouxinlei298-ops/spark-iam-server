@@ -41,6 +41,7 @@ class SensitiveOperationGuardTest {
     private ApolloSensitiveOperationConfirmationAdapter confirmationAdapter;
     private SensitiveOperationEvidenceTracker evidenceTracker;
     private SensitiveOperationAuditPublisher auditPublisher;
+    private ApolloSensitiveOperationPolicy policy;
     private SensitiveOperationGuard guard;
     @BeforeEach
     void setUp() {
@@ -50,8 +51,11 @@ class SensitiveOperationGuardTest {
         AdminAuthenticatedIdentityProvider identityProvider =
                 mock(AdminAuthenticatedIdentityProvider.class);
         CurrentTenantProvider currentTenantProvider = mock(CurrentTenantProvider.class);
+        policy = mock(ApolloSensitiveOperationPolicy.class);
+        lenient().when(policy.currentVersion())
+                .thenReturn(ApolloSensitiveOperationPolicy.POLICY_VERSION);
         guard = new SensitiveOperationGuard(confirmationAdapter, evidenceTracker, auditPublisher,
-                identityProvider, currentTenantProvider);
+                identityProvider, currentTenantProvider, policy);
         AuthenticatedIdentity identity = new AuthenticatedIdentity(
                 new IdentityPrincipal(SUBJECT, "alice", "Alice", null, HOME_TENANT,
                         Collections.emptyMap()), Collections.emptySet(), Instant.now(),
@@ -79,6 +83,29 @@ class SensitiveOperationGuardTest {
         verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
                 eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("EVIDENCE_MISSING"));
     }
+    @Test
+    void rejectsEvidenceMintedUnderDifferentPolicyVersion() {
+        OperationConfirmationEvidence evidence = new OperationConfirmationEvidence(
+                TenantId.of(HOME_TENANT), SUBJECT, "SQL_WORK_ORDER_EXECUTE", "WO-1", "hash",
+                "urn:spark-iam:acr:mfa", new LinkedHashSet<>(Collections.singletonList("TOTP")),
+                Instant.now(), Instant.now().plusSeconds(300),
+                ApolloSensitiveOperationPolicy.POLICY_VERSION + ":deadbeef");
+        when(confirmationAdapter.consumeForExecution(any(TenantId.class), anyString(), anyString(),
+                anyString(), anyString())).thenReturn(Optional.of(evidence));
+
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> guard.requireExecutionPermission(SensitiveOperationType.SQL_WORK_ORDER_EXECUTE.name(),
+                        "WO-1", params()));
+
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_REQUIRED,
+                exception.getErrorCode());
+        verify(evidenceTracker).markConsumed(eq(HOME_TENANT), eq(SUBJECT),
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString());
+        verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"),
+                eq(ApolloSensitiveOperationPolicy.POLICY_VERSION), eq("POLICY_CHANGED"));
+    }
+
     @Test
     void distinguishesConsumedAndHashMismatch() {
         when(confirmationAdapter.consumeForExecution(any(TenantId.class), anyString(), anyString(),

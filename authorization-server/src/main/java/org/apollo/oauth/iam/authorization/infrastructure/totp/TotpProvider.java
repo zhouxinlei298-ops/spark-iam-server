@@ -61,9 +61,21 @@ public class TotpProvider {
         this.authenticator = new GoogleAuthenticator(new GoogleAuthenticatorConfig.GoogleAuthenticatorConfigBuilder()
                 .setCodeDigits(mfaConfig.getDigits())
                 .setTimeStepSizeInMillis(mfaConfig.getPeriod())
+                .setWindowSize(mfaConfig.getWindowSize())
                 .setHmacHashFunction(HmacHashFunction.valueOf(mfaConfig.getAlgorithm().name()))
                 .build());
         authenticator.setCredentialRepository(credentialRepository);
+    }
+
+    /**
+     * 返回动态码的完整接受窗口毫秒数。
+     *
+     * <p>校验器允许 ±windowSize 个时间步，防重放键必须覆盖整个窗口，否则窗口尾部仍可重放。</p>
+     *
+     * @return 接受窗口毫秒
+     */
+    public long replayWindowMillis() {
+        return (2L * mfaConfig.getWindowSize() + 1L) * mfaConfig.getPeriod();
     }
 
     /**

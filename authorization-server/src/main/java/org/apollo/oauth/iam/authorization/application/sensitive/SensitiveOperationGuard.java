@@ -35,6 +35,7 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
     private final SensitiveOperationAuditPublisher auditPublisher;
     private final AdminAuthenticatedIdentityProvider identityProvider;
     private final CurrentTenantProvider currentTenantProvider;
+    private final ApolloSensitiveOperationPolicy policy;
 
     /**
      * 创建执行守卫。
@@ -44,17 +45,20 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
      * @param auditPublisher        审计发布器
      * @param identityProvider      管理面身份端口
      * @param currentTenantProvider 工作租户端口
+     * @param policy                敏感操作策略（版本线性化点）
      */
     public SensitiveOperationGuard(ApolloSensitiveOperationConfirmationAdapter confirmationAdapter,
                                    SensitiveOperationEvidenceTracker evidenceTracker,
                                    SensitiveOperationAuditPublisher auditPublisher,
                                    AdminAuthenticatedIdentityProvider identityProvider,
-                                   CurrentTenantProvider currentTenantProvider) {
+                                   CurrentTenantProvider currentTenantProvider,
+                                   ApolloSensitiveOperationPolicy policy) {
         this.confirmationAdapter = confirmationAdapter;
         this.evidenceTracker = evidenceTracker;
         this.auditPublisher = auditPublisher;
         this.identityProvider = identityProvider;
         this.currentTenantProvider = currentTenantProvider;
+        this.policy = policy;
     }
 
     /**
@@ -84,15 +88,23 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
         String clientId = identityProvider.requiredClientId();
         String workTenant = currentTenantProvider.currentTenantId();
 
+        String currentPolicyVersion = policy.currentVersion();
         Optional<OperationConfirmationEvidence> consumed = confirmationAdapter.consumeForExecution(
                 TenantId.of(homeTenant), subject, type.name(), reference, hash);
         if (consumed.isPresent()) {
             evidenceTracker.markConsumed(homeTenant, subject, type.name(), reference, hash);
-            return ticket(type, reference, workTenant, subject, clientId);
+            if (!currentPolicyVersion.equals(consumed.get().policyVersion())) {
+                auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
+                        currentPolicyVersion, "POLICY_CHANGED");
+                throw new SensitiveOperationException(
+                        SensitiveOperationErrorCode.SENSITIVE_OPERATION_REQUIRED,
+                        "verified evidence was minted under a different policy version");
+            }
+            return ticket(type, reference, workTenant, subject, clientId, currentPolicyVersion);
         }
         String reason = rejectionReason(homeTenant, subject, type.name(), reference, hash);
         auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
-                ApolloSensitiveOperationPolicy.POLICY_VERSION, reason);
+                currentPolicyVersion, reason);
         throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_REQUIRED,
                 "verified evidence is required to execute this operation");
     }
@@ -131,8 +143,9 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
 
     private static SensitiveOperationExecutionTicket ticket(SensitiveOperationType type,
                                                             String reference, String workTenant,
-                                                            String subject, String clientId) {
+                                                            String subject, String clientId,
+                                                            String policyVersion) {
         return new SensitiveOperationExecutionTicket(type.name(), reference, workTenant, subject,
-                clientId, ApolloSensitiveOperationPolicy.POLICY_VERSION);
+                clientId, policyVersion);
     }
 }

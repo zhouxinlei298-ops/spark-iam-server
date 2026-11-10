@@ -33,6 +33,7 @@ class ApplicationProtocolProfileProvisioningTest {
     @Mock private ApplicationRepository applicationRepository;
     @Mock private ApplicationProtocolProfileRepository applicationProtocolProfileRepository;
     @Mock private ApplicationClientRepository applicationClientRepository;
+    @Mock private org.apollo.oauth.administration.oauth.domain.repository.ApplicationClientPolicyRepository applicationClientPolicyRepository;
     @Mock private ApplicationClientSecretRepository applicationClientSecretRepository;
     @Mock private ApplicationMfaRepository applicationMfaRepository;
     @Mock private ApplicationResourceRepository applicationResourceRepository;

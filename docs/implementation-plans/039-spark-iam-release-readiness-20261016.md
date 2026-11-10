@@ -49,7 +49,7 @@
 | 键 | 位置 | 默认 | 说明 |
 | --- | --- | --- | --- |
 | `spark-iam.bff.storage-mode` | 宿主 BFF | `redis` | 生产保持 `redis` |
-| `spark-iam.bff.allow-in-memory` | 宿主 BFF | `false` | `storage-mode=in-memory` 必须显式豁免才放行，否则启动失败 |
+| `spark-iam.bff.allow-in-memory` | 宿主 BFF | `false` | `storage-mode=memory`（旧值 `in-memory` 需迁移）必须显式豁免才放行，否则启动失败 |
 | `spark-iam.bff.registration-id` | 框架 BFF starter | 未配置 | 配置后才装配授权 URL 渲染器（BFF 复用框架客户端时使用） |
 | `spark-iam.oauth2.clients.<id>.par-endpoint` | 客户端注册 | 未配置 | 配置后该客户端走 PAR；未配置保持直连授权参数 |
 | `spark-iam.oauth2.clients.<id>.require-par` | 客户端注册 | `false` | `true` 且缺 `par-endpoint` 时构造失败（fail-fast） |

@@ -21,6 +21,14 @@ import org.apollo.oauth.administration.principal.infrastructure.entity.User;
 public interface UserRepository extends SuperCacheService<User> {
 
     /**
+     * 按主键读取用户，显式忽略租户行拦截；调用方负责租户一致性校验。
+     *
+     * @param id 用户主键
+     * @return 用户；不存在或已逻辑删除时为 null
+     */
+    User getByIdIgnoreTenant(Long id);
+
+    /**
      * 按用户ID和当前版本更新基本资料，成功时将数据库版本递增一次。
      *
      * <p>不修改密码、用户编码、租户或联系方式验证状态。职位状态未提交时保留原值。</p>

@@ -38,6 +38,19 @@ public interface UserMapper extends SuperMapper<User> {
     long countByTenantIdAndUsername(@Param("tenantId") String tenantId, @Param("username") String username);
 
     /**
+     * 按主键读取用户，显式忽略租户行拦截。
+     *
+     * <p>主键全局唯一；调用方必须用当前租户上下文或上层身份快照校验租户一致性，
+     * 用于刷新令牌等没有租户载体的恢复路径。</p>
+     *
+     * @param id 用户主键
+     * @return 用户；不存在或已逻辑删除时为 null
+     */
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("SELECT * FROM sys_users WHERE id = #{id} AND is_delete = 0 LIMIT 1")
+    User selectByIdIgnoreTenant(@Param("id") Long id);
+
+    /**
      * RBAC结构化用户分页；SQL统一由UserMapper.xml维护。
      *
      * @param page          分页参数

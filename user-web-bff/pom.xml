@@ -33,6 +33,11 @@
         </dependency>
         <dependency>
             <groupId>com.github.sparkzxl</groupId>
+            <artifactId>iam-web-core</artifactId>
+            <version>${spark-iam.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.sparkzxl</groupId>
             <artifactId>iam-bff-spring-boot-starter</artifactId>
             <version>${spark-iam.version}</version>
         </dependency>

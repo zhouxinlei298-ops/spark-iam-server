@@ -10,6 +10,7 @@ import org.apollo.oauth.administration.platform.application.service.UserProtecti
 import org.apollo.oauth.administration.platform.domain.model.ProtectedFieldCode;
 import org.apollo.oauth.administration.shared.contract.identity.AuthenticatedIdentitySnapshot;
 import org.apollo.oauth.administration.shared.contract.identity.IdentitySnapshotNotFoundException;
+import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.administration.shared.contract.identity.UserIdentityQuery;
 import org.apollo.oauth.sharedkernel.identity.SubjectId;
 import org.springframework.stereotype.Component;
@@ -26,6 +27,7 @@ public class AdministrationUserIdentityQuery implements UserIdentityQuery {
 
     private final UserRepository userRepository;
     private final UserProtectionService userProtectionService;
+    private final CurrentTenantProvider currentTenantProvider;
 
     /**
      * AdministrationUserIdentityQuery构造器。
@@ -34,9 +36,11 @@ public class AdministrationUserIdentityQuery implements UserIdentityQuery {
      * @param userProtectionService 用户Protection服务参数
      */
     public AdministrationUserIdentityQuery(UserRepository userRepository,
-                                           UserProtectionService userProtectionService) {
+                                           UserProtectionService userProtectionService,
+                                           CurrentTenantProvider currentTenantProvider) {
         this.userRepository = userRepository;
         this.userProtectionService = userProtectionService;
+        this.currentTenantProvider = currentTenantProvider;
     }
 
     /**
@@ -44,10 +48,26 @@ public class AdministrationUserIdentityQuery implements UserIdentityQuery {
      */
     @Override
     public AuthenticatedIdentitySnapshot findBySubjectId(SubjectId subjectId) {
-        if (subjectId == null) {
+        if (subjectId == null || StringUtils.isBlank(subjectId.getValue())) {
             throw new IdentitySnapshotNotFoundException(IdentitySnapshotNotFoundException.Reason.INVALID_SUBJECT);
         }
-        return identitySnapshot(userRepository.getByIdCache(subjectId.getValue()), null);
+        Long id;
+        try {
+            id = Long.valueOf(subjectId.getValue());
+        } catch (NumberFormatException exception) {
+            throw new IdentitySnapshotNotFoundException(
+                    IdentitySnapshotNotFoundException.Reason.INVALID_SUBJECT);
+        }
+        // 刷新令牌等恢复路径没有租户载体，主键查询必须显式忽略租户行拦截；
+        // 有租户上下文时仍在此校验，跨租户读取一律拒绝。
+        User user = userRepository.getByIdIgnoreTenant(id);
+        String currentTenantId = currentTenantProvider.currentTenantId();
+        if (user != null && StringUtils.isNotBlank(currentTenantId)
+                && !currentTenantId.equals(user.getTenantId())) {
+            throw new IdentitySnapshotNotFoundException(
+                    IdentitySnapshotNotFoundException.Reason.TENANT_MISMATCH);
+        }
+        return identitySnapshot(user, null);
     }
 
     /**

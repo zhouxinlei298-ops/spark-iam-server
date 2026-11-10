@@ -111,6 +111,30 @@ class RecoveryCodeManagementServiceTest {
                 new AuthenticatedSubject(42L, "tenant-a", "web-client", "alice", "Alice"));
     }
 
+    /** 持久化失败时不得发布成功审计。 */
+    @Test
+    void generationDoesNotPublishSuccessWhenPersistenceFails() {
+        bindSubject();
+        when(generator.generate()).thenReturn(Collections.singletonList("AAAAA-BBBBB-CCCCC"));
+        org.mockito.Mockito.doThrow(new IllegalStateException("database unavailable"))
+                .when(recoveryCodeRepository).replaceActiveCodes(any(), anyLong(),
+                        org.mockito.ArgumentMatchers.anyList(), any());
+
+        assertThatIllegalStateException().isThrownBy(() -> service().generate());
+        verifyNoInteractions(auditPublisher);
+    }
+
+    /** 撤销失败时不得发布成功审计。 */
+    @Test
+    void revokeAllDoesNotPublishSuccessWhenPersistenceFails() {
+        bindSubject();
+        when(recoveryCodeRepository.revokeActive("tenant-a", 42L))
+                .thenThrow(new IllegalStateException("database unavailable"));
+
+        assertThatIllegalStateException().isThrownBy(() -> service().revokeAll());
+        verifyNoInteractions(auditPublisher);
+    }
+
     private RecoveryCodeManagementService service() {
         return new RecoveryCodeManagementService(subjectProvider, generator, recoveryCodeRepository,
                 Clock.fixed(FIXED_INSTANT, ZoneId.systemDefault()), auditPublisher);

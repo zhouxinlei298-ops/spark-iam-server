@@ -67,6 +67,11 @@ public class UserRepositoryImpl extends SuperCacheServiceImpl<UserMapper, User> 
         return baseMapper.selectRbacPage(page, queryWrapper, rbacDataQuery, tenantId);
     }
 
+    @Override
+    public User getByIdIgnoreTenant(Long id) {
+        return id == null ? null : baseMapper.selectByIdIgnoreTenant(id);
+    }
+
     /** {@inheritDoc} */
     @Override
     public boolean updateProfile(User user, Map<String, String> contactUpdates) {

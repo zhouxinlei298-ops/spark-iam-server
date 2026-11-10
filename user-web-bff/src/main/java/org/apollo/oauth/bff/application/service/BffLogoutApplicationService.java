@@ -2,10 +2,12 @@ package org.apollo.oauth.bff.application.service;
 
 import com.github.sparkzxl.iam.oauth2.client.logout.OidcEndSessionRequest;
 import com.github.sparkzxl.iam.oidc.client.flow.OidcClientRegistrationRepository;
+import com.github.sparkzxl.iam.bff.BffLogoutTransaction;
 
 import java.net.URI;
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.Map;
@@ -50,6 +52,12 @@ public final class BffLogoutApplicationService {
     private final SecureRandom random = new SecureRandom();
 
     /**
+     * 可信退出意图签发客户端；未配置服务凭据时不签发。
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.apollo.oauth.bff.infrastructure.security.BffTrustedLogoutIntentClient logoutIntentClient;
+
+    /**
      * 创建管理端退出协调服务。
      *
      * @param properties          BFF Cookie 配置
@@ -90,15 +98,19 @@ public final class BffLogoutApplicationService {
         BffSession session = (BffSession) value;
         String state = randomValue();
         URI logoutUri = managedLogoutUri(session, state);
+        logoutUri = withTrustedIntent(request, session, state, logoutUri);
 
         // 1. 回调不能依赖即将删除的登录会话；事务不可用时退回本地退出，不保留活跃会话。
         if (logoutUri != null) {
             String browserBinding = randomValue();
             try {
-                transactions.save(state, browserBinding, TRANSACTION_TTL);
+                Instant createdAt = Instant.now();
+                transactions.saveIfAbsent(new BffLogoutTransaction(state, browserBinding, createdAt,
+                        createdAt.plus(TRANSACTION_TTL)), TRANSACTION_TTL);
                 bindingCookie(response, state, browserBinding, TRANSACTION_TTL);
             } catch (RuntimeException exception) {
-                log.warn("BFF logout transaction unavailable; falling back to local logout", exception);
+                log.warn("BFF logout transaction unavailable; falling back to local logout | errorType={}",
+                        exception.getClass().getSimpleName());
                 logoutUri = null;
             }
         }
@@ -124,12 +136,31 @@ public final class BffLogoutApplicationService {
     public ResponseEntity<Void> callback(String state, HttpServletRequest request, HttpServletResponse response) {
         if (validState(state)) {
             String binding = browserBinding(request, state);
-            if (binding != null && transactions.consume(state, binding)) {
+            if (binding != null && transactions.consume(state, binding, Instant.now()).isPresent()) {
                 bindingCookie(response, state, "", Duration.ZERO);
             }
         }
         return ResponseEntity.status(303).location(signedOutUri()).cacheControl(CacheControl.noStore())
                 .header("Referrer-Policy", "no-referrer").build();
+    }
+
+    private URI withTrustedIntent(HttpServletRequest request, BffSession session, String state,
+                                  URI logoutUri) {
+        if (logoutUri == null || logoutIntentClient == null || session.registrationId() == null) {
+            return logoutUri;
+        }
+        try {
+            java.util.Optional<String> intent = logoutIntentClient.issue(request,
+                    session.registrationId(), state, logoutUri);
+            if (intent.isPresent()) {
+                return org.springframework.web.util.UriComponentsBuilder.fromUri(logoutUri)
+                        .queryParam("logout_intent", intent.get()).build(true).toUri();
+            }
+        } catch (RuntimeException failure) {
+            log.warn("trusted logout intent unavailable; falling back to confirmation | errorType={}",
+                    failure.getClass().getSimpleName());
+        }
+        return logoutUri;
     }
 
     private URI managedLogoutUri(BffSession session, String state) {
@@ -145,7 +176,7 @@ public final class BffLogoutApplicationService {
     }
 
     private URI signedOutUri() {
-        return deploymentContract.browserOrigin().resolve(SIGNED_OUT_PATH);
+        return com.github.sparkzxl.iam.bff.BffSignedOutUri.resolve(deploymentContract.browserOrigin());
     }
 
     private String randomValue() {

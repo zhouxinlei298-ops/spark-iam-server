@@ -23,6 +23,10 @@ public class TotpConfig {
      */
     private long period = 30000;
     /**
+     * 允许的时间步偏差（±windowSize 步），默认 3，与 GoogleAuth 默认值一致。
+     */
+    private int windowSize = 3;
+    /**
      * 加密算法（HMACSHA1、HMACSHA256、HMACSHA512）。
      */
     private TotpAlgorithm algorithm = TotpAlgorithm.HmacSHA1;
@@ -54,6 +58,17 @@ public class TotpConfig {
      */
     public TotpConfig setPeriod(long period) {
         this.period = period;
+        return this;
+    }
+
+    /**
+     * 设置WindowSize。
+     *
+     * @param windowSize windowSize参数
+     * @return 处理结果
+     */
+    public TotpConfig setWindowSize(int windowSize) {
+        this.windowSize = windowSize;
         return this;
     }
 

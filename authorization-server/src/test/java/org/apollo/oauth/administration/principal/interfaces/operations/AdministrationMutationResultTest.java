@@ -21,8 +21,10 @@ class AdministrationMutationResultTest {
         assertEquals(9001L, adapter.updateUser(UserUpdateCommand.builder().id(9001L).build()).getId());
         ArgumentCaptor<UserUpdateDTO> dto = ArgumentCaptor.forClass(UserUpdateDTO.class);
         verify(service).updateById(dto.capture());
-        assertNull(dto.getValue().getCustomData(), "ordinary SDK update never writes extended data");
-        assertThrows(NoSuchFieldException.class, () -> UserUpdateCommand.class.getDeclaredField("customData"));
+        // 更新命令支持扩展属性按键合并（4be322b）：命令未传 customData 时映射结果为 null。
+        assertNull(dto.getValue().getCustomData(), "update without customData keeps it null");
+        assertTrue(java.util.Arrays.stream(UserUpdateCommand.class.getDeclaredFields())
+                .anyMatch(field -> field.getName().equals("customData")));
         verify(service).save(any());
         verifyNoMoreInteractions(service);
     }

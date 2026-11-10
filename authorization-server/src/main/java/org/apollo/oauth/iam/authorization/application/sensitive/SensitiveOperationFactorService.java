@@ -277,8 +277,9 @@ public class SensitiveOperationFactorService {
             credentialRepository.recordFailureForStepUp(credential.tenantId(), credential.id(), Instant.now());
             throw invalidCode();
         }
-        // D9：凭证级最近使用码护栏，30 秒窗口内同码不重复接受（防肩窥重放）。
-        if (!challengeStore.tryAcquireTotpReplayGuard(String.valueOf(credential.id()), code)) {
+        // D9：凭证级最近使用码护栏，覆盖校验器完整接受窗口，同码不重复接受（防肩窥重放）。
+        if (!challengeStore.tryAcquireTotpReplayGuard(String.valueOf(credential.id()), code,
+                totpCodeVerifier.replayWindowMillis())) {
             credentialRepository.recordFailureForStepUp(credential.tenantId(), credential.id(), Instant.now());
             throw invalidCode();
         }

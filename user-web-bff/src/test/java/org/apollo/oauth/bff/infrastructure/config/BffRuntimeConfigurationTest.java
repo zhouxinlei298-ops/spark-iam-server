@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.bind.BindException;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -77,7 +78,7 @@ class BffRuntimeConfigurationTest {
     void createsBffOwnedRuntimeComponents() {
         BffProperties properties = new BffProperties();
         properties.setEnabled(true);
-        properties.setStorageMode(StorageMode.IN_MEMORY);
+        properties.setStorageMode(StorageMode.MEMORY);
 
         assertInstanceOf(InMemoryBffSessionStore.class, configuration.bffSessionStore(properties,
                 mock(ObjectProvider.class), mock(ObjectProvider.class), mock(ObjectProvider.class),
@@ -194,13 +195,42 @@ class BffRuntimeConfigurationTest {
     }
 
     @Test
-    void bindsHyphenatedStorageModeToTheSharedEnum() {
+    void bindsStorageModeToTheSharedEnum() {
         BffProperties properties = Binder.get(new MockEnvironment()
-                        .withProperty("spark-iam.bff.storage-mode", "in-memory"))
+                        .withProperty("spark-iam.bff.storage-mode", "memory"))
                 .bind("spark-iam.bff", Bindable.of(BffProperties.class))
                 .orElseThrow(IllegalStateException::new);
 
-        assertEquals(StorageMode.IN_MEMORY, properties.getStorageMode());
+        assertEquals(StorageMode.MEMORY, properties.getStorageMode());
+    }
+
+    /**
+     * 迁移要求：宿主 BFF 的枚举绑定只接受 {@code memory}。
+     *
+     * <p>框架解析器仍兼容旧值 {@code in-memory}，但 BFF 属性是强类型枚举绑定，旧值必须在启动期
+     * 显式失败，不能静默按默认值启动。</p>
+     */
+    @Test
+    void legacyInMemoryStorageModeFailsAtHostEnumBinding() {
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("spark-iam.bff.storage-mode", "in-memory");
+
+        assertThrows(BindException.class,
+                () -> Binder.get(environment)
+                        .bind("spark-iam.bff", Bindable.of(BffProperties.class))
+                        .get());
+    }
+
+    /** 未知存储模式同样必须在绑定期失败，而不是回落到默认 Redis 或内存。 */
+    @Test
+    void unknownStorageModeFailsAtHostEnumBinding() {
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("spark-iam.bff.storage-mode", "database");
+
+        assertThrows(BindException.class,
+                () -> Binder.get(environment)
+                        .bind("spark-iam.bff", Bindable.of(BffProperties.class))
+                        .get());
     }
 
     @Test

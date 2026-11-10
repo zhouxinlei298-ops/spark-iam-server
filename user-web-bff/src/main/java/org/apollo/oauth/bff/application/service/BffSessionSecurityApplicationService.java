@@ -216,7 +216,7 @@ public class BffSessionSecurityApplicationService {
         Instant now = Instant.now();
         BffSession healed = current.withSessionSecurityMetadata(tokenService.generate(), now, now,
                 BffClientRequestEvidence.clientIp(request), BffClientRequestEvidence.userAgent(request));
-        if (!sessionStore.updateSession(healed)) {
+        if (!sessionStore.updateSessionIfSame(current, healed)) {
             return current;
         }
         return healed;

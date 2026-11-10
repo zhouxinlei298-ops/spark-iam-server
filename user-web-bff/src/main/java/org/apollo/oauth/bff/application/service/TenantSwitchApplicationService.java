@@ -80,7 +80,7 @@ public class TenantSwitchApplicationService {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .cacheControl(CacheControl.noStore()).build();
         }
-        if (!bffSessionStore.updateSession(session.withSelectedTenantId(normalizedTenantId))) {
+        if (!bffSessionStore.updateSessionIfSame(session, session.withSelectedTenantId(normalizedTenantId))) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
         }
         // 敏感操作上下文作废（051 B7）：切租户后旧工作租户下的活跃挑战与未消费证据一律失效。

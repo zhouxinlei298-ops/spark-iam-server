@@ -1,12 +1,19 @@
 package org.apollo.oauth.iam.authorization.application.sensitive;
 
+import com.github.sparkzxl.iam.authentication.VerificationMethod;
 import com.github.sparkzxl.iam.authentication.VerificationMethodRegistry;
 import com.github.sparkzxl.iam.server.assurance.AcrLevel;
 import com.github.sparkzxl.iam.server.operation.SensitiveOperation;
 import com.github.sparkzxl.iam.server.operation.SensitiveOperationPolicy;
 import com.github.sparkzxl.iam.server.operation.SensitiveOperationRequirement;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -98,6 +105,37 @@ public class ApolloSensitiveOperationPolicy implements SensitiveOperationPolicy 
         AcrLevel requiredAcr = strong ? AcrLevel.MFA_STRONG : AcrLevel.MFA;
         return new SensitiveOperationRequirement(requiredAcr, reachable, defaultMethod,
                 MAX_AUTHENTICATION_AGE, type.renderSummary(operationReference),
-                POLICY_VERSION, "host-policy");
+                currentVersion(), "host-policy");
+    }
+
+    /**
+     * 当前策略版本：基础版本 + 可达方法集合摘要。
+     *
+     * <p>方法集合变化（启用/停用）会产生新版本；证据消费端在授权线性化点比较该版本，
+     * 跨版本证据一律拒绝，避免“验证后策略变更”被继续执行。</p>
+     *
+     * @return 当前策略版本
+     */
+    public String currentVersion() {
+        List<String> codes = new ArrayList<>();
+        for (VerificationMethod method : registry.methods()) {
+            codes.add(method.value());
+        }
+        Collections.sort(codes);
+        return POLICY_VERSION + ":" + digest(String.join(",", codes));
+    }
+
+    private static String digest(String material) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256")
+                    .digest(material.getBytes(StandardCharsets.UTF_8));
+            StringBuilder value = new StringBuilder();
+            for (int i = 0; i < 6; i++) {
+                value.append(String.format("%02x", hash[i]));
+            }
+            return value.toString();
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is unavailable", ex);
+        }
     }
 }

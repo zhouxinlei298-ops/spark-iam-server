@@ -1,5 +1,6 @@
 package org.apollo.oauth.bootstrap.config;
 
+import com.github.sparkzxl.iam.core.storage.StorageMode;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.InitializingBean;
@@ -53,9 +54,22 @@ public final class ApolloIamStorageContractValidator implements InitializingBean
         }
     }
 
+    /**
+     * 使用框架统一的存储模式词汇校验生产共享存储选择。
+     *
+     * <p>空白或未知值按配置错误拒绝，不能静默回落进程内存；错误信息只包含属性名和模式值，
+     * 不输出连接信息。</p>
+     */
     private void requireRedis(String property, List<String> errors) {
-        String value = environment.getProperty(property, "in-memory");
-        if (!"redis".equalsIgnoreCase(value.trim())) {
+        String value = environment.getProperty(property, "memory");
+        StorageMode mode;
+        try {
+            mode = StorageMode.fromProperty(value);
+        } catch (IllegalArgumentException unsupported) {
+            errors.add(property + " has an unsupported storage mode: " + value);
+            return;
+        }
+        if (mode != StorageMode.REDIS) {
             errors.add(property + " must be redis in production mode");
         }
     }

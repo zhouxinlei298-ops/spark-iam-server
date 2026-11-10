@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -77,6 +78,46 @@ class InMemoryBffSessionStoreTest {
         assertTrue(store.findSessionsBySubject(null).isEmpty());
         assertTrue(store.findSessionsBySubject("").isEmpty());
         assertTrue(store.findSessionsBySubject("nobody").isEmpty());
+    }
+
+    @Test
+    void staleFailureCannotDeleteNewerRefreshGeneration() {
+        BffSession original = session("session-a", "sub-1", "handle-a", Instant.now().plusSeconds(300));
+        BffSession refreshed = original.withTokenResponse(new com.github.sparkzxl.iam.oauth2.client.token.OAuth2TokenResponse(
+                "new-access", "new-refresh", "Bearer", Instant.now().plusSeconds(300),
+                Collections.emptySet(), Collections.emptyMap()));
+        store.saveSession(original);
+        assertTrue(store.updateSession(refreshed));
+
+        assertTrue(!store.removeSessionIfSame(original));
+        assertTrue(store.findSession(original.sessionId()).isPresent());
+    }
+
+    @Test
+    void staleTenantUpdateCannotOverwriteNewerRefreshGeneration() {
+        BffSession original = session("session-a", "sub-1", "handle-a", Instant.now().plusSeconds(300));
+        BffSession refreshed = original.withTokenResponse(new com.github.sparkzxl.iam.oauth2.client.token.OAuth2TokenResponse(
+                "new-access", "new-refresh", "Bearer", Instant.now().plusSeconds(300),
+                Collections.emptySet(), Collections.emptyMap()));
+        BffSession staleTenantChange = original.withSelectedTenantId("tenant-2");
+        store.saveSession(original);
+        assertTrue(store.updateSession(refreshed));
+
+        assertFalse(store.updateSessionIfSame(original, staleTenantChange));
+        assertEquals("new-access", store.findSession(original.sessionId()).get().accessToken());
+    }
+
+    @Test
+    void staleTouchCannotOverwriteNewerRefreshGeneration() {
+        BffSession original = session("session-a", "sub-1", "handle-a", Instant.now().plusSeconds(300));
+        BffSession refreshed = original.withTokenResponse(new com.github.sparkzxl.iam.oauth2.client.token.OAuth2TokenResponse(
+                "new-access", "new-refresh", "Bearer", Instant.now().plusSeconds(300),
+                Collections.emptySet(), Collections.emptyMap()));
+        store.saveSession(original);
+        assertTrue(store.updateSession(refreshed));
+
+        assertFalse(store.updateSessionIfSame(original, original.withExpiresAt(Instant.now().plusSeconds(600))));
+        assertEquals("new-access", store.findSession(original.sessionId()).get().accessToken());
     }
 
     private BffSession session(String sessionId, String subject, String publicHandle, Instant expiresAt) {

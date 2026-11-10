@@ -250,11 +250,14 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
      * {@inheritDoc}
      */
     @Override
-    public boolean tryAcquireTotpReplayGuard(String credentialId, String code) {
+    public boolean tryAcquireTotpReplayGuard(String credentialId, String code, long windowMillis) {
+        if (windowMillis <= 0L) {
+            throw new IllegalArgumentException("totp replay window must be positive");
+        }
         try {
             Boolean first = redisTemplate.opsForValue().setIfAbsent(
                     String.format(TOTP_REPLAY_KEY, credentialId, code), "1",
-                    Duration.ofSeconds(30));
+                    Duration.ofMillis(windowMillis));
             return Boolean.TRUE.equals(first);
         } catch (RuntimeException ex) {
             throw new IllegalStateException("unable to check totp replay guard", ex);

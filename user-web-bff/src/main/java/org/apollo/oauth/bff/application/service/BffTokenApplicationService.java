@@ -105,7 +105,7 @@ public class BffTokenApplicationService {
                     OAuth2TokenRequest.refreshToken(registration.oauth2(), latest.get().refreshToken())
                             .build());
             BffSession refreshed = latest.get().withTokenResponse(tokenResponse);
-            if (!bffSessionStore.updateSession(refreshed)) {
+            if (!bffSessionStore.updateSessionIfSame(latest.get(), refreshed)) {
                 return BffSessionRefreshResult.invalidated();
             }
             publishRefreshed(refreshed);
@@ -133,7 +133,7 @@ public class BffTokenApplicationService {
 
     private BffSessionRefreshResult discardUnrefreshableSession(BffSession session, String errorCode,
                                                                 RuntimeException exception) {
-        bffSessionStore.removeSession(session.sessionId());
+        bffSessionStore.removeSessionIfSame(session);
         Map<String, String> attrs = IamObservabilityEvents.attributes();
         attrs.put("registrationId", session.registrationId());
         attrs.put("subject", session.identity().principal().subject());

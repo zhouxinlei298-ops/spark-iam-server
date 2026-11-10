@@ -9,7 +9,7 @@ import org.apollo.oauth.iam.authorization.application.model.TotpEnrollmentQrMate
 import org.apollo.oauth.iam.authorization.application.port.TotpCodeVerifier;
 import org.apollo.oauth.iam.authorization.application.port.TotpEnrollmentQrGenerator;
 import org.apollo.oauth.iam.authorization.application.port.VerificationSecretCipher;
-import org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationChallengeStore;
+import org.apollo.oauth.iam.authorization.application.sensitive.TotpReplayGuard;
 import org.apollo.oauth.iam.authorization.application.service.InteractionTotpEnrollmentStore;
 import org.apollo.oauth.iam.authorization.domain.model.InteractionTotpEnrollment;
 import org.apollo.oauth.iam.authorization.domain.model.VerificationCredential;
@@ -56,7 +56,7 @@ public class ApolloTotpVerificationMethodHandler implements VerificationMethodHa
     private final TotpEnrollmentQrGenerator qrGenerator;
     private final InteractionTotpEnrollmentStore enrollmentStore;
     private final TotpEnrollmentProperties enrollmentProperties;
-    private SensitiveOperationChallengeStore challengeStore;
+    private TotpReplayGuard totpReplayGuard;
 
     /**
      * 创建 TOTP 附加验证处理器。
@@ -86,15 +86,15 @@ public class ApolloTotpVerificationMethodHandler implements VerificationMethodHa
     }
 
     /**
-     * 消费 TOTP 同窗重放守卫（A-13，2026-11-05）：登录路径与 step-up 路径共用
-     * 时间步 SETNX（键含 credentialId+code，TTL 30s）；未装配（无 Redis 部署形态）
-     * 降级放行并告警，不阻断登录主链路。
+     * 注入 TOTP 同码防重放窄端口：登录路径与 step-up 路径共用 credentialId+code 占位，
+     * TTL 覆盖校验器完整接受窗口；未装配（无 Redis 部署形态）降级放行并告警，
+     * 不阻断登录主链路。
      *
-     * @param challengeStore 挑战存储端口参数，不允许为空
+     * @param totpReplayGuard TOTP 防重放端口，不允许为空
      */
     @Autowired(required = false)
-    public void setChallengeStore(SensitiveOperationChallengeStore challengeStore) {
-        this.challengeStore = Objects.requireNonNull(challengeStore, "challengeStore");
+    public void setTotpReplayGuard(TotpReplayGuard totpReplayGuard) {
+        this.totpReplayGuard = Objects.requireNonNull(totpReplayGuard, "totpReplayGuard");
     }
 
     /**
@@ -162,8 +162,9 @@ public class ApolloTotpVerificationMethodHandler implements VerificationMethodHa
             credentialRepository.recordFailure(credential.tenantId(), credential.id(), request.now());
             throw rejected("TOTP verification failed");
         }
-        if (challengeStore != null
-                && !challengeStore.tryAcquireTotpReplayGuard(String.valueOf(credential.id()), value)) {
+        if (totpReplayGuard != null
+                && !totpReplayGuard.tryAcquireTotpReplayGuard(String.valueOf(credential.id()), value,
+                        totpCodeVerifier.replayWindowMillis())) {
             // A-13（2026-11-05）：同窗同码已被消费（登录与 step-up 共用守卫），拒绝重放
             throw rejected("TOTP code already used");
         }

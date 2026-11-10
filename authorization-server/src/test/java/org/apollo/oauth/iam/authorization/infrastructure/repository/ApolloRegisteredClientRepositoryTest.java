@@ -402,6 +402,15 @@ class ApolloRegisteredClientRepositoryTest {
                 "public client must use authorization_code with PKCE S256 and without a secret");
     }
 
+    /** 查询故障必须向上抛出，不能伪装成客户端不存在。 */
+    @Test
+    void snapshotQueryFailureIsNotReportedAsNotFound() {
+        when(registeredClientSnapshotQuery.findByApplicationId(ApplicationId.of("master")))
+                .thenThrow(new IllegalStateException("database unavailable"));
+
+        assertThrows(IllegalStateException.class, () -> repository.findByClientId("master"));
+    }
+
     private void assertRejected(String appId, String reason) {
         RegisteredClientRejectedException exception = assertThrows(RegisteredClientRejectedException.class,
                 () -> repository.findByClientId(appId));

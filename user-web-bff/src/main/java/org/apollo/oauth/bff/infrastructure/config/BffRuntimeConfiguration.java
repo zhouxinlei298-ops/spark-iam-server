@@ -2,6 +2,7 @@ package org.apollo.oauth.bff.infrastructure.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.sparkzxl.cache.redis.RedisOps;
+import com.github.sparkzxl.iam.spring.web.server.configuration.AuthorizationServerWebContracts;
 import com.github.sparkzxl.iam.bff.BffCookiePolicy;
 import com.github.sparkzxl.iam.bff.BffCsrfTokenService;
 import com.github.sparkzxl.iam.core.observability.IamObservabilityEventListener;
@@ -112,8 +113,10 @@ public class BffRuntimeConfiguration {
     @Bean
     public BffRecoveryTtlContractValidator bffRecoveryTtlContractValidator(BffProperties properties,
                                                                            Environment environment) {
-        Duration interactionRecoveryTtl = environment.getProperty(BffRecoveryTtlContractValidator.RECOVERY_TTL_PROPERTY, Duration.class);
-        Duration interactionTtl = environment.getProperty(BffRecoveryTtlContractValidator.INTERACTION_TTL_PROPERTY, Duration.class);
+        Duration interactionRecoveryTtl = environment.getProperty(
+                AuthorizationServerWebContracts.INTERACTION_RECOVERY_TTL_PROPERTY, Duration.class);
+        Duration interactionTtl = environment.getProperty(
+                AuthorizationServerWebContracts.INTERACTION_TTL_PROPERTY, Duration.class);
         return new BffRecoveryTtlContractValidator(properties.getStateTtl(),
                 interactionRecoveryTtl,
                 interactionTtl);
@@ -130,7 +133,7 @@ public class BffRuntimeConfiguration {
     public BffStorageModeContractValidator bffStorageModeContractValidator(BffProperties properties,
                                                                           Environment environment) {
         boolean allowInMemory = Boolean.TRUE.equals(environment.getProperty(
-                BffStorageModeContractValidator.ALLOW_IN_MEMORY_PROPERTY, Boolean.class));
+                BffStorageModeContractValidator.ALLOW_MEMORY_MODE_PROPERTY, Boolean.class));
         return new BffStorageModeContractValidator(properties.getStorageMode(), allowInMemory);
     }
 
@@ -183,7 +186,7 @@ public class BffRuntimeConfiguration {
         if (storageMode == null) {
             throw new IllegalStateException("BFF storage mode is not configured");
         }
-        if (storageMode == StorageMode.IN_MEMORY) {
+        if (storageMode == StorageMode.MEMORY) {
             return new InMemoryBffSessionStore();
         }
         if (storageMode == StorageMode.REDIS) {
@@ -616,7 +619,7 @@ public class BffRuntimeConfiguration {
     @Bean
     public BffLogoutTransactionStore bffLogoutTransactionStore(
             BffProperties properties, ObjectProvider<RedisOps> redisProvider) {
-        if (properties.getStorageMode() == StorageMode.IN_MEMORY) {
+        if (properties.getStorageMode() == StorageMode.MEMORY) {
             return new InMemoryBffLogoutTransactionStore();
         }
         return new RedisBffLogoutTransactionStore(requiredDependency(redisProvider, "RedisOps"));

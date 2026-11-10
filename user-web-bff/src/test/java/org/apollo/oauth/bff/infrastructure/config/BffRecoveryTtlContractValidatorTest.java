@@ -1,5 +1,6 @@
 package org.apollo.oauth.bff.infrastructure.config;
 
+import com.github.sparkzxl.iam.spring.web.server.configuration.AuthorizationServerWebContracts;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +25,7 @@ class BffRecoveryTtlContractValidatorTest {
                         Duration.ofMinutes(1)));
 
         assertEquals(true, failure.getMessage().contains(
-                "spark-iam.authorization-server.web.interaction-recovery-ttl"));
+                AuthorizationServerWebContracts.INTERACTION_RECOVERY_TTL_PROPERTY));
     }
 
     @Test

@@ -22,4 +22,13 @@ public interface TotpCodeVerifier {
      * @return 校验通过时返回 {@code true}
      */
     boolean verify(String secret, int code);
+
+    /**
+     * 返回动态码的完整接受窗口毫秒数。
+     *
+     * <p>防重放键必须覆盖该窗口，否则同一动态码可在窗口尾部再次使用。</p>
+     *
+     * @return 接受窗口毫秒
+     */
+    long replayWindowMillis();
 }

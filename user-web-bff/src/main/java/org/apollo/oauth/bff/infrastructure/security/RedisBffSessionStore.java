@@ -50,6 +50,13 @@ public final class RedisBffSessionStore implements BffSessionStore {
     private static final DefaultRedisScript<Long> UPDATE_SESSION = new DefaultRedisScript<>(
             "if redis.call('EXISTS',KEYS[1]) == 0 then return 0 end; "
                     + "redis.call('SET',KEYS[1],ARGV[1],'PX',ARGV[2]); return 1", Long.class);
+    private static final DefaultRedisScript<Long> UPDATE_SESSION_IF_MATCH = new DefaultRedisScript<>(
+            "if redis.call('GET',KEYS[1]) ~= ARGV[1] then return 0 end; "
+                    + "redis.call('SET',KEYS[1],ARGV[2],'PX',ARGV[3]); return 1", Long.class);
+    private static final DefaultRedisScript<Long> REMOVE_IF_MATCH = new DefaultRedisScript<>(
+            "if redis.call('GET',KEYS[1]) ~= ARGV[1] then return 0 end; "
+                    + "local removed=redis.call('DEL',KEYS[1]); "
+                    + "redis.call('SREM',KEYS[2],ARGV[2]); return removed", Long.class);
 
     private static final DefaultRedisScript<Long> RELEASE_LOCK = new DefaultRedisScript<>(
             "if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('DEL',KEYS[1]) else return 0 end",
@@ -200,6 +207,25 @@ public final class RedisBffSessionStore implements BffSessionStore {
     }
 
     @Override
+    public boolean updateSessionIfSame(BffSession expected, BffSession replacement) {
+        if (expected == null || replacement == null || expected.sessionId() == null
+                || !expected.sessionId().equals(replacement.sessionId())
+                || !replacement.isSessionActive(Instant.now())) {
+            return false;
+        }
+        try {
+            Long updated = redisOps.getStringRedisTemplate().execute(UPDATE_SESSION_IF_MATCH,
+                    Collections.singletonList(SESSION_PREFIX + expected.sessionId()),
+                    objectMapper.writeValueAsString(SessionPayload.from(expected)),
+                    objectMapper.writeValueAsString(SessionPayload.from(replacement)),
+                    String.valueOf(ttl(replacement.expiresAt()).toMillis()));
+            return Long.valueOf(1L).equals(updated);
+        } catch (Exception failure) {
+            throw new IllegalStateException("Unable to conditionally update BFF session", failure);
+        }
+    }
+
+    @Override
     public Optional<BffSession> findSession(String sessionId) {
         SessionPayload payload = read(SESSION_PREFIX + sessionId, SessionPayload.class);
         if (payload == null) {
@@ -259,6 +285,23 @@ public final class RedisBffSessionStore implements BffSessionStore {
         }
     }
 
+    @Override
+    public boolean removeSessionIfSame(BffSession expected) {
+        if (expected == null || expected.sessionId() == null) {
+            return false;
+        }
+        try {
+            String payload = objectMapper.writeValueAsString(SessionPayload.from(expected));
+            Long removed = redisOps.getStringRedisTemplate().execute(REMOVE_IF_MATCH,
+                    java.util.Arrays.asList(SESSION_PREFIX + expected.sessionId(),
+                            SUBJECT_SESSIONS_PREFIX + expected.subject()),
+                    payload, expected.sessionId());
+            return Long.valueOf(1L).equals(removed);
+        } catch (Exception failure) {
+            throw new IllegalStateException("Unable to conditionally remove BFF session", failure);
+        }
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -272,7 +315,8 @@ public final class RedisBffSessionStore implements BffSessionStore {
             return false;
         }
         payload.expiresAt = newExpiresAt;
-        return updateSession(payload.toSession(sessionId));
+        BffSession expected = payload.toSession(sessionId);
+        return expected != null && updateSessionIfSame(expected, expected.withExpiresAt(newExpiresAt));
     }
 
     /**

@@ -5,7 +5,7 @@
 
 修订：2026-11-08 纳入可靠性复核，修正确认快照、Cookie、原子消费、SSO 会话绑定、主题来源与分阶段迁移；增加风险验收矩阵及故障恢复契约。
 
-状态：设计修订，待实施；本次仅更新计划，未修改运行时代码、构建或部署。此前单次浏览器触发成功不构成集群故障根因或 SSO 撤销验收证据。
+状态：设计与首批实现推进中。Shared intent 模型/store、固定会话撤销契约、BFF logout transaction 契约/宿主迁移、`logout_intent` 失败关闭入口、共享 Provider 确认存储和恢复调度器已有代码与定向验证；三主三副本 Redis Cluster 下的退出确认故障切换（主节点关闭、副本提升、拓扑刷新、claim 接管、旧 owner 拒绝、PROCESSING 保留、终态不复活）已定向通过。浏览器跨实例、多实例调度、发布/回滚和生产集群验收未完成。此前单次浏览器触发成功不构成集群故障根因或 SSO 撤销验收证据。
 
 仓库：`spark/spark-iam-server`
 
@@ -177,16 +177,36 @@ ${end_session_endpoint}
 6. 仅对该快照内固定的原 SSO 会话执行幂等撤销，记录阶段和结果；部分失败按 §16 的恢复规则处理。
 7. 仅在该退出流程已满足完成条件后，使用受管 URI 构造器回传原始 `state`，不能手工拼接查询字符串。
 
+口径裁决（2026-11-08）：本节为唯一行为口径；§8.1 中“缺少端口或策略关闭时继续进入确认”的表述被本节替代，
+同一请求不得降级为普通确认。框架当前对显式 `logout_intent` 返回 `invalid_request`（400），与本口径一致。
+
 失败行为固定为：
 
 - 存储/服务依赖不可用：返回受控协议错误，不跳过校验、不宣称 SSO 已退出；
 - 格式错误、参数篡改、错误绑定或重放：拒绝，不能烧掉另一笔合法事务；
-- intent 过期、策略关闭或缺少可信原会话证据：终止该免确认事务。需要继续退出时，重新建立绑定当前会话的
-  普通确认事务，不能复用旧凭据或自动重试撤销新会话；
+- intent 过期、策略关闭、缺少端口或缺少可信原会话证据：终止该免确认事务并返回受控协议错误。若产品确实需要继续退出，必须由客户端重新发起一个不带旧 intent 的 end-session 请求，建立绑定当前会话的新确认事务；同一请求不得降级为普通确认，也不能复用旧凭据或自动重试撤销新会话；
 - 原 SSO 已退出：只有具备匹配该原会话的完成记录，或能可靠判定该原会话已不存在时，按幂等规则处理；
   存储不可用不等同于“已退出”。
 
 免确认 intent、Provider 确认凭据和 BFF callback state 各有独立的 store、生命周期和信任边界，不得相互代用。
+
+### 5.3.1 免确认链路评估（2026-11-08）
+
+当前实现选择 §5.3 的 fail-closed：显式 `logout_intent` 返回 400，不降级、不复用旧授权。要实现真正的免确认，BFF 不能单独签发 intent，原因：
+
+- §5.3 要求 intent 绑定原 SSO 会话标识及代际；
+- BFF 只持有自己的会话与 OAuth token，不掌握 AS 的 SSO 会话 id/generation；
+- 若由 BFF 自签，AS 无法验证“该 intent 对应哪一次 SSO 会话”，免确认会退化为“任意 BFF 会话可免确认”，削弱安全边界。
+
+建议的最小可信流程（需单独立项）：
+
+1. BFF `logout-oidc` 携带服务 token 调 AS 内部端点 `POST /internal/logout-intents`；
+2. AS 从当前 SSO cookie/会话解析 client、subject、sessionId、generation，生成一次性 intent 引用并存入共享 Redis（短 TTL），返回引用；
+3. BFF 将 `logout_intent=<引用>` 放入 end-session URI；
+4. AS `/oauth/logout` 读取引用，校验 client/subject/sessionId/generation/TTL，条件领取（一次性），通过后仅撤销该快照会话并回调；
+5. 任一步失败按 §5.3 返回受控错误；签发、消费、拒绝均写审计。
+
+工作量与风险：跨 BFF/AS 两仓，新增内部端点与服务 token、共享存储 key 契约、一次性领取脚本、审计与负向回归；属于安全边界变更，需产品/安全评审后单独立项，不在本次收口内实现。
 
 ## 6. 数据模型
 
@@ -279,7 +299,7 @@ iam-spring-boot2-parent/iam-redis-spring-web/ 及 Boot3 兼容装配
 
 iam-spring-boot2-parent/iam-spring-web/
   OidcLogoutEndpointController 增加 intent 校验分支
-  默认仍进入 LOGOUT_CONFIRMATION_REQUIRED
+  无 intent 进入普通确认；显式 intent 无法验证时按 §5.3 返回受控协议错误，不降级为确认
 
 iam-spring-boot3-parent/iam-spring-web-jakarta/
   同步 Boot 3/Jakarta 实现
@@ -287,9 +307,11 @@ iam-spring-boot3-parent/iam-spring-web-jakarta/
 
 框架交付默认路径必须保证以下可观测行为；临时 hint 验证仅适用 §4.1 的限定配置，不改变默认路径：
 
-1. 默认无 `TrustedLogoutIntentPort` 或 client policy 不是 `TRUSTED_INTENT_ALLOWED` 时，即使请求携带
-   `logout_intent` 或已通过 `id_token_hint` 校验，也继续进入 `LOGOUT_CONFIRMATION_REQUIRED`；
-2. 只有框架端口显式返回有效 intent，且 client policy 显式允许，且 subject/client/tenant/session 绑定全部通过时，
+1. 无 `logout_intent` 时进入 `LOGOUT_CONFIRMATION_REQUIRED`；
+2. 默认缺少完整执行链路、`TrustedLogoutIntentPort` 或 client policy 不是 `TRUSTED_INTENT_ALLOWED` 时，
+   显式 `logout_intent` 必须失败关闭并返回协议错误；同一请求不得复用旧授权或降级为普通确认。
+   若用户仍要退出，必须重新发起无 intent 的请求建立新的当前会话确认事务；
+3. 只有框架端口显式返回有效 intent，且 client policy 显式允许，且 subject/client/tenant/session 绑定全部通过时，
    才允许跳过确认页；宿主不得提供独立的“跳过确认”总开关。
 
 核心框架只依赖端口，不直接依赖 Redis 或宿主数据库。
@@ -883,9 +905,26 @@ PROCESSING 超时、callback 中性回退、Redis 异常及策略关闭后仍尝
 | R16 | 将候选根因或单次成功当成生产结论 | §13.1 证据边界 | Spring Session/代理/Cookie 配置与失败请求 Pod 追踪；旧 SSO 不可复用的独立验证 |
 | R17 | 测试模式遗留为生产默认免确认 | §4.1、§11 模式收口 | 测试 client 配置恢复快照；默认 client 的确认页、hint 仍确认回归通过 |
 
+## 19. 实施记录与未完成门槛
+
+2026-11-08 记录：
+
+1. `spark-iam` 已新增 `TrustedLogoutIntent`、内存/Redis store、validator、固定原会话撤销端口、`LogoutConfirmationPolicy` 和 `logout_intent` 常量。内存 claim/接管/fencing 和错误 binding 不消耗有定向测试。
+2. Boot2/JDK8 与 Boot3/JDK21 退出端点均解析显式 `logout_intent`。当前完整原会话绑定、固定撤销执行器和共享确认装配未交付，因此显式 intent 一律 `invalid_request`；两个发行线的失败关闭测试通过。无 intent 路径保持确认。
+3. 框架 `BffLogoutTransaction`/store 与宿主 Redis 兼容迁移已通过宿主 200 项测试（2 项 Redis 条件跳过）。框架 Redis store 已存在，但 BFF 运行入口尚未完整切换到框架 coordinator。
+4. Boot2/JDK8 与 Boot3/JDK21 退出端点已支持显式提供共享确认 store 的运行路径：GET 固定原 SSO sessionId/generation 和事务绑定 Cookie，POST 只允许同一绑定条件领取，并按固定会话目标撤销。错误绑定不消耗记录；浏览器已切换新会话时不清新 Cookie、不撤新会话。两个发行线的定向测试通过。
+5. Redis 共享确认 store 跟随 `spark-iam.authorization-server.storage-mode=redis` 装配；旧 `spark-iam.authorization-server.logout-confirmation.enabled`、`.required` 和 `.recovery.enabled` 已退役，检测到时启动失败，不再提供独立开关。`production-mode=true` 会在缺少共享 store 或显式内存 store 时拒绝启动；共享 store 和固定撤销同时存在时自动装配恢复调度器。配置收敛后 Boot2/JDK8 装配 198 项、Boot2 Redis 装配 51 项、Boot3/JDK21 装配 155 项均通过；存储模式枚举已由 `IN_MEMORY` 更名为 `MEMORY`，框架配置解析继续兼容旧值 `in-memory`。
+
+6. 2026-11-08 晚补充 Cluster 故障切换验收：在 Docker Redis 7.4.12 三主三副本（20001–20006，bus 30001–30006，`cluster-node-timeout=2000`，announce 地址 127.0.0.1）上，`LogoutCoordinationRealRedisTest` 4 项通过；连续两轮及重建全新拓扑复跑均通过。先 `WAIT 1` 确认副本已收到写入，再关闭目标主节点进程；等待副本提升和拓扑刷新后，原 PROCESSING 记录可被新 owner 领取，旧 owner/version 提交被拒绝，COMPLETED 不复活；旧代际确认不撤销新登录代际；执行器 `UNAVAILABLE` 时保留 PROCESSING 并返回 `retryAfter`；后端不可达时抛出存储异常而不是返回空结果。恢复扫描在 Cluster 下改为逐主节点扫描并跳过失败/断连节点，修复只扫单节点导致跨分片记录被当作不存在的问题。
+7. 2026-11-08 补充多实例恢复验收：两个 `LogoutConfirmationRecoveryScheduler` 并发扫描同一批 8 条过期 PROCESSING 记录时，每条只被一个实例领取并撤销一次（完成 8、重复撤销 0，终态不可再领取）；执行器返回 `UNAVAILABLE` 后，调度器按 `retryAfter` 等到租约到期才重试并完成。真实三主三副本 Cluster 上 `LogoutCoordinationRealRedisTest` 9 项通过（新增调度器启动/停止/重启、确认/Flow lease/可信 intent 的内存/Redis 契约一致性），连续多轮（含重建拓扑）均通过。仍缺：调度器长时运行、故障注入下的跨实例竞争、浏览器跨实例、策略缓存失效、复制丢失/应答丢失、生产集群和回滚演练。
+8. 宿主 `ApolloIamStorageContractValidator` 的生产存储门禁已改为消费框架 `StorageMode.fromProperty`：空白/未知模式按配置错误拒绝，不再静默回落内存，定向 6 项通过。宿主 `authorization-server` 全量 2283 项中 1 项失败（`ApolloSensitiveOperationClosureTest.redisEvidenceStoreConsumesAtomicallyAndRevalidatesBindings`），属于未提交的 D03 证据消费改动，与本次门禁改动无调用关系；本轮未修改该实现或测试。`user-web-bff` 205 项、2 跳过通过（含存储词汇守卫与旧值迁移反例）。
+
+未完成且不得上线免确认的门槛：完成 `LogoutConfirmationRecoveryScheduler` 在真实 Cluster 下的长时运行和故障注入竞争验收；补齐复制丢失/应答丢失、浏览器跨实例/旧登录竞争、策略缓存失效验证、生产集群部署和回滚演练。端点、固定目标撤销、生产启动门禁、框架恢复协调、调度器、Cluster 正常路径、单主故障切换和双实例并发/`retryAfter` 已接入，但长时运行、故障注入、浏览器与生产验收未完成前，仍不得宣称集群退出确认已修复或生产可用。
+
+共享确认链路和 BFF 事务提取可继续单独推进；在上述门槛完成前，支持矩阵只能声明“代码/单测完成、运行路径关闭”，不能声明免确认或集群退出已可用。
 实施前未决门槛：明确可信 SSO 关联证据的签发/传递方式、subject 映射、必需撤销阶段及恢复可行性、
 client→displayTenant 权威映射、部署拓扑和时钟偏差上限。门槛缺失不阻止先修共享确认链路，
 但相关能力必须保持关闭或限定为已证明安全的范围，不能用隐式假设补齐。
 
 实施记录需分别列出文档校验、本地单元/集成测试、真实 Redis/数据库验证、浏览器验证、集群目标环境验收、
-发布与回滚证据。本计划修订只完成文档层，不表示上述门槛已通过。
+发布与回滚证据。本计划修订记录当前代码、真实 Redis 单节点与 Cluster 故障切换证据，以及仍未完成的浏览器/多实例/生产/回滚门槛；不表示上述未完成门槛已通过。

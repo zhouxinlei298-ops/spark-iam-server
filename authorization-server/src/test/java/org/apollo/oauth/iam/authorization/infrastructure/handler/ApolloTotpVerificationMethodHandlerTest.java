@@ -66,7 +66,8 @@ class ApolloTotpVerificationMethodHandlerTest {
                 .thenReturn(Optional.of(credential()));
         when(secretCipher.decrypt("ciphertext")).thenReturn("secret");
         when(totpCodeVerifier.verify("secret", 123456)).thenReturn(true);
-        when(challengeStore.tryAcquireTotpReplayGuard("11", "123456")).thenReturn(false);
+        when(totpCodeVerifier.replayWindowMillis()).thenReturn(210_000L);
+        when(challengeStore.tryAcquireTotpReplayGuard("11", "123456", 210_000L)).thenReturn(false);
 
         assertThatThrownBy(() -> handler().verify(request("123456")))
                 .isInstanceOfSatisfying(IamException.class,
@@ -82,11 +83,12 @@ class ApolloTotpVerificationMethodHandlerTest {
                 .thenReturn(Optional.of(credential()));
         when(secretCipher.decrypt("ciphertext")).thenReturn("secret");
         when(totpCodeVerifier.verify("secret", 123456)).thenReturn(true);
-        when(challengeStore.tryAcquireTotpReplayGuard("11", "123456")).thenReturn(true);
+        when(totpCodeVerifier.replayWindowMillis()).thenReturn(210_000L);
+        when(challengeStore.tryAcquireTotpReplayGuard("11", "123456", 210_000L)).thenReturn(true);
 
         handler().verify(request("123456"));
 
-        verify(challengeStore).tryAcquireTotpReplayGuard("11", "123456");
+        verify(challengeStore).tryAcquireTotpReplayGuard("11", "123456", 210_000L);
         verify(credentialRepository).recordSuccess("tenant-a", 11L, FIXED_INSTANT);
     }
 
@@ -221,7 +223,7 @@ class ApolloTotpVerificationMethodHandlerTest {
     private ApolloTotpVerificationMethodHandler handler() {
         ApolloTotpVerificationMethodHandler handler = new ApolloTotpVerificationMethodHandler(totpCodeVerifier,
                 credentialRepository, secretCipher, qrGenerator, enrollmentStore, enrollmentProperties());
-        handler.setChallengeStore(challengeStore);
+        handler.setTotpReplayGuard(challengeStore);
         return handler;
     }
 

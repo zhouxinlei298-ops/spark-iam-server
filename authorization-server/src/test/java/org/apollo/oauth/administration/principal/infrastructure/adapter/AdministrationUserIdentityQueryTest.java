@@ -41,12 +41,12 @@ class AdministrationUserIdentityQueryTest {
 
     @BeforeEach
     void setUp() {
-        query = new AdministrationUserIdentityQuery(userRepository, userProtectionService);
+        query = new AdministrationUserIdentityQuery(userRepository, userProtectionService, () -> null);
     }
 
     @Test
     void mapsOneActiveUserReadToAnIdentitySnapshotWithoutCredentials() {
-        when(userRepository.getByIdCache("42")).thenReturn(activeUser("tenant-a"));
+        when(userRepository.getByIdIgnoreTenant(42L)).thenReturn(activeUser("tenant-a"));
         when(userProtectionService.maskedValues("tenant-a", 42L,
                 Arrays.asList(ProtectedFieldCode.USER_EMAIL, ProtectedFieldCode.USER_PHONE)))
                 .thenReturn(protectedValues("a****@example.com", "138****8000"));
@@ -62,7 +62,7 @@ class AdministrationUserIdentityQueryTest {
         assertEquals("U-42", result.getAttributes().get("user_code"));
         assertFalse(Arrays.stream(AuthenticatedIdentitySnapshot.class.getDeclaredFields())
                 .anyMatch(field -> field.getName().toLowerCase().contains("password")));
-        verify(userRepository, times(1)).getByIdCache("42");
+        verify(userRepository, times(1)).getByIdIgnoreTenant(42L);
         verify(userProtectionService, times(1)).maskedValues("tenant-a", 42L,
                 Arrays.asList(ProtectedFieldCode.USER_EMAIL, ProtectedFieldCode.USER_PHONE));
     }

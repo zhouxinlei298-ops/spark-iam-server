@@ -1,5 +1,6 @@
 package org.apollo.oauth.bff.infrastructure.config;
 
+import com.github.sparkzxl.iam.spring.web.server.configuration.AuthorizationServerWebContracts;
 import org.jspecify.annotations.NonNull;
 
 import java.time.Duration;
@@ -24,24 +25,6 @@ import java.time.Duration;
 public final class BffRecoveryTtlContractValidator {
 
     /**
-     * 框架恢复记录 TTL 配置键。
-     */
-    public static final String RECOVERY_TTL_PROPERTY = "spark-iam.authorization-server.web.interaction-recovery-ttl";
-
-    /**
-     * 框架交互 TTL 配置键。
-     */
-    public static final String INTERACTION_TTL_PROPERTY = "spark-iam.authorization-server.web.interaction-ttl";
-
-    /**
-     * 框架交互 TTL 的默认值（镜像 {@code AuthorizationServerConfigurationSettings.Web#interactionTtl}）。
-     *
-     * <p>属性未声明时框架按该默认值创建交互；校验必须按同一口径推算，否则会把"未声明"误判成 0 而放行。
-     * 框架默认值变更时需同步此处。</p>
-     */
-    public static final Duration DEFAULT_INTERACTION_TTL = Duration.ofMinutes(5);
-
-    /**
      * 创建并校验恢复 TTL 契约。
      *
      * @param stateTtl       客户端（BFF 登录事务）state TTL
@@ -56,25 +39,30 @@ public final class BffRecoveryTtlContractValidator {
         }
         if (recoveryTtl.compareTo(stateTtl) > 0) {
             throw new IllegalStateException("interaction recovery TTL must not exceed the BFF state TTL: "
-                    + RECOVERY_TTL_PROPERTY + "=" + recoveryTtl + " > spark-iam.bff.state-ttl=" + stateTtl
+                    + AuthorizationServerWebContracts.INTERACTION_RECOVERY_TTL_PROPERTY + "=" + recoveryTtl
+                    + " > spark-iam.bff.state-ttl=" + stateTtl
                     + ". Recovery records must expire no later than the client state transaction, otherwise the "
                     + "browser would be sent to a callback that can no longer be validated.");
         }
         Duration effectiveInteractionTtl = getEffectiveInteractionTtl(stateTtl, interactionTtl);
         if (effectiveInteractionTtl.plus(recoveryTtl).compareTo(stateTtl) > 0) {
             throw new IllegalStateException("BFF state TTL must cover the interaction TTL plus the recovery TTL: "
-                    + INTERACTION_TTL_PROPERTY + "=" + effectiveInteractionTtl + " + " + RECOVERY_TTL_PROPERTY + "="
+                    + AuthorizationServerWebContracts.INTERACTION_TTL_PROPERTY + "=" + effectiveInteractionTtl
+                    + " + " + AuthorizationServerWebContracts.INTERACTION_RECOVERY_TTL_PROPERTY + "="
                     + recoveryTtl + " > spark-iam.bff.state-ttl=" + stateTtl
                     + ". Set e.g. interaction-ttl=2m, interaction-recovery-ttl=3m, bff.state-ttl=10m, or disable "
-                    + "recovery by removing " + RECOVERY_TTL_PROPERTY + ".");
+                    + "recovery by removing "
+                    + AuthorizationServerWebContracts.INTERACTION_RECOVERY_TTL_PROPERTY + ".");
         }
     }
 
     private @NonNull Duration getEffectiveInteractionTtl(Duration stateTtl, Duration interactionTtl) {
-        Duration effectiveInteractionTtl = interactionTtl == null ? DEFAULT_INTERACTION_TTL : interactionTtl;
+        Duration effectiveInteractionTtl = interactionTtl == null
+                ? AuthorizationServerWebContracts.DEFAULT_INTERACTION_TTL : interactionTtl;
         if (stateTtl.compareTo(effectiveInteractionTtl) <= 0) {
             throw new IllegalStateException("BFF state TTL must exceed the interaction TTL: spark-iam.bff.state-ttl="
-                    + stateTtl + " <= " + INTERACTION_TTL_PROPERTY + "=" + effectiveInteractionTtl
+                    + stateTtl + " <= " + AuthorizationServerWebContracts.INTERACTION_TTL_PROPERTY + "="
+                    + effectiveInteractionTtl
                     + ". The state transaction is created when the BFF starts the authorization, while the interaction "
                     + "is created after the browser reaches the authorization endpoint; with equal TTLs the state "
                     + "expires first and automatic recovery can never pass the callback state check.");

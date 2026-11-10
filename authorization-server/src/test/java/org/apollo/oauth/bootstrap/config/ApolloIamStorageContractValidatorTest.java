@@ -25,6 +25,39 @@ class ApolloIamStorageContractValidatorTest {
     }
 
     @Test
+    void productionRejectsUnknownStorageModeUsingFrameworkVocabulary() {
+        MockEnvironment environment = productionEnvironment()
+                .withProperty("spark-iam.authorization-server.storage-mode", "database");
+        ObjectProvider<RedisConnectionFactory> provider = redisProvider();
+
+        assertThatThrownBy(() -> new ApolloIamStorageContractValidator(environment, provider)
+                .afterPropertiesSet())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("unsupported storage mode");
+    }
+
+    @Test
+    void productionRejectsBlankStorageModeInsteadOfFallingBackToMemory() {
+        MockEnvironment environment = productionEnvironment()
+                .withProperty("spark-iam.authorization-server.storage-mode", "  ");
+        ObjectProvider<RedisConnectionFactory> provider = redisProvider();
+
+        assertThatThrownBy(() -> new ApolloIamStorageContractValidator(environment, provider)
+                .afterPropertiesSet())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("authorization-server.storage-mode");
+    }
+
+    @Test
+    void productionAcceptsUppercaseRedisMode() throws Exception {
+        MockEnvironment environment = productionEnvironment()
+                .withProperty("spark-iam.authorization-server.storage-mode", "REDIS");
+        ObjectProvider<RedisConnectionFactory> provider = redisProvider();
+
+        new ApolloIamStorageContractValidator(environment, provider).afterPropertiesSet();
+    }
+
+    @Test
     void productionRequiresRedisConnectionFactory() {
         MockEnvironment environment = productionEnvironment();
         ObjectProvider<RedisConnectionFactory> provider = mock(ObjectProvider.class);

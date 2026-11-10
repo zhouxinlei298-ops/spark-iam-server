@@ -77,6 +77,12 @@ public class AdministrationCredentialVerificationAuthenticator implements Creden
         String username = request.username().trim();
         CredentialAttemptProtectionPort.AttemptProtection protection = attemptProtector.resolve(
                 tenantId, request.client().clientId(), username);
+        // 锁定期间不再读取主体、不执行 BCrypt；所有凭据尝试保持同一临时锁定结果。
+        if (protection.isLocked()) {
+            return CredentialVerificationResult.failed(
+                    CredentialVerificationResult.Reason.ACCOUNT_LOCKED,
+                    protection.lockRemainingSeconds());
+        }
         User user = userRepository.getCredentialVerificationSubject(tenantId, username);
         boolean knownUser = user != null && user.getId() != null;
         if (!passwordMatches(request.password(), knownUser ? user : null)) {

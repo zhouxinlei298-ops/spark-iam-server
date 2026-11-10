@@ -3,8 +3,11 @@ package org.apollo.oauth.bff.infrastructure.security;
 import com.github.sparkzxl.cache.redis.RedisOps;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Collections;
+import java.util.Optional;
 
+import com.github.sparkzxl.iam.bff.BffLogoutTransaction;
 import org.apollo.oauth.bff.domain.port.BffLogoutTransactionStore;
 import org.apollo.oauth.sharedkernel.oauth.OauthConstant;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
@@ -22,9 +25,13 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 public final class RedisBffLogoutTransactionStore implements BffLogoutTransactionStore {
 
     private static final String KEY_PREFIX = OauthConstant.AUTHORIZATION_CACHE_PREFIX + "bff:logout:callback:";
-    private static final DefaultRedisScript<Long> CONSUME = new DefaultRedisScript<>(
-            "if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end; "
-                    + "return redis.call('DEL', KEYS[1])", Long.class);
+    private static final DefaultRedisScript<String> CONSUME = new DefaultRedisScript<>(
+            "local value=redis.call('GET',KEYS[1]); "
+                    + "if not value then return false end; "
+                    + "local separator=string.find(value,'|'); "
+                    + "local binding=separator and string.sub(value,1,separator-1) or value; "
+                    + "if binding ~= ARGV[1] then return false end; "
+                    + "redis.call('DEL',KEYS[1]); return value", String.class);
 
     private final RedisOps redis;
 
@@ -37,25 +44,66 @@ public final class RedisBffLogoutTransactionStore implements BffLogoutTransactio
         this.redis = redis;
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
+    /** 旧的二元字段入口，使用框架快照契约保存。 */
+    @Deprecated
     public void save(String state, String browserBinding, Duration ttl) {
+        if (ttl == null || ttl.isZero() || ttl.isNegative()) {
+            return;
+        }
+        Instant createdAt = Instant.now();
+        saveIfAbsent(new BffLogoutTransaction(state, browserBinding, createdAt, createdAt.plus(ttl)), ttl);
+    }
+
+    @Override
+    public void saveIfAbsent(BffLogoutTransaction transaction, Duration ttl) {
+        if (transaction == null || ttl == null || ttl.isNegative() || ttl.isZero()
+                || !transaction.isActive(Instant.now())) {
+            throw new IllegalArgumentException("transaction and positive ttl are required");
+        }
         Boolean saved = redis.getStringRedisTemplate().opsForValue()
-                .setIfAbsent(KEY_PREFIX + state, browserBinding, ttl);
+                .setIfAbsent(KEY_PREFIX + transaction.state(), encode(transaction), ttl);
         if (!Boolean.TRUE.equals(saved)) {
             throw new IllegalStateException("Logout transaction collision");
         }
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
+    /** 旧的二元消费入口，成功时消费完整框架快照。 */
     public boolean consume(String state, String browserBinding) {
-        Long consumed = redis.getStringRedisTemplate().execute(CONSUME,
+        return consume(state, browserBinding, Instant.now()).isPresent();
+    }
+
+    @Override
+    public Optional<BffLogoutTransaction> consume(String state, String browserBinding, Instant now) {
+        String value = redis.getStringRedisTemplate().execute(CONSUME,
                 Collections.singletonList(KEY_PREFIX + state), browserBinding);
-        return Long.valueOf(1).equals(consumed);
+        if (value == null) {
+            return Optional.empty();
+        }
+        return decode(state, value, now);
+    }
+
+    private static String encode(BffLogoutTransaction transaction) {
+        return transaction.browserBindingHash() + "|" + transaction.createdAt().toEpochMilli()
+                + "|" + transaction.expiresAt().toEpochMilli();
+    }
+
+    private static Optional<BffLogoutTransaction> decode(String state, String value, Instant now) {
+        String[] parts = value.split("\\|", -1);
+        try {
+            if (parts.length == 1) {
+                return Optional.empty();
+            }
+            if (parts.length != 3) {
+                throw new IllegalArgumentException("invalid field count");
+            }
+            Instant createdAt = Instant.ofEpochMilli(Long.parseLong(parts[1]));
+            Instant expiresAt = Instant.ofEpochMilli(Long.parseLong(parts[2]));
+            if (!expiresAt.isAfter(now)) {
+                return Optional.empty();
+            }
+            return Optional.of(new BffLogoutTransaction(state, parts[0], createdAt, expiresAt));
+        } catch (RuntimeException failure) {
+            throw new IllegalStateException("Corrupt BFF logout transaction", failure);
+        }
     }
 }

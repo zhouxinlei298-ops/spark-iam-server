@@ -35,6 +35,7 @@ import org.apollo.oauth.iam.authorization.application.service.IamSignKeyService;
 import org.apollo.oauth.iam.authorization.application.sensitive.ApolloSensitiveOperationConfirmationAdapter;
 import org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationAuditPublisher;
 import org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationEvidenceTracker;
+import org.apollo.oauth.iam.authorization.application.sensitive.ApolloSensitiveOperationPolicy;
 import org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationGuard;
 import org.apollo.oauth.iam.authorization.interfaces.IamSignKeyController;
 import org.apollo.oauth.administration.oauth.application.model.ApplicationClientSecretIssueDTO;
@@ -89,7 +90,7 @@ class SensitiveOperationP0GuardCoverageTest {
         when(currentTenantProvider.currentTenantId()).thenReturn("master");
         guard = new SensitiveOperationGuard(adapter, tracker,
                 mock(SensitiveOperationAuditPublisher.class), identityProvider,
-                currentTenantProvider);
+                currentTenantProvider, mock(ApolloSensitiveOperationPolicy.class));
     }
 
     private static ApplicationVO applicationVO(long id, String appId) {

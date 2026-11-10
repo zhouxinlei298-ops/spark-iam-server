@@ -108,3 +108,4 @@ org.apollo.oauth.iam.authorization.interfaces.VerificationCredentialController	@
 org.apollo.oauth.iam.telemetry.interfaces.BffTenantSwitchSecurityAuditIngressController	@RequestMapping("/internal/security-audit/events")
 org.apollo.oauth.iam.telemetry.interfaces.IamObservabilityEventController	@RequestMapping("/admin/observability/iam-observability-event") | @PostMapping("/page") | @GetMapping("/getById")
 org.apollo.oauth.iam.telemetry.interfaces.SecurityAuditOutboxController	@RequestMapping("/admin/platform/security-audit-outbox") | @GetMapping("/metrics")
+org.apollo.oauth.iam.authorization.interfaces.TrustedLogoutIntentController	@RequestMapping("/internal/logout-intents")

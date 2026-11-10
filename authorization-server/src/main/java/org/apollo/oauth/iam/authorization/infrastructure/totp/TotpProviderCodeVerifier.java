@@ -40,4 +40,12 @@ public class TotpProviderCodeVerifier implements TotpCodeVerifier {
     public boolean verify(String secret, int code) {
         return mfaProvider.verifyBySecret(secret, code);
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public long replayWindowMillis() {
+        return mfaProvider.replayWindowMillis();
+    }
 }

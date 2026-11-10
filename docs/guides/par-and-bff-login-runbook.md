@@ -109,7 +109,7 @@ BFF 登录意图在 PAR 快照外单独保存：`prompt=login` / `prompt=consent
 | 启动直接失败（声明强制 PAR） | `require-pushed-authorization-requests=true` | 启动失败 | 授权端点尚未消费前不得声明强制 PAR，保持 `false` |
 | 客户端构造失败 | `require-par=true` 但缺 `par-endpoint` | 启动失败 | 补齐端点或先去掉 `require-par` |
 
-BFF 侧排障要点：`storage-mode=in-memory` 而未设 `spark-iam.bff.allow-in-memory=true` 会启动失败（多实例会随机丢事务）；
+BFF 侧排障要点：`storage-mode=memory`（旧值 `in-memory` 需迁移）而未设 `spark-iam.bff.allow-in-memory=true` 会启动失败（多实例会随机丢事务）；
 回调失败优先看 login transaction 是否在同一 Redis 中、TTL 是否被清理策略提前淘汰。
 
 ## 6. 回滚

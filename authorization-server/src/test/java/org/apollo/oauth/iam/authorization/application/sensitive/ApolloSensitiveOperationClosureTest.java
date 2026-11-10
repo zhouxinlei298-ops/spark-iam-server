@@ -117,7 +117,9 @@ class ApolloSensitiveOperationClosureTest {
 
         ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
         verify(valueOperations).set(anyString(), json.capture(), any(Duration.class));
-        when(redisTemplate.execute(any(RedisScript.class), any(java.util.List.class)))
+        when(redisTemplate.execute(any(RedisScript.class), any(java.util.List.class),
+                        any(Object.class), any(Object.class), any(Object.class),
+                        any(Object.class), any(Object.class), any(Object.class)))
                 .thenReturn(json.getValue(), (String) null);
 
         OperationConfirmationEvidence consumed = store.consume(TenantId.of("tenant-a"), "user-1",
@@ -127,7 +129,9 @@ class ApolloSensitiveOperationClosureTest {
 
         assertFalse(store.consume(TenantId.of("tenant-a"), "user-1", "SQL_WORK_ORDER_EXECUTE",
                 "operation-1", "hash-1", NOW).isPresent());
-        when(redisTemplate.execute(any(RedisScript.class), any(java.util.List.class)))
+        when(redisTemplate.execute(any(RedisScript.class), any(java.util.List.class),
+                        any(Object.class), any(Object.class), any(Object.class),
+                        any(Object.class), any(Object.class), any(Object.class)))
                 .thenReturn(json.getValue());
         assertFalse(store.consume(TenantId.of("tenant-a"), "other-user", "SQL_WORK_ORDER_EXECUTE",
                 "operation-1", "hash-1", NOW).isPresent());

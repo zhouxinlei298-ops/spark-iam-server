@@ -54,6 +54,10 @@ public class ApplicationClientPolicy implements Serializable {
     @TableField("token_endpoint_auth_method")
     private String tokenEndpointAuthMethod;
 
+    @ApiModelProperty("退出确认策略")
+    @TableField("logout_confirmation_policy")
+    private String logoutConfirmationPolicy;
+
     @ApiModelProperty("主体类型")
     @TableField("subject_type")
     private String subjectType;

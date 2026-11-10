@@ -1,11 +1,11 @@
 package org.apollo.oauth.bff.infrastructure.security;
 
+import com.github.sparkzxl.iam.bff.BffLogoutTransaction;
 import org.apollo.oauth.bff.domain.port.BffLogoutTransactionStore;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * <p>
@@ -19,50 +19,56 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class InMemoryBffLogoutTransactionStore implements BffLogoutTransactionStore {
 
-    private final ConcurrentHashMap<String, Entry> entries = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, BffLogoutTransaction> entries = new ConcurrentHashMap<>();
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
+    /** 旧的二元字段入口，使用框架快照契约保存。 */
+    @Deprecated
     public void save(String state, String browserBinding, Duration ttl) {
-        entries.entrySet().removeIf(item -> !item.getValue().expires.isAfter(Instant.now()));
-        if (entries.putIfAbsent(state, new Entry(browserBinding, Instant.now().plus(ttl))) != null) {
+        if (ttl == null || ttl.isZero() || ttl.isNegative()) {
+            entries.entrySet().removeIf(item -> !item.getValue().isActive(Instant.now()));
+            return;
+        }
+        Instant createdAt = Instant.now();
+        Instant expiresAt = createdAt.plus(ttl);
+        entries.entrySet().removeIf(item -> !item.getValue().isActive(createdAt));
+        if (entries.putIfAbsent(state, new BffLogoutTransaction(state, browserBinding, createdAt, expiresAt)) != null) {
             throw new IllegalStateException("Logout transaction collision");
         }
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
-    public boolean consume(String state, String browserBinding) {
-        AtomicBoolean consumed = new AtomicBoolean();
-        entries.computeIfPresent(state, (id, entry) -> {
-            if (!entry.expires.isAfter(Instant.now())) {
-                return null;
-            }
-            if (!entry.browserBinding.equals(browserBinding)) {
-                return entry;
-            }
-            consumed.set(true);
-            return null;
-        });
-        return consumed.get();
+    public void saveIfAbsent(BffLogoutTransaction transaction, Duration ttl) {
+        if (transaction == null || ttl == null || ttl.isNegative() || ttl.isZero()
+                || !transaction.expiresAt().isAfter(Instant.now())) {
+            throw new IllegalArgumentException("active logout transaction and positive ttl are required");
+        }
+        entries.entrySet().removeIf(item -> !item.getValue().isActive(Instant.now()));
+        if (entries.putIfAbsent(transaction.state(), transaction) != null) {
+            throw new IllegalStateException("Logout transaction collision");
+        }
     }
 
-    /**
-     * 不可变的浏览器绑定与到期时间，供原子消费使用。
-      * @author zhouxinlei
-      * @since 2026-10-23
-     */
-    private static final class Entry {
-        private final String browserBinding;
-        private final Instant expires;
+    /** 旧的二元消费入口，成功时消费完整框架快照。 */
+    public boolean consume(String state, String browserBinding) {
+        return consume(state, browserBinding, Instant.now()).isPresent();
+    }
 
-        Entry(String browserBinding, Instant expires) {
-            this.browserBinding = browserBinding;
-            this.expires = expires;
+    @Override
+    public java.util.Optional<BffLogoutTransaction> consume(String state, String browserBinding, Instant now) {
+        if (state == null || browserBinding == null || now == null) {
+            return java.util.Optional.empty();
         }
+        final BffLogoutTransaction[] consumed = new BffLogoutTransaction[1];
+        entries.computeIfPresent(state, (id, entry) -> {
+            if (!entry.isActive(now)) {
+                return null;
+            }
+            if (!entry.browserBindingHash().equals(browserBinding)) {
+                return entry;
+            }
+            consumed[0] = entry;
+            return null;
+        });
+        return java.util.Optional.ofNullable(consumed[0]);
     }
 }

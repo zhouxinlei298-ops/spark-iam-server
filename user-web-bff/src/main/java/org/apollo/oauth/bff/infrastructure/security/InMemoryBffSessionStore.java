@@ -110,6 +110,20 @@ public final class InMemoryBffSessionStore implements BffSessionStore {
     }
 
     @Override
+    public boolean updateSessionIfSame(BffSession expected, BffSession replacement) {
+        if (expected == null || replacement == null || expected.sessionId() == null
+                || !expected.sessionId().equals(replacement.sessionId())) {
+            return false;
+        }
+        return sessions.computeIfPresent(expected.sessionId(), (key, current) -> {
+            if (!current.isSessionActive(Instant.now()) || !sameTokenState(current, expected)) {
+                return current;
+            }
+            return replacement.isSessionActive(Instant.now()) ? replacement : current;
+        }) == replacement;
+    }
+
+    @Override
     public Optional<BffSession> findSession(String sessionId) {
         BffSession session = sessionId == null ? null : sessions.get(sessionId);
         if (session == null || !session.isSessionActive(Instant.now())) {
@@ -157,6 +171,28 @@ public final class InMemoryBffSessionStore implements BffSessionStore {
                 }
             }
         }
+    }
+
+    @Override
+    public boolean removeSessionIfSame(BffSession expected) {
+        if (expected == null || expected.sessionId() == null) {
+            return false;
+        }
+        BffSession current = sessions.get(expected.sessionId());
+        if (current == null || !sameTokenState(current, expected)) {
+            return false;
+        }
+        if (!sessions.remove(expected.sessionId(), current)) {
+            return false;
+        }
+        Set<String> indexed = subjectIndex.get(current.subject());
+        if (indexed != null) {
+            indexed.remove(current.sessionId());
+            if (indexed.isEmpty()) {
+                subjectIndex.remove(current.subject(), indexed);
+            }
+        }
+        return true;
     }
 
     /**

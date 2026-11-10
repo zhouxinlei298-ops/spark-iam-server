@@ -20,15 +20,15 @@ class BffStorageModeContractValidatorTest {
     @Test
     void rejectsInMemoryWithoutExemption() {
         IllegalStateException failure = assertThrows(IllegalStateException.class,
-                () -> new BffStorageModeContractValidator(StorageMode.IN_MEMORY, false));
+                () -> new BffStorageModeContractValidator(StorageMode.MEMORY, false));
 
-        assertTrue(failure.getMessage().contains(BffStorageModeContractValidator.ALLOW_IN_MEMORY_PROPERTY),
+        assertTrue(failure.getMessage().contains(BffStorageModeContractValidator.ALLOW_MEMORY_MODE_PROPERTY),
                 failure.getMessage());
     }
 
     @Test
     void acceptsInMemoryWithExplicitExemption() {
-        assertDoesNotThrow(() -> new BffStorageModeContractValidator(StorageMode.IN_MEMORY, true));
+        assertDoesNotThrow(() -> new BffStorageModeContractValidator(StorageMode.MEMORY, true));
     }
 
     @Test

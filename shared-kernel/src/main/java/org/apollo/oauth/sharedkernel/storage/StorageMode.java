@@ -7,6 +7,6 @@ package org.apollo.oauth.sharedkernel.storage;
  * @since 2026-07-24
  */
 public enum StorageMode {
-    IN_MEMORY,
+    MEMORY,
     REDIS
 }

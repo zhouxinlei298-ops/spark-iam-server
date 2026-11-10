@@ -88,6 +88,21 @@ class ApolloWebAuthnCredentialStoreTest {
         assertThatNoException().isThrownBy(() -> store.updateAuthenticationState(state));
     }
 
+    /** 零计数设备必须允许以 0 计数继续更新，不能被严格递增规则误拒。 */
+    @Test
+    void zeroCountCredentialAuthenticationStateIsPersisted() {
+        ApolloWebAuthnCredentialStore store = new ApolloWebAuthnCredentialStore(mapper,
+                Clock.fixed(Instant.parse("2026-10-06T01:00:00Z"), ZoneId.systemDefault()));
+        com.github.sparkzxl.iam.webauthn.WebAuthnAuthenticationState state =
+                new com.github.sparkzxl.iam.webauthn.WebAuthnAuthenticationState("tenant-a",
+                        new byte[]{1}, 0L, false);
+        when(mapper.updateAuthenticationState(org.mockito.ArgumentMatchers.eq("tenant-a"),
+                org.mockito.ArgumentMatchers.eq("AQ"), org.mockito.ArgumentMatchers.eq(0L),
+                org.mockito.ArgumentMatchers.eq(false), any())).thenReturn(1);
+
+        assertThatNoException().isThrownBy(() -> store.updateAuthenticationState(state));
+    }
+
     private static PasskeyCredentialEntity entity(long id, byte[] userHandle) {
         byte[] credentialId = new byte[16];
         credentialId[15] = (byte) id;

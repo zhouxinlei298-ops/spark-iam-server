@@ -171,7 +171,7 @@ class SensitiveOperationRedisLocalE2ETest {
                 policy, adapter, factorService, auditPublisher, identityProvider,
                 currentTenantProvider, (type, reference) -> java.util.Optional.empty(), Clock.systemUTC());
         guard = new SensitiveOperationGuard(adapter, evidenceTracker, auditPublisher,
-                identityProvider, currentTenantProvider);
+                identityProvider, currentTenantProvider, policy);
 
         lenient().when(factorService.availablePossessionMethods(eq(HOME_TENANT), anyLong()))
                 .thenReturn(new LinkedHashSet<>(java.util.Arrays.asList("TOTP", "WEBAUTHN")));

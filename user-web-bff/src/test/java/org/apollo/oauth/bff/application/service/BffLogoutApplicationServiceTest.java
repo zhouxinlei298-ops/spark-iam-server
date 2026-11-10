@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.core.user.IdentityPrincipal;
+import com.github.sparkzxl.iam.bff.BffLogoutTransaction;
 import com.github.sparkzxl.iam.oauth2.client.registration.OAuth2ClientRegistration;
 import com.github.sparkzxl.iam.oidc.client.flow.OidcClientRegistration;
 import com.github.sparkzxl.iam.oidc.client.flow.OidcClientRegistrationRepository;
@@ -64,11 +65,11 @@ class BffLogoutApplicationServiceTest {
     @BeforeEach
     void setup() {
         doAnswer(call -> {
-            storedStates.save(call.getArgument(0), call.getArgument(1), call.getArgument(2));
+            storedStates.saveIfAbsent(call.getArgument(0), call.getArgument(1));
             return null;
-        }).when(transactions).save(anyString(), anyString(), any());
-        when(transactions.consume(anyString(), anyString())).thenAnswer(call ->
-                storedStates.consume(call.getArgument(0), call.getArgument(1)));
+        }).when(transactions).saveIfAbsent(any(BffLogoutTransaction.class), any());
+        when(transactions.consume(anyString(), anyString(), any())).thenAnswer(call ->
+                storedStates.consume(call.getArgument(0), call.getArgument(1), call.getArgument(2)));
         properties.setCookieSecure(false);
         properties.setCookieName("BFF_LOCAL");
         DeploymentContract contract = new DeploymentContract("https://web.example.com", "http://127.0.0.1:8701",
@@ -108,7 +109,7 @@ class BffLogoutApplicationServiceTest {
         assertThat(service.callback(state, callback, completed).getHeaders().getLocation()).isEqualTo(SIGNED_OUT_URI);
         assertThat(completed.getHeaders("Set-Cookie")).hasSize(1);
         assertThat(completed.getHeader("Set-Cookie")).contains("Max-Age=0").doesNotContain("result");
-        assertThat(transactions.consume(state, bound.getValue())).isFalse();
+        assertThat(storedStates.consume(state, bound.getValue())).isFalse();
         assertThat(service.callback(state, callback, new MockHttpServletResponse()).getHeaders().getLocation())
                 .isEqualTo(SIGNED_OUT_URI);
         verify(sessions, times(1)).removeSession("session");
@@ -124,7 +125,7 @@ class BffLogoutApplicationServiceTest {
         MockHttpServletResponse rejected = new MockHttpServletResponse();
         assertThat(service.callback(state, wrongBrowser, rejected).getHeaders().getLocation()).isEqualTo(SIGNED_OUT_URI);
         assertThat(rejected.getHeaders("Set-Cookie")).isEmpty();
-        assertThat(transactions.consume(state, bound.getValue())).isTrue();
+        assertThat(storedStates.consume(state, bound.getValue())).isTrue();
     }
 
     @Test
@@ -134,7 +135,7 @@ class BffLogoutApplicationServiceTest {
         assertThat(service.callback(null, new MockHttpServletRequest(), new MockHttpServletResponse())
                 .getHeaders().getLocation()).isEqualTo(SIGNED_OUT_URI);
         verify(sessions, never()).removeSession(anyString());
-        verify(transactions, never()).save(anyString(), anyString(), any());
+        verify(transactions, never()).saveIfAbsent(any(BffLogoutTransaction.class), any());
     }
 
     @Test
@@ -144,13 +145,14 @@ class BffLogoutApplicationServiceTest {
         assertThat(service.initiate(authenticatedRequest(), response).getBody())
                 .containsEntry("logoutUri", SIGNED_OUT_URI.toString());
         verify(sessions).removeSession("session");
-        verify(transactions, never()).save(anyString(), anyString(), any());
+        verify(transactions, never()).saveIfAbsent(any(BffLogoutTransaction.class), any());
         assertThat(response.getHeaders("Set-Cookie")).hasSize(1);
     }
 
     @Test
     void callbackStorageFailureStillLogsOutLocallyAndReturnsNeutralPage() {
-        doThrow(new IllegalStateException("unavailable")).when(transactions).save(anyString(), anyString(), any());
+        doThrow(new IllegalStateException("unavailable")).when(transactions)
+                .saveIfAbsent(any(BffLogoutTransaction.class), any());
         MockHttpServletResponse response = new MockHttpServletResponse();
         assertThat(service.initiate(authenticatedRequest(), response).getBody())
                 .containsEntry("logoutUri", SIGNED_OUT_URI.toString());

@@ -150,33 +150,37 @@ class AdministrationCredentialVerificationAuthenticatorTest {
     }
 
     @Test
-    void lockedAccountWithCorrectPasswordReturnsLockedAfterCredentialProof() {
+    void lockedCredentialIdentifierReturnsLockedWithoutReadingOrVerifyingThePassword() {
         when(protection.isLocked()).thenReturn(true);
         when(protection.lockRemainingSeconds()).thenReturn(65L);
-        when(userRepository.getCredentialVerificationSubject("tenant-a", "alice"))
-                .thenReturn(user("tenant-a", "correct-password"));
 
         CredentialVerificationResult result = authenticator.authenticate(request());
 
         assertFalse(result.isAuthenticated());
         assertEquals(CredentialVerificationResult.Reason.ACCOUNT_LOCKED, result.reason());
         assertEquals(65L, result.retryAfterSeconds());
+        verify(userRepository, never()).getCredentialVerificationSubject(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString());
         verify(protection, never()).recordFailure();
         verify(protection, never()).recordSuccess();
     }
 
     @Test
-    void lockedAccountWithWrongPasswordStaysGenericAndPasswordStillCounts() {
-        when(userRepository.getCredentialVerificationSubject("tenant-a", "alice"))
-                .thenReturn(user("tenant-a", "correct-password"));
+    void lockedCredentialIdentifierReturnsTheSameTemporaryStateForAnyPassword() {
+        when(protection.isLocked()).thenReturn(true);
+        when(protection.lockRemainingSeconds()).thenReturn(65L);
 
         CredentialVerificationResult result = authenticator.authenticate(
                 request("alice", "wrong-password"));
 
         assertFalse(result.isAuthenticated());
-        assertEquals(CredentialVerificationResult.Reason.INVALID_PASSWORD, result.reason());
-        verify(protection).recordFailure();
-        verify(loginAuditApplicationService).recordPasswordFailure(42L, "tenant-a");
+        assertEquals(CredentialVerificationResult.Reason.ACCOUNT_LOCKED, result.reason());
+        assertEquals(65L, result.retryAfterSeconds());
+        verify(userRepository, never()).getCredentialVerificationSubject(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString());
+        verify(protection, never()).recordFailure();
+        verify(loginAuditApplicationService, never()).recordPasswordFailure(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
     }
 
     /** 原密码验证后发生重置时，身份仍保留原读取的世代，不能靠再次取用户升级。 */
