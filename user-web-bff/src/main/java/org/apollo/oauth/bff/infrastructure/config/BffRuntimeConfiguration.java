@@ -406,19 +406,23 @@ public class BffRuntimeConfiguration {
             name = "enabled", havingValue = "true")
     @ConditionalOnMissingBean(SensitiveOperationInvalidationClient.class)
     public SensitiveOperationInvalidationClient sensitiveOperationInvalidationClient(
-            BffSensitiveOperationInvalidationProperties properties) {
+            BffSensitiveOperationInvalidationProperties properties,
+            // 与授权服务器同键读取：BFF 不依赖 AS 内部类型（模块隔离），也不再复制一份 token 配置。
+            @org.springframework.beans.factory.annotation.Value(
+                    "${spark-iam.sensitive-operation.context-invalidation.service-token:}") String sharedServiceToken) {
         URI invalidationUri = properties.getInvalidationUri();
         if (!isSecureAuditIngressUri(invalidationUri)) {
             throw new IllegalStateException(
                     "BFF sensitive operation invalidation URI must use HTTPS or local loopback HTTP");
         }
-        if (StringUtils.isBlank(properties.getServiceToken())) {
-            throw new IllegalStateException(
-                    "BFF sensitive operation invalidation service token is not configured");
+        // 凭据与授权服务器同键（同一 Spring 环境）：删除 BFF 侧重复配置项。
+        String serviceToken = sharedServiceToken;
+        if (StringUtils.isBlank(serviceToken)) {
+            throw new IllegalStateException("BFF sensitive operation invalidation service token is not configured "
+                    + "(spark-iam.sensitive-operation.context-invalidation.service-token)");
         }
         return new RestTemplateSensitiveOperationInvalidationClient(invalidationUri,
-                properties.getServiceToken(), properties.getConnectTimeout(),
-                properties.getReadTimeout());
+                serviceToken, properties.getConnectTimeout(), properties.getReadTimeout());
     }
 
     /**

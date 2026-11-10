@@ -8,7 +8,7 @@
 | 配置 | 要求 |
 | --- | --- |
 | `spark-iam.interaction-completion.service-token` = apollo `ENTERPRISE_CERTIFICATION_GATE_SERVICE_TOKEN` | 同值，≥32 字节 |
-| `spark-iam.sensitive-operation.context-invalidation.service-token` = `spark-iam.bff.sensitive-operation-invalidation.service-token` | 同值，≥32 字节 |
+| `spark-iam.sensitive-operation.context-invalidation.service-token`（BFF 直接读取同键，不再单独配置） | 同值，≥32 字节 |
 
 生成：`python3 -c "import base64,secrets;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).rstrip(b'=').decode())"`
 
