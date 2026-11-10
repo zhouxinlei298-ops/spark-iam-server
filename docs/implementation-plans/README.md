@@ -118,8 +118,9 @@
 | --- | --- | --- |
 | 053 | [AI 对抗式代码审计计划（已执行）](053-ai-adversarial-code-audit-20261104.md) | run-2 已执行；1 confirmed + 7 needs-validation + 3 rejected；产物见 [docs/security/ai-audit-20261104](../security/ai-audit-20261104/README.md)；修复与 Path 计划在 pending 0011/0012。 |
 
-## 054：可信单点退出与 BFF 退出事务
+## 054：标准 OIDC 退出收敛
 
 | 编号 | 文档 | 当前用途 / 限制 |
 | --- | --- | --- |
-| 054 | [可信 SSO 退出与多实例确认方案](trusted-sso-logout-intent-plan-20261106.md) | 推进中：intent 模型/store、固定会话撤销契约、BFF logout transaction 和显式 intent 失败关闭已有定向单测；共享确认存储、原会话执行器、真实 Redis/Cluster、浏览器/集群验收未完成，免确认保持关闭。 |
+| 054 | [标准 OIDC RP-Initiated Logout 收敛方案](054-standard-oidc-logout-plan-20261110.md) | **已实施（本地提交，未推送、未生产验收）**：确认策略收敛为 `CONFIRMATION_REQUIRED` / `CONFIRMATION_NOT_REQUIRED`；免确认由 `id_token_hint` 的 `sub`+`sid` 绑定当前 SSO 会话；删除 `logout_intent` 参数、HMAC 票据与 `/internal/logout-intents`；BFF 改为标准 RP 并在服务端会话保存 ID Token；迁移脚本 0012（MySQL/PostgreSQL）。 |
+| — | [可信 SSO 退出与多实例确认方案（已废弃）](trusted-sso-logout-intent-plan-20261106.md) | 历史设计，被 054 取代；`logout_intent`/票据机制已从代码删除，仅保留共享确认存储、会话代际绑定与 BFF 退出事务等被 054 继承的内容。 |

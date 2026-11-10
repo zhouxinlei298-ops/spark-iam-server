@@ -7,11 +7,13 @@
 
 | 配置 | 要求 |
 | --- | --- |
-| `spark-iam.logout-intent.service-token` = `spark-iam.bff.logout-intent-service-token` | 同值，≥32 字节 |
 | `spark-iam.interaction-completion.service-token` = apollo `ENTERPRISE_CERTIFICATION_GATE_SERVICE_TOKEN` | 同值，≥32 字节 |
 | `spark-iam.sensitive-operation.context-invalidation.service-token` = `spark-iam.bff.sensitive-operation-invalidation.service-token` | 同值，≥32 字节 |
 
 生成：`python3 -c "import base64,secrets;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).rstrip(b'=').decode())"`
+
+> 2026-11-10 起退出改为标准 OIDC（`id_token_hint` + `sid` 绑定），**不需要** `spark-iam.logout-intent.service-token`
+> 与 `spark-iam.bff.logout-intent-service-token`；Nacos 残留键可清理，不配也不影响启动。
 
 ## 2. 数据库（生产执行前先备份五表）
 
@@ -82,9 +84,9 @@ SELECT app_id, tenant_id, resource_indicator FROM sys_application_resource_bindi
 | # | 项 | 期望 |
 | --- | --- | --- |
 | 1 | health | 200，无 ERROR 启动日志 |
-| 2 | 策略 | master=CONFIRMATION_REQUIRED，其余 TRUSTED_INTENT_ALLOWED |
+| 2 | 策略 | 无 `TRUSTED_INTENT_ALLOWED` 残留；列默认 `CONFIRMATION_NOT_REQUIRED`；master 按裁决配置 |
 | 3 | 管理写接口 | 200（不再 403） |
-| 4 | 退出确认 | master 需确认；其他应用免确认 |
+| 4 | 退出 | master 免确认（BFF 带 hint → 302 回调 → `/tenant/master/signed-out`）；无 hint 直连 `/oauth/logout` 返回 `invalid_request` |
 | 5 | SDK 面 | 绑定 client 令牌可访问；未绑定 client 拒绝 |
 | 6 | 内省 | 协议档案开关生效 |
 | 7 | 日志 | 无 `MISSING_BEARER`/`POLICY_DISABLED`/`invalid_target`/`DuplicateKeyException` |

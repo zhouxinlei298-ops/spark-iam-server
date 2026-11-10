@@ -1,6 +1,11 @@
 # RP-Initiated Logout 实施契约与环境验收
 
 > 文档有效性（2026-10-19）：有效专项 / 契约或操作参考；具体完成状态须结合本页较新记录与当前源码。旧轮次的提交、环境与测试状态保留为历史证据，不自动代表当前状态。
+>
+> **2026-11-10 补充**：BFF 退出请求改为标准四参数（`client_id` / `id_token_hint` /
+> `post_logout_redirect_uri` / `state`），见 [054](054-standard-oidc-logout-plan-20261110.md)。
+> 下文「不传 ID Token hint、Provider 必须显示确认页」只对 `CONFIRMATION_REQUIRED` 的 client 成立；
+> 回调端点、事务 Cookie、撤销顺序与网关放行要求不变。
 > 当前事实见 [基线核对](../verification/current-document-baseline-20261019.md)，环境门禁见 [验收台账](../deploy/current-environment-acceptance-20261019.md)。
 
 日期：2026-10-09。状态：已实现并通过本地定向验证，目标环境未验收；2026-10-15 回填：`spark-iam` 侧退出能力已提交，其余仓库提交状态按各仓库核对。

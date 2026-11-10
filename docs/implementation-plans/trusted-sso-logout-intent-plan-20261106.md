@@ -1,5 +1,18 @@
 
-# Spark IAM 可信单点退出方案计划
+# Spark IAM 可信单点退出方案计划（已废弃）
+
+> **状态：已废弃 / 被取代（2026-11-10）**
+>
+> 本方案提出的自定义可信退出意图与 HMAC 票据（`logout_intent`、`/internal/logout-intents`、
+> `TrustedLogoutIntent*`、`LogoutTicketCodec`）已从代码与配置中删除，退出收敛为标准
+> OIDC RP-Initiated Logout + `id_token_hint`（`sub`/`sid` 绑定当前 SSO 会话）。
+> 权威设计见 [`054-standard-oidc-logout-plan-20261110.md`](054-standard-oidc-logout-plan-20261110.md)。
+>
+> 本文件仅作历史记录：其中共享 Redis 确认存储、确认凭据浏览器绑定、原会话/代际绑定、
+> `PROCESSING` 租约与恢复调度、BFF 退出事务与 `/tenant/:tenant/signed-out` 展示上下文
+> 被 054 保留；`logout_intent` 参数、票据签发/校验、服务凭据与客户端白名单已作废。
+> 下文所有关于「免确认由 intent 完成」「默认 `TRUSTED_INTENT_ALLOWED`」的描述均属历史，
+> 不代表当前行为。
 
 日期：2026-11-06
 

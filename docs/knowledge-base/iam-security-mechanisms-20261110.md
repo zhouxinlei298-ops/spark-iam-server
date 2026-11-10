@@ -1,7 +1,7 @@
 # SparkIAM 安全机制说明（问题 → 运作 → 代码链路）
 
 > 本文说明本次整改各项机制的**设计意图、运作方式与代码链路**，便于理解与后续维护。
-> 计划来源：0011（安全整改）、0012（Path）、trusted-sso-logout-intent；代码位置以类名为准。
+> 计划来源：0011（安全整改）、0012（Path）、054（标准 OIDC 退出，取代 trusted-sso-logout-intent）；代码位置以类名为准。
 
 ## 1. 管理面 Bearer 受众（A-01）
 
@@ -61,30 +61,39 @@
 
 **代码链路**：`SensitiveOperationFactorService` → `TotpReplayGuard`。
 
-## 7. 可信退出意图（trusted logout intent）
+## 7. 标准 OIDC 退出与免确认绑定（2026-11-10 取代可信意图）
 
-**解决什么问题**：BFF 退出必经 AS 退出确认页，打断“点击退出即完成”的体验；同时不能简单跳过确认（防退出 CSRF）。
+**解决什么问题**：BFF 退出必经 AS 确认页打断体验；同时不能简单跳过确认（防退出 CSRF 与旧 hint 重放）。
+自定义 `logout_intent` / HMAC 票据方案已删除，改为标准 OIDC RP-Initiated Logout。
 
 **运作机制**：
-1. BFF 退出时调用 AS 内部签发端点，携带服务 token + SSO 会话，得到一次性 `intentId`；
-2. BFF 把 `logout_intent` 拼进 end-session URI；
-3. AS 退出端点识别 intent：校验一次性领取、SSO 会话/代际绑定、客户端策略（DB 策略列 + 白名单）、post-logout 回调；
-4. 校验通过则撤销 SSO 会话并 302 回 BFF；失败回退确认页。
+1. BFF 在服务端会话保存登录时拿到的 ID Token（`apollo.idToken`），退出时作为 `id_token_hint`；
+2. 退出地址为标准四参数：`client_id` / `id_token_hint` / `post_logout_redirect_uri` / `state`；
+3. Provider 校验 hint：签名、`iss`、`aud` 含 `client_id`、`azp`（存在必须相等）、多值 `aud` 无 `azp` 拒绝；
+4. 策略为 `CONFIRMATION_NOT_REQUIRED` 时：hint 必填，并比对 `sub` 与 `sid` 与当前浏览器 SSO 会话一致，
+   一致后按 `sessionId + generation` 撤销该固定会话；不一致/缺失/无效一律 `invalid_request`，不降级确认页；
+5. 策略为 `CONFIRMATION_REQUIRED` 时：hint 缺失进共享 Redis 确认页，hint 无效 `invalid_request`；
+6. `sid` 由 Provider 在授权时从服务端 SSO 会话写入授权码证据，签发 ID Token 时写入，绝不来自请求参数。
 
 **代码链路**
-- 签发：server `TrustedLogoutIntentIssuer` → `LogoutConfirmationPolicyQuery`（策略）→ Redis 存储（框架 `RedisTrustedLogoutIntentStore`）；
-- 端点：server `TrustedLogoutIntentController`（`POST /internal/logout-intents`）；
-- 消费：framework `TrustedLogoutIntentConsumer`（校验→领取→撤销→完成/失败）；
-- BFF：`BffTrustedLogoutIntentClient`（签发、cookie 转发、失败回退）。
+- 策略：framework `LogoutConfirmationPolicy`（两值 + 旧值别名）→ server `LogoutConfirmationPolicyQuery`
+  → `LogoutConfirmationPolicyConfiguration`（DB 权威、失败关闭）；
+- 端点：framework 两代 `OidcLogoutEndpointController`（策略分派 + 绑定校验 + 固定会话撤销）；
+- sid：`SsoSessionAuthenticationFilter` → `IamWebRequestAttributes.SSO_SESSION_ID`
+  → `DefaultAuthorizationEndpointRequestConverter`（`authentication_session_id` 证据）
+  → `IdTokenClaimsBuilder`（`sid`）；
+- BFF：`BffSession.idToken` → `OidcEndSessionRequest.build(..., idTokenHint)` → `BffLogoutApplicationService`。
 
-**测试**：`TrustedLogoutIntentIssuerTest`、`TrustedLogoutIntentConfigurationTest`、`BffTrustedLogoutIntentClientTest`。
+**测试**：`OidcLogoutConfirmationFreeTest`（Boot2/Boot3 各 18）、`LogoutConfirmationPolicyConfigurationTest`、
+`BffLogoutApplicationServiceTest`、`IdTokenClaimsBuilderTest`、`DefaultAuthorizationEndpointRequestConverterTest`。
 
 ## 8. 退出确认策略与版本（H06）
 
 **解决什么问题**：不同 client 需要不同退出策略（master 需确认、其他应用免确认）；策略变更后旧确认记录不可复用。
 
 **运作机制**：
-- 策略来源：`sys_application_client_policy.logout_confirmation_policy`（默认 `TRUSTED_INTENT_ALLOWED`，master `CONFIRMATION_REQUIRED`）；
+- 策略来源：`sys_application_client_policy.logout_confirmation_policy`
+  （`CONFIRMATION_REQUIRED` / `CONFIRMATION_NOT_REQUIRED`；无行默认免确认，master 由迁移脚本置为免确认；旧值 `TRUSTED_INTENT_ALLOWED` 仅过渡解析）；
 - 确认记录携带 `policyVersion`（策略枚举名），`claim`/`complete` 比较当前策略，旧记录/跨版本拒绝（fail-closed）；
 - Redis Lua 条件内比较版本，保证原子性。
 

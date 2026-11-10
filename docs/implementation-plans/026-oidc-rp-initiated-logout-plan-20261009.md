@@ -1,6 +1,11 @@
 # OIDC 客户端退出与管理端退出落点实施计划
 
 > 文档有效性（2026-10-19）：有效专项 / 契约或操作参考；具体完成状态须结合本页较新记录与当前源码。旧轮次的提交、环境与测试状态保留为历史证据，不自动代表当前状态。
+>
+> **2026-11-10 补充**：退出确认策略与标准参数已按 [054](054-standard-oidc-logout-plan-20261110.md) 收敛——
+> BFF 现在携带服务端保存的 `id_token_hint`，`CONFIRMATION_NOT_REQUIRED` 的 client 可免确认，
+> 自定义 `logout_intent`/票据机制已删除。本页关于「不带 hint、必须确认」的描述只适用
+> `CONFIRMATION_REQUIRED` 的 client；确认事务、回调与 `/signed-out` 落点契约不变。
 > 当前事实见 [基线核对](../verification/current-document-baseline-20261019.md)，环境门禁见 [验收台账](../deploy/current-environment-acceptance-20261019.md)。
 
 日期：2026-10-09

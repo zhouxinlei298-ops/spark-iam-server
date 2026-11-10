@@ -1,0 +1,149 @@
+# 054 标准 OIDC RP-Initiated Logout 收敛方案（2026-11-10）
+
+> 状态：**已实施**（框架 + 宿主 + 前端本地提交，未推送、未做生产验收）。
+> 取代：[`trusted-sso-logout-intent-plan-20261106.md`](trusted-sso-logout-intent-plan-20261106.md)（可信退出意图 / HMAC 票据方案，已删除）。
+> 关联：[026](026-oidc-rp-initiated-logout-plan-20261009.md)（退出事务与 `/signed-out` 落点）、
+> [027](027-oidc-rp-initiated-logout-contract-20261009.md)（BFF 退出 HTTP 契约）、
+> [0011 安全整改](../pending/0011-security-remediation-plan-20261105.md)。
+
+## 1. 目标与裁决
+
+把退出收敛为标准 OIDC RP-Initiated Logout，删除自定义可信退出意图与 HMAC 票据：
+
+| 参数 | 来源 | 说明 |
+| --- | --- | --- |
+| `client_id` | RP 登记 | 与 `id_token_hint` 的 `aud`/`azp` 交叉校验 |
+| `id_token_hint` | RP 服务端会话保存的 ID Token | 免确认策略下必填；证明请求方就是当前 SSO 会话 |
+| `post_logout_redirect_uri` | RP 登记 | 必须与登记值精确匹配 |
+| `state` | RP 高熵随机值 | Provider 原样回传，不解释、不改写 |
+
+产品裁决：
+
+1. 三方应用接入标准 OIDC logout；
+2. `CONFIRMATION_NOT_REQUIRED` 的 client 可免确认退出；
+3. 免确认必须安全绑定当前 SSO 会话（`id_token_hint` 的 `sub` + `sid`）；
+4. 第一方管理端也走标准 logout，不再使用专用可信 ticket；
+5. `post_logout_redirect_uri` 继续精确匹配已登记值。
+
+## 2. 确认策略
+
+`LogoutConfirmationPolicy`（SparkIAM `iam-core`）收敛为两值：
+
+```text
+CONFIRMATION_REQUIRED      进入共享 Redis 确认页（浏览器绑定 + 一次性消费 + PROCESSING 租约/恢复）
+CONFIRMATION_NOT_REQUIRED  免确认，但必须提供并校验 id_token_hint
+```
+
+规则：
+
+1. 缺失、非法、未知值一律按 `CONFIRMATION_REQUIRED`（`fromProperty` 失败关闭）；
+2. 旧值 `TRUSTED_INTENT_ALLOWED` 只作为**过渡解析别名**读成 `CONFIRMATION_NOT_REQUIRED`，
+   枚举常量已删除，代码/文档不再用它表达免确认；
+3. 数据迁移见 §5，生产未执行；
+4. 宿主策略解析（`LogoutConfirmationPolicyConfiguration`）以 `sys_application_client_policy`
+   为唯一权威：DB 有合法值即采用；无策略行按产品默认 `CONFIRMATION_NOT_REQUIRED`；
+   DB 读取异常回落 `CONFIRMATION_REQUIRED`（失败关闭）。
+
+## 3. Provider 行为
+
+`GET/POST /oauth/logout`：
+
+1. 解析 `client_id` / `id_token_hint` / `post_logout_redirect_uri` / `state`；
+2. 解析客户端与策略（客户端不可读时按 `CONFIRMATION_REQUIRED`，后续 redirect 策略仍渲染 `invalid_client`）；
+3. 有 `id_token_hint` → 校验签名、`iss`、`aud` 包含 `client_id`、`azp`（存在时必须相等）、
+   多值 `aud` 无 `azp` 拒绝；`client_id` 缺省时用 hint 推导（`azp` 优先，否则单一 `aud`）；
+4. `post_logout_redirect_uri` 精确匹配登记值，`state` 原样回传；
+5. 策略分派：
+   - `CONFIRMATION_NOT_REQUIRED`：hint 缺失 → `invalid_request`（不回退确认页）；hint 无效 →
+     `invalid_request`；hint 有效 → 解析当前浏览器 SSO 会话并比对 `sub` 与 `sid`，一致后按
+     `sessionId + generation` 撤销该固定会话；无当前会话按幂等成功回跳；
+   - `CONFIRMATION_REQUIRED`：hint 缺失 → 确认页；hint 提供但无效 → `invalid_request`；
+     确认页提交后按快照中的原会话/代际撤销。
+6. 会话解析或撤销不可用 → 受控 5xx，不静默跳过、不伪造成功；
+7. 跳转响应统一 `Cache-Control: no-store` + `Referrer-Policy: no-referrer`；
+8. Discovery 继续暴露 `end_session_endpoint`（issuer + `/oauth/logout`）；
+9. ID Token 写入 `sid`：来自授权时服务端解析的 SSO 会话，随授权码证据保存，刷新令牌沿用；
+   绝不来自请求参数。
+
+Boot2（javax）与 Boot3（jakarta）两条发行线逐行同构，各有 18 个免确认/确认协议用例。
+
+## 4. BFF 行为（`user-web-bff`）
+
+1. 登录回调把 `id_token` 只写入服务端会话（Redis 属性 `apollo.idToken`），不下发浏览器、不写日志；
+2. `POST /bff/logout-oidc` 用 `OidcEndSessionRequest.build(registration, state, idToken)` 构造标准退出地址；
+3. 先本地撤销会话，成功后才创建退出事务（state + 浏览器绑定 + `displayTenant` + TTL）并返回 `{logoutUri}`；
+   本地撤销失败 → 503，不创建事务、不跳 Provider、不宣称已退出；
+4. 会话没有 ID Token（滚动升级前的存量会话）→ 只本地退出并回中性/展示租户退出页，记 WARN；
+5. `GET /bff/logout-callback` 匿名、state + 浏览器绑定原子消费；Redis 异常回中性页并记脱敏日志；
+6. 不读取、不转发 Provider SSO Cookie，不存在内部 intent 调用与票据参数。
+
+## 5. 数据库迁移
+
+新增脚本（编号 12，已登记 `scripts/sql/v2/execution-manifest.json`，人工门禁）：
+
+- `scripts/sql/v2/mysql/0012-standard-oidc-logout-policy.sql`
+- `scripts/sql/v2/postgresql/0012-standard-oidc-logout-policy.sql`
+
+内容：
+
+1. 幂等补列（历史库缺列时按最终定义创建）；
+2. `TRUSTED_INTENT_ALLOWED` → `CONFIRMATION_NOT_REQUIRED`；
+3. 列默认值改为 `CONFIRMATION_NOT_REQUIRED`，注释改为两值语义；
+4. `app_id = 'master'` 置为 `CONFIRMATION_NOT_REQUIRED`（第一方管理端免确认，依赖 hint + sid 绑定）；
+5. 前/后置校验（零残留旧值、默认值正确）与回滚语句。
+
+`varchar(32)` 足以保存 `CONFIRMATION_NOT_REQUIRED`（26 字符），未改长度。
+
+本地库 `apollo_local_iam` 已执行（执行前备份 `sys_application_client_policy_bak_20261110`），
+当前三行均为 `CONFIRMATION_NOT_REQUIRED`；dev 待随发布执行；**生产未执行**。
+`init/` 下环境脚本被 `.gitignore` 忽略，已同步为同语义新值（本地文件，不入库）。
+
+## 6. 删除清单
+
+框架（spark-iam）：
+
+- `TrustedLogoutIntent`、`TrustedLogoutIntentStore`、`InMemoryTrustedLogoutIntentStore`、`TrustedLogoutIntentValidator`
+- `TrustedLogoutIntentConsumer`、`TrustedLogoutTicketSecretProvider`、`LogoutTicketCodec`
+- `RedisTrustedLogoutIntentStore` 及其 store/schema 契约测试
+- `OAuth2ParameterNames.LOGOUT_INTENT`、`OidcLogoutRequest.logoutIntent`、`LogoutRequestAdapter.logoutIntent`
+- `TrustedLogoutIntentPolicyProvider` 更名 `LogoutConfirmationPolicyProvider`（能力保留）
+
+宿主（spark-iam-server）：
+
+- `TrustedLogoutIntentConfiguration`、`TrustedLogoutIntentProperties`、`TrustedLogoutIntentIssuer`、
+  `TrustedLogoutIntentController`、`TrustedLogoutIntentIssueRequest`、`BffTrustedLogoutIntentClient`
+- `/internal/logout-intents` 端点与 `spark-iam.logout-intent.*` 配置（Nacos 中残留键不再读取）
+
+保留：共享 Redis 确认 store、确认凭据浏览器绑定、原始请求快照、SSO 会话/代际绑定、
+`PROCESSING` 租约与恢复调度、BFF 回调事务、`/tenant/:tenant/signed-out` 展示上下文。
+
+## 7. 三方接入要点
+
+1. 登记 `post_logout_redirect_uri`（管理端「退出回调」），Provider 只做精确匹配；
+2. 退出地址：`{end_session_endpoint}?client_id=...&id_token_hint=...&post_logout_redirect_uri=...&state=...`；
+3. `id_token_hint` 取登录时获得的 ID Token（服务端保存，可过期，但不能伪造）；
+4. `state` 由 RP 生成并在回调校验，Provider 原样回传；
+5. 免确认（`CONFIRMATION_NOT_REQUIRED`）必须发送 `id_token_hint`，否则 Provider 返回 `invalid_request`；
+6. Front-Channel / Back-Channel Logout **未实现**：当前只保证 RP 主动发起 + 当前浏览器 SSO 会话撤销，
+   其他应用/设备会话不受影响；如后续需要全局登出，需单独立项（Back-Channel 需 RP 登记 `backchannel_logout_uri` 与 Token 传递契约）。
+
+## 8. 测试证据（本地，2026-11-10）
+
+- 框架：`iam-core` / `iam-web-core` / `iam-authorization-server` / `iam-redis` 全绿；
+  Boot2 `iam-spring-web` 291、Boot3 `iam-spring-web-jakarta` 291 全绿；
+  新增 `OidcLogoutConfirmationFreeTest`（两条发行线各 18 用例）。
+- 宿主：`authorization-server` + `user-web-bff` 全量见 §9；新增
+  `LogoutConfirmationPolicyConfigurationTest`、`BffLogoutApplicationServiceTest` 补 3 用例。
+- 前端：`signed-out` / 路由守卫 / 配置契约 4 个 spec 全绿。
+
+## 9. 未验证与风险
+
+1. **未做生产验收**；本地未启动应用做浏览器端到端（无 id_token_hint 的真实 ID Token 全链路）。
+2. 存量 BFF 会话（滚动升级前创建）没有 ID Token → 只本地退出；重登后恢复标准退出（会话 TTL 8h）。
+3. `CONFIRMATION_NOT_REQUIRED` 依赖 ID Token 的 `sid`；历史会话签发的 ID Token 无 `sid`，
+   以其为 hint 会得到 `invalid_request`（安全失败，不降级）。
+4. 多实例：确认 store 与退出事务均依赖共享 Redis（`storage-mode=redis`），不得用粘滞会话替代。
+5. 生产 `master` 免确认需运维确认 BFF 已发布本版本，否则旧 BFF 不带 hint 会得到 `invalid_request`。
+6. 既有失败（与本任务无关，干净树同样存在）：`BffSensitiveOperationInvalidationConfigTest`
+   （`bf4bbc9` 删除 `bootstrap.yml` 的 `spark-iam` 块后缺少配置键）、`ApplicationGlobalIdConstraintTest`
+   （数据库环境依赖）、`AdministrationMutationResultTest`、`MybatisPlusGeneratorTest`（生成器计数漂移）。
