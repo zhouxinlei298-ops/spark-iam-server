@@ -21,6 +21,10 @@ class MybatisPlusGeneratorTest {
         assertEquals("administration/authentication", moduleMap.get("7"));
         assertEquals("iam/observability", moduleMap.get("8"));
         assertEquals("iam/protocol", moduleMap.get("9"));
-        assertEquals(9, moduleMap.size());
+        assertEquals("protection/audit", moduleMap.get("10"));
+        assertEquals("protection/mode", moduleMap.get("11"));
+        assertEquals("protection/projection", moduleMap.get("12"));
+        assertEquals("protection/task", moduleMap.get("13"));
+        assertEquals(13, moduleMap.size());
     }
 }

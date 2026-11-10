@@ -101,6 +101,24 @@ Boot2（javax）与 Boot3（jakarta）两条发行线逐行同构，各有 18 �
 `dev/local/prod` 的 `spark-user-iam.yaml` 已删除 `spark-iam.logout-intent` 配置块与
 `spark-iam.bff.logout-intent-service-token` 行；Nacos 中已发布的残留键不再被读取，可在下次发布清理。
 
+## 5.1 会话标识与重新认证（2026-11-10 修订）
+
+- **SSO 复用**（授权请求已带有效 SSO 会话、未发生新认证）：`sid` 沿用该会话标识，登录建会话时复用同一会话。
+- **刚完成认证**（交互恢复）：即使浏览器已有 SSO 会话，也强制生成**新** `sid` 并建立新会话
+  （旧会话保留到自然过期），避免把新认证证据丢在旧会话上，同时保证 `remember-me` 生命周期生效。
+- 两种情况都保证 ID Token 的 `sid` 与最终建立/复用的 SSO 会话一致。
+
+## 5.2 跨应用退出边界裁决（2026-11-10）
+
+**决定：不实现 Front-Channel / Back-Channel Logout，不登记 `backchannel_logout_uri` /
+`backchannel_logout_session_required`，Discovery 不声明。** 依据：产品边界只承诺"RP 本地会话 +
+当前浏览器 SSO 会话"；该机制的真实成本在 `sid→client` 索引、Logout Token、异步投递重试与
+**每个三方 RP 改造**，字段本身不产生能力，提前登记会让 RP 误以为会被通知。
+
+待评估的更便宜替代：刷新令牌时校验记录的 `sid` 对应 SSO 会话仍存活，撤销后刷新返回
+`invalid_grant`，把"退出不扩散"的窗口压到一个访问令牌 TTL，且三方零改造。风险是所有 RP
+必须把刷新失败当"重新登录"处理，需先确认各接入方行为，再决定是否加开关启用。
+
 ## 6. 删除清单
 
 框架（spark-iam）：

@@ -120,3 +120,12 @@ dubbo:
   scan:
     # 接口实现类扫描
     base-packages: org.apollo.oauth.administration
+
+spark-iam:
+  bff:
+    # B7 同 JVM 部署：作废端点默认走回环，端口跟随 server.port，避免非 8701 部署时
+    # 写死端口导致作废请求连不通、被"尽力而为"吞掉（只剩 TTL 兜底）。
+    # 整条 URI 可由 SENSITIVE_OPERATION_BFF_INVALIDATION_URI 覆盖；Nacos 中的同名配置优先。
+    sensitive-operation-invalidation:
+      enabled: true
+      invalidation-uri: ${SENSITIVE_OPERATION_BFF_INVALIDATION_URI:http://127.0.0.1:${server.port:8701}/internal/sensitive-operation/context-invalidations}

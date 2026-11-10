@@ -24,6 +24,7 @@ class ApplicationGlobalIdConstraintTest {
         source.setURL("jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
         Path root = Paths.get("").toAbsolutePath();
         while (!Files.exists(root.resolve("init/apollo_dev_iam.sql"))
+                && !Files.exists(root.resolve("init/dev/apollo_dev_iam.sql"))
                 && !Files.exists(root.resolve("init/spark-iam-server-baseline-schema-mysql57.sql"))
                 && !Files.exists(root.resolve("init/spark-iam-server-baseline-full-mysql57.sql"))) {
             root = root.getParent();
@@ -33,7 +34,9 @@ class ApplicationGlobalIdConstraintTest {
                 ? root.resolve("init/spark-iam-server-baseline-schema-mysql57.sql")
                 : Files.exists(root.resolve("init/spark-iam-server-baseline-full-mysql57.sql"))
                 ? root.resolve("init/spark-iam-server-baseline-full-mysql57.sql")
-                : root.resolve("init/apollo_dev_iam.sql");
+                : Files.exists(root.resolve("init/apollo_dev_iam.sql"))
+                ? root.resolve("init/apollo_dev_iam.sql")
+                : root.resolve("init/dev/apollo_dev_iam.sql");
         String baseline = new String(Files.readAllBytes(baselinePath), StandardCharsets.UTF_8);
         String namespaceKey = "UNIQUE KEY `uk_application_app_id` (`app_id`)";
         assertThat(baseline).contains(namespaceKey);
