@@ -47,12 +47,21 @@ SELECT scope_code FROM sys_oauth_scope WHERE scope_code LIKE 'iam.admin%';
 
 另外 `apollo.administration.dubbo-consumer-allowlist`（`enabled` + `allowed-consumers`）已在配置中显式声明（默认 `apollo-iam-server-dubbo`、`apollo-platform-server-dubbo`）；dev 消费方名称不同时按实际调整，漏配会回落到代码默认值。
 
-### 2.4 构建
+### 2.4 构建（dev 从源码构建；spark-iam 无 deploy 远端）
+
+spark-iam（框架）未配置 `distributionManagement`/deploy 远端，因此 dev 发版采用**源码构建**：
 
 ```bash
-( cd spark-iam && mvn -B -ntp -DskipTests install )
-( cd spark-iam-server && mvn -B -ntp -pl security-crypto,authorization-server,user-web-bff,integrations -am -DskipTests install )
+# dev 构建机检出两仓同一分支后：
+( cd spark-iam && mvn -B -ntp -DskipTests install )          # 框架安装到构建机本地仓库
+( cd spark-iam-server && mvn -B -ntp -pl security-crypto,authorization-server,user-web-bff,integrations -am -DskipTests package )
 ```
+
+若 dev 不允许源码构建，两种替代：
+1. 本机构建后，把 `~/.m2/repository/com/github/sparkzxl/...` 与 `org/apollo/...` 相关 SNAPSHOT 分发改 build 机；
+2. 或对框架 jar 执行 `mvn install:install-file` 安装到 dev 构建机本地仓库。
+
+> 注意：宿主依赖 `security-crypto`；`mvn -pl authorization-server` 单独构建可能缺 `security-crypto`，需显式带 `-pl security-crypto,authorization-server` 或使用完整 install。
 
 ### 2.5 部署与重启
 
