@@ -62,8 +62,9 @@ CONFIRMATION_NOT_REQUIRED  免确认，但必须提供并校验 id_token_hint
 6. 会话解析或撤销不可用 → 受控 5xx，不静默跳过、不伪造成功；
 7. 跳转响应统一 `Cache-Control: no-store` + `Referrer-Policy: no-referrer`；
 8. Discovery 继续暴露 `end_session_endpoint`（issuer + `/oauth/logout`）；
-9. ID Token 写入 `sid`：来自授权时服务端解析的 SSO 会话，随授权码证据保存，刷新令牌沿用；
-   绝不来自请求参数。
+9. ID Token 写入 `sid`：已有 SSO 会话时沿用其标识；首次登录（授权时尚无会话）由 Provider 生成
+   会话标识写入身份快照与授权码证据，宿主以同一标识建立 SSO 会话（`SsoSessionService.createWithId`），
+   从而首次登录签发的 ID Token 也能通过退出绑定校验。`sid` 绝不来自请求参数，刷新令牌沿用原值。
 
 Boot2（javax）与 Boot3（jakarta）两条发行线逐行同构，各有 18 个免确认/确认协议用例。
 
@@ -132,7 +133,8 @@ Boot2（javax）与 Boot3（jakarta）两条发行线逐行同构，各有 18 �
 - 框架：`iam-core` / `iam-web-core` / `iam-authorization-server` / `iam-redis` 全绿；
   Boot2 `iam-spring-web` 291、Boot3 `iam-spring-web-jakarta` 291 全绿；
   新增 `OidcLogoutConfirmationFreeTest`（两条发行线各 18 用例）。
-- 宿主：`authorization-server` + `user-web-bff` 全量见 §9；新增
+- 宿主：`authorization-server` 2302 项（0 failure，5 个既有环境/配置项 error）、`user-web-bff` 213 项
+  （0 failure/error，2 skipped）；新增
   `LogoutConfirmationPolicyConfigurationTest`、`BffLogoutApplicationServiceTest` 补 3 用例。
 - 前端：`signed-out` / 路由守卫 / 配置契约 4 个 spec 全绿。
 
@@ -140,8 +142,9 @@ Boot2（javax）与 Boot3（jakarta）两条发行线逐行同构，各有 18 �
 
 1. **未做生产验收**；本地未启动应用做浏览器端到端（无 id_token_hint 的真实 ID Token 全链路）。
 2. 存量 BFF 会话（滚动升级前创建）没有 ID Token → 只本地退出；重登后恢复标准退出（会话 TTL 8h）。
-3. `CONFIRMATION_NOT_REQUIRED` 依赖 ID Token 的 `sid`；历史会话签发的 ID Token 无 `sid`，
-   以其为 hint 会得到 `invalid_request`（安全失败，不降级）。
+3. `CONFIRMATION_NOT_REQUIRED` 依赖 ID Token 的 `sid`；本版本之前签发的 ID Token 无 `sid`，
+   以其为 hint 会得到 `invalid_request`（安全失败，不降级）；重新登录后即恢复。
+   已实现授权阶段 sid 生成，首次登录不再缺失。
 4. 多实例：确认 store 与退出事务均依赖共享 Redis（`storage-mode=redis`），不得用粘滞会话替代。
 5. 生产 `master` 免确认需运维确认 BFF 已发布本版本，否则旧 BFF 不带 hint 会得到 `invalid_request`。
 6. 既有失败（与本任务无关，干净树同样存在）：`BffSensitiveOperationInvalidationConfigTest`
