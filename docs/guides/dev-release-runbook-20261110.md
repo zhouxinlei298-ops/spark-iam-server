@@ -49,7 +49,12 @@ SELECT scope_code FROM sys_oauth_scope WHERE scope_code LIKE 'iam.admin%';
 
 ### 2.4 构建（dev 从源码构建；spark-iam 无 deploy 远端）
 
-spark-iam（框架）未配置 `distributionManagement`/deploy 远端，因此 dev 发版采用**源码构建**：
+spark-iam（框架）未配置 `distributionManagement`/deploy 远端，因此 dev 发版采用**源码构建**。
+
+> 根 pom 全量构建：仓库已引入 `maven-toolchains`（Boot2→JDK8、Boot3→JDK17），
+> **Maven 进程用 JDK21** 即可一次完成全量 install/test（surefire fork 用 21，可运行两种 class）：
+> `JAVA_HOME=$(/usr/libexec/java_home -v 21) mvn -B -ntp -DskipTests install`
+> 或 `JAVA_HOME=.../zulu-21 mvn -B -ntp test`（全量测试已验证通过）。
 
 ```bash
 # dev 构建机检出两仓同一分支后：
