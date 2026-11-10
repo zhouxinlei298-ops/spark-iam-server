@@ -97,7 +97,9 @@ Boot2（javax）与 Boot3（jakarta）两条发行线逐行同构，各有 18 �
 
 本地库 `apollo_local_iam` 已执行（执行前备份 `sys_application_client_policy_bak_20261110`），
 当前三行均为 `CONFIRMATION_NOT_REQUIRED`；dev 待随发布执行；**生产未执行**。
-`init/` 下环境脚本被 `.gitignore` 忽略，已同步为同语义新值（本地文件，不入库）。
+`init/` 下环境脚本被 `.gitignore` 忽略（本地文件，不入库）：SQL 升级脚本已同步为同语义新值，
+`dev/local/prod` 的 `spark-user-iam.yaml` 已删除 `spark-iam.logout-intent` 配置块与
+`spark-iam.bff.logout-intent-service-token` 行；Nacos 中已发布的残留键不再被读取，可在下次发布清理。
 
 ## 6. 删除清单
 

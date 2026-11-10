@@ -27,6 +27,11 @@
 
 | 配置项 | 值/说明 | 缺失后果 |
 |---|---|---|
+> **2026-11-10 作废**：下表 `spark-iam.logout-intent.*` 与 `spark-iam.bff.logout-intent-service-token`
+> 已随标准 OIDC 退出收敛删除（见 [054](054-standard-oidc-logout-plan-20261110.md)）。`init/` 下
+> `dev/local/prod` 的 `spark-user-iam.yaml` 已移除 `spark-iam.logout-intent` 配置块与 bff token 行；
+> 已发布到 Nacos 的残留键不再被读取，可在下次发布时清理。本节其余内容只作历史记录。
+
 | `spark-iam.logout-intent.enabled` | `true` | 内部签发端点不装配，BFF 退出回退确认页 |
 | `spark-iam.logout-intent.service-token` | ≥32 字节随机串 | 内部签发返回 503 |
 | `spark-iam.logout-intent.ttl-seconds` | 默认 120 | — |
