@@ -12,6 +12,7 @@
 | 用户身份字段 | [OIDC 用户身份字段契约](oidc-user-identity-field-contract.md) | `preferred_username`、`username`、`name`、`nickname` 的来源、快照和禁止回退规则 |
 | Administration 契约与故障语义 | [错误码与故障语义](oauth-server-ddd/06a-administration-error-codes.md) | 协议无关契约、错误分类、重试语义与 HTTP/Dubbo 一致性 |
 | OAuth SPI 目录 | [SparkIAM OAuth SPI 目录](iam-spi-catalog.md) | SPI ID、接口、实现、Guard、类别和失败语义的跨模块索引 |
+| 安全机制（本次整改） | [安全机制说明](iam-security-mechanisms-20261110.md) | 管理面受众、租户头信任、功能级授权、退出意图、退出确认版本、BFF 流程、路径迁移、存储 SPI 的问题/运作/代码链路 |
 | OAuth 响应契约机制 | [OAuth 响应契约实现机制](oauth-response-contract-mechanism.md) | path 契约、三层 Servlet 边界、SPI 失败翻译、唯一渲染与写出 |
 | 可编辑架构图 | [图表目录](../diagrams/README.md) | 全仓库统一图表目录：DDD 模块边界、授权与 BFF 交互等 draw.io 源文件 |
 | 架构决策 | [ADR](oauth-server-ddd/adr/) | 已作出的架构取舍、约束和适用条件 |
