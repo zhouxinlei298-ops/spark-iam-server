@@ -52,6 +52,8 @@
 | G5 | 按部署 Profile 声明可用 MFA 方法；Apollo/G 端默认排除 TOTP，并优先使用 SMS OTP |
 | G6 | 保持用户主表只表达账号生命周期和管理员禁用状态，不承载风控临时锁 |
 | G7 | 审计保留内部原因，协议响应保持统一安全语义 |
+| G8 | Spark User Web 管理端支持登录防滥用策略、CAPTCHA 策略、高风险账号 Step-up 策略管理 |
+| G9 | 管理端支持账号锁定审计查询、当前锁定视图和受控解锁 |
 
 ### 2.2 非目标
 
@@ -200,6 +202,10 @@ Layer 3  Deployment Capability Profile
 
 Layer 4  Risk Step-up
          密码成功后，按用户风险和应用策略决定是否要求第二因子或阻断待审查
+
+Layer 5  Admin Control Plane
+         Spark User Web 管理登录防滥用策略、CAPTCHA 策略、高风险账号策略、
+         查看当前锁定与历史审计，并执行受控解锁
 ```
 
 决策顺序：
@@ -212,6 +218,15 @@ Layer 4  Risk Step-up
 5. 需要时返回 verification_required 或 enrollment_required
 6. 全部通过后才签发授权结果
 ```
+
+认证运行面与 Spark User Web 管理面分离：
+
+```text
+登录运行面：只消费策略和 Redis/审计状态
+管理面：维护策略、查看锁定、执行受控解锁
+```
+
+管理面不能直接改写 `sys_users.status` 来表达临时锁；管理员禁用仍走既有用户生命周期。
 
 ---
 
@@ -728,7 +743,7 @@ SMS OTP 必须满足以下前置条件后才可下发：
 
 ---
 
-## 9. 观测与审计
+## 9. 观测、账号锁定审计与管理端能力
 
 ### 9.1 事件类型草案
 
@@ -749,9 +764,52 @@ SMS OTP 必须满足以下前置条件后才可下发：
 | `RISK_STEPUP_PASSED` | Step-up 通过 |
 | `RISK_STEPUP_BLOCKED` | 无可用方法，阻断待审查 |
 
-第一阶段不新增专用账号锁定审计表，优先复用既有观测 / 审计管道。
+因为管理端需要回答“这个账号为什么被锁定、什么时候解锁、由谁处理”，仅靠 Redis 当前 TTL 不够。
+建议新增最小化账号锁定审计表，运行期锁定仍以 Redis 为事实源。
 
-### 9.2 字段要求
+### 9.1 账号锁定审计表草案
+
+表名草案：
+
+```text
+sys_account_lock_audit
+```
+
+字段草案：
+
+| 字段 | 说明 |
+| --- | --- |
+| `id` | 审计主键 |
+| `tenant_id` | 租户 |
+| `app_id` | 应用 / client |
+| `identifier_hash` | 用户名摘要，不保存原始用户名 |
+| `subject_id` | 已知用户 ID；未知主体为空 |
+| `trigger_dimension` | `USER` / `IP` / `SUBNET` / `GLOBAL` |
+| `reason_code` | `PASSWORD_MISMATCH` / `USER_NOT_FOUND` / `TENANT_MISMATCH` / `ACCOUNT_DISABLED` |
+| `attempt_count` | 触发时的窗口内失败次数 |
+| `window_seconds` | 统计窗口 |
+| `lock_duration_seconds` | 锁定时长 |
+| `locked_at` | 锁定时间 |
+| `expires_at` | Redis TTL 预计过期时间 |
+| `status` | `ACTIVE` / `EXPIRED` / `UNLOCKED` |
+| `unlocked_at` | 管理员解锁时间；自然过期可为空 |
+| `unlocked_by` | 解锁管理员；自然过期为空 |
+| `unlock_reason_code` | `ADMIN_UNLOCK` / `TTL_EXPIRED` / `SUCCESS_LOGIN` |
+| `created_at` / `updated_at` | 审计记录时间 |
+
+说明：
+
+1. Redis lock key 是运行期锁的事实源；
+2. 审计表负责回答“为什么锁、何时锁、何时过期、谁处理”；
+3. `status` 只用于管理端查询和统计，不能反向驱动登录判定；
+4. 未知主体只保存 `identifier_hash`，不保存原始用户名；
+5. 已知用户可在查询时按权限关联用户，展示脱敏账号。
+
+审计写入失败不应阻断 Redis 锁定状态转换，但必须打安全告警。如果评审认为锁定审计必须强一致，可改为本地事件 + outbox；该取舍需在 Phase 0 决策。
+
+### 9.2 事件类型草案
+
+### 9.3 事件字段要求
 
 安全事件应包含：
 
@@ -779,7 +837,7 @@ CAPTCHA solution
 授权码 / token
 ```
 
-### 9.3 指标
+### 9.4 指标
 
 建议输出指标：
 
@@ -792,6 +850,175 @@ CAPTCHA solution
 | captcha pass/fail ratio | 自动化识别效果 |
 | risk step-up count | 高风险策略命中 |
 | risk step-up success/failure | 可用性与攻击成功率 |
+
+### 9.5 Spark User Web 管理端页面
+
+管理端需要处理这些策略和审计，建议在 Spark User Web 增加以下管理能力。
+
+#### 9.5.1 登录防滥用策略管理
+
+页面：
+
+```text
+租户配置 / 应用安全 / 登录防滥用策略
+```
+
+能力：
+
+| 能力 | 说明 |
+| --- | --- |
+| 查询策略 | 按租户、应用、启用状态查询 |
+| 新增 / 编辑 | 配置用户名、IP、子网、全局阈值和窗口 |
+| 配置动作 | `LOCK` / `CAPTCHA` / `DELAY` / `DENY` |
+| CAPTCHA 配置 | 模式、Provider、site key、secret alias、TTL |
+| 观察模式 | 只记录事件，不阻断登录 |
+| 策略校验 | 阈值必须为正数；窗口、TTL 必须在允许范围内 |
+| 操作审计 | 记录修改前后配置摘要和管理员 |
+
+注意：
+
+1. 单用户名阈值可复用或迁移既有应用安全策略中的 `credentialAuthMaxAttempts` / `attemptWindowSeconds` / `lockDurationSeconds`；
+2. IP / 子网 / 全局维度建议新增策略对象，避免既有客户端认证策略语义膨胀；
+3. CAPTCHA secret 不允许明文输入，只允许 secret alias 或外部配置引用；
+4. 所有修改必须走 Spark User Web BFF 管理接口，并由后端二次校验。
+
+#### 9.5.2 高风险账号 Step-up 策略管理
+
+页面：
+
+```text
+用户安全 / 高风险账号认证策略
+```
+
+能力：
+
+| 能力 | 说明 |
+| --- | --- |
+| 查询用户策略 | 按租户、用户、模式、风险等级、生效状态查询 |
+| 设置用户策略 | `INHERIT` / `OFF` / `WHEN_RISK` / `ALWAYS` |
+| 设置风险等级 | `LOW` / `MEDIUM` / `HIGH` / `CRITICAL` |
+| 配置原因 | 管理员标记、异常登录、密码风险、权限提升等 |
+| 配置生效期 | 支持永久或带失效时间 |
+| 方法能力过滤 | 根据 Spark Portal / Apollo G 端 Profile 过滤可选项 |
+| 撤销策略 | 恢复 `INHERIT` 并记录操作审计 |
+
+Profile 过滤规则：
+
+| Profile | 可选 Step-up 方法 |
+| --- | --- |
+| Spark Portal | TOTP / WebAuthn / SMS OTP / Recovery Code，按策略和绑定状态 |
+| Apollo/G 端 | SMS OTP 优先；TOTP 必须隐藏；Email / UKey 需另行评审 |
+
+管理端不得为 Apollo/G 端账号选择 TOTP。
+
+#### 9.5.3 当前账号锁定管理
+
+页面：
+
+```text
+安全审计 / 账号登录限制
+```
+
+数据来源：
+
+```text
+Redis 当前 lock key
+```
+
+能力：
+
+| 能力 | 说明 |
+| --- | --- |
+| 查询当前锁定 | 按租户、应用、用户 ID、用户名摘要、剩余 TTL 查询 |
+| 查看详情 | 锁定原因、触发次数、锁定时间、预计解锁时间 |
+| 手动解锁 | 删除 Redis lock key，并可选择性清空失败窗口 |
+| 操作审计 | 记录管理员、原因、目标、解锁前后状态 |
+| 权限控制 | 仅授权管理员可查询和解锁 |
+
+约束：
+
+1. 管理员按精确用户名或用户 ID查询，后端做摘要后匹配，不做摘要模糊搜索；
+2. 展示账号时按权限脱敏；
+3. Redis lock key 仍是运行期事实源；
+4. 解锁操作必须记录审计；
+5. 解锁不能直接改 `sys_users.status`。
+
+#### 9.5.4 账号锁定审计查询
+
+页面：
+
+```text
+安全审计 / 账号锁定审计
+```
+
+数据来源：
+
+```text
+sys_account_lock_audit
+```
+
+查询条件：
+
+```text
+租户
+应用
+用户 ID
+用户名摘要
+原因
+状态
+时间范围
+触发维度
+```
+
+展示字段：
+
+```text
+锁定时间
+应用
+账号摘要 / 脱敏账号
+触发原因
+尝试次数
+锁定时长
+预计过期时间
+当前状态
+解锁人
+解锁原因
+```
+
+该页面回答：
+
+```text
+账号为什么被锁定？
+是密码错误、用户不存在、租户不匹配还是账号停用触发？
+何时锁定？
+是否管理员解锁？
+是否自然过期？
+```
+
+#### 9.5.5 管理 API 草案
+
+以下 API 只是职责草案，实际路径需在实施设计冻结。
+
+| API | 方法 | 用途 |
+| --- | --- | --- |
+| `/bff/admin/login-protection/abuse-policies` | `GET` | 查询防滥用策略 |
+| `/bff/admin/login-protection/abuse-policies` | `POST` | 新增策略 |
+| `/bff/admin/login-protection/abuse-policies/{id}` | `PUT` | 更新策略 |
+| `/bff/admin/login-protection/captcha-config` | `GET` / `PUT` | 查询 / 更新 CAPTCHA 配置 |
+| `/bff/admin/login-protection/account-locks` | `GET` | 查询 Redis 当前锁定 |
+| `/bff/admin/login-protection/account-locks/unlock` | `POST` | 受控解锁 |
+| `/bff/admin/login-protection/lock-audits` | `GET` | 查询锁定审计 |
+| `/bff/admin/user-security/risk-policies` | `GET` | 查询高风险账号 Step-up 策略 |
+| `/bff/admin/user-security/risk-policies` | `POST` | 设置高风险账号策略 |
+| `/bff/admin/user-security/risk-policies/{id}` | `DELETE` | 撤销策略，恢复 `INHERIT` |
+
+所有接口必须：
+
+1. 走 Spark User Web BFF 管理会话；
+2. 校验 CSRF；
+3. 校验功能权限和数据租户边界；
+4. 写管理操作审计；
+5. 对高风险修改可叠加 Step-up。
 
 ---
 
@@ -853,6 +1080,8 @@ account_is_high_risk
 | 确认 Apollo/G 端 Step-up 原则 | TOTP 排除；无可用因子时 fail-closed |
 | 确认 CAPTCHA Provider | Apollo/G 端优先评估 Data Gateway IMAGE 兼容模式；Spark Portal 评估 ALTCHA 复用 |
 | 确认观察模式 | 是否允许只告警不阻断 |
+| 确认账号锁定审计模型 | 是否新增 `sys_account_lock_audit`；审计失败是告警还是 outbox |
+| 确认管理端范围 | Spark User Web 管理登录防滥用、CAPTCHA、高风险账号策略、当前锁定和审计 |
 
 ### Phase 1：锁定语义增强
 
@@ -861,6 +1090,7 @@ account_is_high_risk
 | `recordFailure` 返回 outcome | 表达是否触发锁 |
 | 认证器统一映射 | 阈值命中返回 `account_locked` |
 | 审计分离 | 内部保留真实原因，外部统一响应 |
+| 账号锁定审计 | 记录原因、次数、窗口、锁定时间、预计过期时间 |
 | 单测 / Redis 集成 | 覆盖并发、TTL、失败关闭 |
 
 ### Phase 2：防滥用计数
@@ -881,7 +1111,19 @@ account_is_high_risk
 | 登录页前端接入 | Spark User Web 单独实施 |
 | Apollo/G 端策略 | 前端能力满足前不下发不可用方法 |
 
-### Phase 4：高风险 Step-up
+### Phase 4：管理端策略与审计
+
+| 任务 | 说明 |
+| --- | --- |
+| 登录防滥用策略页面 | 配置用户名、IP、子网、全局阈值和动作 |
+| CAPTCHA 配置页面 | 配置模式、Provider、site key、secret alias、观察模式 |
+| 高风险账号策略页面 | 配置 `INHERIT` / `WHEN_RISK` / `ALWAYS`、风险等级、原因、生效期 |
+| 当前锁定页面 | 查询 Redis 锁、查看原因和 TTL、执行受控解锁 |
+| 锁定审计页面 | 查询 `sys_account_lock_audit` 历史与原因 |
+| 管理 API | BFF 管理接口、权限、租户边界、操作审计 |
+| Profile 方法过滤 | Apollo/G 端不得选择 TOTP |
+
+### Phase 5：高风险 Step-up
 
 | 任务 | 说明 |
 | --- | --- |
@@ -891,7 +1133,7 @@ account_is_high_risk
 | SMS Step-up 适配 | 优先评估 data-gateway `MFA_SMS` 能力；补齐 challenge 绑定、限次和脱敏 |
 | 无第二因子 fail-closed | 阻断待审查或按评审策略 |
 
-### Phase 5：目标环境验证
+### Phase 6：目标环境验证
 
 | 场景 | 验证 |
 | --- | --- |
@@ -904,6 +1146,8 @@ account_is_high_risk
 | Apollo/G 端高风险 | 不出现 TOTP |
 | Apollo/G 端高风险 | 可完成 SMS OTP Step-up |
 | Apollo/G 端无可用因子 | 按评审策略阻断待审查 |
+| Spark User Web | 可管理防滥用策略、CAPTCHA 策略、高风险账号策略 |
+| Spark User Web | 可查询当前锁定与锁定审计，并可受控解锁 |
 
 ---
 
@@ -917,6 +1161,10 @@ account_is_high_risk
 | 高风险 Step-up | 用户策略回 `INHERIT`，应用策略不开 `ON_RISK` |
 | Redis 新计数 key | TTL 自动过期；不作为账号生命周期数据 |
 | 新增策略表 | 保留历史数据，下线读取路径 |
+| 管理端策略页面 | 隐藏入口；策略数据保留并回退默认关闭 |
+| 当前锁定管理 | 隐藏页面；Redis TTL 自动解锁，不影响运行期判定 |
+| 账号锁定审计页面 | 隐藏页面；审计表保留 |
+| 高风险账号管理 | 用户策略回 `INHERIT`；Apollo/G 端继续隐藏 TOTP |
 
 新增功能默认关闭，先观察，后灰度。
 
@@ -935,6 +1183,10 @@ account_is_high_risk
 | D7 | SMS / Email OTP 是否可作为 Apollo/G 端 Step-up | 业务已表示 G 端优选 SMS；需确认通道、可信手机号、模板与成本 |
 | D8 | 是否实现管理员审核登录 | 新产品流程，工作量较大 |
 | D9 | `remember_device` 是否纳入本计划 | 当前未消费，不建议第一阶段承诺 |
+| D10 | Spark User Web 是否承担全部策略管理 | 建议：是；平台 / 租户管理员按权限拆分 |
+| D11 | 账号锁定审计是否新增 `sys_account_lock_audit` | 建议：是；否则管理端无法回答锁定原因和历史 |
+| D12 | 解锁时是否同时清空失败窗口 | 建议：管理员确认合法后默认清空，避免立即再锁 |
+| D13 | CAPTCHA secret 是否由 Spark User Web 维护 | 建议只维护 secret alias，不允许明文 secret |
 
 ---
 
@@ -967,6 +1219,9 @@ account_is_high_risk
 | 登录 CAPTCHA | Apollo/G 端 IMAGE 兼容模式服务端一次性校验通过 |
 | Redis 异常 | fail-closed |
 | 审计 | 不记录明文密码、明文手机号、短信验证码、token、CAPTCHA solution |
+| 管理端 | 不允许通过修改 `sys_users.status` 解除登录临时锁 |
+| 管理端 | Apollo/G 端策略管理不能选择 TOTP |
+| 管理端 | CAPTCHA secret 不能明文保存或回显 |
 
 ### 15.2 可用性验收
 
@@ -979,6 +1234,9 @@ account_is_high_risk
 | Apollo/G 端高风险 | SMS OTP 可完成 Step-up；TOTP 不出现 |
 | Apollo/G 端登录 CAPTCHA | IMAGE 兼容模式不破坏正常登录 |
 | 观察模式 | 只产生事件，不阻断 |
+| Spark User Web | 可配置登录防滥用、CAPTCHA、高风险账号策略 |
+| Spark User Web | 可查询当前锁定、审计原因，并可受控解锁 |
+| Spark User Web | Apollo/G 端策略管理中不显示 TOTP |
 
 ### 15.3 回归验收
 
@@ -1001,7 +1259,7 @@ account_is_high_risk
 | --- | --- |
 | 方案版本 | 2026-11-10 评审稿 |
 | 是否实施 | 否 |
-| 是否新增表 | 否；仅方案草案 |
+| 是否新增表 | 否；方案建议评审后新增 `sys_login_abuse_policy`、`sys_user_security_risk_policy`、`sys_account_lock_audit` |
 | 是否新增代码 | 否；本文仅登记方案 |
 | 是否修改 Apollo/G 端前端 | 否 |
 | 评审结论 | 待评审 |
