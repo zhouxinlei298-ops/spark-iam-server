@@ -86,10 +86,42 @@ public class SsoSessionEffect {
         if (!isActive() || identity == null) {
             return;
         }
+        // 授权阶段已把服务端 SSO 会话标识（sid）写入身份快照：已有同主体会话时直接复用，
+        // 否则用同一标识建立会话，保证 ID Token 的 sid 与实际会话一致（退出时据此绑定）。
+        String providerSessionId = providerSessionId(identity);
+        if (providerSessionId != null) {
+            Optional<SsoSession> current = ssoSessionService.resolve(providerSessionId);
+            if (current.isPresent() && sameSubject(current.get(), identity)) {
+                ssoSessionCookieService.write(response, current.get());
+                return;
+            }
+            SsoSession created = ssoSessionService.createWithId(identity, factorEvidence,
+                    rememberMeLifetime, providerSessionId);
+            writeWithCompensation(response, created);
+            return;
+        }
         SsoSession session = rememberMeLifetime == null
                 ? ssoSessionService.create(identity, factorEvidence, null)
                 : ssoSessionService.create(identity, factorEvidence, rememberMeLifetime);
         writeWithCompensation(response, session);
+    }
+
+    private static String providerSessionId(AuthenticatedIdentity identity) {
+        if (identity.claims() == null) {
+            return null;
+        }
+        Object value = identity.claims()
+                .get(com.github.sparkzxl.iam.oidc.client.OidcParameterNames.SESSION_ID);
+        return value instanceof String && !((String) value).trim().isEmpty() ? (String) value : null;
+    }
+
+    private static boolean sameSubject(SsoSession session, AuthenticatedIdentity identity) {
+        return session != null && session.identity() != null
+                && session.identity().principal() != null && identity.principal() != null
+                && StringUtils.equals(session.identity().principal().subject(),
+                identity.principal().subject())
+                && StringUtils.equals(session.identity().principal().tenantId(),
+                identity.principal().tenantId());
     }
 
     /**
