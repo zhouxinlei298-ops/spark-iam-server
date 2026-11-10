@@ -272,6 +272,19 @@ UPDATE sys_application_client_policy SET logout_confirmation_policy='CONFIRMATIO
 - **Nacos（`spark-user-iam.yaml`）**：`interaction-completion`（token/ttl）、`sensitive-operation.context-invalidation`、`sdk`（enforce-resource + URN resource）、`logout-intent`、`admin-boundary`/`bff.console-resource`=URN、introspection 4 项、`dubbo-consumer-allowlist`；Cookie 名 `_DEV`、`apollo-iam-web` origin 无尾斜杠（`isSafeOrigin` 要求 path 为空）。
 - **验证**：按 §7.9 清单执行（用户侧已确认发布成功）。
 
+
+## 7.12 apollo-iam-server Nacos 变更记录（2026-11-10）
+
+用户侧已完成 `apollo-iam-server` 的 Nacos 变更（与 spark-iam-server 对齐）：
+
+| 配置 | 值/状态 | 对应 spark-iam-server |
+|---|---|---|
+| `ENTERPRISE_CERTIFICATION_GATE_ENABLED` | `true` | `spark-iam.interaction-completion.enabled=true`（先开） |
+| `ENTERPRISE_CERTIFICATION_GATE_SERVICE_TOKEN` | `DmqI4rXArdbZIBy5Ew5TgyTfV8feEZYTZJVDAx0VsWk` | `spark-iam.interaction-completion.service-token`（同值） |
+| `SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN` | `Zw-XGNwH1W0UJBYHjJU0Vn4BxVFViXMCjrH7gjcCD2g` | `spark-iam.sensitive-operation.context-invalidation.service-token`（同值，B7） |
+
+开启顺序：先 AS `interaction-completion.enabled`，再 apollo 企业认证门；两侧 token 必须一致。
+
 ## 8. 验证命令
 
 ```bash
