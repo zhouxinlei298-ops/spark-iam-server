@@ -473,32 +473,37 @@ mvn -o -Dmaven.repo.local=<local-maven-repo> \
 
 ---
 
-## 9. 验收清单（可勾选）
+## 9. 验收清单（2026-11-10 核对）
 
-- [ ] A-01：非 master/无 resource/错误 scope 全部 403；BFF 主流程通过（在 0012 Phase 完成后执行）
-- [ ] A-02：四前缀 401/403 或已删除；反代 allowlist 不含它们
-- [ ] A-03：带 `tenantId` 头无凭证请求读不到 B 租户数据；BFF 切换租户通过
-- [ ] A-04：私网/元数据地址 400；密码按 D8 裁决落地；未 step-up 403
-- [ ] A-05：工单 save 不执行 preQuery；危险 SQL 400；执行需 step-up
-- [ ] A-06：无权限角色 write 403；平台写需 PLATFORM_ADMIN；架构门禁生效
-- [ ] A-07：551 个未覆盖端点全部有分级结论；反向门禁生效
-- [ ] A-08：未设 env 启动失败；默认 token 401
-- [ ] A-09：非 master 用户不能签 master 租户
+> 判定依据：`feat-security-remediation` 当前代码/测试；代码已实现但真机/运维未验的项不勾选，备注写明剩余动作。
+
+- [x] A-01：已实现（`IamAdminBearerInterceptor` + 测试，resource/scope/userType 判定链）；反代/真机负向待验
+- [ ] A-02：部分——四前缀 Controller 未删除，已收编 Bearer 边界；反代 allowlist 待运维核实
+- [x] A-03：已实现（`TenantContextTrustInterceptor`、`RequestContextCurrentTenantProvider`）
+- [ ] A-04：代码已实现（数据源 SSRF/密码策略）；真机私网/元数据 400 负向待验
+- [ ] A-05：代码已实现（U7 preQuery 后置、执行需 step-up）；真机危险 SQL 400 待验
+- [x] A-06：已实现（`AdminPermissionInterceptor`，写端点功能级门禁）
+- [ ] A-07：551 端点分级结论需核对 `endpoint-stepup-matrix.csv`/审计产物
+- [ ] A-08：代码已实现（内部 token 去默认）；启动 fail 行为待核对
+- [ ] A-09：代码已实现（`RestTemplateBffAdminApiClient` 主体准入）；真机跨租户待验
 - [x] A-10：不适用（已裁决：全量基于 spark-iam，`enabled` 恒 true）
-- [ ] A-11：全局表写操作仅平台管理员
-- [ ] A-12：未登记 Dubbo 消费方写操作拒绝
-- [ ] A-13：TOTP 同窗重放复验/修复
-- [ ] A-14：敏感字段不出现在请求日志
-- [x] A-16：不适用（已裁决：仅 BFF `master` 用户可登录控制台，`master` 即管理端权限）
-- [ ] A-17：登录页/控制台不再加载 `at.alicdn.com` 脚本（或已 HTTPS + SRI）
-- [ ] A-18：CSP/frame-ancestors/Referrer-Policy/nosniff/HSTS 生效
-- [ ] A-19：auto_approve 结论落定；第三方 client 强制 consent / 交互绑定
-- [ ] A-20：`/api` 不再 `Access-Control-Allow-Origin *`
-- [ ] A-21：私有 npm 源为 HTTPS；旧 token 已轮换
-- [ ] A-22：`//` 引导地址被拒绝；XFF 不可伪造
-- [ ] A-23/A-24/A-25：按 `0012-path-migration-plan-20261105.md` §8 验收（SDK 面、`/me`、BFF allowlist、旧路径 404）
-- [ ] R-01–R-03：回归测试保留且通过
-- [ ] 发布清单与回滚开关演练完成
+- [x] A-11：已实现（`GlobalTableWriteGuardInterceptor`/`GlobalTableRegistry`）
+- [x] A-12：已实现（`AdministrationDubboConsumerGuard`，U8）
+- [x] A-13：已实现（`TotpReplayGuard` + 因子服务）
+- [x] A-14：已实现（`SecurityAuditReferenceHasher` 等脱敏引用）
+- [x] A-16：不适用（已裁决：仅 BFF `master` 用户可登录控制台）
+- [x] A-17：已实现（`spark-user-web` 不再加载 `at.alicdn.com`）
+- [ ] A-18：部分——`nosniff`/CSP 已有；HSTS/Referrer-Policy 待补
+- [ ] A-19：代码已实现（`ApolloScopeConsentPolicy` auto_approve 逻辑）；结论需落文档
+- [ ] A-20：待确认——代码无 ACAO，需核对 Nacos/配置的 CORS `allowed-origins`
+- [ ] A-21：待运维（私有 npm 源 HTTPS、旧 token 轮换）
+- [x] A-22：已实现（`PublicAccountClientAddressResolver` 拒绝 `//`/XFF 伪造）
+- [ ] A-23/A-24/A-25：实施完成（U1/U3/U4/U5），按 0012 §8 真机回归待验
+- [x] R-01：已实现（`normalizeReturnTo` 拒绝绝对 URI/`//`，测试保留）
+- [x] R-02：已实现（`__Host-` 强制 Secure、HttpOnly+SameSite、CSRF 校验）
+- [ ] R-03：实现已具备（secret 不进 DTO/日志端点）；“secret 不出现日志”测试待补
+- [ ] 发布清单与回滚开关演练：待 V04 环境
+
 
 ---
 
