@@ -50,3 +50,5 @@ docs/implementation-plans/artifacts/
 /.local-security/
 
 *.tsv
+# 本地发版物料（SQL 脚本、环境配置、校验和），不入库
+/init/
