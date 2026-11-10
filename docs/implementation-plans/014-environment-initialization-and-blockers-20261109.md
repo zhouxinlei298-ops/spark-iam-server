@@ -286,6 +286,37 @@ UPDATE sys_application_client_policy SET logout_confirmation_policy='CONFIRMATIO
 
 > `apollo-iam-server` 不涉及敏感操作上下文失效（B7）变量——`SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN` 只在 spark-iam-server（AS/BFF）侧使用，已核实 apollo 仓无引用。
 
+
+## 7.13 上线卡点清单（发版前检查）
+
+### 启动阻断（缺配置/缺数据即起不来）
+
+| # | 项 | 触发条件 | 当前 dev 状态 |
+|---|---|---|---|
+| 1 | `spark-iam.sdk.resource` | `enforce-resource=true`（默认） | ✅ `urn:apollo:iam:sdk` |
+| 2 | `spark-iam.interaction-completion.service-token`（≥32） | enabled=true（默认） | ✅ |
+| 3 | `spark-iam.sensitive-operation.context-invalidation.service-token`（≥32） | enabled=true（默认） | ✅ |
+| 4 | `spark-iam.logout-intent.service-token`（≥32） | enabled=true | ✅ |
+| 5 | `spark-iam.security-audit.bff-tenant-switch-ingress-service-token`（≥32） | 租户切换审计启用时 | 待确认 |
+| 6 | `apollo.authorization-server.signing-key.jwk-set-file` | 必填 | ✅ |
+| 7 | `spark-iam.redis.key-prefix` | 必填 | ✅ |
+| 8 | `admin-boundary.console-resource` == `bff.console-resource` | 必填且逐字节一致 | ✅ `urn:apollo:iam:console` |
+| 9 | master BFF client 数据 | DB 必须存在 | ✅ |
+| 10 | BFF frontend registry origin | 可信 origin（**无尾斜杠**，`isSafeOrigin` 要求 path 为空） | ✅ |
+| 11 | `apollo.deployment.browser-origin` / `issuer` | 必填 | ✅ |
+
+### 启动校验（配置非法即起不来）
+
+- `BffRecoveryTtlContractValidator`：`state-ttl > interaction-ttl + interaction-recovery-ttl`；
+- `ApolloIamStorageContractValidator`：redis key-prefix、production mode 需 Redis；
+- `InteractionFrontendRegistry`：origin/base-path/contract-version/pages/error-path。
+
+### 运行时判定（能启动但请求被拒）
+
+- 管理面身份租户判定：`IamAdminBearerInterceptor` / `AdminPermissionInterceptor` / `GlobalTableWriteGuardInterceptor`（均已改为身份租户）；
+- 敏感操作 MFA：`spark-iam.sensitive-operation.enabled`（dev 显式 false 豁免，生产默认 true）；
+- 遗留：`ApplicationResourceCatalogServiceImpl`、`DataProtectionAdminApplicationService` 仍用工作租户（切租户会抛业务异常，非 403）。
+
 ## 8. 验证命令
 
 ```bash
