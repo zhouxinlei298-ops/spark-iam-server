@@ -18,7 +18,7 @@ import com.github.sparkzxl.iam.oidc.client.flow.OidcClientRegistrationRepository
 import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.bff.application.service.*;
-import org.apollo.oauth.bff.domain.port.BffLogoutTransactionStore;
+import com.github.sparkzxl.iam.bff.BffLogoutTransactionStore;
 import org.apollo.oauth.bff.infrastructure.api.BffAdminApiClient;
 import org.apollo.oauth.bff.infrastructure.api.RestTemplateBffAdminApiClient;
 import org.apollo.oauth.bff.infrastructure.audit.BffSecurityAuditProperties;

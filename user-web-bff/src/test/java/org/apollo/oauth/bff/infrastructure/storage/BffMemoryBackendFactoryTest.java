@@ -3,7 +3,7 @@ package org.apollo.oauth.bff.infrastructure.storage;
 import com.github.sparkzxl.iam.core.storage.StorageMode;
 import com.github.sparkzxl.iam.core.storage.spi.IamStorageBackendManager;
 import com.github.sparkzxl.iam.core.storage.spi.IamStorageBackendRegistry;
-import org.apollo.oauth.bff.domain.port.BffLogoutTransactionStore;
+import com.github.sparkzxl.iam.bff.BffLogoutTransactionStore;
 import org.apollo.oauth.bff.infrastructure.security.BffSessionStore;
 import org.junit.jupiter.api.Test;
 

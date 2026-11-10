@@ -1,7 +1,7 @@
 package org.apollo.oauth.bff.infrastructure.security;
 
 import com.github.sparkzxl.iam.bff.BffLogoutTransaction;
-import org.apollo.oauth.bff.domain.port.BffLogoutTransactionStore;
+import com.github.sparkzxl.iam.bff.BffLogoutTransactionStore;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -17,12 +17,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * @see BffLogoutTransactionStore
  * @since 2026-10-09 12:55:39
  */
-public final class InMemoryBffLogoutTransactionStore implements BffLogoutTransactionStore {
+public final class InMemoryBffLogoutTransactionStore implements com.github.sparkzxl.iam.bff.BffLogoutTransactionStore {
 
     private final ConcurrentHashMap<String, BffLogoutTransaction> entries = new ConcurrentHashMap<>();
 
     /** 旧的二元字段入口，使用框架快照契约保存。 */
-    @Deprecated
     public void save(String state, String browserBinding, Duration ttl) {
         if (ttl == null || ttl.isZero() || ttl.isNegative()) {
             entries.entrySet().removeIf(item -> !item.getValue().isActive(Instant.now()));

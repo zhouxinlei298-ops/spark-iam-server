@@ -5,7 +5,7 @@ import com.github.sparkzxl.iam.core.storage.spi.IamCompositeStorageBackend;
 import com.github.sparkzxl.iam.core.storage.spi.IamStorageBackend;
 import com.github.sparkzxl.iam.core.storage.spi.IamStorageBackendDescriptor;
 import com.github.sparkzxl.iam.core.storage.spi.IamStorageBackendFactory;
-import org.apollo.oauth.bff.domain.port.BffLogoutTransactionStore;
+import com.github.sparkzxl.iam.bff.BffLogoutTransactionStore;
 import org.apollo.oauth.bff.infrastructure.security.BffSessionStore;
 import org.apollo.oauth.bff.infrastructure.security.InMemoryBffLogoutTransactionStore;
 import org.apollo.oauth.bff.infrastructure.security.InMemoryBffSessionStore;

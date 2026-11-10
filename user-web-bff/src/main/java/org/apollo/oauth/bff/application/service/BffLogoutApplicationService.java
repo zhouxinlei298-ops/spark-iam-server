@@ -16,7 +16,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import lombok.extern.slf4j.Slf4j;
-import org.apollo.oauth.bff.domain.port.BffLogoutTransactionStore;
+import com.github.sparkzxl.iam.bff.BffLogoutTransactionStore;
 import org.apollo.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
 import org.apollo.oauth.bff.infrastructure.security.BffProperties;
 import org.apollo.oauth.bff.infrastructure.security.BffSession;

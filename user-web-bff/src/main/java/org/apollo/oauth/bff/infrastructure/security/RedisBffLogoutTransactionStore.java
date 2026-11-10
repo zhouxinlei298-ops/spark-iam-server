@@ -8,7 +8,7 @@ import java.util.Collections;
 import java.util.Optional;
 
 import com.github.sparkzxl.iam.bff.BffLogoutTransaction;
-import org.apollo.oauth.bff.domain.port.BffLogoutTransactionStore;
+import com.github.sparkzxl.iam.bff.BffLogoutTransactionStore;
 import org.apollo.oauth.sharedkernel.oauth.OauthConstant;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 
@@ -22,7 +22,7 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
  * @see BffLogoutTransactionStore
  * @since 2026-10-09
  */
-public final class RedisBffLogoutTransactionStore implements BffLogoutTransactionStore {
+public final class RedisBffLogoutTransactionStore implements com.github.sparkzxl.iam.bff.BffLogoutTransactionStore {
 
     private static final String KEY_PREFIX = OauthConstant.AUTHORIZATION_CACHE_PREFIX + "bff:logout:callback:";
     private static final DefaultRedisScript<String> CONSUME = new DefaultRedisScript<>(
@@ -45,7 +45,6 @@ public final class RedisBffLogoutTransactionStore implements BffLogoutTransactio
     }
 
     /** 旧的二元字段入口，使用框架快照契约保存。 */
-    @Deprecated
     public void save(String state, String browserBinding, Duration ttl) {
         if (ttl == null || ttl.isZero() || ttl.isNegative()) {
             return;
