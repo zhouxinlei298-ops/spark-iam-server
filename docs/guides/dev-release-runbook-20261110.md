@@ -43,7 +43,7 @@ SELECT scope_code FROM sys_oauth_scope WHERE scope_code LIKE 'iam.admin%';
 | `spark-user-iam.yaml` | `init/dev/spark-user-iam.yaml` |
 | `spark-iam-server.yaml` | `init/dev/spark-iam-server.yaml` |
 
-发布后确认：`spark-iam.logout-intent.service-token` 与 `spark-iam.bff.logout-intent-service-token` 同值；`admin-boundary.console-resource` 与 `bff.console-resource` 一致。
+发布后确认：`spark-iam.logout-intent.service-token` 与 `spark-iam.bff.logout-intent-service-token` 同值；`admin-boundary.console-resource` 与 `bff.console-resource` 必须同为 **`urn:apollo:iam:console`**（A-01 固定 URN，与 `sys_api_resource`/master 绑定一致）。
 
 另外 `apollo.administration.dubbo-consumer-allowlist`（`enabled` + `allowed-consumers`）已在配置中显式声明（默认 `apollo-iam-server-dubbo`、`apollo-platform-server-dubbo`）；dev 消费方名称不同时按实际调整，漏配会回落到代码默认值。
 

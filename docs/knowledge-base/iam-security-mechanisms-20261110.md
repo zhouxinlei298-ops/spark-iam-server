@@ -8,7 +8,7 @@
 **解决什么问题**：任意 client 的人令牌可直接调用 `/admin/**`，管理面只校验“令牌有效”，不校验受众与 scope。
 
 **运作机制**：`/admin/**` 是纯 console 边界，令牌必须同时满足：
-1. `authorization.attributes.authorized_resource == consoleResource`；
+1. `authorization.attributes.authorized_resource == consoleResource`（固定 URN **`urn:apollo:iam:console`**，AS/BFF 两侧配置逐字节一致）；
 2. `authorizedScopes()` 含路由所需 scope（read/write；
    `/admin/platform/**` 另需 platform）；
 3. `userType == master`；平台路径另需 `tenantId == master`；
