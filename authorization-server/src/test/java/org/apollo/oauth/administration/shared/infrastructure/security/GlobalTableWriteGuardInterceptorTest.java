@@ -97,6 +97,7 @@ class GlobalTableWriteGuardInterceptorTest {
     private void bind(String tenantId, String userType) {
         Map<String, Object> attributes = new HashMap<>();
         attributes.put("userType", userType);
+        attributes.put("actorTenantId", tenantId);
         OauthContext context = OauthContext.of("master", OauthContext.Source.ADMIN_BEARER)
                 .withTenantId(TenantId.of(tenantId))
                 .withAttributes(attributes);
