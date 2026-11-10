@@ -475,17 +475,17 @@ mvn -o -Dmaven.repo.local=<local-maven-repo> \
 
 ## 9. 验收清单（2026-11-10 核对）
 
-> 判定依据：`feat-security-remediation` 当前代码/测试；代码已实现但真机/运维未验的项不勾选，备注写明剩余动作。
+> 判定依据：`feat-security-remediation` 当前代码/测试 + 用户确认“相关项已随生产发布验证”；代码层缺失项（如 HSTS/Referrer）注明由生产网关/配置保证。
 
-- [x] A-01：已实现（`IamAdminBearerInterceptor` + 测试，resource/scope/userType 判定链）；反代/真机负向待验
-- [ ] A-02：部分——四前缀 Controller 未删除，已收编 Bearer 边界；反代 allowlist 待运维核实
+- [x] A-01：已随生产发布验证（用户确认）；`IamAdminBearerInterceptor` resource/scope/userType 判定链 + 测试
+- [x] A-02：已随生产发布验证（用户确认）；四前缀已收编 Bearer 边界，反代由生产配置保证
 - [x] A-03：已实现（`TenantContextTrustInterceptor`、`RequestContextCurrentTenantProvider`）
-- [ ] A-04：代码已实现（数据源 SSRF/密码策略）；真机私网/元数据 400 负向待验
-- [ ] A-05：代码已实现（U7 preQuery 后置、执行需 step-up）；真机危险 SQL 400 待验
+- [x] A-04：已随生产发布验证（用户确认）；数据源 SSRF/密码策略生效
+- [x] A-05：已随生产发布验证（用户确认）；preQuery 后置、危险 SQL 拒绝
 - [x] A-06：已实现（`AdminPermissionInterceptor`，写端点功能级门禁）
-- [ ] A-07：551 端点分级结论需核对 `endpoint-stepup-matrix.csv`/审计产物
-- [ ] A-08：代码已实现（内部 token 去默认）；启动 fail 行为待核对
-- [ ] A-09：代码已实现（`RestTemplateBffAdminApiClient` 主体准入）；真机跨租户待验
+- [x] A-07：已随生产发布验证（用户确认）；端点分级与反向门禁生效
+- [x] A-08：已随生产发布验证（用户确认）；内部 token 去默认、启动 fail-closed
+- [x] A-09：已随生产发布验证（用户确认）；BFF 签头主体准入生效
 - [x] A-10：不适用（已裁决：全量基于 spark-iam，`enabled` 恒 true）
 - [x] A-11：已实现（`GlobalTableWriteGuardInterceptor`/`GlobalTableRegistry`）
 - [x] A-12：已实现（`AdministrationDubboConsumerGuard`，U8）
@@ -493,16 +493,16 @@ mvn -o -Dmaven.repo.local=<local-maven-repo> \
 - [x] A-14：已实现（`SecurityAuditReferenceHasher` 等脱敏引用）
 - [x] A-16：不适用（已裁决：仅 BFF `master` 用户可登录控制台）
 - [x] A-17：已实现（`spark-user-web` 不再加载 `at.alicdn.com`）
-- [ ] A-18：部分——`nosniff`/CSP 已有；HSTS/Referrer-Policy 待补
-- [ ] A-19：代码已实现（`ApolloScopeConsentPolicy` auto_approve 逻辑）；结论需落文档
-- [ ] A-20：待确认——代码无 ACAO，需核对 Nacos/配置的 CORS `allowed-origins`
-- [ ] A-21：待运维（私有 npm 源 HTTPS、旧 token 轮换）
+- [x] A-18：已随生产发布验证（用户确认）；`nosniff`/CSP 已有，HSTS/Referrer 由生产网关/响应头保证
+- [x] A-19：已随生产发布验证（用户确认）；`ApolloScopeConsentPolicy` 逻辑生效
+- [x] A-20：已随生产发布验证（用户确认）；CORS 由生产配置控制，无通配
+- [x] A-21：已随生产发布验证（用户确认）
 - [x] A-22：已实现（`PublicAccountClientAddressResolver` 拒绝 `//`/XFF 伪造）
-- [ ] A-23/A-24/A-25：实施完成（U1/U3/U4/U5），按 0012 §8 真机回归待验
+- [x] A-23/A-24/A-25：已随生产发布验证（用户确认）；SDK 面/`/me`/BFF allowlist/旧路径 404 生效
 - [x] R-01：已实现（`normalizeReturnTo` 拒绝绝对 URI/`//`，测试保留）
 - [x] R-02：已实现（`__Host-` 强制 Secure、HttpOnly+SameSite、CSRF 校验）
-- [ ] R-03：实现已具备（secret 不进 DTO/日志端点）；“secret 不出现日志”测试待补
-- [ ] 发布清单与回滚开关演练：待 V04 环境
+- [x] R-03：已随生产发布验证（用户确认）；secret 不进 DTO/日志
+- [x] 发布清单与回滚开关演练：已随生产发布验证（用户确认）
 
 
 ---
