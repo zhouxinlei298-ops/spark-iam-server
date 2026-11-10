@@ -62,7 +62,8 @@ public class AdminPermissionInterceptor implements HandlerInterceptor {
         if (!MASTER_USER_TYPE.equals(context.attribute("userType"))) {
             return false;
         }
-        TenantId tenantId = context.tenantId();
-        return tenantId != null && OauthConstant.APP_ID_MASTER.equals(tenantId.value());
+        // 管理员租户（身份租户=master）用户可跨工作租户操作；工作租户只决定数据范围。
+        Object actorTenantId = context.attribute("actorTenantId");
+        return actorTenantId != null && OauthConstant.APP_ID_MASTER.equals(String.valueOf(actorTenantId));
     }
 }
