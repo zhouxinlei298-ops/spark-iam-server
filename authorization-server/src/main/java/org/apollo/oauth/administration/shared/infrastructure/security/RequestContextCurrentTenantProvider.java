@@ -1,6 +1,8 @@
 package org.apollo.oauth.administration.shared.infrastructure.security;
 
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.iam.core.context.OauthContext;
+import com.github.sparkzxl.iam.core.context.OauthContextHolder;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.springframework.stereotype.Component;
 
@@ -26,5 +28,17 @@ public class RequestContextCurrentTenantProvider implements CurrentTenantProvide
     @Override
     public String currentTenantId() {
         return RequestLocalContextHolder.getTenantId();
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>优先取管理面上下文绑定的身份租户（actorTenantId），无上下文时回落到工作租户。</p>
+     */
+    @Override
+    public String currentActorTenantId() {
+        Object actorTenantId = OauthContextHolder.current().map(context -> context.attribute("actorTenantId"))
+                .orElse(null);
+        return actorTenantId == null ? currentTenantId() : String.valueOf(actorTenantId);
     }
 }

@@ -273,7 +273,7 @@ public class ApplicationResourceCatalogServiceImpl implements ApplicationResourc
         if (!platformScoped) {
             return;
         }
-        String tenantId = currentTenantProvider == null ? null : currentTenantProvider.currentTenantId();
+        String tenantId = currentTenantProvider == null ? null : currentTenantProvider.currentActorTenantId();
         if (!OauthConstant.APP_ID_MASTER.equals(tenantId)) {
             throw new IllegalArgumentException("Platform resources can only be maintained by the '"
                     + OauthConstant.APP_ID_MASTER + "' tenant");

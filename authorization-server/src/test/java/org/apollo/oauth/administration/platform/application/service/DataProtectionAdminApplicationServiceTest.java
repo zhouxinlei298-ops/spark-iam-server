@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
@@ -79,6 +80,7 @@ class DataProtectionAdminApplicationServiceTest {
     @Test
     void switchModeUsesMasterTenantAndMapsCasResult() {
         when(currentTenantProvider.currentTenantId()).thenReturn("master");
+        lenient().when(currentTenantProvider.currentActorTenantId()).thenReturn("master");
         when(authenticatedUserContext.requiredSubject()).thenReturn("admin-subject");
         when(administrationOperations.switchMode(any(ProtectionModeSwitchCommand.class)))
                 .thenReturn(new ProtectionModeView("GLOBAL", "GLOBAL", "ENABLED", "PROTECTED",
@@ -98,6 +100,7 @@ class DataProtectionAdminApplicationServiceTest {
     @Test
     void switchModeRejectsNonMasterTenantBeforePortAccess() {
         when(currentTenantProvider.currentTenantId()).thenReturn("tenant-a");
+        lenient().when(currentTenantProvider.currentActorTenantId()).thenReturn("tenant-a");
 
         assertThatThrownBy(() -> service.switchMode(new ProtectionModeSwitchDTO().setExpectedVersion(3L)
                 .setFeatureStatus("ENABLED").setRuntimeMode("PROTECTED")

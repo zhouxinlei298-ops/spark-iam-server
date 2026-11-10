@@ -32,4 +32,16 @@ public interface CurrentTenantProvider {
      * @return 当前租户标识；无租户上下文时为空或 null
      */
     String currentTenantId();
+
+    /**
+     * 读取身份租户（登录用户所属租户，即 actorTenantId）。
+     *
+     * <p>与 {@link #currentTenantId()}（工作租户）区分：管理员租户用户切换工作租户后，
+     * 身份租户仍为登录租户。默认回落到工作租户以兼容既有实现。</p>
+     *
+     * @return 身份租户标识
+     */
+    default String currentActorTenantId() {
+        return currentTenantId();
+    }
 }

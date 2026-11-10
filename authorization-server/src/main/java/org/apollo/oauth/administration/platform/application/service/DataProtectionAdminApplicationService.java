@@ -63,7 +63,7 @@ public class DataProtectionAdminApplicationService {
         if (dto == null || dto.getExpectedVersion() == null) {
             throw new IllegalArgumentException("模式版本不能为空");
         }
-        String tenantId = currentTenantProvider.currentTenantId();
+        String tenantId = currentTenantProvider.currentActorTenantId();
         if (!OauthConstant.APP_ID_MASTER.equals(tenantId)) {
             throw new IllegalStateException("只有平台管理租户可以切换全局保护模式");
         }

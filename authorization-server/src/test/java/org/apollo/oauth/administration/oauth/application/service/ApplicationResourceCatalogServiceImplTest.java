@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 /**
@@ -182,13 +183,13 @@ class ApplicationResourceCatalogServiceImplTest {
         platform.setResourceIndicator(RESOURCE);
         platform.setDisplayName("平台共享资源");
         platform.setResourceScope("PLATFORM");
-        when(currentTenantProvider.currentTenantId()).thenReturn("tenant-a");
+        lenient().when(currentTenantProvider.currentActorTenantId()).thenReturn("tenant-a");
 
         IllegalArgumentException rejected = org.junit.jupiter.api.Assertions.assertThrows(
                 IllegalArgumentException.class, () -> service.saveResource(platform));
         assertTrue(rejected.getMessage().contains("master"), rejected.getMessage());
 
-        when(currentTenantProvider.currentTenantId()).thenReturn("master");
+        lenient().when(currentTenantProvider.currentActorTenantId()).thenReturn("master");
         when(applicationProtocolProfileRepository.saveResource(any())).thenReturn(RESOURCE);
         assertEquals(RESOURCE, service.saveResource(platform));
         verify(applicationProtocolProfileRepository).saveResource(any());
@@ -198,7 +199,7 @@ class ApplicationResourceCatalogServiceImplTest {
     void existingPlatformRowsCannotBeMutatedByOtherTenants() {
         when(applicationProtocolProfileRepository.resourceScopeOf(RESOURCE))
                 .thenReturn(java.util.Optional.of("PLATFORM"));
-        when(currentTenantProvider.currentTenantId()).thenReturn("tenant-a");
+        lenient().when(currentTenantProvider.currentActorTenantId()).thenReturn("tenant-a");
 
         IllegalArgumentException rejected = org.junit.jupiter.api.Assertions.assertThrows(
                 IllegalArgumentException.class, () -> service.updateResourceStatus(RESOURCE, false, 1L));
