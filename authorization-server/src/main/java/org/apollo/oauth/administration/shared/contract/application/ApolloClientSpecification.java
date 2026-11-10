@@ -39,13 +39,13 @@ public final class ApolloClientSpecification {
     private static final Set<String> AUTHENTICATION_METHODS = Collections.unmodifiableSet(
             new LinkedHashSet<>(Arrays.asList(OAuth2ClientAuthenticationMethods.CLIENT_SECRET_POST,
                     OAuth2ClientAuthenticationMethods.PRIVATE_KEY_JWT)));
-    private final URI allowedHttpRedirectOrigin;
+    private final java.util.List<URI> allowedHttpRedirectOrigins;
 
     /**
      * Apollo客户端Specification构造器。
      */
     public ApolloClientSpecification() {
-        this(null);
+        this(java.util.Collections.<URI>emptyList());
     }
 
     /**
@@ -55,16 +55,35 @@ public final class ApolloClientSpecification {
      *                                  仅接受 http scheme，https 部署无需该放行应传 {@code null}
      */
     public ApolloClientSpecification(URI allowedHttpRedirectOrigin) {
-        if (allowedHttpRedirectOrigin != null
-                && (!"http".equalsIgnoreCase(allowedHttpRedirectOrigin.getScheme())
-                || StringUtils.isBlank(allowedHttpRedirectOrigin.getHost())
-                || allowedHttpRedirectOrigin.getUserInfo() != null
-                || StringUtils.isNotEmpty(allowedHttpRedirectOrigin.getPath())
-                || allowedHttpRedirectOrigin.getQuery() != null
-                || allowedHttpRedirectOrigin.getFragment() != null)) {
-            throw new IllegalArgumentException("allowed HTTP redirect URI origin is invalid");
+        this(allowedHttpRedirectOrigin == null
+                ? java.util.Collections.<URI>emptyList()
+                : java.util.Collections.singletonList(allowedHttpRedirectOrigin));
+    }
+
+    /**
+     * 多 origin 构造：允许部署额外声明第三方应用的受控 HTTP 回调 origin。
+     *
+     * @param allowedHttpRedirectOrigins 受控 HTTP 回调 origin 列表（可含部署 browser-origin）
+     */
+    public ApolloClientSpecification(java.util.List<URI> allowedHttpRedirectOrigins) {
+        java.util.List<URI> checked = new java.util.ArrayList<>();
+        if (allowedHttpRedirectOrigins != null) {
+            for (URI origin : allowedHttpRedirectOrigins) {
+                if (origin == null) {
+                    continue;
+                }
+                if (!"http".equalsIgnoreCase(origin.getScheme())
+                        || StringUtils.isBlank(origin.getHost())
+                        || origin.getUserInfo() != null
+                        || StringUtils.isNotEmpty(origin.getPath())
+                        || origin.getQuery() != null
+                        || origin.getFragment() != null) {
+                    throw new IllegalArgumentException("allowed HTTP redirect URI origin is invalid");
+                }
+                checked.add(origin);
+            }
         }
-        this.allowedHttpRedirectOrigin = allowedHttpRedirectOrigin;
+        this.allowedHttpRedirectOrigins = java.util.Collections.unmodifiableList(checked);
     }
 
     /**
@@ -411,10 +430,14 @@ public final class ApolloClientSpecification {
     }
 
     private boolean isConfiguredHttpOrigin(URI uri) {
-        return allowedHttpRedirectOrigin != null
-                && uri.getScheme().equalsIgnoreCase(allowedHttpRedirectOrigin.getScheme())
-                && normalizeHost(uri.getHost()).equals(normalizeHost(allowedHttpRedirectOrigin.getHost()))
-                && uri.getPort() == allowedHttpRedirectOrigin.getPort();
+        for (URI origin : allowedHttpRedirectOrigins) {
+            if (uri.getScheme().equalsIgnoreCase(origin.getScheme())
+                    && normalizeHost(uri.getHost()).equals(normalizeHost(origin.getHost()))
+                    && uri.getPort() == origin.getPort()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String normalizeHost(String host) {
