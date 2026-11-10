@@ -313,6 +313,10 @@ UPDATE sys_application_client_policy SET logout_confirmation_policy='CONFIRMATIO
 
 ### 运行时判定（能启动但请求被拒）
 
+
+> **生产暂时关闭敏感操作 MFA（2026-11-10 决策）**：生产 `spark-iam.sensitive-operation.enabled` 也显式设为 `false`（与 dev/local 一致），待前端挑战流程（C 方案）全量接入后再恢复默认 `true`。发版时必须确认该配置已写入生产 Nacos。
+
+
 - 管理面身份租户判定：`IamAdminBearerInterceptor` / `AdminPermissionInterceptor` / `GlobalTableWriteGuardInterceptor`（均已改为身份租户）；
 - 敏感操作 MFA：`spark-iam.sensitive-operation.enabled`（dev 显式 false 豁免，生产默认 true）；
 - 遗留：`ApplicationResourceCatalogServiceImpl`、`DataProtectionAdminApplicationService` 仍用工作租户（切租户会抛业务异常，非 403）。
