@@ -45,6 +45,8 @@ SELECT scope_code FROM sys_oauth_scope WHERE scope_code LIKE 'iam.admin%';
 
 发布后确认：`spark-iam.logout-intent.service-token` 与 `spark-iam.bff.logout-intent-service-token` 同值；`admin-boundary.console-resource` 与 `bff.console-resource` 一致。
 
+另外 `apollo.administration.dubbo-consumer-allowlist`（`enabled` + `allowed-consumers`）已在配置中显式声明（默认 `apollo-iam-server-dubbo`、`apollo-platform-server-dubbo`）；dev 消费方名称不同时按实际调整，漏配会回落到代码默认值。
+
 ### 2.4 构建
 
 ```bash
