@@ -262,6 +262,16 @@ UPDATE sys_application_client_policy SET logout_confirmation_policy='CONFIRMATIO
 
 说明：`git status` 中另有 90+ 项属**其他任务**未提交改动（sensitive/TOTP/RecoveryCode/WebAuthn 等），不在本专项检查范围，需各自任务收口。
 
+
+## 7.11 dev 发版记录（2026-11-10）
+
+- **结果**：dev 发版成功（用户确认）。
+- **数据库**：
+  - `apollo_dev_iam_upgrade.sql`：策略列 + master 策略行 + `iam.admin.*` scope/绑定 + console URN 资源与 master 绑定 + 前端 URI 替换；
+  - `sdk-resource-binding.sql`：`urn:apollo:iam:sdk` 资源 + `apollo-platform-client`、`AP20261016101` 绑定（租户 `platform-iam`）。
+- **Nacos（`spark-user-iam.yaml`）**：`interaction-completion`（token/ttl）、`sensitive-operation.context-invalidation`、`sdk`（enforce-resource + URN resource）、`logout-intent`、`admin-boundary`/`bff.console-resource`=URN、introspection 4 项、`dubbo-consumer-allowlist`；Cookie 名 `_DEV`、`apollo-iam-web` origin 无尾斜杠（`isSafeOrigin` 要求 path 为空）。
+- **验证**：按 §7.9 清单执行（用户侧已确认发布成功）。
+
 ## 8. 验证命令
 
 ```bash
