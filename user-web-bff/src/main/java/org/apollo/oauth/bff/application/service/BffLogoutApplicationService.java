@@ -3,6 +3,7 @@ package org.apollo.oauth.bff.application.service;
 import com.github.sparkzxl.iam.oauth2.client.logout.OidcEndSessionRequest;
 import com.github.sparkzxl.iam.oidc.client.flow.OidcClientRegistrationRepository;
 import com.github.sparkzxl.iam.bff.BffLogoutTransaction;
+import com.github.sparkzxl.iam.bff.BffSignedOutUri;
 
 import java.net.URI;
 import java.security.SecureRandom;
@@ -20,9 +21,7 @@ import com.github.sparkzxl.iam.bff.BffLogoutTransactionStore;
 import org.apollo.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
 import org.apollo.oauth.bff.infrastructure.security.BffProperties;
 import org.apollo.oauth.bff.infrastructure.security.BffSession;
-import org.apollo.oauth.bff.infrastructure.security.BffTrustedLogoutIntentClient;
 import org.apollo.oauth.sharedkernel.deployment.DeploymentContract;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -51,12 +50,6 @@ public final class BffLogoutApplicationService {
     private final OidcClientRegistrationRepository registrations;
     private final DeploymentContract deploymentContract;
     private final SecureRandom random = new SecureRandom();
-
-    /**
-     * 可信退出意图签发客户端；未配置服务凭据时不签发。
-     */
-    @Autowired(required = false)
-    private BffTrustedLogoutIntentClient logoutIntentClient;
 
     /**
      * 创建管理端退出协调服务。
@@ -98,27 +91,41 @@ public final class BffLogoutApplicationService {
         }
         BffSession session = (BffSession) value;
         String state = randomValue();
-        URI logoutUri = managedLogoutUri(session, state);
-        logoutUri = withTrustedIntent(request, session, state, logoutUri);
+        // 标准 RP-Initiated Logout：id_token_hint 证明本次退出来自签发该 Token 的同一 SSO 会话。
+        // 会话没有 ID Token 时不能伪造 hint，只做本地退出，不向认证中心声明已全局退出。
+        String idTokenHint = session.idToken();
+        if (idTokenHint == null || idTokenHint.trim().isEmpty()) {
+            log.warn("BFF session has no ID Token; OIDC logout cannot be initiated "
+                    + "| registrationId={}", session.registrationId());
+        }
+        URI logoutUri = idTokenHint == null || idTokenHint.trim().isEmpty()
+                ? null : managedLogoutUri(session, state, idTokenHint);
 
-        // 1. 回调不能依赖即将删除的登录会话；事务不可用时退回本地退出，不保留活跃会话。
+        // 1. 本地撤销失败时不能返回 Provider 跳转、创建回调事务或宣称本地已退出。
+        try {
+            sessionService.logout(request, response);
+        } catch (RuntimeException failure) {
+            log.warn("BFF local logout failed; OIDC logout will not be initiated | errorType={}",
+                    failure.getClass().getSimpleName());
+            return ResponseEntity.status(503).cacheControl(CacheControl.noStore()).build();
+        }
+
+        // 2. 回调不依赖已删除的登录会话：退出事务只保存 state、浏览器绑定与展示上下文。
         if (logoutUri != null) {
             String browserBinding = randomValue();
             try {
                 Instant createdAt = Instant.now();
                 transactions.saveIfAbsent(new BffLogoutTransaction(state, browserBinding, createdAt,
-                        createdAt.plus(TRANSACTION_TTL)), TRANSACTION_TTL);
+                        createdAt.plus(TRANSACTION_TTL), displayTenant()), TRANSACTION_TTL);
                 bindingCookie(response, state, browserBinding, TRANSACTION_TTL);
             } catch (RuntimeException exception) {
+                // 事务不可用时不能宣称已完成认证中心退出；本地会话已删除，只回中性退出页。
                 log.warn("BFF logout transaction unavailable; falling back to local logout | errorType={}",
                         exception.getClass().getSimpleName());
                 logoutUri = null;
             }
         }
-
-        // 2. 复用本地退出及审计行为；远端失败不得恢复本地会话。
-        sessionService.logout(request, response);
-        URI target = logoutUri == null ? signedOutUri() : logoutUri;
+        URI target = logoutUri == null ? signedOutUri(displayTenant()) : logoutUri;
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(Collections.singletonMap("logoutUri", target.toString()));
     }
@@ -136,38 +143,35 @@ public final class BffLogoutApplicationService {
      */
     public ResponseEntity<Void> callback(String state, HttpServletRequest request, HttpServletResponse response) {
         if (validState(state)) {
-            String binding = browserBinding(request, state);
-            if (binding != null && transactions.consume(state, binding, Instant.now()).isPresent()) {
-                bindingCookie(response, state, "", Duration.ZERO);
+            try {
+                String binding = browserBinding(request, state);
+                if (binding != null) {
+                    java.util.Optional<BffLogoutTransaction> transaction =
+                            transactions.consume(state, binding, Instant.now());
+                    if (transaction.isPresent()) {
+                        bindingCookie(response, state, "", Duration.ZERO);
+                        return ResponseEntity.status(303)
+                                .location(BffSignedOutUri.resolve(deploymentContract.browserOrigin(),
+                                        transaction.get().displayTenant()))
+                                .cacheControl(CacheControl.noStore())
+                                .header("Referrer-Policy", "no-referrer").build();
+                    }
+                }
+            } catch (RuntimeException failure) {
+                log.warn("BFF logout callback unavailable; returning neutral signed-out | stateValid=true errorType={}",
+                        failure.getClass().getSimpleName());
             }
         }
-        return ResponseEntity.status(303).location(signedOutUri()).cacheControl(CacheControl.noStore())
+        return ResponseEntity.status(303).location(BffSignedOutUri.resolve(deploymentContract.browserOrigin()))
+                .cacheControl(CacheControl.noStore())
                 .header("Referrer-Policy", "no-referrer").build();
     }
 
-    private URI withTrustedIntent(HttpServletRequest request, BffSession session, String state,
-                                  URI logoutUri) {
-        if (logoutUri == null || logoutIntentClient == null || session.registrationId() == null) {
-            return logoutUri;
-        }
-        try {
-            java.util.Optional<String> intent = logoutIntentClient.issue(request,
-                    session.registrationId(), state, logoutUri);
-            if (intent.isPresent()) {
-                return org.springframework.web.util.UriComponentsBuilder.fromUri(logoutUri)
-                        .queryParam("logout_intent", intent.get()).build(true).toUri();
-            }
-        } catch (RuntimeException failure) {
-            log.warn("trusted logout intent unavailable; falling back to confirmation | errorType={}",
-                    failure.getClass().getSimpleName());
-        }
-        return logoutUri;
-    }
-
-    private URI managedLogoutUri(BffSession session, String state) {
+    private URI managedLogoutUri(BffSession session, String state, String idTokenHint) {
         try {
             return OidcEndSessionRequest.build(registrations.findByRegistrationId(session.registrationId())
-                    .orElseThrow(() -> new IllegalStateException("Logout registration missing")).oauth2(), state);
+                    .orElseThrow(() -> new IllegalStateException("Logout registration missing")).oauth2(),
+                    state, idTokenHint);
         } catch (RuntimeException unavailable) {
             // 受管端点不可用时只执行本地退出，公开页不宣称认证中心退出成功。
             log.warn("BFF managed OIDC logout unavailable; falling back to local logout | registrationId={}",
@@ -176,8 +180,12 @@ public final class BffLogoutApplicationService {
         }
     }
 
-    private URI signedOutUri() {
-        return com.github.sparkzxl.iam.bff.BffSignedOutUri.resolve(deploymentContract.browserOrigin());
+    private URI signedOutUri(String displayTenant) {
+        return BffSignedOutUri.resolve(deploymentContract.browserOrigin(), displayTenant);
+    }
+
+    private String displayTenant() {
+        return BffResponseAssembler.normalizeTenantId(properties.getDefaultTenantId());
     }
 
     private String randomValue() {

@@ -34,11 +34,6 @@ public class BffProperties {
     private String consoleResource = "";
 
     /**
-     * 可信退出意图签发服务凭据；为空时 BFF 不签发 intent，退出走普通确认。
-     */
-    private String logoutIntentServiceToken = "";
-
-    /**
      * Console 面追加 scopes（与 resource 一起进入授权请求；AS 侧 master 客户端必须登记允许）。
      */
     private java.util.List<String> consoleScopes = new java.util.ArrayList<>(
@@ -220,14 +215,6 @@ public class BffProperties {
      *
      * @param refreshLockTtl 刷新锁TTL参数
      */
-    public String getLogoutIntentServiceToken() {
-        return logoutIntentServiceToken;
-    }
-
-    public void setLogoutIntentServiceToken(String logoutIntentServiceToken) {
-        this.logoutIntentServiceToken = logoutIntentServiceToken;
-    }
-
     public String getConsoleResource() {
         return consoleResource;
     }

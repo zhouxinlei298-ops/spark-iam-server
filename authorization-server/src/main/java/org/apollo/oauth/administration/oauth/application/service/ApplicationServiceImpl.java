@@ -329,8 +329,10 @@ public class ApplicationServiceImpl implements ApplicationService {
             applicationClientRepository.save(applicationClient);
             applicationClientPolicyRepository.save(new org.apollo.oauth.administration.oauth.infrastructure.entity.ApplicationClientPolicy()
                     .setAppId(application.getAppId())
+                    // 产品裁决（2026-11-10）：新建普通三方 client 默认免确认；免确认仍必须由
+                    // 与当前 SSO 会话绑定的 id_token_hint 证明，需要确认的客户端显式改为 CONFIRMATION_REQUIRED。
                     .setLogoutConfirmationPolicy(com.github.sparkzxl.iam.core.oauth2.LogoutConfirmationPolicy
-                            .TRUSTED_INTENT_ALLOWED.name()));
+                            .CONFIRMATION_NOT_REQUIRED.name()));
             tenantAuthenticationFlowProvisioner.bindClient(application, applicationClient);
             applicationClientScopeRepository.replaceByAppId(application.getTenantId(), applicationId, scopeCodes);
             if (clientSecret != null) {

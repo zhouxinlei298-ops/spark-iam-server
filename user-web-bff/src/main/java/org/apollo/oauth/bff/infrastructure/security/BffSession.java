@@ -38,6 +38,11 @@ public final class BffSession {
     private final Instant lastAccessedAt;
     private final String loginIpAddress;
     private final String loginUserAgent;
+    /**
+     * OIDC ID Token；只保存在 BFF 服务端会话，用于构造标准 RP-Initiated Logout 的 id_token_hint。
+     * 不返回前端、不写日志、不进入浏览器存储。
+     */
+    private final String idToken;
 
     /**
      * BffSession构造器。
@@ -87,6 +92,16 @@ public final class BffSession {
                       Instant accessTokenExpiresAt, Set<String> scopes, Instant expiresAt,
                       String selectedTenantId, String publicHandle, Instant createdAt, Instant lastAccessedAt,
                       String loginIpAddress, String loginUserAgent) {
+        this(sessionId, identity, registrationId, csrfToken, accessToken, refreshToken, tokenType,
+                accessTokenExpiresAt, scopes, expiresAt, selectedTenantId, publicHandle, createdAt,
+                lastAccessedAt, loginIpAddress, loginUserAgent, null);
+    }
+
+    private BffSession(String sessionId, AuthenticatedIdentity identity, String registrationId, String csrfToken,
+                       String accessToken, String refreshToken, String tokenType,
+                       Instant accessTokenExpiresAt, Set<String> scopes, Instant expiresAt,
+                       String selectedTenantId, String publicHandle, Instant createdAt, Instant lastAccessedAt,
+                       String loginIpAddress, String loginUserAgent, String idToken) {
         if (identity == null || identity.principal() == null
                 || identity.principal().subject() == null || identity.principal().subject().trim().isEmpty()) {
             throw new IllegalArgumentException("authenticated identity with subject is required");
@@ -108,6 +123,7 @@ public final class BffSession {
         this.lastAccessedAt = lastAccessedAt;
         this.loginIpAddress = loginIpAddress;
         this.loginUserAgent = loginUserAgent;
+        this.idToken = idToken;
     }
 
     /**
@@ -126,7 +142,7 @@ public final class BffSession {
                                   String csrfToken, OAuth2TokenResponse token, Instant expiresAt,
                                   String selectedTenantId) {
         return from(sessionId, identity, registrationId, csrfToken, token, expiresAt, selectedTenantId,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
     }
 
     /**
@@ -150,13 +166,40 @@ public final class BffSession {
                                   String csrfToken, OAuth2TokenResponse token, Instant expiresAt,
                                   String selectedTenantId, String publicHandle, Instant createdAt,
                                   Instant lastAccessedAt, String loginIpAddress, String loginUserAgent) {
+        return from(sessionId, identity, registrationId, csrfToken, token, expiresAt, selectedTenantId,
+                publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent, null);
+    }
+
+    /**
+     * 创建携带服务端 ID Token 的会话。
+     *
+     * @param sessionId        会话ID
+     * @param identity         身份参数
+     * @param registrationId   注册ID
+     * @param csrfToken        csrf令牌参数
+     * @param token            令牌参数
+     * @param expiresAt        过期时间参数
+     * @param selectedTenantId selected租户ID
+     * @param publicHandle     公开处理参数
+     * @param createdAt        创建时间
+     * @param lastAccessedAt   最近Accessed时间参数
+     * @param loginIpAddress   登录Ip地址参数
+     * @param loginUserAgent   登录用户Agent参数
+     * @param idToken          OIDC ID Token，可为 null
+     * @return 处理结果
+     */
+    public static BffSession from(String sessionId, AuthenticatedIdentity identity, String registrationId,
+                                  String csrfToken, OAuth2TokenResponse token, Instant expiresAt,
+                                  String selectedTenantId, String publicHandle, Instant createdAt,
+                                  Instant lastAccessedAt, String loginIpAddress, String loginUserAgent,
+                                  String idToken) {
         if (token == null) {
             throw new IllegalArgumentException("token response is required");
         }
         return new BffSession(sessionId, identity, registrationId, csrfToken,
                 token.accessToken(), token.refreshToken(), token.tokenType(), token.expiresAt(),
                 token.scopes(), expiresAt, selectedTenantId, publicHandle, createdAt, lastAccessedAt,
-                loginIpAddress, loginUserAgent);
+                loginIpAddress, loginUserAgent, idToken);
     }
 
     /**
@@ -335,7 +378,7 @@ public final class BffSession {
     public BffSession withSelectedTenantId(String selectedTenantId) {
         return new BffSession(sessionId, identity, registrationId, csrfToken, accessToken, refreshToken,
                 tokenType, accessTokenExpiresAt, scopes, expiresAt, selectedTenantId,
-                publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent);
+                publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent, idToken);
     }
 
     /**
@@ -350,7 +393,7 @@ public final class BffSession {
         }
         return new BffSession(sessionId, identity, registrationId, csrfToken, accessToken, refreshToken,
                 tokenType, accessTokenExpiresAt, scopes, nextExpiresAt, selectedTenantId,
-                publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent);
+                publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent, idToken);
     }
 
     /**
@@ -366,9 +409,15 @@ public final class BffSession {
         String nextRefreshToken = hasText(tokenResponse.refreshToken()) ? tokenResponse.refreshToken() : refreshToken;
         Set<String> nextScopes = tokenResponse.scopes().isEmpty() ? scopes : tokenResponse.scopes();
         String nextTokenType = hasText(tokenResponse.tokenType()) ? tokenResponse.tokenType() : tokenType;
+        // 刷新响应携带新 ID Token 时更新服务端副本（sid 不变），否则保留原值供退出使用。
+        Object refreshedIdToken = tokenResponse.additionalClaims()
+                .get(com.github.sparkzxl.iam.oidc.client.OidcParameterNames.ID_TOKEN);
+        String nextIdToken = refreshedIdToken instanceof String && hasText((String) refreshedIdToken)
+                ? (String) refreshedIdToken : idToken;
         return new BffSession(sessionId, identity, registrationId, csrfToken, tokenResponse.accessToken(),
                 nextRefreshToken, nextTokenType, tokenResponse.expiresAt(), nextScopes, expiresAt,
-                selectedTenantId, publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent);
+                selectedTenantId, publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent,
+                nextIdToken);
     }
 
     /**
@@ -390,7 +439,7 @@ public final class BffSession {
         }
         return new BffSession(sessionId, identity, registrationId, csrfToken, accessToken, refreshToken,
                 tokenType, accessTokenExpiresAt, scopes, expiresAt, selectedTenantId,
-                publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent);
+                publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent, idToken);
     }
 
     /**
@@ -402,7 +451,7 @@ public final class BffSession {
     public BffSession withLastAccessedAt(Instant lastAccessedAt) {
         return new BffSession(sessionId, identity, registrationId, csrfToken, accessToken, refreshToken,
                 tokenType, accessTokenExpiresAt, scopes, expiresAt, selectedTenantId,
-                publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent);
+                publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent, idToken);
     }
 
     /**
@@ -433,6 +482,28 @@ public final class BffSession {
      */
     public boolean isActive(Instant now) {
         return isSessionActive(now) && isAccessTokenActive(now);
+    }
+
+    /**
+     * 服务端保存的 OIDC ID Token。
+     *
+     * @return ID Token；历史会话或未请求 openid 时可能为 null
+     */
+    public String idToken() {
+        return idToken;
+    }
+
+    /**
+     * 写入服务端 ID Token（刷新响应携带新 ID Token 时使用）。
+     *
+     * @param nextIdToken 新的 ID Token；为空白时保留原值
+     * @return 携带新 ID Token 的新会话
+     */
+    public BffSession withIdToken(String nextIdToken) {
+        return new BffSession(sessionId, identity, registrationId, csrfToken, accessToken, refreshToken,
+                tokenType, accessTokenExpiresAt, scopes, expiresAt, selectedTenantId,
+                publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent,
+                hasText(nextIdToken) ? nextIdToken : idToken);
     }
 
     private boolean hasText(String value) {

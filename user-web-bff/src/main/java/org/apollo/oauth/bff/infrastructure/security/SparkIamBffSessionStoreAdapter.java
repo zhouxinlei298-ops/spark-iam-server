@@ -25,6 +25,10 @@ public final class SparkIamBffSessionStoreAdapter
     public static final String ACCESS_TOKEN_EXPIRES_AT_ATTRIBUTE = "apollo.accessTokenExpiresAt";
     public static final String SCOPES_ATTRIBUTE = "apollo.scopes";
     public static final String SELECTED_TENANT_ID_ATTRIBUTE = "apollo.selectedTenantId";
+    /**
+     * 服务端保存的 OIDC ID Token；只随服务端会话存储，不下发浏览器。
+     */
+    public static final String ID_TOKEN_ATTRIBUTE = "apollo.idToken";
 
     private final BffSessionStore delegate;
 
@@ -95,8 +99,10 @@ public final class SparkIamBffSessionStoreAdapter
         OAuth2TokenResponse tokenResponse = new OAuth2TokenResponse(accessToken, refreshToken, tokenType,
                 accessTokenExpiresAt, scopes, Collections.emptyMap());
         String selectedTenantId = optionalText(attributes.get(SELECTED_TENANT_ID_ATTRIBUTE));
+        String idToken = optionalText(attributes.get(ID_TOKEN_ATTRIBUTE));
         return BffSession.from(session.sessionId(), (AuthenticatedIdentity) identityAttribute,
-                registrationId, session.csrfToken(), tokenResponse, session.expiresAt(), selectedTenantId);
+                registrationId, session.csrfToken(), tokenResponse, session.expiresAt(), selectedTenantId,
+                null, null, null, null, null, idToken);
     }
 
     private static com.github.sparkzxl.iam.bff.BffSession toSparkSession(BffSession session) {
@@ -109,6 +115,7 @@ public final class SparkIamBffSessionStoreAdapter
         attributes.put(ACCESS_TOKEN_EXPIRES_AT_ATTRIBUTE, session.accessTokenExpiresAt());
         attributes.put(SCOPES_ATTRIBUTE, session.scopes());
         attributes.put(SELECTED_TENANT_ID_ATTRIBUTE, session.selectedTenantId());
+        attributes.put(ID_TOKEN_ATTRIBUTE, session.idToken());
         return new com.github.sparkzxl.iam.bff.BffSession(session.sessionId(),
                 session.identity().principal().subject(), Instant.now(), session.expiresAt(),
                 session.csrfToken(), attributes);

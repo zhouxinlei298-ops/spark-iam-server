@@ -323,7 +323,23 @@ public class BffAuthenticationApplicationService {
                 evidence.tokenResponse(), issuedAt.plus(properties.getSessionTtl()),
                 BffResponseAssembler.normalizeTenantId(properties.getDefaultTenantId()),
                 tokenService.generate(), issuedAt, issuedAt,
-                BffClientRequestEvidence.clientIp(request), BffClientRequestEvidence.userAgent(request));
+                BffClientRequestEvidence.clientIp(request), BffClientRequestEvidence.userAgent(request),
+                idTokenOf(evidence));
+    }
+
+    /**
+     * 读取本次登录拿到的 ID Token，仅存入服务端会话用于标准 OIDC 退出。
+     *
+     * <p>ID Token 不返回前端、不写日志、不进入浏览器存储；缺失时返回 null，退出流程按
+     * "无法证明当前会话"处理，不会退回任何自定义信任链。</p>
+     *
+     * @param evidence 已完成协议校验的登录证据
+     * @return ID Token；未请求 openid 或响应未携带时返回 null
+     */
+    private static String idTokenOf(ExternalLoginEvidence evidence) {
+        Object value = evidence.tokenResponse().additionalClaims()
+                .get(com.github.sparkzxl.iam.oidc.client.OidcParameterNames.ID_TOKEN);
+        return value instanceof String && !((String) value).trim().isEmpty() ? (String) value : null;
     }
 
     /**

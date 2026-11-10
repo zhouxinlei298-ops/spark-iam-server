@@ -83,7 +83,8 @@ public final class RedisBffLogoutTransactionStore implements com.github.sparkzxl
 
     private static String encode(BffLogoutTransaction transaction) {
         return transaction.browserBindingHash() + "|" + transaction.createdAt().toEpochMilli()
-                + "|" + transaction.expiresAt().toEpochMilli();
+                + "|" + transaction.expiresAt().toEpochMilli()
+                + "|" + (transaction.displayTenant() == null ? "" : transaction.displayTenant());
     }
 
     private static Optional<BffLogoutTransaction> decode(String state, String value, Instant now) {
@@ -92,7 +93,7 @@ public final class RedisBffLogoutTransactionStore implements com.github.sparkzxl
             if (parts.length == 1) {
                 return Optional.empty();
             }
-            if (parts.length != 3) {
+            if (parts.length != 3 && parts.length != 4) {
                 throw new IllegalArgumentException("invalid field count");
             }
             Instant createdAt = Instant.ofEpochMilli(Long.parseLong(parts[1]));
@@ -100,7 +101,8 @@ public final class RedisBffLogoutTransactionStore implements com.github.sparkzxl
             if (!expiresAt.isAfter(now)) {
                 return Optional.empty();
             }
-            return Optional.of(new BffLogoutTransaction(state, parts[0], createdAt, expiresAt));
+            return Optional.of(new BffLogoutTransaction(state, parts[0], createdAt, expiresAt,
+                    parts.length == 4 && !parts[3].isEmpty() ? parts[3] : null));
         } catch (RuntimeException failure) {
             throw new IllegalStateException("Corrupt BFF logout transaction", failure);
         }
