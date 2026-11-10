@@ -1,14 +1,6 @@
 package org.apollo.oauth.administration.oauth.infrastructure.config;
 
-import java.net.URI;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-import org.apache.commons.lang3.StringUtils;
 import org.apollo.oauth.administration.shared.contract.application.ApolloClientSpecification;
-import org.apollo.oauth.sharedkernel.deployment.DeploymentContract;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -32,24 +24,7 @@ public class OAuthClientControlConfiguration {
      * @return 客户端准入规格
      */
     @Bean
-    public ApolloClientSpecification apolloClientSpecification(
-            DeploymentContract contract,
-            @Value("${apollo.authorization-server.allowed-http-redirect-origins:}")
-            String allowedHttpRedirectOrigins) {
-        List<URI> origins = new ArrayList<>();
-        URI browserOrigin = contract.browserOrigin();
-        if ("http".equalsIgnoreCase(browserOrigin.getScheme())) {
-            origins.add(browserOrigin);
-        }
-        // 额外受控 HTTP 回调 origin（第三方应用对接），逗号分隔，形如 http://partner.example.com[:port]
-        if (StringUtils.isNotBlank(allowedHttpRedirectOrigins)) {
-            for (String value : allowedHttpRedirectOrigins.split(",")) {
-                String trimmed = value.trim();
-                if (StringUtils.isNotBlank(trimmed)) {
-                    origins.add(URI.create(trimmed));
-                }
-            }
-        }
-        return new ApolloClientSpecification(Collections.unmodifiableList(origins));
+    public ApolloClientSpecification apolloClientSpecification() {
+        return new ApolloClientSpecification();
     }
 }

@@ -39,13 +39,11 @@ public final class ApolloClientSpecification {
     private static final Set<String> AUTHENTICATION_METHODS = Collections.unmodifiableSet(
             new LinkedHashSet<>(Arrays.asList(OAuth2ClientAuthenticationMethods.CLIENT_SECRET_POST,
                     OAuth2ClientAuthenticationMethods.PRIVATE_KEY_JWT)));
-    private final java.util.List<URI> allowedHttpRedirectOrigins;
 
     /**
      * Apollo客户端Specification构造器。
      */
     public ApolloClientSpecification() {
-        this(java.util.Collections.<URI>emptyList());
     }
 
     /**
@@ -54,38 +52,6 @@ public final class ApolloClientSpecification {
      * @param allowedHttpRedirectOrigin K8s 等内网部署的受控 HTTP 回调 origin，须与部署 browser-origin 一致；
      *                                  仅接受 http scheme，https 部署无需该放行应传 {@code null}
      */
-    public ApolloClientSpecification(URI allowedHttpRedirectOrigin) {
-        this(allowedHttpRedirectOrigin == null
-                ? java.util.Collections.<URI>emptyList()
-                : java.util.Collections.singletonList(allowedHttpRedirectOrigin));
-    }
-
-    /**
-     * 多 origin 构造：允许部署额外声明第三方应用的受控 HTTP 回调 origin。
-     *
-     * @param allowedHttpRedirectOrigins 受控 HTTP 回调 origin 列表（可含部署 browser-origin）
-     */
-    public ApolloClientSpecification(java.util.List<URI> allowedHttpRedirectOrigins) {
-        java.util.List<URI> checked = new java.util.ArrayList<>();
-        if (allowedHttpRedirectOrigins != null) {
-            for (URI origin : allowedHttpRedirectOrigins) {
-                if (origin == null) {
-                    continue;
-                }
-                if (!"http".equalsIgnoreCase(origin.getScheme())
-                        || StringUtils.isBlank(origin.getHost())
-                        || origin.getUserInfo() != null
-                        || StringUtils.isNotEmpty(origin.getPath())
-                        || origin.getQuery() != null
-                        || origin.getFragment() != null) {
-                    throw new IllegalArgumentException("allowed HTTP redirect URI origin is invalid");
-                }
-                checked.add(origin);
-            }
-        }
-        this.allowedHttpRedirectOrigins = java.util.Collections.unmodifiableList(checked);
-    }
-
     /**
      * rejection原因。
      *
@@ -281,11 +247,10 @@ public final class ApolloClientSpecification {
             if (uri.getHost() == null || uri.getUserInfo() != null || uri.getFragment() != null) {
                 return false;
             }
-            if ("https".equalsIgnoreCase(uri.getScheme())) {
-                return true;
-            }
-            return "http".equalsIgnoreCase(uri.getScheme())
-                    && (isNonPublicHttpHost(uri.getHost()) || isConfiguredHttpOrigin(uri));
+            // 全放开（2026-11-10 决策）：http/https 绝对 URI 均可，redirect_uri 的授权
+            // 由客户端登记（管理面受控）保证；不再要求 HTTP 回调命中全局白名单。
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    || "http".equalsIgnoreCase(uri.getScheme());
         } catch (IllegalArgumentException exception) {
             return false;
         }
@@ -429,16 +394,7 @@ public final class ApolloClientSpecification {
         return true;
     }
 
-    private boolean isConfiguredHttpOrigin(URI uri) {
-        for (URI origin : allowedHttpRedirectOrigins) {
-            if (uri.getScheme().equalsIgnoreCase(origin.getScheme())
-                    && normalizeHost(uri.getHost()).equals(normalizeHost(origin.getHost()))
-                    && uri.getPort() == origin.getPort()) {
-                return true;
-            }
-        }
-        return false;
-    }
+
 
     private static String normalizeHost(String host) {
         String normalized = StringUtils.trimToEmpty(host).toLowerCase(Locale.ROOT);

@@ -44,26 +44,23 @@ class ApolloClientSpecificationRedirectConvergenceTest {
 
     @Test
     void authorizationCodeClientWithDeploymentHttpRedirectUriIsAllowed() {
-        ApolloClientSpecification specification = new ApolloClientSpecification(
-                URI.create("http://spark-user-web.apollo-test.svc.cluster.local"));
+        ApolloClientSpecification specification = new ApolloClientSpecification();
 
         assertNull(
                 specification.rejectionReason(server("authorization_code", CLUSTER_HTTP)).orElse(null));
     }
 
     @Test
-    void authorizationCodeClientWithOtherClusterHttpRedirectUriIsRejected() {
+    void authorizationCodeClientWithAnyAbsoluteHttpRedirectUriIsAllowed() {
         ApolloClientSpecification specification = new ApolloClientSpecification();
 
-        assertNotNull(specification.rejectionReason(server(
+        // 全放开：http/https 绝对 URI 均可，授权由客户端登记（管理面受控）保证
+        assertNull(specification.rejectionReason(server(
                 "authorization_code",
-                "http://other-user-web.apollo-test.svc.cluster.local/api/bff/callback")));
-    }
-
-    @Test
-    void configuredHttpOriginMustBeAnHttpOriginWithoutPath() {
-        assertThrows(IllegalArgumentException.class,
-                () -> new ApolloClientSpecification(URI.create("http://spark-user-web.local/callback")));
+                "http://other-user-web.apollo-test.svc.cluster.local/api/bff/callback")).orElse(null));
+        assertNull(specification.rejectionReason(server(
+                "authorization_code",
+                "http://apollodev-zj-platform.gongbaow.com/api/platform/bff/callback")).orElse(null));
     }
 
     @Test
@@ -82,18 +79,19 @@ class ApolloClientSpecificationRedirectConvergenceTest {
     }
 
     @Test
-    void callbackValidationRejectsPublicHttpButKeepsHttpsDomainSupport() {
+    void callbackValidationAllowsPublicHttpAndHttpsDomainSupport() {
         ApolloClientSpecification specification = new ApolloClientSpecification();
 
-        assertThrows(IllegalArgumentException.class,
-                () -> specification.validateCallbackUris("http://172.32.0.1/callback"));
-        assertThrows(IllegalArgumentException.class,
-                () -> specification.validateCallbackUris("http://100.128.0.1/callback"));
-
+        // 全放开：公网 HTTP 也允许；仍拒绝非绝对 URI 与带 fragment 的值
         specification.validateCallbackUris(String.join(" ",
-                "https://172.16.0.1/callback",
-                "https://100.100.100.100/callback",
+                "http://172.32.0.1/callback",
+                "http://100.128.0.1/callback",
+                "http://apollodev-zj-platform.gongbaow.com/api/platform/bff/callback",
                 "https://api.example.com/callback"));
+        assertThrows(IllegalArgumentException.class,
+                () -> specification.validateCallbackUris("/relative/callback"));
+        assertThrows(IllegalArgumentException.class,
+                () -> specification.validateCallbackUris("https://api.example.com/callback#frag"));
     }
 
     @Test

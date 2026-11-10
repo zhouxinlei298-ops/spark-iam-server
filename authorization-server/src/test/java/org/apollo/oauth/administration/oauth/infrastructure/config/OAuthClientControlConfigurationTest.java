@@ -28,21 +28,19 @@ class OAuthClientControlConfigurationTest {
     private final OAuthClientControlConfiguration configuration = new OAuthClientControlConfiguration();
 
     @Test
-    void httpsBrowserOriginAssemblyKeepsHttpsRedirectsAllowedWithoutHttpAllowance() {
-        ApolloClientSpecification specification = configuration.apolloClientSpecification(contract(
-                "https://iam.example.com", "https://iam.example.com/api"));
+    void httpsBrowserOriginAssemblyAllowsHttpsAndHttpRedirects() {
+        ApolloClientSpecification specification = configuration.apolloClientSpecification();
 
         assertNull(specification.rejectionReason(server(
                 "https://iam.example.com/api/bff/callback")).orElse(null));
-        assertNotNull(specification.rejectionReason(server(
+        // 全放开：http 回调同样允许（授权由客户端登记保证）
+        assertNull(specification.rejectionReason(server(
                 "http://iam.example.com/api/bff/callback")).orElse(null));
     }
 
     @Test
     void httpBrowserOriginAssemblyAllowsExactDeploymentHttpRedirectUri() {
-        ApolloClientSpecification specification = configuration.apolloClientSpecification(contract(
-                "http://spark-user-web.apollo-test.svc.cluster.local",
-                "http://spark-user-web.apollo-test.svc.cluster.local/api"));
+        ApolloClientSpecification specification = configuration.apolloClientSpecification();
 
         assertNull(specification.rejectionReason(server(
                 "http://spark-user-web.apollo-test.svc.cluster.local/api/bff/callback")).orElse(null));
