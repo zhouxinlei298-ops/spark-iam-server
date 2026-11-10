@@ -314,7 +314,18 @@ UPDATE sys_application_client_policy SET logout_confirmation_policy='CONFIRMATIO
 ### 运行时判定（能启动但请求被拒）
 
 
-> **生产暂时关闭敏感操作 MFA（2026-11-10 决策）**：生产 `spark-iam.sensitive-operation.enabled` 也显式设为 `false`（与 dev/local 一致），待前端挑战流程（C 方案）全量接入后再恢复默认 `true`。发版时必须确认该配置已写入生产 Nacos。
+> **生产关闭敏感操作 MFA（2026-11-10 决策，当前上线必需）**：生产 `spark-iam.sensitive-operation.enabled` 显式设为 `false`（与 dev/local 一致）。
+>
+> 原因：前端挑战流程**尚未形成上线闭环**——以下敏感操作页面仍未接入 `runWithMfa` 挑战：
+>
+> | 敏感操作类型 | 前端位置 | 状态 |
+> |---|---|---|
+> | `APPLICATION_CLIENT_WRITE` | `tenant-config/application/.../ApplicationClientConfig.vue` | ❌ 未接入 |
+> | `OAUTH_SCOPE_WRITE` | `tenant-config/application/.../ApplicationScopePolicy.vue` | ❌ 未接入 |
+> | `DATASOURCE_CONFIG_WRITE` | `platform-management/system/datasource-management` | ❌ 未接入 |
+> | `WORK_ORDER_TEMPLATE_WRITE` | `platform-management/ops/work-order-template-list` | ❌ 未接入 |
+>
+> 恢复默认 `true` 的条件：上述缺口全部接入并完成端到端验证（挑战→验证→执行闭环），而非仅“前端接入了挑战”。发版时必须确认该配置已写入生产 Nacos。
 
 
 - 管理面身份租户判定：`IamAdminBearerInterceptor` / `AdminPermissionInterceptor` / `GlobalTableWriteGuardInterceptor`（均已改为身份租户）；
