@@ -281,9 +281,10 @@ UPDATE sys_application_client_policy SET logout_confirmation_policy='CONFIRMATIO
 |---|---|---|
 | `ENTERPRISE_CERTIFICATION_GATE_ENABLED` | `true` | `spark-iam.interaction-completion.enabled=true`（先开） |
 | `ENTERPRISE_CERTIFICATION_GATE_SERVICE_TOKEN` | `DmqI4rXArdbZIBy5Ew5TgyTfV8feEZYTZJVDAx0VsWk` | `spark-iam.interaction-completion.service-token`（同值） |
-| `SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN` | `Zw-XGNwH1W0UJBYHjJU0Vn4BxVFViXMCjrH7gjcCD2g` | `spark-iam.sensitive-operation.context-invalidation.service-token`（同值，B7） |
 
 开启顺序：先 AS `interaction-completion.enabled`，再 apollo 企业认证门；两侧 token 必须一致。
+
+> `apollo-iam-server` 不涉及敏感操作上下文失效（B7）变量——`SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN` 只在 spark-iam-server（AS/BFF）侧使用，已核实 apollo 仓无引用。
 
 ## 8. 验证命令
 
