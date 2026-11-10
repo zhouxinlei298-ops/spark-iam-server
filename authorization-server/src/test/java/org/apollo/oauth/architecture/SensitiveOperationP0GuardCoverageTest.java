@@ -90,7 +90,7 @@ class SensitiveOperationP0GuardCoverageTest {
         when(currentTenantProvider.currentTenantId()).thenReturn("master");
         guard = new SensitiveOperationGuard(adapter, tracker,
                 mock(SensitiveOperationAuditPublisher.class), identityProvider,
-                currentTenantProvider, mock(ApolloSensitiveOperationPolicy.class));
+                currentTenantProvider, mock(ApolloSensitiveOperationPolicy.class), true);
     }
 
     private static ApplicationVO applicationVO(long id, String appId) {

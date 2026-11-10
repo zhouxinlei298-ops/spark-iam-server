@@ -1,0 +1,354 @@
+apollo:
+  administration:
+    dubbo-consumer-allowlist:
+      enabled: true
+      allowed-consumers:
+        - apollo-iam-server-dubbo
+        - apollo-platform-server-dubbo
+  # ===== 部署级地址契约：全环境唯一需要人工声明的三个地址属性 =====
+  deployment:
+    # 浏览器可达的默认前端页面 origin；部署 issuer 与 BFF 回跳都从它引用。
+    browser-origin: http://spark-user-web.apollo-dev.svc.cluster.local
+    # 服务端进程内拨号基址，仅供 user-web-bff 的 OAuth 客户端（token/userinfo/jwks/revocation）
+    # 与 /bff/admin 出站使用。必须回环：传输策略在 allow-http-endpoints=false 下只放行回环 HTTP。
+    # 它不是 issuer，也不是浏览器地址，禁止配置为公开入口或前端 origin。
+    internal-base-uri: http://127.0.0.1:${server.port}
+    # 授权服务器 canonical issuer：Discovery、id_token/access_token 的 iss、
+    # JWKS 与 private_key_jwt 验签必须共享同一个值。
+    # 与 browser-origin 同源；issuer path 是授权服务上下文路径，
+    # 支持 /api 或同一域名按 path 代理多个服务（如 /api/authorization-server）。
+    issuer: ${apollo.deployment.browser-origin}/api
+    sso:
+      hard-limits:
+        min-idle-timeout: 1m
+        max-idle-timeout-ceiling: 24h
+        max-lifetime-ceiling: 24h
+  # ===== 交互页前端登记表：部署级 Nacos 配置，管理台只读展示 =====
+  interaction-frontends:
+    default-app-id: spark-user-web
+    frontends:
+      - app-id: spark-user-web
+        origin: ${apollo.deployment.browser-origin}
+        base-path: /tenant/{tenant}
+        contract-version: v1
+        pages:
+          - type: login
+            path: /auth/login
+          - type: register
+            path: /auth/register
+          - type: forgot-password
+            path: /auth/forgot-password
+          - type: consent
+            path: /auth/consent
+          - type: verification
+            path: /auth/verification
+          - type: logout-confirm
+            path: /auth/logout-confirm
+        # 受控异常页路径（落点解析失败、交互失效等出口 B 的落点）；省略时按 /auth/error。
+        # 无租户公共页族统一走 /auth/**（租户页是 /tenant/:tenant/auth/**）；spark-user-web 已实现该路由，
+        # platform-web 接入时按自身路由声明或沿用默认值。
+        error-path: /auth/error
+        status: ACTIVE
+      - app-id: apollo-iam-web
+        origin: http://apollo-iam-web.apollo-dev.svc.cluster.local
+        base-path: /
+        contract-version: v1
+        pages:
+          - type: login
+            path: /#/login
+          - type: register
+            path: /#/register
+          - type: forgot-password
+            path: /#/forgot-password
+          - type: consent
+            path: /#/consent
+          - type: verification
+            path: /#/verification
+          - type: logout-confirm
+            path: /#/logout-confirm
+        # 受控异常页路径（落点解析失败、交互失效等出口 B 的落点）；省略时按 /auth/error。
+        # 无租户公共页族统一走 /auth/**（租户页是 /tenant/:tenant/auth/**）；spark-user-web 已实现该路由，
+        # platform-web 接入时按自身路由声明或沿用默认值。
+        error-path: /auth/error
+        status: ACTIVE
+  security:
+    keyring:
+      fail-fast: true
+      validate-on-startup: true
+      keys:
+        verification-secret:
+          purpose: VERIFICATION_SECRET_ENCRYPTION
+          active-version: 1
+          read-versions: [1]
+          material-ref: file:${APOLLO_SECURITY_KEY_DIR}/keyring/verification-v1.key
+        bff-tenant-context:
+          purpose: BFF_TENANT_CONTEXT_SIGNING
+          active-version: 1
+          read-versions: [1]
+          material-ref: file:${APOLLO_SECURITY_KEY_DIR}/keyring/bff-context-v1.key
+        audit-reference:
+          purpose: AUDIT_REFERENCE_HMAC
+          active-version: 1
+          read-versions: [1]
+          material-ref: file:${APOLLO_SECURITY_KEY_DIR}/keyring/audit-ref-v1.key
+        social-subject:
+          purpose: SOCIAL_SUBJECT_HMAC
+          active-version: 1
+          read-versions: [1]
+          material-ref: file:${APOLLO_SECURITY_KEY_DIR}/keyring/social-subject-v1.key
+        social-secret-store:
+          purpose: SOCIAL_SECRET_STORE_ENCRYPTION
+          active-version: 1
+          read-versions: [1]
+          material-ref: file:${APOLLO_SECURITY_KEY_DIR}/keyring/social-secret-v1.key
+        tenant-email:
+          purpose: TENANT_EMAIL_PASSWORD_ENCRYPTION
+          active-version: 1
+          read-versions: [1]
+          material-ref: file:${APOLLO_SECURITY_KEY_DIR}/keyring/smtp-password-v1.key
+        oss-sealing:
+          purpose: OSS_CREDENTIAL_SEALING
+          active-version: 1
+          read-versions: [1]
+          material-ref: file:${APOLLO_SECURITY_KEY_DIR}/keyring/oss-sealing-v1.key
+  authorization-server:
+    signing-key:
+      jwk-set-file: ${APOLLO_SIGNING_JWK_FILE:classpath:json/jwks.json}
+      managed:
+        enabled: false
+        private-key-root: ${APOLLO_SIGNING_KEY_DIR:}
+  social-login:
+    secret-store:
+      nacos:
+        enabled: true
+        group: ${nacos.group}
+        data-id-prefix: spark-oauth-social-secret
+    auto-registration:
+      enabled: true
+      default-user-type: system
+      default-rbac-model: RBAC0
+      default-organization-id: 0
+      username-prefix: social
+  iam-observability:
+    retention:
+      enabled: true
+      days: 30
+      batch-size: 1000
+      max-batches-per-run: 10
+      lease-seconds: 300
+      instance-id: ${spring.application.name}
+  # 桶检查/创建任务调度：未显式开启时 /bucket-check/save 只登记 PENDING 任务，无人执行
+  oss:
+    bucket-check:
+      enabled: true
+      poll-interval-ms: 5000
+    publication:
+      enabled: true
+      poll-interval-ms: 5000
+    upload-cleanup:
+      interval-ms: 60000
+    runtime:
+      enabled: true
+      environment: dev
+      data-id: spark-oss-config.yaml
+protection:
+  historical-migration:
+    legacy-source: PLAINTEXT
+    batch-size: 100
+    max-batches-per-field-per-cycle: 10
+    cycle-time-budget-millis: 300000
+    lock-lease-millis: 900000
+  sdk:
+    mode: embedded
+    application:
+      id: spark-iam-server
+  providers:
+    active:
+      - gm-sm4-envelope
+      - hmac-sm3
+  nacos-key-provider:
+    enabled: true
+    group: APOLLO_DATA_PROTECTION_KEY
+    data-id-prefix: apollo-data-protection:keys
+    unwrapping-key-file: file:${APOLLO_SECURITY_KEY_DIR}/protection/unwrapping-key-v1-dev.bin
+    timeout-ms: 2000
+    cache-ttl-ms: 300000
+  key-material-bootstrap:
+    enabled: true
+    create-kek: false
+  embedded:
+    policy:
+      source: file
+      format: json
+      location: classpath:protection/protection-policy.json
+      watch: false
+    audit:
+      mode: log
+spark-iam:
+  enabled: true
+  redis:
+    key-prefix: 'spark_authorization:oauth:'
+  flow:
+    enabled: true
+    session:
+      storage-mode: redis
+      ttl: 5m
+  passkey:
+    max-credentials: 10
+  logout-intent:
+    enabled: true
+    service-token: SRKY3KvQzdBz6myWk-v376bDo9FxNYkfS9fo3SucGu4
+    ttl-seconds: 120
+    trusted-clients: [ master ]
+  admin-boundary:
+    console-resource: urn:apollo:iam:console
+    read-scope: iam.admin.read
+    write-scope: iam.admin.write
+    platform-scope: iam.admin.platform
+  sdk:
+    # A-23 目标态：resource 校验强制；需先执行 init/sdk-resource-binding.sql 完成资源登记/绑定。
+    enabled: true
+    enforce-resource: true
+    resource: urn:apollo:iam:sdk
+    read-scope: iam.admin.read
+    write-scope: iam.admin.write
+  sensitive-operation:
+    # 敏感操作 MFA 二次验证（051）：执行守卫 enforce-only（缺证据一律 403 拒绝，②-a 固化）。
+    context-invalidation:
+      # 工作租户切换/登出时 BFF 经部署内部端点作废该主体全部活跃挑战与未消费证据（B7）。
+      # 两侧 service-token 同值（BFF 为 SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN）。
+      enabled: true
+      # A-08：无默认值；enabled=true 且 token 缺失/过短 → 作废端点装配失败
+      service-token: Zw-XGNwH1W0UJBYHjJU0Vn4BxVFViXMCjrH7gjcCD2g
+  bff:
+    enabled: true
+    registration-id: master
+    default-tenant-id: master
+    storage-mode: redis
+    # 交互超时受控恢复（Phase 4A）：BFF 的 state 事务时钟从发起授权时起步，交互时钟从浏览器到达
+    # 授权端点才起步，因此必须满足 state-ttl > interaction-ttl + interaction-recovery-ttl；
+    # BFF 启动期会 fail-closed 校验该关系（BffRecoveryTtlContractValidator）。
+    state-ttl: 10m
+    session-ttl: 8h
+    # 本地集群通过 HTTP 暴露服务域名，因此浏览器要求的
+    # __Host- 前缀和 Secure 属性无法启用。
+    cookie-name: SPARK_USER_WEB_BFF_DEV
+    cookie-secure: false
+    console-resource: urn:apollo:iam:console
+    console-scopes: [ iam.admin.read, iam.admin.write, iam.admin.platform ]
+    logout-intent-service-token: SRKY3KvQzdBz6myWk-v376bDo9FxNYkfS9fo3SucGu4
+    sensitive-operation-invalidation:
+      enabled: true
+      invalidation-uri: ${apollo.deployment.internal-base-uri}/internal/sensitive-operation/context-invalidations
+      # A-08：无默认值；enabled=true 且 token 缺失时作废客户端调用被下游 401，B7 静默失效不可接受——
+      # 部署必须显式设置本 env（与 AS 侧同值）
+      service-token: Zw-XGNwH1W0UJBYHjJU0Vn4BxVFViXMCjrH7gjcCD2g
+  oauth2:
+    enabled: true
+    # 同进程 BFF 的 token/userinfo/jwks/revoke 使用 internal-base-uri 回环拨号。
+    # 保持全局明文 HTTP 关闭，仅依赖回环例外；不要为内网域名或容器主机名打开
+    # allow-http-endpoints，生产环境应使用 HTTPS、服务网格或受控 TLS 终止方案。
+    transport:
+      allow-http-endpoints: false
+      allow-loopback-http: true
+    clients:
+      master:
+        par-endpoint: ${apollo.deployment.internal-base-uri}/oauth/par
+        require-par: true
+        provider-id: spark-user-web-local
+        display-name: Spark User Web Management BFF
+        client-id: master
+        client-authentication-method: client_secret_post
+        client-secret: e3BLxCeFOdQawc7SVo7iXs4SX9a27ixcEw1HZuK8
+        issuer: ${apollo.deployment.issuer}
+        authorization-endpoint: ${apollo.deployment.issuer}/oauth/authorize
+        token-endpoint: ${apollo.deployment.internal-base-uri}/oauth/token
+        user-info-endpoint: ${apollo.deployment.internal-base-uri}/oauth/userinfo
+        jwks-endpoint: ${apollo.deployment.internal-base-uri}/.well-known/jwks.json
+        revocation-endpoint: ${apollo.deployment.internal-base-uri}/oauth/revoke
+        # 必须与 sys_application_client.redirect_uri（app_id=master）完全一致。
+        redirect-uri: ${apollo.deployment.issuer}/bff/callback
+        # OIDC Discovery 的 end_session_endpoint：认证中心退出入口。
+        # BFF 只构造地址，由浏览器顶层导航；不是服务端到服务端的 logout API。
+        # 必须保持浏览器可达，不能改用 apollo.deployment.internal-base-uri。
+        end-session-endpoint: ${apollo.deployment.issuer}/oauth/logout
+        # OIDC RP-Initiated Logout 的 post_logout_redirect_uri：OP 退出后的受管回跳地址。
+        # BFF 在这里校验独立 state，然后固定 303 到 /signed-out。
+        # 必须与 sys_application_client.logout_redirect_uri（app_id=master）完全一致。
+        post-logout-redirect-uri: ${apollo.deployment.issuer}/bff/logout-callback
+        scopes: [ openid,profile,email,phone ]
+        grant-types: [authorization_code, refresh_token]
+        response-types: code
+        require-pkce: true
+        code-challenge-method: S256
+        id-token-signed-response-algorithm: RS256
+        user-info-policy: OPTIONAL
+  oidc:
+    enabled: true
+  sso:
+    enabled: true
+    storage-mode: redis
+    cookie:
+      name: SPARK_IAM_SSO_DEV
+      secure: false
+  authorization-server:
+    par:
+      enabled: true
+      request-uri-ttl-seconds: 60
+      require-pushed-authorization-requests: false
+    enabled: true
+    production-mode: false
+    issuer: ${apollo.deployment.issuer}
+    storage-mode: redis
+    key-mode: provided
+    allow-legacy-secret: false
+    mfa-enabled: true
+    totp-enrollment:
+      enabled: true
+      ttl: 5m
+      max-attempts: 5
+    pkce-policy: s256-only
+    token-transports: [ header ]
+    client-authentication-methods: [ none, client_secret_post ]
+    # 框架端点分类视图与宿主页面落点保持一致：受控异常页现为 /auth/error（页面本身由前端承载，
+    # 后端不会收到该路径的请求；此声明只影响框架的协议端点分类，避免出现指向旧路径的悬空设置）。
+    endpoints:
+      error: /auth/error
+      # 客户端资源契约端点（049 计划增量 1）：进入协议边界上下文绑定与安全链放行范围
+      additional:
+        - /oauth/registered-resources
+    # 交互超时受控恢复（Phase 4A，2026-10-11 决策取值）：交互 2m 到期后写入 3m 恢复记录，
+    # 管理端链路据此自动重启一次授权；删除 interaction-recovery-ttl 即停用恢复（回到只有安全降级）。
+    web:
+      interaction-ttl: 2m
+      interaction-recovery-ttl: 3m
+  interaction-completion:
+    # 交互完成回执（通用协议侧能力）：resume 完成点记录主体/租户/客户端短 TTL 回执，
+    # 两侧 service-token 同值（apollo 为 ENTERPRISE_CERTIFICATION_GATE_SERVICE_TOKEN）。
+    enabled: true
+    service-token: DmqI4rXArdbZIBy5Ew5TgyTfV8feEZYTZJVDAx0VsWk
+    ttl-seconds: 300
+  social:
+    enabled: true
+    gateway-mode: custom
+    ticket:
+      enabled: true
+  web:
+    enabled: true
+  security-audit:
+    enabled: true
+oss:
+  enabled: true
+  register: none
+iam:
+  introspection:
+    scope:
+      enabled: true
+      caller-audience-match: false
+      cross-client-rate-limit: 60
+      cross-client-rate-window: 1m
+
+public-account:
+  http:
+    allowed-origins:
+      - ${apollo.deployment.browser-origin}

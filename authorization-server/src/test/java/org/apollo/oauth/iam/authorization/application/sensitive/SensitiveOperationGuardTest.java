@@ -55,7 +55,7 @@ class SensitiveOperationGuardTest {
         lenient().when(policy.currentVersion())
                 .thenReturn(ApolloSensitiveOperationPolicy.POLICY_VERSION);
         guard = new SensitiveOperationGuard(confirmationAdapter, evidenceTracker, auditPublisher,
-                identityProvider, currentTenantProvider, policy);
+                identityProvider, currentTenantProvider, policy, true);
         AuthenticatedIdentity identity = new AuthenticatedIdentity(
                 new IdentityPrincipal(SUBJECT, "alice", "Alice", null, HOME_TENANT,
                         Collections.emptyMap()), Collections.emptySet(), Instant.now(),
