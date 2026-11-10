@@ -20,7 +20,9 @@ import com.github.sparkzxl.iam.bff.BffLogoutTransactionStore;
 import org.apollo.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
 import org.apollo.oauth.bff.infrastructure.security.BffProperties;
 import org.apollo.oauth.bff.infrastructure.security.BffSession;
+import org.apollo.oauth.bff.infrastructure.security.BffTrustedLogoutIntentClient;
 import org.apollo.oauth.sharedkernel.deployment.DeploymentContract;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -40,7 +42,6 @@ import org.springframework.http.ResponseEntity;
 public final class BffLogoutApplicationService {
 
     private static final Duration TRANSACTION_TTL = Duration.ofMinutes(5);
-    private static final String SIGNED_OUT_PATH = "/signed-out";
     private static final String BINDING_COOKIE_PREFIX = "apollo-logout-";
     private static final String STATE_PATTERN = "[A-Za-z0-9_-]{43}";
 
@@ -54,8 +55,8 @@ public final class BffLogoutApplicationService {
     /**
      * 可信退出意图签发客户端；未配置服务凭据时不签发。
      */
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private org.apollo.oauth.bff.infrastructure.security.BffTrustedLogoutIntentClient logoutIntentClient;
+    @Autowired(required = false)
+    private BffTrustedLogoutIntentClient logoutIntentClient;
 
     /**
      * 创建管理端退出协调服务。
