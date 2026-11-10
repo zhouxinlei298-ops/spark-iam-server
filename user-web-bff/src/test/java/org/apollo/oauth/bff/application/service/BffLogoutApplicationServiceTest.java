@@ -25,7 +25,7 @@ import java.util.Collections;
 import java.util.Optional;
 import javax.servlet.http.Cookie;
 
-import org.apollo.oauth.bff.domain.port.BffLogoutTransactionStore;
+import com.github.sparkzxl.iam.bff.BffLogoutTransactionStore;
 import org.apollo.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
 import org.apollo.oauth.bff.infrastructure.security.BffProperties;
 import org.apollo.oauth.bff.infrastructure.security.BffSession;
