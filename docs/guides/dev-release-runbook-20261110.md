@@ -24,8 +24,8 @@ mysqldump -h172.16.200.248 -uapollo-user -p apollo_dev_iam \
 ### 2.2 SQL 订正
 
 ```bash
-# 先确认/替换脚本中的 @console_origin 为 dev 控制台 origin
-# 打开 init/apollo_dev_iam_upgrade.sql 修改：SET @console_origin := 'https://<dev-console-origin>';
+# 脚本默认 @console_origin = 'http://spark-user-web.apollo-dev.svc.cluster.local'（dev 值）
+# 本地执行请改为 http://localhost:3000；该值同时用于资源登记、master 绑定与前端 URI 替换
 mysql -h172.16.200.248 -uapollo-user -p apollo_dev_iam < init/apollo_dev_iam_upgrade.sql
 ```
 
