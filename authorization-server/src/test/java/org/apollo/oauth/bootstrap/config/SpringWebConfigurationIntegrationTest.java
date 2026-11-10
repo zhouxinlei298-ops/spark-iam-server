@@ -154,7 +154,7 @@ class SpringWebConfigurationIntegrationTest {
         mockMvc.perform(get("/admin/platform/signing-keys").header("Authorization", "Bearer plat-read-only"))
                 .andExpect(status().isForbidden());
 
-        // 有 platform scope 但工作租户切到非 master → 403
+        // 有 platform scope 且身份租户=master（管理员租户），工作租户切到非 master 仍允许（管理所有租户）
         when(authorizationService.findByToken("plat-ok-token", AuthorizationTokenType.ACCESS_TOKEN))
                 .thenReturn(Optional.of(authorization("master", "https://oauth.example.test/admin",
                         "master", scopes("iam.admin.read", "iam.admin.write", "iam.admin.platform"))));
@@ -169,6 +169,14 @@ class SpringWebConfigurationIntegrationTest {
                                 org.apollo.oauth.keyringtest.KeyringTestSupport.bff("web-boundary-test").sign(
                                         org.apollo.oauth.sharedkernel.security.TenantContextSignature.APOLLO_USER_WEB_ADMIN_SOURCE,
                                         "tenant-b", timestamp, "plat-ok-token")))
+                .andExpect(status().isOk());
+
+        // 身份租户非 master（即使 userType=master）→ 平台路径 403
+        when(authorizationService.findByToken("plat-tenant-b-token", AuthorizationTokenType.ACCESS_TOKEN))
+                .thenReturn(Optional.of(authorization("master", "https://oauth.example.test/admin",
+                        "tenant-b", scopes("iam.admin.read", "iam.admin.write", "iam.admin.platform"))));
+        mockMvc.perform(get("/admin/platform/signing-keys")
+                        .header("Authorization", "Bearer plat-tenant-b-token"))
                 .andExpect(status().isForbidden());
     }
 

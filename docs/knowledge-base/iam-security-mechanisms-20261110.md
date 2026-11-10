@@ -11,7 +11,7 @@
 1. `authorization.attributes.authorized_resource == consoleResource`（固定 URN **`urn:apollo:iam:console`**，AS/BFF 两侧配置逐字节一致）；
 2. `authorizedScopes()` 含路由所需 scope（read/write；
    `/admin/platform/**` 另需 platform）；
-3. `userType == master`；平台路径另需 `tenantId == master`；
+3. `userType == master`；平台路径另需**身份租户 == master**（管理员租户用户；工作租户切换不影响）；
 4. 旧令牌（无 resource）一律 403，无迁移例外。
 
 **代码链路**

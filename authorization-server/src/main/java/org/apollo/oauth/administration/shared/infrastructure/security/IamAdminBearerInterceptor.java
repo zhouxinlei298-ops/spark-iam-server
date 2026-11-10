@@ -203,7 +203,9 @@ public class IamAdminBearerInterceptor implements HandlerInterceptor, Initializi
         if (StringUtils.isBlank(effectiveTenantId)) {
             return reject(response, AdminBoundaryReason.TENANT_MISSING, authorization, path);
         }
-        if (isPlatformPath(path) && !OauthConstant.APP_ID_MASTER.equals(effectiveTenantId)) {
+        // 设计口径：平台路径限定「管理员租户（身份租户=master）下的 userType=master 用户」；
+        // 工作租户（effectiveTenantId）只决定上下文与数据范围，不阻止平台路径访问。
+        if (isPlatformPath(path) && !OauthConstant.APP_ID_MASTER.equals(actorTenantId)) {
             return reject(response, AdminBoundaryReason.PLATFORM_PATH_NON_MASTER_TENANT, authorization, path);
         }
         Map<String, Object> attributes = new LinkedHashMap<>();

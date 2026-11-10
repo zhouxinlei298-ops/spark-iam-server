@@ -15,7 +15,7 @@
 | 5 | 主体 `userType=master` | `NOT_MASTER_USER` |
 | 6 | 携带端点所需 read/write scope | `SCOPE_MISSING` |
 | 7 | `/admin/platform/**` 另需 `iam.admin.platform` | `PLATFORM_SCOPE_MISSING` |
-| 8 | `/admin/platform/**` 绑定租户必须 `master` | `PLATFORM_PATH_NON_MASTER_TENANT` |
+| 8 | `/admin/platform/**` 要求**身份租户=master**（管理员租户用户）；工作租户切换不影响 | `PLATFORM_PATH_NON_MASTER_TENANT` |
 
 拒绝原因进 `ADMIN_BOUNDARY_REJECTED` 审计 + WARN 日志（含 path/userType）。
 
@@ -134,7 +134,7 @@ SELECT scope_code FROM sys_application_client_scope WHERE app_id='master' AND sc
 | V5 | 执行一次写操作（如改字典） | 200（未接 step-up 的写端点）；接 step-up 的端点要求 MFA |
 | V6 | 非 master 用户（`userType=system`）用 master 客户端登录 | **登录即被拒**（BFF 纵深）；即使拿到令牌，`/admin/**` 也 403 `NOT_MASTER_USER` |
 | V7 | 用 `app-a` 人令牌直连 `/admin/probe` | 403 `RESOURCE_MISMATCH` |
-| V8 | 切工作租户到非 master 后调 `/admin/platform/**` | 403 `PLATFORM_PATH_NON_MASTER_TENANT` |
+| V8 | 管理员租户用户切工作租户到非 master 后调 `/admin/platform/**` | 允许（200）；身份租户非 master 时才 403 `PLATFORM_PATH_NON_MASTER_TENANT` |
 
 **旧会话**：上线前签发的会话令牌没有 console resource/scope，刷新令牌也不会补（授权态不变）——**所有控制台用户需重新登录一次**。
 
