@@ -616,8 +616,12 @@ public class AuthorizationInteractionServiceImpl implements AuthorizationInterac
             // 执行链已收尾但后置保障判定仍不满足（协议拒绝）：只渲染协议结果，不建立 SSO 会话。
             return AuthorizationInteractionResumeResult.refused(completion.renderResult());
         }
+        // 会话身份统一取路由加工后的 authorizationIdentity（携带服务端生成的 sid，供 ID Token 与
+        // 免确认退出绑定当前 SSO 会话）；仅在路由未返回身份（协议拒绝等）时回退宿主提交身份。
+        AuthenticatedIdentity sessionIdentity = completion.authorizationIdentity() != null
+                ? completion.authorizationIdentity() : identity;
         return new AuthorizationInteractionResumeResult(completion.renderResult(),
-                flowBacked ? completion.authorizationIdentity() : identity,
+                sessionIdentity,
                 rememberMeLifetime(identityContext), completion.factorEvidence());
     }
 
