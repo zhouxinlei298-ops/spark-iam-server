@@ -104,11 +104,21 @@ curl -si 'http://127.0.0.1:8701/oauth/logout?client_id=master&post_logout_redire
 - 干扰排查：静默重登未复用会话时，确认没有多窗口共用会话；必要时清 Redis `spark_authorization` 前缀键重跑场景 B。
 - 双实例（8702 共享 Redis）为可选扩展，A–D 全过后再补。
 
-## 6. 结果回填
+## 6. 结果回填（2026-11-11 演练完成）
 
 | 场景 | 054 未验证项 | 结果 | 日期 |
 | --- | --- | --- | --- |
-| A | 首次登录免确认全链路 | ☐ | |
-| B | SSO 复用 / 重认证 sid 语义 | ☐ | |
-| C | 策略切回确认页回归 | ☐ | |
-| D | 负例失败关闭 | ☐ | |
+| A | 首次登录免确认全链路 | **PASS**：logout-oidc 返回标准四参数；免确认 302 → `/bff/logout-callback` → 303 → `/tenant/master/signed-out`；`/bff/session` 401；Cookie 清空；SSO Redis 零残留；日志无 sid/JWT 明文 | 2026-11-11 |
+| B | SSO 复用 / 重认证 sid 语义 | **PASS**：仅本地下线后重进静默登录（复用），退出 hint `sid` 与复用前一致；撤销后新登录生成全新 `sid`；且 ID Token `sid` == SSO 会话 id（修复后断言） | 2026-11-11 |
+| C | 策略切回确认页回归 | **PASS**：REQUIRED 下 hint 有效仍进确认页；确认后 302 → 回调 → signed-out；SSO 撤销；确认凭据重放 303 拒绝；策略已恢复 NOT_REQUIRED | 2026-11-11 |
+| D | 负例失败关闭 | **PASS**：无 hint / 未登记回调 / 伪造 hint 均 400 `invalid_request`，无跳转 | 2026-11-11 |
+
+### 演练发现并修复的缺陷（已提交）
+
+1. `c5dcf9b`：`RedisBffSessionStore.SessionPayload` 漏序列化 `idToken`，重启/跨请求读取后 ID Token 丢失，退出退化为仅本地退出。
+2. `bae54ec` + `6a22279`：宿主两条非 Flow 恢复路径（`resume` 与 `resumeAuthenticatedWithoutFlow`，后者为首次登录最常见路径）丢弃路由加工后的 `authorizationIdentity`（带 sid），改用宿主原始身份建 SSO 会话 → 会话 id 与 ID Token `sid` 不一致，免确认退出绑定必然 `invalid_request`。
+
+### 演练环境备注
+
+- 演练登录用页面内同源 fetch 直调 `/oauth/interactions/resume`（前端表单在交互过期重渲染后存在僵尸树，与本任务无关）；登录请求带 `consent=false` 绕开 consent 持久化的既有并发竞态（见 054 §9）。
+- 演练后本地状态：master 策略 `CONFIRMATION_NOT_REQUIRED`；Redis 会话已清。

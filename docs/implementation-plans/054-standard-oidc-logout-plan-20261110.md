@@ -160,7 +160,12 @@ Boot2（javax）与 Boot3（jakarta）两条发行线逐行同构，各有 18 �
 
 ## 9. 未验证与风险
 
-1. **未做生产验收**；本地浏览器端到端按[本地真机演练指南](../guides/local-logout-rehearsal-20261110.md)执行（场景 A–D 覆盖下列各项），结果回填该指南 §6。
+1. **本地真机演练已于 2026-11-11 完成（场景 A–D 全部 PASS，见演练指南 §6）**；生产验收仍未做。
+   演练发现并修复两个真缺陷：`SessionPayload` 漏序列化 `idToken`（c5dcf9b）、非 Flow 恢复路径
+   丢弃路由加工身份导致会话 id ≠ `sid`（bae54ec + 6a22279）。
+   既有问题登记：`resumeAuthenticatedWithoutFlow` 的 consent 持久化并发竞态
+   （`Could not save authorization consent after concurrent updates`，consent=true 时可复现，
+   与本任务无关，待归属修复）。
 2. 存量 BFF 会话（滚动升级前创建）没有 ID Token → 只本地退出；重登后恢复标准退出（会话 TTL 8h）。
 3. `CONFIRMATION_NOT_REQUIRED` 依赖 ID Token 的 `sid`；本版本之前签发的 ID Token 无 `sid`，
    以其为 hint 会得到 `invalid_request`（安全失败，不降级）；重新登录后即恢复。
