@@ -1,7 +1,7 @@
 # 生产发版检查清单（2026-11-10 基于 dev 发版经验）
 
 > 用途：SparkIAM 安全加固专项生产发版。内容来自 dev 发版全过程踩坑总结，逐项核对后再执行。
-> 关联：`dev-release-runbook-20261110.md`（步骤）、`implementation-plans/014-*.md`（环境）、`init/apollo_dev_iam_upgrade.sql`、`init/sdk-resource-binding.sql`（SQL 物料，不入库）。
+> 关联：`dev-release-runbook-20261110.md`（步骤）、`implementation-plans/014-*.md`（环境）、`iam-deploy/spark-iam-server/dev/apollo_dev_iam_upgrade.sql`、`iam-deploy/spark-iam-server/dev/sdk-resource-binding.sql`（SQL 物料，不入库）。
 
 ## 1. token 生成与一致（生产必须重新生成，禁止复用 dev）
 
@@ -21,7 +21,7 @@
 
 | 脚本 | 关键点 |
 | --- | --- |
-| `init/prod/apollo_prod_iam_upgrade.sql` | Kingbase/PG 版一次性脚本；已在临时 PG 导入生产全量验证（幂等两次、无 ERROR）；包含策略列/行、scope、console URN 资源、redirect 修正、SDK 资源/绑定 |
+| `iam-deploy/spark-iam-server/prod/apollo_prod_iam_upgrade.sql` | Kingbase/PG 版一次性脚本；已在临时 PG 导入生产全量验证（幂等两次、无 ERROR）；包含策略列/行、scope、console URN 资源、redirect 修正、SDK 资源/绑定 |
 | 生产前端地址 | redirect 修正目标为 **`https://oauth.zjnjzx.com`**（交互前端 `apollo-iam-web` 的 origin），不是 admin 的 `oauth-admin.zjnjzx.com` |
 | SDK 消费方 | 默认 `apollo-platform-client`、`AP20261016101`；有其他调用方补 INSERT |
 | 表结构差异（踩坑） | 生产 `sys_oauth_scope` 用 `scope_name/scope_type`（无 `display_name/enabled`）、`sys_application_client_scope.auto_approve` 是 `smallint`、`sys_application_client_scope.id` 是 identity（不显式插 id） |

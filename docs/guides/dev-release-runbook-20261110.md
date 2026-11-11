@@ -8,8 +8,8 @@
 | 项 | 值 |
 |---|---|
 | dev Nacos | `172.16.200.201:8848`，namespace `998b79c4-8597-47ac-851b-b459f2428ad6` |
-| dev DB | `172.16.200.248:3306/apollo_dev_iam`（凭据见 `init/dev/spark-iam-server.yaml`） |
-| 发版物料 | `init/apollo_dev_iam_upgrade.sql`、`init/dev/spark-user-iam.yaml`、`init/dev/spark-iam-server.yaml`（均未入库，手工持有） |
+| dev DB | `172.16.200.248:3306/apollo_dev_iam`（凭据见 `iam-deploy/spark-iam-server/dev/spark-iam-server.yaml`） |
+| 发版物料 | `iam-deploy/spark-iam-server/dev/apollo_dev_iam_upgrade.sql`、`iam-deploy/spark-iam-server/dev/spark-user-iam.yaml`、`iam-deploy/spark-iam-server/dev/spark-iam-server.yaml`（均未入库，手工持有） |
 
 ## 2. 执行步骤
 
@@ -26,7 +26,7 @@ mysqldump -h172.16.200.248 -uapollo-user -p apollo_dev_iam \
 ```bash
 # 脚本默认 @console_origin = 'http://spark-user-web.apollo-dev.svc.cluster.local'（dev 值）
 # 本地执行请改为 http://localhost:3000；该值同时用于资源登记、master 绑定与前端 URI 替换
-mysql -h172.16.200.248 -uapollo-user -p apollo_dev_iam < init/apollo_dev_iam_upgrade.sql
+mysql -h172.16.200.248 -uapollo-user -p apollo_dev_iam < iam-deploy/spark-iam-server/dev/apollo_dev_iam_upgrade.sql
 ```
 
 校验：
@@ -40,8 +40,8 @@ SELECT scope_code FROM sys_oauth_scope WHERE scope_code LIKE 'iam.admin%';
 
 | dataId | 来源 |
 |---|---|
-| `spark-user-iam.yaml` | `init/dev/spark-user-iam.yaml` |
-| `spark-iam-server.yaml` | `init/dev/spark-iam-server.yaml` |
+| `spark-user-iam.yaml` | `iam-deploy/spark-iam-server/dev/spark-user-iam.yaml` |
+| `spark-iam-server.yaml` | `iam-deploy/spark-iam-server/dev/spark-iam-server.yaml` |
 
 发布后确认：`admin-boundary.console-resource` 与 `bff.console-resource` 必须同为 **`urn:apollo:iam:console`**（A-01 固定 URN，与 `sys_api_resource`/master 绑定一致）。
 
