@@ -31,6 +31,12 @@
 | 运行主应用（默认端口 8701） | `cd authorization-server && mvn spring-boot:run` |
 | 跳过测试构建 | `mvn clean install -DskipTests` |
 
+**本地启动/演练必带密钥目录**：local profile 启动与密钥依赖 E2E（`BffContractModeE2ETest`、
+`ResourceContractDistributionE2ETest`）必须注入 `APOLLO_SECURITY_KEY_DIR=$PWD/security`
+（keyring/保护密钥物料位于仓库根 `security/`，缺失启动失败；该目录不入库）。从仓库根
+`export APOLLO_SECURITY_KEY_DIR=$PWD/security` 后再进入模块启动；在 `authorization-server/`
+目录内直接启动时为 `$PWD/../security`。
+
 构建全量命令、环境 Profile、配置来源、Dubbo 配置、进程入口与资源处理约定见
 [构建与运行](docs/knowledge-base/engineering-baseline.md#构建与运行)。
 

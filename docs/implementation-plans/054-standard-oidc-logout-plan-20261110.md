@@ -160,7 +160,7 @@ Boot2（javax）与 Boot3（jakarta）两条发行线逐行同构，各有 18 �
 
 ## 9. 未验证与风险
 
-1. **未做生产验收**；本地未启动应用做浏览器端到端（无 id_token_hint 的真实 ID Token 全链路）。
+1. **未做生产验收**；本地浏览器端到端按[本地真机演练指南](../guides/local-logout-rehearsal-20261110.md)执行（场景 A–D 覆盖下列各项），结果回填该指南 §6。
 2. 存量 BFF 会话（滚动升级前创建）没有 ID Token → 只本地退出；重登后恢复标准退出（会话 TTL 8h）。
 3. `CONFIRMATION_NOT_REQUIRED` 依赖 ID Token 的 `sid`；本版本之前签发的 ID Token 无 `sid`，
    以其为 hint 会得到 `invalid_request`（安全失败，不降级）；重新登录后即恢复。

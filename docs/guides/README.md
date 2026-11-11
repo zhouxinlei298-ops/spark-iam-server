@@ -29,6 +29,7 @@
 | OAuth 失败契约使用/配置 | [oauth-failure-contract-implementation-guide.md](oauth-failure-contract-implementation-guide.md) | [oauth-host-failure-contract-flow-20261022.drawio](../diagrams/oauth-host-failure-contract-flow-20261022.drawio) |
 | Redis/数据库故障演练 | [oauth-middleware-failure-drill.md](oauth-middleware-failure-drill.md) | [oauth-host-failure-contract-flow-20261022.drawio](../diagrams/oauth-host-failure-contract-flow-20261022.drawio) |
 | 三方应用接入标准 OIDC 退出 | [third-party-oidc-logout-integration.md](third-party-oidc-logout-integration.md) | — |
+| 标准 OIDC 退出本地真机演练 | [local-logout-rehearsal-20261110.md](local-logout-rehearsal-20261110.md) | — |
 
 ## WS9 交付门禁状态（2026-10-16）
 
