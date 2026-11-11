@@ -54,6 +54,8 @@
 | G7 | 审计保留内部原因，协议响应保持统一安全语义 |
 | G8 | Spark User Web 管理端支持登录防滥用策略、CAPTCHA 策略、高风险账号 Step-up 策略管理 |
 | G9 | 管理端支持账号锁定审计查询、当前锁定视图和受控解锁 |
+| G10 | 登录风险阈值按规则行配置，支持维度、窗口、动作、触发阶段和部署暴露形态，不固定为单一硬编码阈值 |
+| G11 | 非公网 / 内网 / 隔离部署默认不被全局规则直接阻断，可选规则先观察、再灰度、后启用 |
 
 ### 2.2 非目标
 
@@ -206,6 +208,7 @@ Layer 4  Risk Step-up
 Layer 5  Admin Control Plane
          Spark User Web 管理登录防滥用策略、CAPTCHA 策略、高风险账号策略、
          查看当前锁定与历史审计，并执行受控解锁
+
 ```
 
 决策顺序：
@@ -369,6 +372,77 @@ sys_login_abuse_policy
 
 具体字段、索引、默认值在实施设计冻结。
 
+### 7.1.1 规则行模型
+
+上表是便于理解的宽表草案。实施设计建议改为**规则行模型**，避免每新增一个维度就增加一列：
+
+```text
+sys_login_risk_rule
+```
+
+字段草案：
+
+| 字段 | 说明 |
+| --- | --- |
+| `tenant_id` | 租户；可空表示平台默认 |
+| `app_id` | 应用 / client；可空表示租户默认 |
+| `rule_code` | 规则编码 |
+| `dimension` | `USER` / `IP_USER` / `IP` / `SUBNET` / `APP` / `TENANT` |
+| `counter_type` | `TOTAL_ATTEMPT` / `FAILED_PASSWORD` / `DISTINCT_USERNAME` / `DISTINCT_IP` |
+| `window_seconds` | 统计窗口 |
+| `threshold` | 阈值 |
+| `trigger_phase` | `PRE_PASSWORD` / `POST_PASSWORD_SUCCESS` |
+| `action` | `OBSERVE` / `CAPTCHA` / `DELAY` / `STEP_UP` / `LOCK` / `DENY` |
+| `challenge_method` | SMS / TOTP / WebAuthn / Profile 决定 |
+| `duration_seconds` | 动作持续时间 |
+| `cooldown_seconds` | 冷却时间 |
+| `clear_on_success` | 成功后是否清零 |
+| `observation_mode` | 只记录，不执行阻断动作 |
+| `dependency_failure_action` | 规则依赖不可用时的处理 |
+| `enabled` | 是否启用 |
+| `version` | 策略版本 |
+
+示例规则：
+
+| rule_code | dimension | counter_type | threshold | trigger_phase | action |
+| --- | --- | --- | --- | --- | --- |
+| `IP_TO_USER_ATTEMPT` | `IP_USER` | `TOTAL_ATTEMPT` | 可配置 | `PRE_PASSWORD` | `CAPTCHA` |
+| `IP_TO_USER_FAILED` | `IP_USER` | `FAILED_PASSWORD` | 可配置 | `POST_PASSWORD_SUCCESS` | `STEP_UP` |
+| `USER_FAILED_PASSWORD_MFA` | `USER` | `FAILED_PASSWORD` | 可配置 | `POST_PASSWORD_SUCCESS` | `STEP_UP` |
+| `USER_FAILED_PASSWORD_LOCK` | `USER` | `FAILED_PASSWORD` | 可配置 | 失败达到阈值时 | `LOCK` |
+| `IP_DISTINCT_USERNAME` | `IP` | `DISTINCT_USERNAME` | 可配置 | `PRE_PASSWORD` | `CAPTCHA` / `OBSERVE` |
+| `USER_DISTINCT_IP` | `USER` | `DISTINCT_IP` | 可配置 | `POST_PASSWORD_SUCCESS` | `STEP_UP` / `OBSERVE` |
+
+阈值只做平台边界校验，不固化成唯一推荐值。管理端可以给出建议值，但租户 / 应用可按实际流量和部署形态调整。
+
+### 7.1.2 触发阶段
+
+规则必须显式声明触发阶段：
+
+```text
+PRE_PASSWORD：
+  只适合 CAPTCHA / DELAY / OBSERVE。
+  用于密码校验前阻止自动化或降低请求速率。
+
+POST_PASSWORD_SUCCESS：
+  适合 STEP_UP。
+  只有密码正确后才触发 MFA，避免泄露账号存在性或安全策略。
+
+LOCK：
+  保留给既有单用户名失败锁定策略。
+```
+
+计数口径分開：
+
+```text
+密码失败计数
+CAPTCHA 失败计数
+MFA 失败计数
+总请求数计数
+```
+
+不得混合计数。否则 CAPTCHA 或 SMS 失败可能导致用户被过早锁定，也会给攻击者制造拒绝服务机会。
+
 ### 7.2 Redis 计数维度
 
 建议新增独立计数维度：
@@ -479,6 +553,46 @@ sys_login_abuse_policy
 如果策略要求 CAPTCHA，则 fail-closed；
 如果策略为观察模式，只记录不阻断。
 ```
+
+### 7.7 部署暴露形态与宽松灰度
+
+为避免非公网、内网、隔离网络或共享出口环境被全局规则直接阻断，登录风险策略必须声明部署暴露形态：
+
+| exposure | 说明 | 默认策略 |
+| --- | --- | --- |
+| `PUBLIC` | 公网可达或高暴露面 | 可启用 CAPTCHA / Step-up，先观察再灰度 |
+| `INTRANET` | 内网 / G 端可控网络 | IP / 子网 / 全局规则默认 `OBSERVE`，不默认 `DENY` |
+| `ISOLATED` | 专网 / 堡垒机 / 无外部访问 | 可选规则默认关闭，仅保留既有单用户名锁定和管理员高风险策略 |
+
+宽松原则：
+
+1. 新增 IP / 子网 / 全局规则默认不启用阻断动作；
+2. 已启用规则先进入 `observation_mode`，只记录事件；
+3. 子网和全局规则不默认 `DENY`；
+4. `DENY` 只允许平台管理员显式配置，并必须设置过期时间；
+5. 内网可信 CIDR 可豁免 IP / 子网 / 全局挑战，但事件仍记录；
+6. 用户名失败锁定和管理员标记的高风险 Step-up 不因内网豁免而跳过；
+7. 同一出口 / NAT 后的大量用户不因低阈值子网规则被整体阻断；
+8. 阈值上下限只做平台安全边界，不固化单一推荐值；
+9. 低阈值或高敏感动作在管理端提示风险，不一律禁止保存；
+10. 策略保存前提供模拟查询，展示最近命中样本和预计影响范围。
+
+规则依赖不可用时的处理不硬编码为唯一 fail-open / fail-closed：
+
+| 依赖 | 既有单用户名锁定 | 可选自适应规则 |
+| --- | --- | --- |
+| Redis 计数存储 | fail-closed | 可按 Profile 配置为 `OBSERVE` 或 `FAIL_CLOSED` |
+| CAPTCHA Provider | 显式要求挑战时 fail-closed | 未启用或观察模式不阻断 |
+| 风险规则存储 | fail-closed | 可配置降级为 `OBSERVE` 并告警 |
+| SMS Provider | 不影响密码校验 | 高风险账号按策略阻断待审查或改用可用因子 |
+
+说明：
+
+```text
+OBSERVE 降级不是“视为挑战通过”，而是本轮不执行该可选阻断动作，并记录依赖异常与告警。
+```
+
+公网高敏感应用可以配置为 `FAIL_CLOSED`；内网 / 隔离部署可以配置为 `OBSERVE`，避免因新增风控依赖故障导致整体登录不可用。
 
 ---
 
@@ -757,6 +871,8 @@ SMS OTP 必须满足以下前置条件后才可下发：
 | `LOGIN_ABUSE_IP_THRESHOLD` | IP 维度命中 |
 | `LOGIN_ABUSE_SUBNET_THRESHOLD` | 子网维度命中 |
 | `LOGIN_ABUSE_GLOBAL_THRESHOLD` | 应用 / 租户全局命中 |
+| `LOGIN_RISK_RULE_HIT` | 可配置登录风险规则命中 |
+| `LOGIN_RULE_DEPENDENCY_DEGRADED` | 可选规则依赖异常，按暴露形态降级或 fail-closed |
 | `LOGIN_CAPTCHA_REQUIRED` | 要求 CAPTCHA |
 | `LOGIN_CAPTCHA_PASSED` | CAPTCHA 通过 |
 | `LOGIN_CAPTCHA_FAILED` | CAPTCHA 失败或重放 |
@@ -767,7 +883,7 @@ SMS OTP 必须满足以下前置条件后才可下发：
 因为管理端需要回答“这个账号为什么被锁定、什么时候解锁、由谁处理”，仅靠 Redis 当前 TTL 不够。
 建议新增最小化账号锁定审计表，运行期锁定仍以 Redis 为事实源。
 
-### 9.1 账号锁定审计表草案
+### 9.2 账号锁定审计表草案
 
 表名草案：
 
@@ -822,23 +938,6 @@ sys_account_lock_audit
 
 审计写入失败不应阻断 Redis 锁定状态转换，但必须打安全告警。如果评审认为锁定审计必须强一致，可改为本地事件 + outbox；该取舍需在 Phase 0 决策。
 
-### 9.2 事件类型草案
-
-| 事件 | 说明 |
-| --- | --- |
-| `CREDENTIAL_FAILURE_RECORDED` | 凭据失败计数 |
-| `CREDENTIAL_LOCK_TRIGGERED` | 本次失败触发锁 |
-| `CREDENTIAL_LOCKED_REQUEST` | 已锁定期间收到请求 |
-| `LOGIN_ABUSE_IP_THRESHOLD` | IP 维度命中 |
-| `LOGIN_ABUSE_SUBNET_THRESHOLD` | 子网维度命中 |
-| `LOGIN_ABUSE_GLOBAL_THRESHOLD` | 应用 / 租户全局命中 |
-| `LOGIN_CAPTCHA_REQUIRED` | 要求 CAPTCHA |
-| `LOGIN_CAPTCHA_PASSED` | CAPTCHA 通过 |
-| `LOGIN_CAPTCHA_FAILED` | CAPTCHA 失败或重放 |
-| `RISK_STEPUP_REQUIRED` | 高风险账号要求 Step-up |
-| `RISK_STEPUP_PASSED` | Step-up 通过 |
-| `RISK_STEPUP_BLOCKED` | 无可用方法，阻断待审查 |
-
 ### 9.3 事件字段要求
 
 安全事件应包含：
@@ -850,11 +949,17 @@ interaction reference / hash
 identifier hash
 trusted client ip / ip hash
 dimension：USER / IP / SUBNET / GLOBAL
+rule_code / rule_id / rule_version
+counter_type
+observed_count
 threshold
 window
+trigger_phase
 action
 outcome
 reason_code
+exposure
+dependency_failure_action
 ```
 
 不得记录：
@@ -866,6 +971,52 @@ CSRF token
 CAPTCHA solution
 授权码 / token
 ```
+
+#### 9.3.1 用户安全事件主账本
+
+用户维度全生命周期审计不建议把所有限流、IP、异常行为和锁定字段扩展到同一张宽表。目标模型是：
+
+```text
+sys_user_security_event              # 顶层事件主账本
+sys_user_security_event_context      # 网络、设备、UA 等上下文
+sys_user_security_event_rule_detail  # 风险规则命中细节
+sys_user_security_event_impact       # 可选：维度事件影响的用户列表
+sys_account_lock_audit               # 锁定生命周期投影
+```
+
+主账本只保存通用事实：
+
+| 字段 | 说明 |
+| --- | --- |
+| `event_id` | 全局唯一事件 ID |
+| `tenant_id` / `app_id` | 作用域 |
+| `subject_id` | 已知用户 ID；未知主体为空 |
+| `identifier_type` / `identifier_hash` | `USER` / `IP` / `CLIENT` 等主体摘要 |
+| `event_category` | `AUTHENTICATION` / `CHALLENGE` / `ABUSE` / `LOCK` / `RISK` / `CREDENTIAL` / `SESSION` / `ADMIN` |
+| `event_type` | 注册表中的具体事件 |
+| `outcome` | `SUCCESS` / `FAILED` / `BLOCKED` / `CHALLENGED` / `OBSERVED` |
+| `action` | `ALLOW` / `CAPTCHA` / `DELAY` / `STEP_UP` / `LOCK` / `DENY` |
+| `occurred_at` | 事件时间 |
+| `correlation_id` / `request_id` / `interaction_reference` | 链路关联 |
+| `root_event_id` | 生命周期根事件，例如锁定触发事件 |
+| `schema_version` | 事件契约版本 |
+
+上下文和规则细节通过 `event_id` 关联：
+
+| 细节表 | 内容 |
+| --- | --- |
+| `sys_user_security_event_context` | IP hash、脱敏 IP、子网 hash、ASN、UA hash、设备引用 |
+| `sys_user_security_event_rule_detail` | rule_id、rule_version、dimension、counter_type、window、threshold、observed_count、trigger_phase、action |
+| `sys_user_security_event_impact` | IP / 子网 / 全局事件影响的 subject_id 或 identifier_hash |
+
+`sys_account_lock_audit` 在该模型中是锁定生命周期投影：
+
+```text
+root_event_id -> ACCOUNT_LOCK_TRIGGERED 主事件
+unlock_event_id -> ACCOUNT_ADMIN_UNLOCKED 主事件
+```
+
+它保存锁定快照和管理读模型，不依赖原始认证尝试表动态统计。用户详情页的时间线优先查询主账本，再按需加载细节表。
 
 ### 9.4 指标
 
@@ -898,11 +1049,17 @@ CAPTCHA solution
 | 能力 | 说明 |
 | --- | --- |
 | 查询策略 | 按租户、应用、启用状态查询 |
-| 新增 / 编辑 | 配置用户名、IP、子网、全局阈值和窗口 |
-| 配置动作 | `LOCK` / `CAPTCHA` / `DELAY` / `DENY` |
+| 新增 / 编辑规则 | 配置规则编码、维度、计数类型、窗口、阈值、触发阶段和动作 |
+| 配置动作 | `OBSERVE` / `CAPTCHA` / `DELAY` / `STEP_UP` / `LOCK` / `DENY` |
+| 配置 Step-up 方法 | Spark Portal 可选 TOTP / WebAuthn / SMS；Apollo/G 端优选 SMS，TOTP 隐藏 |
+| 配置持续与冷却 | 动作持续时间、冷却时间、最大挑战次数、成功后是否清零 |
+| 配置暴露形态 | `PUBLIC` / `INTRANET` / `ISOLATED` |
+| 配置可信网络 | 内网 CIDR 可豁免 IP / 子网 / 全局挑战，但事件仍记录 |
 | CAPTCHA 配置 | 模式、Provider、site key、secret alias、TTL |
 | 观察模式 | 只记录事件，不阻断登录 |
-| 策略校验 | 阈值必须为正数；窗口、TTL 必须在允许范围内 |
+| 依赖降级配置 | 可选规则依赖异常时 `OBSERVE` 或 `FAIL_CLOSED` |
+| 策略模拟 | 保存前查看最近命中样本、预计影响用户 / IP 数量 |
+| 策略校验 | 校验正数、平台上下限、动作与触发阶段匹配；低阈值给风险提示 |
 | 操作审计 | 记录修改前后配置摘要和管理员 |
 
 注意：
@@ -910,7 +1067,10 @@ CAPTCHA solution
 1. 单用户名阈值可复用或迁移既有应用安全策略中的 `credentialAuthMaxAttempts` / `attemptWindowSeconds` / `lockDurationSeconds`；
 2. IP / 子网 / 全局维度建议新增策略对象，避免既有客户端认证策略语义膨胀；
 3. CAPTCHA secret 不允许明文输入，只允许 secret alias 或外部配置引用；
-4. 所有修改必须走 Spark User Web BFF 管理接口，并由后端二次校验。
+4. 所有修改必须走 Spark User Web BFF 管理接口，并由后端二次校验；
+5. 内网 / 隔离部署的 IP、子网、全局规则默认 `OBSERVE`，不默认 `DENY`；
+6. `DENY` 仅平台管理员显式配置，必须带过期时间；
+7. 阈值建议值仅作为参考，不在管理端硬编码成唯一可选值。
 
 #### 9.5.2 高风险账号 Step-up 策略管理
 
@@ -1419,7 +1579,9 @@ account_is_high_risk
 
 | 任务 | 说明 |
 | --- | --- |
-| 登录防滥用策略模型 | IP / 子网 / 全局阈值与动作 |
+| 登录风险规则模型 | 规则编码、维度、计数类型、窗口、阈值、触发阶段、动作 |
+| 部署暴露形态 | `PUBLIC` / `INTRANET` / `ISOLATED` 默认策略 |
+| 可信网络豁免 | 内网 CIDR 可跳过 IP / 子网 / 全局挑战，但保留事件 |
 | 可信 IP 解析 | 代理链解析与测试 |
 | Redis 多维计数 | 单 IP / 子网 / 全局 |
 | 观察模式 | 只记录不阻断，用于评估误报 |
@@ -1438,6 +1600,9 @@ account_is_high_risk
 | 任务 | 说明 |
 | --- | --- |
 | 登录防滥用策略页面 | 配置用户名、IP、子网、全局阈值和动作 |
+| 登录风险规则页面 | 配置维度、计数类型、窗口、阈值、触发阶段、持续与冷却 |
+| 部署暴露形态配置 | 公网 / 内网 / 隔离网络默认策略与可信 CIDR |
+| 策略模拟 | 展示最近命中样本和预计影响范围 |
 | CAPTCHA 配置页面 | 配置模式、Provider、site key、secret alias、观察模式 |
 | 高风险账号策略页面 | 配置 `INHERIT` / `WHEN_RISK` / `ALWAYS`、风险等级、原因、生效期 |
 | 当前锁定页面 | 查询 Redis 锁、查看原因和 TTL、执行受控解锁 |
@@ -1464,6 +1629,10 @@ account_is_high_risk
 | TTL 到期 | 可重新登录 |
 | 单 IP 多用户喷洒 | CAPTCHA / 限流命中 |
 | 应用失败突增 | 全局规则命中 |
+| 内网 / 隔离部署 | IP / 子网 / 全局规则默认只观察，不直接阻断正常登录 |
+| 可信内网 CIDR | 可跳过 IP / 子网 / 全局挑战，但事件仍记录 |
+| 规则依赖异常 | 按暴露形态降级或 fail-closed，并产生告警 |
+| 策略模拟 | 保存前展示最近命中样本与预计影响范围 |
 | Spark Portal 高风险 TOTP | Step-up 成功 |
 | Apollo/G 端高风险 | 不出现 TOTP |
 | Apollo/G 端高风险 | 可完成 SMS OTP Step-up |
@@ -1513,6 +1682,10 @@ account_is_high_risk
 | D15 | 是否给 `sys_client_auth_attempt` 增加可空 `subject_id` | 建议：是；否则管理端无法按用户 ID 查看原始认证尝试 |
 | D16 | `sys_client_auth_attempt` 旧数据是否保留 | 2026-11-10 裁决：可以作废；不回填历史，不保留为运行时依赖 |
 | D17 | 锁定审计的尝试次数是否依赖 `sys_client_auth_attempt` 统计 | 建议：不依赖；`sys_account_lock_audit.attempt_count` 保存锁定快照，原始尝试只用于可选明细追溯 |
+| D18 | 登录风险阈值采用宽表还是规则行 | 建议：规则行；支持维度、计数类型、触发阶段和动作扩展 |
+| D19 | 内网 / 隔离部署的 IP、子网、全局规则默认动作 | 建议：默认 `OBSERVE`，不默认 `DENY`；可信 CIDR 可豁免挑战但保留事件 |
+| D20 | 可选规则依赖异常时 fail-open 还是 fail-closed | 建议：按 Profile 配置；内网可 `OBSERVE` 降级并告警，公网高敏感应用可 `FAIL_CLOSED` |
+| D21 | 阈值是否固定推荐值 | 建议：不固定；管理端给建议值和模拟结果，仅用平台边界防止明显误配 |
 
 ---
 
@@ -1560,6 +1733,9 @@ account_is_high_risk
 | Apollo/G 端高风险 | SMS OTP 可完成 Step-up；TOTP 不出现 |
 | Apollo/G 端登录 CAPTCHA | IMAGE 兼容模式不破坏正常登录 |
 | 观察模式 | 只产生事件，不阻断 |
+| 内网 / 隔离部署 | 新增 IP / 子网 / 全局规则不因默认配置直接阻断登录 |
+| 共享出口 / NAT | 子网规则默认观察或较高阈值，不默认长封禁 |
+| 策略配置 | 阈值不是固定单一值，可按租户 / 应用 / 暴露形态调整 |
 | Spark User Web | 可配置登录防滥用、CAPTCHA、高风险账号策略 |
 | Spark User Web | 可查询当前锁定、审计原因，并可受控解锁 |
 | Spark User Web | Apollo/G 端策略管理中不显示 TOTP |
@@ -1583,9 +1759,9 @@ account_is_high_risk
 
 | 项 | 状态 |
 | --- | --- |
-| 方案版本 | 2026-11-10 评审稿 |
+| 方案版本 | 2026-11-11 评审稿 |
 | 是否实施 | 否 |
-| 是否新增表 | 否；方案建议评审后新增 `sys_login_abuse_policy`、`sys_user_security_risk_policy`、`sys_account_lock_audit` |
+| 是否新增表 | 否；方案建议评审后按批次新增 `sys_login_risk_rule`、`sys_user_security_risk_policy`、`sys_user_security_event` 及细节表、`sys_account_lock_audit` |
 | 是否新增代码 | 否；本文仅登记方案 |
 | 是否修改 Apollo/G 端前端 | 否 |
 | 评审结论 | 待评审 |

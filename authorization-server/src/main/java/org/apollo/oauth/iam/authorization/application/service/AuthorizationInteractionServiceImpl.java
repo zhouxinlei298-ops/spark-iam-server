@@ -825,7 +825,11 @@ public class AuthorizationInteractionServiceImpl implements AuthorizationInterac
             com.github.sparkzxl.iam.spring.web.server.interaction.FlowCompletionResult completion =
                     authorizationInteractionOrchestrator.completeInteraction(context.interactionId(),
                             context.csrfToken(), context.subject(), identity, Collections.emptyMap(), consent);
-            return new AuthorizationInteractionResumeResult(completion.renderResult(), identity,
+            // 会话身份统一取路由加工后的 authorizationIdentity（携带服务端生成的 sid，供 ID Token 与
+            // 免确认退出绑定当前 SSO 会话）；仅在路由未返回身份时回退宿主认证身份。
+            AuthenticatedIdentity sessionIdentity = completion.authorizationIdentity() != null
+                    ? completion.authorizationIdentity() : identity;
+            return new AuthorizationInteractionResumeResult(completion.renderResult(), sessionIdentity,
                     rememberMeLifetime(context), completion.factorEvidence());
         } catch (RuntimeException exception) {
             log.error("Authorization resume failed after password authentication: interactionId={}, tenantId={}, "
