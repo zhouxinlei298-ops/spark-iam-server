@@ -25,6 +25,11 @@
 4. 第一方管理端也走标准 logout，不再使用专用可信 ticket；
 5. `post_logout_redirect_uri` 继续精确匹配已登记值。
 
+> **2026-11-11 修订**：本地真机演练（A–D 全 PASS）后产品改判——第一方管理端 master
+> **恢复退出确认页**（`CONFIRMATION_REQUIRED`），管理端退出为低频高危动作，一步显式确认
+> 防误触；三方 client 默认免确认的裁决不变（免确认同样必须由 hint + sid 绑定证明）。
+> 迁移脚本 0012 SECTION 5 已同步（dev 未执行、生产未执行，无需追加脚本）。
+
 ## 2. 确认策略
 
 `LogoutConfirmationPolicy`（SparkIAM `iam-core`）收敛为两值：
@@ -90,7 +95,7 @@ Boot2（javax）与 Boot3（jakarta）两条发行线逐行同构，各有 18 �
 1. 幂等补列（历史库缺列时按最终定义创建）；
 2. `TRUSTED_INTENT_ALLOWED` → `CONFIRMATION_NOT_REQUIRED`；
 3. 列默认值改为 `CONFIRMATION_NOT_REQUIRED`，注释改为两值语义；
-4. `app_id = 'master'` 置为 `CONFIRMATION_NOT_REQUIRED`（第一方管理端免确认，依赖 hint + sid 绑定）；
+4. `app_id = 'master'` 置为 `CONFIRMATION_REQUIRED`（2026-11-11 修订：管理端恢复确认页；初版为免确认，演练后改判）；
 5. 前/后置校验（零残留旧值、默认值正确）与回滚语句。
 
 `varchar(32)` 足以保存 `CONFIRMATION_NOT_REQUIRED`（26 字符），未改长度。

@@ -84,9 +84,9 @@ SELECT app_id, tenant_id, resource_indicator FROM sys_application_resource_bindi
 | # | 项 | 期望 |
 | --- | --- | --- |
 | 1 | health | 200，无 ERROR 启动日志 |
-| 2 | 策略 | 无 `TRUSTED_INTENT_ALLOWED` 残留；列默认 `CONFIRMATION_NOT_REQUIRED`；master 按裁决配置 |
+| 2 | 策略 | 无 `TRUSTED_INTENT_ALLOWED` 残留；列默认 `CONFIRMATION_NOT_REQUIRED`；master=`CONFIRMATION_REQUIRED`（2026-11-11 裁决），三方默认 `CONFIRMATION_NOT_REQUIRED` |
 | 3 | 管理写接口 | 200（不再 403） |
-| 4 | 退出 | master 免确认（BFF 带 hint → 302 回调 → `/tenant/master/signed-out`）；无 hint 直连 `/oauth/logout` 返回 `invalid_request` |
+| 4 | 退出 | master 确认页（hint 有效仍需确认）→ 确认后 302 回调；`CONFIRMATION_NOT_REQUIRED` 的 client 带 hint 免确认；无 hint 直连 `/oauth/logout` 返回 `invalid_request` |
 | 5 | SDK 面 | 绑定 client 令牌可访问；未绑定 client 拒绝 |
 | 6 | 内省 | 协议档案开关生效 |
 | 7 | 日志 | 无 `MISSING_BEARER`/`POLICY_DISABLED`/`invalid_target`/`DuplicateKeyException` |

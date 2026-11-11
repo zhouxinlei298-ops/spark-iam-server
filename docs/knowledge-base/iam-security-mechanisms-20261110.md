@@ -93,7 +93,7 @@
 
 **运作机制**：
 - 策略来源：`sys_application_client_policy.logout_confirmation_policy`
-  （`CONFIRMATION_REQUIRED` / `CONFIRMATION_NOT_REQUIRED`；无行默认免确认，master 由迁移脚本置为免确认；旧值 `TRUSTED_INTENT_ALLOWED` 仅过渡解析）；
+  （`CONFIRMATION_REQUIRED` / `CONFIRMATION_NOT_REQUIRED`；无行默认免确认；master 由迁移脚本置为**确认页**（2026-11-11 裁决），三方默认免确认；旧值 `TRUSTED_INTENT_ALLOWED` 仅过渡解析）；
 - 确认记录携带 `policyVersion`（策略枚举名），`claim`/`complete` 比较当前策略，旧记录/跨版本拒绝（fail-closed）；
 - Redis Lua 条件内比较版本，保证原子性。
 

@@ -80,10 +80,10 @@ spark-iam（框架）未配置 `distributionManagement`/deploy 远端，因此 d
 | # | 项 | 期望 |
 |---|---|---|
 | 1 | `/actuator/health` | 200，启动无 ERROR |
-| 2 | 策略数据 | 全部为 `CONFIRMATION_REQUIRED` 或 `CONFIRMATION_NOT_REQUIRED`（不得残留 `TRUSTED_INTENT_ALLOWED`）；本地/开发 master 应为 `CONFIRMATION_NOT_REQUIRED` |
+| 2 | 策略数据 | 全部为 `CONFIRMATION_REQUIRED` 或 `CONFIRMATION_NOT_REQUIRED`（不得残留 `TRUSTED_INTENT_ALLOWED`）；master 应为 `CONFIRMATION_REQUIRED`（2026-11-11 裁决：管理端恢复确认页），三方 client 默认 `CONFIRMATION_NOT_REQUIRED` |
 | 3 | 管理写接口 | `POST /bff/admin/application/save` → 200 |
-| 4 | master 退出 | 免确认：`/bff/logout-oidc` 返回带 `id_token_hint` 的 end-session 地址 → 302 到 `/bff/logout-callback` → `/tenant/master/signed-out`；SSO Cookie 已失效 |
-| 5 | 非 master 免确认 | 同 master；把策略改为 `CONFIRMATION_REQUIRED` 后应回到确认页（hint 有效也仍需确认） |
+| 4 | master 退出 | 确认页（2026-11-11 裁决）：`logout-oidc` 带 hint → 302 到 `/tenant/master/auth/logout-confirm` → 确认后 302 回调 → `/tenant/master/signed-out`；确认凭据重放应 303 拒绝 |
+| 5 | 三方 client 免确认 | 策略为 `CONFIRMATION_NOT_REQUIRED` 的 client：带 hint 免确认 302 直达回调；无 hint 返回 `invalid_request` |
 | 5b | 免确认负例 | 删掉 `id_token_hint` 直接访问 `/oauth/logout` → `invalid_request`（不得回退确认页） |
 | 6 | 内省 scope | 应用协议档案开关 → DB → 内省判定生效 |
 | 7 | 日志 | 无 `MISSING_BEARER`/`POLICY_DISABLED`/`unknown client` |
