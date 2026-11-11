@@ -506,6 +506,8 @@ public final class RedisBffSessionStore implements BffSessionStore {
         public Instant lastAccessedAt;
         public String loginIpAddress;
         public String loginUserAgent;
+        /** 服务端保存的 OIDC ID Token；仅存 Redis，不下发浏览器（标准 OIDC 退出 hint 来源）。 */
+        public String idToken;
 
         /**
          * SessionPayload构造器。
@@ -531,6 +533,7 @@ public final class RedisBffSessionStore implements BffSessionStore {
             payload.lastAccessedAt = session.lastAccessedAt();
             payload.loginIpAddress = session.loginIpAddress();
             payload.loginUserAgent = session.loginUserAgent();
+            payload.idToken = session.idToken();
             return payload;
         }
 
@@ -540,7 +543,8 @@ public final class RedisBffSessionStore implements BffSessionStore {
             }
             return new BffSession(sessionId, identity, registrationId, csrfToken, accessToken,
                     refreshToken, tokenType, accessTokenExpiresAt, scopes, expiresAt, selectedTenantId,
-                    publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent);
+                    publicHandle, createdAt, lastAccessedAt, loginIpAddress, loginUserAgent)
+                    .withIdToken(idToken);
         }
     }
 }
