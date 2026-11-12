@@ -17,8 +17,8 @@
 | 0009 | 052 | [平台级密钥管理（内部消费）设计方案](0009-platform-managed-key-plan-20261101.md) | 设计定稿待评审、未实施 | 用户裁决暂缓（当前改动过大） | spark-iam-server / spark-user-web |
 | 0011 | — | [安全修复总计划](0011-security-remediation-plan-20261105.md) | 设计稿待评审、未实施 | 主目录 053 审计产物；先做 P0 盘点 | spark-iam-server / spark-user-web |
 | 0012 | — | [Path 改造实施计划](0012-path-migration-plan-20261105.md) | 设计稿待评审、未实施 | 0011；A-23/A-24/A-25 | spark-iam-server / spark-user-web |
-| 0013 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](0013-login-abuse-captcha-risk-stepup-plan-20261110.md) | 评审稿、未实施 | 阈值命中立即锁定；风险阈值采用规则行配置；单账号锁需补充 IP / 子网 / 全局防滥用；高风险 Step-up 按 Profile 分离，Apollo/G 端排除 TOTP 并优选 SMS OTP；CAPTCHA 评估复用 data-gateway 图形验证码模式；内网 / 隔离部署默认观察不阻断 | spark-iam-server / spark-user-web |
-| 0014 | — | [敏感操作 MFA 闭环收敛方案](0014-sensitive-operation-closure-plan-20261111.md) | 设计稿待评审、未实施 | 051 两个闭环缺口：①非密码会话（SSO/社交/Passkey，amr 无 pwd）与会话过旧在挑战链必死（ACR_UNAVAILABLE 无补验路径，开发环境删应用被拦即此）；②`sensitive-operation.enabled=false` 只豁免执行端、挑战链照拦。方案=挑战内密码再验证知识步 + 框架新鲜度锚点（spark-iam 仓最小变更）+ 总开关全链路短路（DISABLED）；新增 3 错误码 + knowledge 端点；DB 零变更 | spark-iam-server / spark-iam / spark-user-web |
+| 0013 | — | [敏感操作 MFA 闭环收敛方案](0013-sensitive-operation-closure-plan-20261111.md) | 设计稿待评审、未实施 | 051 两个闭环缺口：①非密码会话（SSO/社交/Passkey，amr 无 pwd）与会话过旧在挑战链必死（ACR_UNAVAILABLE 无补验路径，开发环境删应用被拦即此）；②`sensitive-operation.enabled=false` 只豁免执行端、挑战链照拦。方案=挑战内密码再验证知识步 + 框架新鲜度锚点（spark-iam 仓最小变更）+ 总开关全链路短路（DISABLED）；新增 3 错误码 + knowledge 端点；DB 零变更 | spark-iam-server / spark-iam / spark-user-web |
+| 0014 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](0014-login-abuse-captcha-risk-stepup-plan-20261110.md) | 评审稿、未实施 | 阈值命中立即锁定；风险阈值采用规则行配置；单账号锁需补充 IP / 子网 / 全局防滥用；高风险 Step-up 按 Profile 分离，Apollo/G 端排除 TOTP 并优选 SMS OTP；CAPTCHA 评估复用 data-gateway 图形验证码模式；内网 / 隔离部署默认观察不阻断 | spark-iam-server / spark-user-web |
 
 ## 规则
 
