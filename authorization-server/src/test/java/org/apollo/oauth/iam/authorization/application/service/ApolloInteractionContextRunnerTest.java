@@ -106,8 +106,8 @@ class ApolloInteractionContextRunnerTest {
                     return null;
                 }));
 
-        assertEquals("not_found", blank.code());
-        assertEquals("not_found", missing.code());
+        assertEquals("invalid_request", blank.code());
+        assertEquals("invalid_request", missing.code());
         assertEquals(0, executions.get());
         assertEquals(0, bindCount.get());
     }
@@ -134,7 +134,7 @@ class ApolloInteractionContextRunnerTest {
         AuthorizationInteractionException exception = assertThrows(AuthorizationInteractionException.class,
                 () -> runner.run("interaction-3", () -> "unreachable"));
 
-        assertEquals("not_found", exception.code());
+        assertEquals("invalid_interaction", exception.code());
         assertEquals(0, bindCount.get());
     }
 

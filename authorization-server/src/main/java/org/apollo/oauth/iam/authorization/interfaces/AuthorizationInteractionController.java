@@ -268,7 +268,7 @@ public class AuthorizationInteractionController {
 
     private ApolloSocialInteractionService requireSocialInteractionService() {
         if (socialInteractionService == null) {
-            throw AuthorizationInteractionException.notFound();
+            throw AuthorizationInteractionException.capabilityNotFound();
         }
         return socialInteractionService;
     }
@@ -281,7 +281,7 @@ public class AuthorizationInteractionController {
     private org.apollo.oauth.iam.authorization.domain.repository.SocialInteractionStateIndex
     requireStateIndex() {
         if (stateIndex == null) {
-            throw AuthorizationInteractionException.notFound();
+            throw AuthorizationInteractionException.capabilityNotFound();
         }
         return stateIndex;
     }

@@ -5,6 +5,7 @@ import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.core.response.contract.IamErrorStatusPolicy;
 import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
 import com.github.sparkzxl.iam.core.util.JsonUtils;
+import com.github.sparkzxl.iam.server.user.UserIdentityNotFoundException;
 import com.github.sparkzxl.iam.spring.web.failure.IamFailureEventPublisher;
 import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRenderer;
 import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
@@ -64,6 +65,34 @@ class AuthorizationInteractionExceptionAdviceTest {
         assertTrue(body.contains("\"error\":\"invalid_grant\""));
         assertTrue(body.contains("\"iam_error_code\":\"invalid_credentials\""));
         assertEquals("no-store", response.getHeaderValue("Cache-Control"));
+    }
+
+    @Test
+    void splitInteractionFactoriesPreserveDiagnosticErrorCodeAfterStandardCollapse() throws Exception {
+        AuthorizationInteractionException[] failures = {
+                AuthorizationInteractionException.interactionExpiredOrConsumed(),
+                AuthorizationInteractionException.identityUnresolved(
+                        new UserIdentityNotFoundException(
+                                UserIdentityNotFoundException.Reason.USER_NOT_FOUND).getMessage()),
+                AuthorizationInteractionException.socialProviderNotFound(),
+        };
+        String[] diagnosticCodes = {
+                "invalid_interaction", "identity_unresolved", "social_provider_not_found",
+        };
+
+        for (int i = 0; i < failures.length; i++) {
+            MockHttpServletResponse response = new MockHttpServletResponse();
+
+            advice.handle(failures[i], request, response);
+
+            assertEquals(400, response.getStatus(),
+                    failures[i].code() + ":" + response.getContentAsString());
+            String body = response.getContentAsString();
+            assertTrue(body.contains("\"error\":\"invalid_request\"")
+                    || body.contains("\"error\":\"invalid_grant\""));
+            assertTrue(body.contains("\"iam_error_code\":\"" + diagnosticCodes[i] + "\""),
+                    body);
+        }
     }
 
     @Test

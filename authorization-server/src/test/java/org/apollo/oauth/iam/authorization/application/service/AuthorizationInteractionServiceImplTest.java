@@ -34,6 +34,7 @@ import com.github.sparkzxl.iam.server.interaction.AuthorizationInteractionReques
 import com.github.sparkzxl.iam.server.interaction.AuthorizationInteractionResume;
 import com.github.sparkzxl.iam.server.routing.AuthorizationEndpointRoute;
 import com.github.sparkzxl.iam.server.token.InMemoryAuthorizationService;
+import com.github.sparkzxl.iam.server.user.UserIdentityNotFoundException;
 import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationEndpointRenderers;
 import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationErrorRenderer;
 import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionContext;
@@ -491,6 +492,23 @@ class AuthorizationInteractionServiceImplTest {
         assertEquals(OAuth2ErrorCodes.SERVER_ERROR, failure.code());
         assertNotNull(failure.getCause());
         assertTrue(interactionStore.findById("interaction-password-failure").isPresent());
+    }
+
+    @Test
+    void missingTrustedSubjectIsIdentityUnresolvedInsteadOfGenericNotFound() {
+        LinkedHashMap<String, Object> attributes = new LinkedHashMap<>();
+        attributes.put(AuthorizationInteractionContext.ATTRIBUTE_CSRF_TOKEN, "csrf-subject");
+        interactionStore.save(new AuthorizationInteractionContext("interaction-missing-subject",
+                authorizationRequest(), "missing-subject", Instant.now(),
+                Instant.now().plusSeconds(300), false, attributes));
+        when(userDetailsService.loadBySubject("missing-subject")).thenThrow(
+                new UserIdentityNotFoundException(UserIdentityNotFoundException.Reason.USER_NOT_FOUND));
+
+        AuthorizationInteractionException failure = assertThrows(AuthorizationInteractionException.class,
+                () -> service.resume(resumeRequest("interaction-missing-subject", "csrf-subject")));
+
+        assertEquals(OAuth2ErrorCodes.IDENTITY_UNRESOLVED, failure.code());
+        assertEquals("USER_NOT_FOUND", failure.getMessage());
     }
 
     @Test

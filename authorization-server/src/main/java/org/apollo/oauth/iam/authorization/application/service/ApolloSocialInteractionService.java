@@ -120,7 +120,7 @@ public class ApolloSocialInteractionService {
         AuthorizationSocialProviderSnapshot providerSnapshot = providerQuery
                 .findEnabledByProviderId(request.getProviderId())
                 .filter(item -> policy.getTenantId().equals(item.getTenantId()))
-                .orElseThrow(AuthorizationInteractionException::notFound);
+                .orElseThrow(AuthorizationInteractionException::socialProviderNotFound);
         SocialLoginProvider provider = interactionProvider(providerSnapshot.getProvider());
         // state 由 SparkIAM 框架生成；Apollo 只保存 state 与交互的服务端关联
         String authorizationUrl = socialLoginRoute.beginAuthorization(provider,
@@ -186,10 +186,10 @@ public class ApolloSocialInteractionService {
         LoginPolicySnapshot policy = trustedApplication(context);
         boolean checked = providerQuery.checkExistByProviderId(providerId, policy.getTenantId());
         if (!checked) {
-            throw AuthorizationInteractionException.notFound();
+            throw AuthorizationInteractionException.socialProviderNotFound();
         }
         AuthorizationInteractionContext consumed = interactionStore.consume(interactionId)
-                .orElseThrow(AuthorizationInteractionException::notFound);
+                .orElseThrow(AuthorizationInteractionException::interactionExpiredOrConsumed);
         try {
             if (StringUtils.isNotBlank(error) || StringUtils.isBlank(code)) {
                 return retry(consumed, "canceled");
@@ -217,7 +217,7 @@ public class ApolloSocialInteractionService {
             try {
                 authenticatedIdentity = userDetailsService.loadBySubject(flowIdentity.principal().subject());
             } catch (UserIdentityNotFoundException exception) {
-                throw AuthorizationInteractionException.notFound();
+                throw AuthorizationInteractionException.identityUnresolved(exception.getMessage());
             }
             interactionStore.save(new AuthorizationInteractionContext(consumed.interactionId(),
                     consumed.originalRequest(), flowIdentity.principal().subject(), consumed.createdAt(),
@@ -243,7 +243,7 @@ public class ApolloSocialInteractionService {
     private LoginPolicySnapshot trustedApplication(AuthorizationInteractionContext context) {
         return applicationLoginPolicyQuery.findByApplicationId(
                         ApplicationId.of(context.originalRequest().clientId()))
-                .orElseThrow(AuthorizationInteractionException::notFound);
+                .orElseThrow(AuthorizationInteractionException::recordNotFound);
     }
 
     private AuthorizationInteractionContext findActive(String interactionId) {

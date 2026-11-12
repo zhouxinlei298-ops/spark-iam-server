@@ -294,11 +294,11 @@ public class AuthorizationInteractionServiceImpl implements AuthorizationInterac
         String reference = stringValue(challengeData(context).get(KEY_ENROLLMENT_REFERENCE));
         if (StringUtils.isBlank(reference)) {
             // 本次交互没有待确认绑定：与"材料已过期/不存在"同样按 not_found 处理，不泄露交互内部状态。
-            throw AuthorizationInteractionException.notFound();
+            throw AuthorizationInteractionException.recordNotFound();
         }
         InteractionTotpEnrollment enrollment = totpEnrollmentStore.find(reference).orElse(null);
         if (enrollment == null || !ownsEnrollment(context, enrollment)) {
-            throw AuthorizationInteractionException.notFound();
+            throw AuthorizationInteractionException.recordNotFound();
         }
         long expiresIn = Math.max(0L, Duration.between(Instant.now(), enrollment.expiresAt()).getSeconds());
         return new AuthorizationTotpEnrollmentVO()
@@ -595,7 +595,7 @@ public class AuthorizationInteractionServiceImpl implements AuthorizationInterac
             try {
                 identity = userDetailsService.loadBySubject(identityContext.subject());
             } catch (UserIdentityNotFoundException exception) {
-                throw AuthorizationInteractionException.notFound();
+                throw AuthorizationInteractionException.identityUnresolved(exception.getMessage());
             }
         } else if (identityContext.step() == AuthorizationInteractionStep.CONSENT
                 && identityContext.authenticatedIdentity() != null
@@ -1036,7 +1036,7 @@ public class AuthorizationInteractionServiceImpl implements AuthorizationInterac
      */
     private LoginPolicySnapshot trustedApplication(AuthorizationInteractionContext context) {
         return applicationLoginPolicyQuery.findByApplicationId(ApplicationId.of(context.originalRequest().clientId()))
-                .orElseThrow(AuthorizationInteractionException::notFound);
+                .orElseThrow(AuthorizationInteractionException::recordNotFound);
     }
 
     /**
@@ -1072,11 +1072,11 @@ public class AuthorizationInteractionServiceImpl implements AuthorizationInterac
      */
     private AuthorizationInteractionContext requireActive(AuthorizationInteractionContext context) {
         if (context == null) {
-            throw AuthorizationInteractionException.notFound();
+            throw AuthorizationInteractionException.interactionNotFound();
         }
         if (context.isExpired(Instant.now())) {
             interactionStore.remove(context.interactionId());
-            throw AuthorizationInteractionException.notFound();
+            throw AuthorizationInteractionException.interactionExpiredOrConsumed();
         }
         return context;
     }
@@ -1092,13 +1092,13 @@ public class AuthorizationInteractionServiceImpl implements AuthorizationInterac
     public static AuthorizationInteractionContext getAuthorizationInteractionContext(String interactionId,
                                                                                      AuthorizationInteractionStore interactionStore) {
         if (StringUtils.isBlank(interactionId)) {
-            throw AuthorizationInteractionException.notFound();
+            throw AuthorizationInteractionException.invalidRequestParameter();
         }
         AuthorizationInteractionContext context = interactionStore.findById(interactionId)
-                .orElseThrow(AuthorizationInteractionException::notFound);
+                .orElseThrow(AuthorizationInteractionException::interactionNotFound);
         if (context.isExpired(Instant.now())) {
             interactionStore.remove(interactionId);
-            throw AuthorizationInteractionException.notFound();
+            throw AuthorizationInteractionException.interactionExpiredOrConsumed();
         }
         return context;
     }
@@ -1111,7 +1111,8 @@ public class AuthorizationInteractionServiceImpl implements AuthorizationInterac
      */
     private AuthorizationInteractionContext consumeActive(String interactionId) {
         findActive(interactionId);
-        return interactionStore.consume(interactionId).orElseThrow(AuthorizationInteractionException::notFound);
+        return interactionStore.consume(interactionId)
+                .orElseThrow(AuthorizationInteractionException::interactionExpiredOrConsumed);
     }
 
 

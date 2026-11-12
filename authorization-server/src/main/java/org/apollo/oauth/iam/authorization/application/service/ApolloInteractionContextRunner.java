@@ -22,7 +22,8 @@ import java.util.Objects;
  * <p>交互入口共 5 个（{@code getInteraction} / {@code resume} / {@code deny} /
  * {@code socialAuthorize} / {@code socialCallback}），每个入口都必须"绑定一次 + 缺上下文 fail-closed"。
  * 本类把这四步收敛到一处：解析 interactionId → 读取冻结的交互快照 → 解析 {@link OauthContext} →
- * 在上下文作用域内执行动作；无法解析时按交互协议错误 {@code not_found} 失败，绝不无上下文执行。</p>
+ * 在上下文作用域内执行动作；交互不存在按 {@code not_found}、上下文不完整按
+ * {@code invalid_interaction} 失败，绝不无上下文执行。</p>
  *
  * <p>职责边界：不做 body 缓存、不做 interactionId 提取（调用方已从路径变量 / DTO / {@code state} 参数取得），
  * 不做 CSRF 校验（由应用服务负责），只负责绑定与失败语义统一。</p>
@@ -74,7 +75,7 @@ public class ApolloInteractionContextRunner {
      *
      * <p>入口层与应用服务因此共用同一次快照读取：应用服务不再重复
      * {@code interactionStore.findById}。交互缺失或无法解析 OauthContext 时按
-     * {@code not_found} 失败，语义与 {@link #run(String, InteractionAction)} 完全一致。</p>
+     * {@code not_found} 失败；上下文不完整按 {@code invalid_interaction} 失败。两种缺失都不执行动作。</p>
      *
      * @param interactionId 授权交互标识
      * @param action        接收已解析交互快照的动作
@@ -87,7 +88,7 @@ public class ApolloInteractionContextRunner {
         Objects.requireNonNull(action, "action must not be null");
         AuthorizationInteractionContext interaction = requireInteraction(interactionId);
         OauthContext context = interactionResolver.resolve(interaction)
-                .orElseThrow(AuthorizationInteractionException::notFound);
+                .orElseThrow(() -> AuthorizationInteractionException.invalidInteraction());
         try {
             return oauthContextManager.execute(context, () -> {
                 try {
@@ -103,9 +104,10 @@ public class ApolloInteractionContextRunner {
 
     private AuthorizationInteractionContext requireInteraction(String interactionId) {
         if (StringUtils.isBlank(interactionId)) {
-            throw AuthorizationInteractionException.notFound();
+            throw AuthorizationInteractionException.invalidRequestParameter();
         }
-        return interactionStore.findById(interactionId).orElseThrow(AuthorizationInteractionException::notFound);
+        return interactionStore.findById(interactionId)
+                .orElseThrow(AuthorizationInteractionException::interactionNotFound);
     }
 
     /**
