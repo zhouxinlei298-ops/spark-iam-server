@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1450" viewBox="0 0 2000 1450">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7A756E" />
+    </marker>
+    <marker id="arrow-feedback" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8E8982" />
+    </marker>
+  </defs>
+  <rect width="2000" height="1450" fill="#F2EFE8" />
+  <text x="1000" y="82" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="32" font-weight="700" fill="#1F1F1C">用户安全事件全生命周期与维度视图</text>
+  <text x="1000" y="119" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="15" fill="#5F5A54">阶段产生事实，维度补充上下文，事件主账本沉淀时间线，管理端按用户消费</text>
+
+  <rect x="60" y="140" width="1700" height="220" rx="12" fill="#FAF8F4" stroke="#8C867F" stroke-width="1.8" />
+  <text x="90" y="178" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="20" fill="#5F5A54">用户生命周期阶段</text>
+  <g font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="16" fill="#2D2B28" text-anchor="middle">
+    <rect x="120" y="230" width="200" height="70" rx="35" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="220" y="271">注册 / 创建</text>
+    <rect x="400" y="230" width="200" height="70" rx="8" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="500" y="271">凭据 / 绑定</text>
+    <rect x="680" y="230" width="200" height="70" rx="8" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="780" y="271">认证 / 挑战</text>
+    <rect x="960" y="230" width="200" height="70" rx="8" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="1060" y="271">风险 / Step-up</text>
+    <rect x="1240" y="230" width="200" height="70" rx="8" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="1340" y="271">锁定 / 解锁</text>
+    <rect x="1520" y="230" width="200" height="70" rx="35" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="1620" y="271">注销 / 归档</text>
+  </g>
+
+  <rect x="60" y="410" width="620" height="620" rx="12" fill="#FAF8F4" stroke="#8C867F" stroke-width="1.8" />
+  <text x="90" y="448" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="20" fill="#5F5A54">审计维度</text>
+  <g font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="16" fill="#2D2B28" text-anchor="middle">
+    <rect x="110" y="500" width="220" height="80" rx="8" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="220" y="532">身份主体</text><text x="220" y="556">tenant / subject / hash</text>
+    <rect x="410" y="500" width="220" height="80" rx="8" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="520" y="532">凭据因子</text><text x="520" y="556">密码 / SMS / TOTP</text>
+    <rect x="110" y="660" width="220" height="80" rx="8" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="220" y="692">网络环境</text><text x="220" y="716">IP / 子网 / UA / 设备</text>
+    <rect x="410" y="660" width="220" height="80" rx="8" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="520" y="692">应用作用域</text><text x="520" y="716">app / client / scope</text>
+    <rect x="110" y="820" width="220" height="80" rx="8" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="220" y="852">行为动作</text><text x="220" y="876">认证 / 挑战 / 限流</text>
+    <rect x="410" y="820" width="220" height="80" rx="8" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="520" y="852">风险策略</text><text x="520" y="876">规则 / 阈值 / 版本</text>
+    <rect x="110" y="980" width="220" height="80" rx="8" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="220" y="1012">关联链路</text><text x="220" y="1036">request / interaction</text>
+    <rect x="410" y="980" width="220" height="80" rx="8" fill="#E6E2DA" stroke="#8C867F" stroke-width="1.8" /><text x="520" y="1012">留存合规</text><text x="520" y="1036">热温冷 / 脱敏</text>
+  </g>
+
+  <rect x="760" y="470" width="380" height="500" rx="12" fill="#F6F4EE" stroke="#8C867F" stroke-width="1.8" />
+  <text x="790" y="508" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="20" fill="#5F5A54">事件主账本</text>
+  <path d="M 820 580 L 820 560 A 55 18 0 0 1 930 560 L 930 580 A 55 18 0 0 0 820 580 Z M 820 580 L 820 680 A 55 18 0 0 0 930 680 L 930 580 A 55 18 0 0 1 820 580" fill="#D7E6DC" stroke="#7FB08F" stroke-width="1.8" />
+  <text x="875" y="620" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="16" font-weight="700" fill="#2D2B28">sys_user</text>
+  <text x="875" y="644" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="16" font-weight="700" fill="#2D2B28">security_event</text>
+  <rect x="810" y="700" width="290" height="90" rx="6" fill="#EEF4EE" stroke="#B9CCBE" />
+  <text x="955" y="733" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="15" fill="#46574C">subject / tenant / app</text>
+  <text x="955" y="757" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="15" fill="#46574C">event / outcome / action</text>
+  <text x="955" y="781" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="15" fill="#46574C">occurred_at / correlation</text>
+  <rect x="800" y="820" width="300" height="80" rx="8" fill="#F3F0E9" stroke="#B9B3AB" stroke-dasharray="7 5" />
+  <text x="950" y="852" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="15" fill="#4F4A44">append-only：事件发生后不修改；</text>
+  <text x="950" y="876" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="15" fill="#4F4A44">后续状态以新事件追加</text>
+
+  <rect x="1360" y="410" width="540" height="620" rx="12" fill="#FAF8F4" stroke="#8C867F" stroke-width="1.8" />
+  <text x="1390" y="448" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="20" fill="#5F5A54">按 event_id 关联的细节</text>
+  <g font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="16" fill="#2D2B28" text-anchor="middle">
+    <rect x="1410" y="500" width="200" height="80" rx="8" fill="#EAF4FB" stroke="#6FA8D6" stroke-width="1.8" /><text x="1510" y="532">上下文表</text><text x="1510" y="556">IP / ASN / UA / 设备</text>
+    <rect x="1690" y="500" width="200" height="80" rx="8" fill="#EAF4FB" stroke="#6FA8D6" stroke-width="1.8" /><text x="1790" y="532">规则细节</text><text x="1790" y="556">阈值 / 窗口 / 版本</text>
+    <rect x="1410" y="660" width="200" height="80" rx="8" fill="#EAF4FB" stroke="#6FA8D6" stroke-width="1.8" /><text x="1510" y="692">影响范围</text><text x="1510" y="716">IP 事件关联用户</text>
+    <rect x="1690" y="660" width="200" height="80" rx="8" fill="#EAF4FB" stroke="#6FA8D6" stroke-width="1.8" /><text x="1790" y="692">锁定投影</text><text x="1790" y="716">状态 / 解锁 / TTL</text>
+  </g>
+  <rect x="1410" y="800" width="460" height="80" rx="8" fill="#F3F0E9" stroke="#B9B3AB" stroke-dasharray="7 5" />
+  <text x="1640" y="832" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="15" fill="#4F4A44">隐私边界：不存密码、验证码、token；</text>
+  <text x="1640" y="856" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="15" fill="#4F4A44">IP 与设备优先摘要化</text>
+
+  <rect x="60" y="1110" width="1700" height="230" rx="12" fill="#FAF8F4" stroke="#8C867F" stroke-width="1.8" />
+  <text x="90" y="1148" font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="20" fill="#5F5A54">Spark User Web 管理视图</text>
+  <g font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="16" fill="#2D2B28" text-anchor="middle">
+    <rect x="120" y="1200" width="230" height="80" rx="8" fill="#EEEAF9" stroke="#9A90D6" stroke-width="1.8" /><text x="235" y="1232">用户列表</text><text x="235" y="1256">登录限制提示</text>
+    <rect x="440" y="1200" width="230" height="80" rx="8" fill="#EEEAF9" stroke="#9A90D6" stroke-width="1.8" /><text x="555" y="1232">用户详情</text><text x="555" y="1256">全生命周期时间线</text>
+    <rect x="760" y="1200" width="230" height="80" rx="8" fill="#EEEAF9" stroke="#9A90D6" stroke-width="1.8" /><text x="875" y="1232">锁定管理</text><text x="875" y="1256">当前锁 / 解锁</text>
+    <rect x="1080" y="1200" width="230" height="80" rx="8" fill="#EEEAF9" stroke="#9A90D6" stroke-width="1.8" /><text x="1195" y="1232">风险策略</text><text x="1195" y="1256">阈值 / 动作 / 灰度</text>
+    <rect x="1400" y="1200" width="230" height="80" rx="8" fill="#EEEAF9" stroke="#9A90D6" stroke-width="1.8" /><text x="1515" y="1232">合规查询</text><text x="1515" y="1256">留存 / 导出 / 告警</text>
+  </g>
+
+  <g stroke="#7A756E" stroke-width="1.8" fill="none">
+    <path d="M 910 360 L 910 390 L 950 390 L 950 470" marker-end="url(#arrow)" />
+    <path d="M 680 720 L 760 720" marker-end="url(#arrow)" />
+    <path d="M 1140 720 L 1360 720" marker-end="url(#arrow)" />
+    <path d="M 875 970 L 875 1110" marker-end="url(#arrow)" />
+    <path d="M 1710 1030 L 1710 1070 L 1170 1070 L 1170 1110" marker-end="url(#arrow)" />
+  </g>
+  <g font-family="Noto Sans SC, PingFang SC, sans-serif" font-size="16" fill="#5F5A54">
+    <text x="965" y="425">安全事实</text>
+    <text x="1215" y="705">event_id</text>
+    <text x="895" y="1050">时间线</text>
+  </g>
+  <path d="M 1080 1240 L 1120 1240 L 1120 1080 L 420 1080 L 420 1030" fill="none" stroke="#8E8982" stroke-width="1.8" stroke-dasharray="8 6" marker-end="url(#arrow-feedback)" />
+</svg>

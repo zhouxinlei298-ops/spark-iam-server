@@ -3,11 +3,14 @@
 - 编号：pending **0013**
 - 日期：2026-11-10
 - 状态：**评审稿；只做方案，不启动代码、数据库、配置或前端改造**
+- 修订：2026-11-11 完成第一轮代码事实核对评审修订（见 §17）
+- 裁决：2026-11-12 D1–D29 已裁决（见 §13.1）
 - 关联计划：
   - [0008 风险观察与自适应认证实施计划](0008-risk-adaptive-authentication-plan-20261019.md)：长期风险引擎与自适应认证总方向；
   - [0011 安全修复总计划](0011-security-remediation-plan-20261105.md)：安全治理背景；
   - [047 公开注册、验证码与密码重置安全实施计划](../047-public-registration-security-plan-20261019.md)：已选定 ALTCHA 自托管挑战方案，可评估复用；
-  - SparkIAM 登录锁定实现：`iam-web-core` / `iam-redis-spring-web` / Apollo `AdministrationCredentialVerificationAuthenticator`。
+  - [用户安全事件全生命周期与维度视图](../../diagrams/user-security-lifecycle-dimensions-20261111.drawio)：本方案的生命周期、维度、事件主账本与管理端关系；
+  - SparkIAM 登录锁定实现：宿主 `authorization-server` administration 域的 `CredentialAttemptProtectionPort` / `ApplicationCredentialAttemptProtector`（Redis 滑动窗口 + 锁，键 `spark_authorization:credential-attempt:{digest}:window|lock`）与消费方 `AdministrationCredentialVerificationAuthenticator`；框架侧仅有 `iam-authorization-server` 的 `CredentialVerificationAuthenticator` SPI（锁定语义由接入系统实现，`iam-web-core` / `iam-redis-spring-web` 无锁定代码）。
 
 > 本文是评审稿。文中所有表、字段、接口、配置键、Redis key 和前端契约都是方案草案，未冻结，不得直接作为实施依据。
 
@@ -52,7 +55,7 @@
 | G5 | 按部署 Profile 声明可用 MFA 方法；Apollo/G 端默认排除 TOTP，并优先使用 SMS OTP |
 | G6 | 保持用户主表只表达账号生命周期和管理员禁用状态，不承载风控临时锁 |
 | G7 | 审计保留内部原因，协议响应保持统一安全语义 |
-| G8 | Spark User Web 管理端支持登录防滥用策略、CAPTCHA 策略、高风险账号 Step-up 策略管理 |
+| G8 | Spark User Web 管理端支持登录安全策略、CAPTCHA 策略、高风险账号 Step-up 策略管理 |
 | G9 | 管理端支持账号锁定审计查询、当前锁定视图和受控解锁 |
 | G10 | 登录风险阈值按规则行配置，支持维度、窗口、动作、触发阶段和部署暴露形态，不固定为单一硬编码阈值 |
 | G11 | 非公网 / 内网 / 隔离部署默认不被全局规则直接阻断，可选规则先观察、再灰度、后启用 |
@@ -87,13 +90,21 @@ tenant_id + app_id + username_hash
 | 单用户名失败阈值 | 已有 |
 | Redis 滑动窗口 | 已有 |
 | Redis TTL 自动解锁 | 已有 |
-| 已锁定短路 BCrypt | 方案中要求；当前分支存在待评审改动，未提交 |
+| 已锁定短路 BCrypt | 已实现并提交（`d1f93f1`，2026-11-10）：用户加载前短路 + BCrypt 后二次检查双检，锁定期间不读取主体、不执行 BCrypt |
 | 阈值命中立即返回 locked | 未实现；当前语义是下一次请求才命中锁 |
 | IP / 子网失败阈值 | 未实现 |
 | 应用 / 租户全局失败阈值 | 未实现 |
 | 登录 CAPTCHA | 未实现；公开注册/重置已有 ALTCHA 方案，登录未接入 |
 | 用户级高风险 MFA | 未实现 |
 | 应用级 MFA `ALWAYS` | 已有，但会导致全量用户 2FA，不适合高风险定向场景 |
+
+关联现状（2026-11-11 核对）：
+
+1. `sys_application_security_policy` 已有 `ip_allowlist` / `ip_blocklist` 字段与客户端凭据失败锁定（`ClientAuthenticationSecurityGuard`，维度 tenant + appId）。分工结论（2026-11-12）：**本计划不改动该表结构与语义**——静态名单（allow / block）与 Layer 2 动态行为阈值并存，决策顺序「静态名单先行、动态规则其后」；实施设计第一步核实 `ip_allowlist` / `ip_blocklist` 的实际消费链路（预计在 client 认证防护域）：若仅作用于 client 认证，则与登录 Layer 2 零重叠；若也作用于密码登录，则评估将其复用为登录挑战豁免源（与 §7.7 可信 CIDR 合一或分开，二选一冻结）；
+2. `sys_application_verification_policy.trigger_mode` 实际有 `ALWAYS` / `ON_SENSITIVE` / `ON_HIGH_ACR` 三个值（见 §8.1）；
+3. SMS OTP 登录第二因子后端已完整实现（handler、`sys_verification_challenge` 挑战存储、Redis 一次性码、生产 data-gateway 通道），本计划工作是按 Profile 暴露与补强，不是新建（见 §8.6.1）；
+4. 可信客户端 IP 解析现成组件仅 `PublicAccountClientAddressResolver`（public-account 域、默认关闭）；登录路径无可信解析，BFF 证据 IP 盲取 XFF 首跳（见 §7.3）；
+5. `sys_client_auth_attempt` 当前无任何清理 / 留存任务，表在无界增长（见 §9.5.4.3）。
 
 ### 3.2 前端与 MFA 方法约束
 
@@ -190,7 +201,7 @@ app / tenant 失败率
 
 ## 5. 总体架构
 
-目标分为四层，不合并成一个万能开关：
+目标分为五层，不合并成一个万能开关：
 
 ```text
 Layer 1  Credential Lockout
@@ -206,7 +217,7 @@ Layer 4  Risk Step-up
          密码成功后，按用户风险和应用策略决定是否要求第二因子或阻断待审查
 
 Layer 5  Admin Control Plane
-         Spark User Web 管理登录防滥用策略、CAPTCHA 策略、高风险账号策略、
+         Spark User Web 管理登录安全策略、CAPTCHA 策略、高风险账号策略、
          查看当前锁定与历史审计，并执行受控解锁
 
 ```
@@ -214,11 +225,12 @@ Layer 5  Admin Control Plane
 决策顺序：
 
 ```text
+0. 已锁定短路（Layer 1）：先于一切挑战签发，锁定用户不再被要求解 CAPTCHA
 1. CAPTCHA / Abuse Protection
 2. 密码校验
 3. 失败：计数并可能锁定
 4. 成功：评估用户 / 应用 / 风险策略
-5. 需要时返回 verification_required 或 enrollment_required
+5. 需要时返回 verification_required 或 verification_enrollment_required（真实错误码带 `verification_` 前缀，下文简写 enrollment_required）
 6. 全部通过后才签发授权结果
 ```
 
@@ -243,7 +255,7 @@ Layer 5  Admin Control Plane
 
 ```text
 Redis Lua 写入 lock
-Java 侧继续返回 invalid_credentials / user_not_found
+Java 侧该次仍返回通用凭据错误（SPI Reason 的 USER_NOT_FOUND / INVALID_PASSWORD 在协议边界已统一收敛为 invalid_credentials）
 下一次请求才命中 lock
 ```
 
@@ -284,7 +296,7 @@ ALREADY_LOCKED
 AUDIT_FAILED_BUT_LOCKED
 ```
 
-不过枚举值集合需在实施设计评审时冻结。
+不过枚举值集合需在实施设计评审时冻结。其中 `ALREADY_LOCKED` 不是「后续可能」而是 v1 必需：现有 Lua 对已锁请求返回 `-1`，且并发两个请求同时越过阈值的场景真实存在，需要独立承接。
 
 ### 6.3 认证器行为
 
@@ -304,6 +316,8 @@ account_locked
 | 密码正确但账号停用 | `account_locked` |
 
 这样可避免第 N 次失败泄露真实原因。
+
+另需裁决既有 `account_disabled` 独立对外错误码的去留（D22）：当前实现里停用账号在第 1..N-1 次失败都返回独立的 `account_disabled`，与「统一安全语义」目标（G7）存在张力；保留（产品体验）或并入 `invalid_credentials`（防枚举）需 Phase 0 定论。2026-11-12 裁决：**保留独立码**（产品体验优先）。
 
 ### 6.4 审计与响应分离
 
@@ -337,9 +351,14 @@ ACCOUNT_DISABLED
 | Redis 写入失败 | fail-closed，不允许无保护认证 |
 | Redis 读取失败 | fail-closed |
 
+说明：
+
+1. fail-closed 是现状行为（端口契约与实现均已落地：Redis 异常抛 `IllegalStateException` 拒绝认证），上表为回归保护项；
+2. 锁定期间的继续尝试是否延长锁 TTL 需裁决（D24）：不延长存在「到期瞬间续爆破」窗口，延长则加重锁定 DoS；`clear_on_success` 的各维度默认语义一并冻结。2026-11-12 裁决：**不延长 TTL**；策略校验强制 `lock_duration_seconds ≤ attempt_window_seconds`（到期后残留窗口计数足以立即重锁，封掉续爆破窗口）；`clear_on_success` 默认开启（与既有 `recordSuccess` 行为一致）。
+
 ---
 
-## 7. Phase 2：登录防滥用策略
+## 7. Phase 2：登录安全策略
 
 ### 7.1 新增策略表草案
 
@@ -415,6 +434,8 @@ sys_login_risk_rule
 
 阈值只做平台边界校验，不固化成唯一推荐值。管理端可以给出建议值，但租户 / 应用可按实际流量和部署形态调整。
 
+单用户名锁定的归宿需显式裁决（D23）：并入规则行模型（上表 `USER_FAILED_PASSWORD_LOCK` 规则化，迁移既有 `ApplicationCredentialAttemptProtector` 机制），或保留既有实现仅做 Phase 1 增强。两条路线的实施结构不同，Phase 0 冻结；在此之前 §9.5.1 的「复用或迁移既有三字段」与上表规则行示例都只是候选，不是结论。2026-11-12 裁决：**保留既有实现**，Phase 1 只做增强；规则行模型暂不含 USER 维度锁，统一动作待 0008 风险引擎落地时再评估。
+
 ### 7.1.2 触发阶段
 
 规则必须显式声明触发阶段：
@@ -457,6 +478,13 @@ MFA 失败计数
 
 所有维度必须使用 Redis TTL，不落用户主表。
 
+#### 7.2.1 Redis 实现约束（实施设计红线）
+
+1. 每维度独立键、单键 Lua；多键操作必须按 `credential-attempt` 先例使用 `{digest}` hash tag 落同一 slot。宿主已实证存在 CROSSSLOT 违规先例（2026-11-11 审计），新增计数不得重蹈（D29）；
+2. `DISTINCT_USERNAME` / `DISTINCT_IP` 计数结构需选型：ZSET member 膨胀、HLL 误差、capped set 上限语义各有代价，实施设计冻结；
+3. 键内 IP 用明文还是摘要、子网聚合键的编码方式，需与调试性、键空间可枚举性一起权衡后冻结；
+4. 每次登录新增的 Redis 往返（用户 / IP / 子网 / 应用 / 租户至少 5 类键）与性能预算需在实施设计评估，明确可否合并或按需惰性计数。
+
 ### 7.3 IP 解析约束
 
 在反向代理场景中，客户端 IP 只能来自可信代理链。
@@ -469,6 +497,13 @@ MFA 失败计数
 4. 记录解析策略版本；
 5. 不能将代理 IP 误当成所有用户的同一客户端 IP。
 
+现状与复用（2026-11-11 核对）：
+
+1. 现成组件仅 `PublicAccountClientAddressResolver`（受信 CIDR + 有界转发链解析），作用域限 public-account 流程且默认关闭（配置键 `public-account.client-address.*`）；Phase 2 应推广为登录路径共享组件，不另写一套；
+2. BFF 证据 IP 当前盲取 XFF 首跳、无受信校验（`BffClientRequestEvidence`），可伪造，不得作为 Layer 2 判定输入；
+3. 框架侧对 `X-Forwarded-*` 一律不信任是刻意设计，引入受信链解析不得破坏该原则；
+4. G 端门面链路（用户 → NGINX → apollo-iam-server 门面 → spark AS）下，AS 看到的直连地址是门面；IP 维度规则完全依赖 XFF 全链路正确传播与 AS 侧受信代理配置（含 NGINX 与门面网段），列为部署前置并纳入 Phase 6 验证。
+
 ### 7.4 动作设计
 
 | 维度 | 推荐动作 |
@@ -480,6 +515,8 @@ MFA 失败计数
 | 租户全局 | `CAPTCHA` + 告警，必要时限流 |
 
 不建议首个异常就长封禁大子网或全局登录，容易造成拒绝服务。
+
+`DELAY` 动作必须限定实现方式：禁止同步 sleep 占用容器线程（可被武器化为资源占用放大），应采用异步延迟响应或令牌桶类实现，并与网关超时配置核对；实现方式在实施设计冻结。
 
 ### 7.5 CAPTCHA Provider
 
@@ -513,9 +550,13 @@ MFA 失败计数
 
 推荐抽象为 `LoginChallengeProvider`，`IMAGE` 是第一个实现，保持与 data-gateway 交互习惯兼容。
 
+说明：data-gateway 是独立仓（`data-gateway-project`，Spring Boot 3 / Java 21，不在本工作区）。「兼容模式」指在 spark-iam-server（Java 8）内以 `LoginChallengeProvider` 重实现同类交互，不是跨系统调用 data-gateway。data-gateway「验证无论成败均删除 key（单挑战单次尝试）」的语义可作为参考决策。
+
 #### 方案 B：ALTCHA / 商业 CAPTCHA 扩展
 
 公开注册与密码重置已选定 ALTCHA 自托管方案。登录挑战可在 Provider 抽象后并列接入，用于公网或更高风险场景。
+
+047 的可复用资产已以后端代码形态存在（`AltchaChallengeProtocol` 协议实现、Redis `SET NX EX` 一次性消费、条件装配配置骨架、前端 WebCrypto 求解器），登录场景可直接借用；差异点只在绑定四元组从 `tenant/purpose/flowId/action` 换成 `tenant/interaction/client/action`、签发点从注册 `start` 换到登录交互。
 
 登录挑战不能直接复用注册流程的 flow 绑定：
 
@@ -585,6 +626,8 @@ MFA 失败计数
 | CAPTCHA Provider | 显式要求挑战时 fail-closed | 未启用或观察模式不阻断 |
 | 风险规则存储 | fail-closed | 可配置降级为 `OBSERVE` 并告警 |
 | SMS Provider | 不影响密码校验 | 高风险账号按策略阻断待审查或改用可用因子 |
+| SMS 真实通道（未启用时验证码固定 `000000`） | 不涉及 | 归类为「SMS 依赖不可用」→ 阻断待审查；禁止假码兜底放行 |
+| MFA 挑战存储（`sys_verification_challenge`，MySQL） | 不涉及 | 挑战创建失败即验证失败（fail-closed），登记既有行为 |
 
 说明：
 
@@ -593,6 +636,15 @@ OBSERVE 降级不是“视为挑战通过”，而是本轮不执行该可选阻
 ```
 
 公网高敏感应用可以配置为 `FAIL_CLOSED`；内网 / 隔离部署可以配置为 `OBSERVE`，避免因新增风控依赖故障导致整体登录不可用。
+
+### 7.8 策略加载与失效（D28）
+
+规则行、Profile、暴露形态、可信 CIDR 落库后，运行期登录路径如何消费必须显式设计：
+
+1. 明确消费方式：逐请求直读、进程内缓存（TTL 或版本失效）、或管理端变更主动失效广播；
+2. 管理端必须是唯一失效入口。本仓已有前车之鉴：`application_scope` 缓存 TTL=-1，SQL 直改永不生效且重启无效；本计划所有策略缓存都必须定义「管理端保存 → 运行期生效」的通道与延迟上限；
+3. 发版单 / SQL 直改规程必须配对缓存清理清单（沿用既有 runbook 惯例）；
+4. 生效延迟上限写入验收标准（Phase 6 验证项）。
 
 ---
 
@@ -624,6 +676,11 @@ OBSERVE 降级不是“视为挑战通过”，而是本轮不执行该可选阻
 ```
 
 两者用途不同，不能互相替代。
+
+与既有三维 trigger_mode 的合成规则必须显式定义（现状核对：`trigger_mode` 实际有 `ALWAYS` / `ON_SENSITIVE` / `ON_HIGH_ACR` 三个值，且现有实现对 Passkey 第一因素登录一律跳过 2FA）：
+
+1. 应用 `ON_SENSITIVE` / `ON_HIGH_ACR` 与用户级 `WHEN_RISK` / `ALWAYS` 同时存在时的叠加结果（建议按「任一层要求即触发；方法集取交集，为空则 fail-closed」方向评审）；
+2. 用户级策略是否豁免 Passkey 第一因素登录（抗钓鱼因子已满足高保证语义 vs 管理员显式 `ALWAYS` 不豁免）——D27 裁决。2026-11-12 裁决：**Passkey 第一因素登录豁免用户级 Step-up（含 `ALWAYS`）**，Passkey 视为相当安全。该豁免实际作用于 Spark Portal（G 端无 Passkey 前端）；若未来需对个别账号在 Passkey 登录下仍强制第二因子，属后续新增需求。
 
 ### 8.2 用户级策略表草案
 
@@ -733,7 +790,7 @@ TOTP
 | 方法 | 是否可作为 Apollo/G 端 Step-up | 前置条件 |
 | --- | --- | --- |
 | TOTP | 默认不可用 | 明确排除 |
-| SMS OTP | 需业务确认 | 短信通道、手机号可信绑定、成本与可达性 |
+| SMS OTP | 后端已实现（含生产 data-gateway 通道）；2026-11-12 裁决（D7）确认为 G 端第二因子，发版前仅核对资料手机号覆盖率 | 短信通道、手机号可信绑定、成本与可达性 |
 | Email OTP | 需业务确认 | 邮箱可信绑定、投递供应商、时效 |
 | WebAuthn / 安全密钥 | 需单独评审 | 浏览器、终端形态、G 端设备策略、前端支持 |
 | 企业证书 / UKey | 需单独评审 | 现有企业认证与终端能力 |
@@ -759,7 +816,7 @@ TOTP 不作为候选。
 | Email OTP | 备选 | 邮箱可信绑定、投递供应商、时效 |
 | WebAuthn 安全密钥 | 需要单独评审 | 未来增强 |
 | 临时阻断待审查 | 密码正确但账号高风险时拒绝登录，要求管理员处理 | SMS/Email 不可用或投递失败时的兜底 |
-| 管理员解锁 / 审核登录 | 登录请求生成待审核事件，管理员确认后才放行 | 需要新增产品流程，不在第一阶段 |
+| 管理员解锁 / 审核登录 | 登录请求生成待审核事件，管理员确认后才放行 | **已裁决实施简化版**（2026-11-12，D8）：独立菜单 + 通过 / 拒绝二值（§9.5.8），随 Phase 5 交付 |
 
 重要原则：
 
@@ -789,7 +846,7 @@ SMS OTP 必须满足以下前置条件后才可下发：
 
 #### 8.6.1 Data Gateway SMS 能力评估
 
-`data-gateway` 已具备可复用的短信验证码能力：
+`data-gateway` 已具备可复用的短信验证码能力，且 spark-iam-server 已有完整的 SMS OTP 登录第二因子实现并已在生产接通 data-gateway（`ApolloSmsOtpVerificationMethodHandler` + `DataSmsManager`，prod 配置 `apollo.data-sms.url`）。因此本节是「在既有链路上补强」，不是从零评估：
 
 | 项 | data-gateway 现状 |
 | --- | --- |
@@ -809,6 +866,10 @@ SMS OTP 必须满足以下前置条件后才可下发：
 | 短信记录保存模板参数与渲染内容，可能包含验证码明文 | 保存摘要或脱敏内容，不保存可登录凭证 |
 | 缓存和记录按手机号维度 | 增加 5 次失败作废、冷却期与异常告警 |
 | 当前能力偏开放接口语义 | Apollo/G 端登录应通过受控应用服务端口调用，不把开放 API 暴露给前端 |
+| `GET /sms/sendVerificationCode` 响应体直接返回验证码明文（`R<String>`），iam 靠响应回传写缓存 | 服务间传输不得回传验证码；应改为仅状态回执、验证码只落发送侧存储。2026-11-12 裁决（D26）：**暂不作为硬前置**（内网服务间调用按现状接受）；本侧约束 = 不打印含验证码的响应体与日志 |
+| 签名过滤器缺陷：未登记签名的租户直接放行，且 tenantId 头为空分支缺 `return` | data-gateway 侧修复。2026-11-12 裁决（D26）：暂不处理，留待后续与 data-gateway 团队协调 |
+| 网关 / iam / spark 三套验证码缓存 key 格式并存不一致 | 统一 key 契约，避免校验落空 |
+| 未启用真实短信时验证码固定 `000000`（spark 侧兜底） | 风险 Step-up 场景归类为依赖不可用 → 阻断待审查，禁止兜底放行（见 §7.7） |
 
 实施上建议定义 `RiskStepupSmsSender` / `RiskStepupSmsVerifier` 端口：
 
@@ -853,7 +914,9 @@ SMS OTP 必须满足以下前置条件后才可下发：
 => 不得静默放行
 ```
 
-具体选择需要评审冻结。
+具体选择需要评审冻结。2026-11-12 冻结：Spark Portal 且可交互内绑定（TOTP / WebAuthn，已实现）→ `verification_enrollment_required`（自助路径优先）；G 端无任何方法或绑定被 Profile 过滤 → 终态错误码 `login_pending_review`（契约见 §10.4）；任何路径都不得静默放行。
+
+既有能力过滤缺陷须一并修复（Phase 5 任务）：当前 `maskedTargets` 将 `RECOVERY_CODE` 无条件加入可用集，未生成恢复码的用户会被下发挑战而非 enrollment 引导，与本节投影目标直接冲突。
 
 ---
 
@@ -879,6 +942,9 @@ SMS OTP 必须满足以下前置条件后才可下发：
 | `RISK_STEPUP_REQUIRED` | 高风险账号要求 Step-up |
 | `RISK_STEPUP_PASSED` | Step-up 通过 |
 | `RISK_STEPUP_BLOCKED` | 无可用方法，阻断待审查 |
+| `LOGIN_REVIEW_APPROVED` / `LOGIN_REVIEW_REJECTED` | D8 审核处置（管理操作审计，附许可到期时间 / 拒绝原因） |
+
+展示与枚举规则（2026-11-12 裁决）：所有编码值（事件类型、`reason_code`、`action`、`dimension`、`counter_type`、`trigger_phase`、各类状态等）定义**枚举类**承载「编码 + 文案名称」双字段；管理端页面只展示文案名称，不直接展示编码值；编码值仅用于查询参数、导出与审计原文。事件、规则、锁定审计、审核任务等页面统一适用。
 
 因为管理端需要回答“这个账号为什么被锁定、什么时候解锁、由谁处理”，仅靠 Redis 当前 TTL 不够。
 建议新增最小化账号锁定审计表，运行期锁定仍以 Redis 为事实源。
@@ -922,9 +988,10 @@ sys_account_lock_audit
 2. 审计表负责回答“为什么锁、何时锁、何时过期、谁处理”；
 3. `status` 只用于管理端查询和统计，不能反向驱动登录判定；
 4. 未知主体只保存 `identifier_hash`，不保存原始用户名；
-5. 已知用户可在查询时按权限关联用户，展示脱敏账号。
+5. 已知用户可在查询时按权限关联用户，展示脱敏账号；
+6. `unlock_reason_code = SUCCESS_LOGIN` 在「锁定期间短路」语义下没有产生路径（`recordSuccess` 仅在认证通过时执行，而锁定短路发生在密码校验前）；锁自然过期后的成功登录按 `EXPIRED` 投影。该枚举值在 Phase 0 定义清楚或删除。
 
-`attempt_count` 是**锁定发生时的快照**，管理端回答“用户尝试了多少次”时直接读该字段，不以 `sys_client_auth_attempt` 的当前行数动态计算。原因是原始尝试表可能按留存策略清理，旧数据已裁决可作废，不能作为锁定审计的统计依赖。
+`attempt_count` 是**锁定发生时的快照**，管理端回答“用户尝试了多少次”时直接读该字段，不以 `sys_client_auth_attempt` 的当前行数动态计算。原因是原始尝试表按留存策略清理后不可依赖（当前该表尚无任何清理任务、无界增长，留存机制是本计划新增工作），旧数据已裁决可作废，不能作为锁定审计的统计依赖。
 
 推荐展示：
 
@@ -1018,6 +1085,8 @@ unlock_event_id -> ACCOUNT_ADMIN_UNLOCKED 主事件
 
 它保存锁定快照和管理读模型，不依赖原始认证尝试表动态统计。用户详情页的时间线优先查询主账本，再按需加载细节表。
 
+主账本与细节表自身的留存 / 清理周期、观察模式事件量与告警节流（如 `LOGIN_RULE_DEPENDENCY_DEGRADED` 风暴）需在实施设计补充（低优先级登记）。
+
 ### 9.4 指标
 
 建议输出指标：
@@ -1036,12 +1105,12 @@ unlock_event_id -> ACCOUNT_ADMIN_UNLOCKED 主事件
 
 管理端需要处理这些策略和审计，建议在 Spark User Web 增加以下管理能力。
 
-#### 9.5.1 登录防滥用策略管理
+#### 9.5.1 登录安全策略管理
 
 页面：
 
 ```text
-租户配置 / 应用安全 / 登录防滥用策略
+租户配置 / 应用安全 / 登录安全策略
 ```
 
 能力：
@@ -1064,7 +1133,7 @@ unlock_event_id -> ACCOUNT_ADMIN_UNLOCKED 主事件
 
 注意：
 
-1. 单用户名阈值可复用或迁移既有应用安全策略中的 `credentialAuthMaxAttempts` / `attemptWindowSeconds` / `lockDurationSeconds`；
+1. 单用户名阈值可复用或迁移既有应用安全策略中的 `credentialAuthMaxAttempts` / `attemptWindowSeconds` / `lockDurationSeconds`（2026-11-12 裁决 D23：保留既有机制，不迁移）；
 2. IP / 子网 / 全局维度建议新增策略对象，避免既有客户端认证策略语义膨胀；
 3. CAPTCHA secret 不允许明文输入，只允许 secret alias 或外部配置引用；
 4. 所有修改必须走 Spark User Web BFF 管理接口，并由后端二次校验；
@@ -1100,6 +1169,8 @@ Profile 过滤规则：
 | Apollo/G 端 | SMS OTP 优先；TOTP 必须隐藏；Email / UKey 需另行评审 |
 
 管理端不得为 Apollo/G 端账号选择 TOTP。
+
+现状核对：管理端策略页方法选项目前只暴露 TOTP / SMS_OTP，Spark Portal 列出的 WebAuthn / Recovery Code 需同步扩展管理端选项。
 
 #### 9.5.3 当前账号锁定管理
 
@@ -1429,6 +1500,11 @@ TRUNCATE sys_client_auth_attempt
 5. 后端不得在 URL / 查询日志中记录明文用户名；
 6. 前端展示用户名时按权限脱敏。
 
+补充（2026-11-11 核对）：
+
+1. 运行期摘要口径为 `trim + lowercase(ROOT)` 后对 `tenantId + NUL + appId + NUL + username` 做 SHA-256、Base64URL 无 padding，与本节查询公式一致；但 DB 凭据查询只 trim 不 lowercase——「Alice」与「alice」共享锁计数而 DB 查询不同，属已知分歧，登记不改；
+2. 该摘要为无盐 SHA-256：对已知租户 / 应用下的常见用户名（admin、test01 等）可字典反查，「不保存原始用户名」的隐私主张因此打折。是否升级为 HMAC（服务级密钥）涉及运行期口径与存量键迁移，登记为已知权衡，Phase 0 一并裁决。
+
 当前锁定查询流程：
 
 ```text
@@ -1481,9 +1557,9 @@ TRUNCATE sys_client_auth_attempt
 
 | API | 方法 | 用途 |
 | --- | --- | --- |
-| `/bff/admin/login-protection/abuse-policies` | `GET` | 查询防滥用策略 |
-| `/bff/admin/login-protection/abuse-policies` | `POST` | 新增策略 |
-| `/bff/admin/login-protection/abuse-policies/{id}` | `PUT` | 更新策略 |
+| `/bff/admin/login-protection/security-policies` | `GET` | 查询登录安全策略 |
+| `/bff/admin/login-protection/security-policies` | `POST` | 新增策略 |
+| `/bff/admin/login-protection/security-policies/{id}` | `PUT` | 更新策略 |
 | `/bff/admin/login-protection/captcha-config` | `GET` / `PUT` | 查询 / 更新 CAPTCHA 配置 |
 | `/bff/admin/login-protection/account-locks/search` | `POST` | 按租户 / 应用 / 精确用户名 / 用户 ID查询当前锁定 |
 | `/bff/admin/login-protection/account-locks/{lockKeyReference}` | `GET` | 查询单个当前锁定详情 |
@@ -1500,7 +1576,46 @@ TRUNCATE sys_client_auth_attempt
 3. 校验功能权限和数据租户边界；
 4. 写管理操作审计；
 5. 对高风险修改可叠加 Step-up。
-6. 精确用户名查询和用户选择查询都必须记录管理查询审计；请求体中的明文用户名不得写入普通访问日志。
+6. 精确用户名查询和用户选择查询都必须记录管理查询审计；请求体中的明文用户名不得写入普通访问日志；
+7. 下游 AS console 基路径与 BFF `BffConsolePathPolicy.ALLOWED_BASE_PATHS`（现 78 条）及契约测试 `BffConsolePathAllowlistContractTest` 同步登记——未登记的新基路径会被 BFF 直接 404；
+8. 管理端保存策略后必须触发 §7.8 定义的失效通道。
+
+#### 9.5.7 IP / 子网 / 全局动作状态的管理可见性（D25）
+
+Layer 2 的 IP / 子网 / 全局维度触发 `CAPTCHA` / `DENY` 后，管理端目前只有事件（`LOGIN_ABUSE_*`）没有读模型：
+
+1. 缺「当前哪些 IP / 子网处于挑战或阻断状态」的查询视图；
+2. 缺误伤场景的临时豁免 / 解除通道（可信 CIDR 配置已有设计，但即时豁免单个 IP 无入口）；
+3. `DENY` 带过期时间，但到期前的解除与审计未设计。
+
+候选方案：沿用「审计读模型 + 运行期事实源（Redis）」双层结构，对 IP / 子网维度复刻 §9.5.3 / §9.5.4 模式。范围与优先级待 Phase 0 裁决（D25）；至少第一阶段应保证事件可查、可告警，豁免通道可后置。
+
+#### 9.5.8 账号锁定审核（D8 简化版，2026-11-12 裁决新增）
+
+菜单（2026-11-12 裁决命名）：
+
+```text
+日常工作 / 审核管理 / 账号锁定审核
+```
+
+注意与「安全审计 / 账号登录限制」「安全审计 / 账号锁定审计」（§9.5.3 / §9.5.4，Redis TTL 锁）区分：本页审核的是**策略阻断待审查**（`login_pending_review`），处置走通过 / 拒绝与重登许可，不走 Redis 解锁。
+
+设计约束（用户裁决）：**保持最简——处置只有「通过 / 拒绝」二值**，不建复杂工单流程。
+
+| 能力 | 说明 |
+| --- | --- |
+| 待审核列表 | PENDING 任务：主体（脱敏）、租户、应用、来源 IP / 时段、风险原因码、触发时间；默认倒序、服务端分页 |
+| 详情 | 呈现 §13.2 审核三件事所需上下文（身份核对提示、来源与历史登录对照、风险标记来源），不要求管理员填表 |
+| 通过 | 发放**一次性限时重登许可**：Redis 键 `tenant + subject`，成功登录即消费（一次性），TTL 兜底（如 30 分钟）；许可期内密码登录跳过阻断（密码仍须正确；放行即密码单因子，amr 不变，审计记管理员豁免） |
+| 拒绝 | 关闭事件、保持阻断；用户继续收到 `login_pending_review`；可附一句备注（可选，非必填） |
+| 任务去重 | 同一 subject 存在未终审任务时不重复建任务，重试登录只累积事件引用，避免队列被重试刷爆 |
+| 状态流转 | PENDING → APPROVED / REJECTED，终态不可改；重复通过幂等（仅刷新许可 TTL） |
+| 通知 | 阻断事件产生即走既有告警通道；列表刷新即可，不做实时推送 |
+| 权限与审计 | 独立功能权限，建议纳入敏感操作注册表（051 体系）；通过 / 拒绝写管理操作审计（审核人、时间、结论、事件 ID） |
+
+数据模型草案：主账本 `RISK_STEPUP_BLOCKED` 事件保持 append-only；审核任务用轻量投影表 `sys_login_review_task`（event_id、tenant_id、subject_id、status、reviewed_by、reviewed_at、permit_expires_at），实施设计冻结。复合动作（解除高风险标记、要求重置密码）不在审核页，仍走「高风险账号认证策略」页（§9.5.2）既有能力。
+
+用户侧零改动：等待提示仍是 §10.4 的 `login_pending_review` 终态错误码，文案提示「审核通过后请重新登录」。
 
 ---
 
@@ -1508,20 +1623,31 @@ TRUNCATE sys_client_auth_attempt
 
 以下内容需要实施设计阶段冻结。
 
-### 10.1 认证交互响应
+### 10.1 认证交互响应（2026-11-12 冻结方向）
 
-登录交互视图可能新增：
+既有交互视图是 type 判别联合（`consent_required` / `verification_required` / `auto_approve` 等）。CAPTCHA **沿用该契约但不新增 type 成员**——作为密码步骤的附加属性内联：
 
 ```json
 {
   "captchaRequired": true,
   "captcha": {
-    "provider": "ALTCHA",
+    "provider": "IMAGE",
     "payload": "...",
     "expiresIn": 120
   }
 }
 ```
+
+（附着在密码步骤既有视图上，type 取值不变。）
+
+切入点与注意点：
+
+1. **不新增 type 成员**：`consent_required` / `verification_required` / `auto_approve` 是流程步骤状态（决定下一步渲染哪个页面）；CAPTCHA 是密码步骤的前置挑战，不改变流程位置——用户始终停在密码页。新增 type 会迫使前端扩判别联合、加页面路由、动软导航 / 六页白名单，且 resume 后又要回到密码态，状态机来回跳；
+2. **与 047 先例一致**：公开注册就是把 `challengeRequired` / `challenge.payload` 内联在既有步骤响应、应答走 DTO 顶层 `challengeResponse`，不新增公共路由与类型；前端求解器组件可直接复用；
+3. **挑战失败不换页**：校验失败仍返回密码视图 + 新挑战 + 错误（旧挑战原子作废，可重发换新），不得进入错误终态；
+4. **与 `verification_required` 的顺序**：password(+captcha) → verification；CAPTCHA 只附着在密码证明上，不得与 verification 并发出现在同一视图；
+5. **向后兼容与契约测试**：旧前端忽略 `captchaRequired` 直接提交 → 服务端返回「需要挑战」错误触发重取；交互视图快照与 BFF 契约模式测试需同步更新；
+6. **应答载体**：沿用 §10.2 候选 1（resume DTO 顶层 `challengeResponse`），不动 typed proof 契约。
 
 ### 10.2 密码完成请求
 
@@ -1539,7 +1665,7 @@ TRUNCATE sys_client_auth_attempt
 
 ### 10.3 Step-up 响应
 
-现有 `verification_required` / `enrollment_required` 语义可复用。
+现有 `verification_required` / `verification_enrollment_required` 语义可复用（实际错误码带 `verification_` 前缀，实施时按真实码对齐）。
 
 高风险账号不应新增类似：
 
@@ -1548,6 +1674,23 @@ account_is_high_risk
 ```
 
 的公开错误码，避免泄露账号状态。
+
+### 10.4 阻断待审查响应契约（2026-11-12 冻结）
+
+1. 形态：作为密码完成（`POST /oauth/interactions/resume` 的 `authentication.complete`）的**终态错误结果**返回，不是交互状态跳转、无新页面：
+
+```json
+{
+  "error": "login_pending_review",
+  "message": "当前登录暂时受限，请联系管理员处理后再试。"
+}
+```
+
+2. HTTP 状态与信封沿用交互错误既有通道（与 `account_locked` 同一错误目录 / StableCode / i18n 文案机制）；前端 LoginForm 按码渲染终态提示，与 `account_locked` 同一处理路径；
+3. 不携带风险等级、原因、规则命中、剩余时间（无自动到期）；细节只进审计事件 `RISK_STEPUP_BLOCKED`；
+4. 安全口径：该码只在密码验证成功后出现，暴露水平与 `verification_enrollment_required` 相同，不违背 §4.5 / §10.3 的「不在密码前泄露」原则；
+5. 不复用 `account_locked`：语义（无 TTL）、事实源（用户风险策略状态，非 Redis 锁）、审计维度（`RISK_STEPUP_BLOCKED` 非 `CREDENTIAL_LOCK`）均不同，复用会造成「当前锁定」页状态漂移；
+6. 解禁 / 审核闭环在管理端：`RISK_STEPUP_BLOCKED` 入安全事件主账本（用户详情页时间线可查）；解禁 = 「高风险账号认证策略」页（§9.5.2）将 mode 调回 `INHERIT` / `OFF` 或等 `effective_until` 到期，**不是**「当前账号锁定」页的 Redis 解锁；D8 若实施，仅新增管理端审核队列 + 一次性限时重登许可，前端对该错误码零改动。
 
 ---
 
@@ -1564,6 +1707,7 @@ account_is_high_risk
 | 确认观察模式 | 是否允许只告警不阻断 |
 | 确认账号锁定审计模型 | 是否新增 `sys_account_lock_audit`；审计失败是告警还是 outbox |
 | 确认管理端范围 | Spark User Web 管理登录防滥用、CAPTCHA、高风险账号策略、当前锁定和审计 |
+| 裁决 D22–D29 | 本轮评审新增决策项：`account_disabled` 码、单用户名锁归宿、锁 TTL 延长、IP 维度管理可见性、SMS 依赖前置、Passkey 豁免、策略失效通道、Cluster 红线 |
 
 ### Phase 1：锁定语义增强
 
@@ -1582,7 +1726,8 @@ account_is_high_risk
 | 登录风险规则模型 | 规则编码、维度、计数类型、窗口、阈值、触发阶段、动作 |
 | 部署暴露形态 | `PUBLIC` / `INTRANET` / `ISOLATED` 默认策略 |
 | 可信网络豁免 | 内网 CIDR 可跳过 IP / 子网 / 全局挑战，但保留事件 |
-| 可信 IP 解析 | 代理链解析与测试 |
+| 可信 IP 解析 | 推广 `PublicAccountClientAddressResolver` 到登录路径；代理链解析与测试（含 G 端门面链路 XFF 传播） |
+| 静态名单分工核对 | 核实 `ip_allowlist` / `ip_blocklist` 消费链路，冻结「静态先行」决策顺序与登录挑战豁免源是否复用（§3.1） |
 | Redis 多维计数 | 单 IP / 子网 / 全局 |
 | 观察模式 | 只记录不阻断，用于评估误报 |
 
@@ -1594,12 +1739,13 @@ account_is_high_risk
 | 登录 challenge 绑定 | interaction / tenant / client / action / IP |
 | 登录页前端接入 | Spark User Web 单独实施 |
 | Apollo/G 端策略 | 前端能力满足前不下发不可用方法 |
+| apollo 门面路由登记 | 登录 CAPTCHA 新端点须在 apollo-iam-server 门面显式注册（`InteractionController` / 新控制器，无 `/oauth/**` 通配代理）；resume DTO 新增字段走既有路由透传、无需登记 |
 
 ### Phase 4：管理端策略与审计
 
 | 任务 | 说明 |
 | --- | --- |
-| 登录防滥用策略页面 | 配置用户名、IP、子网、全局阈值和动作 |
+| 登录安全策略页面 | 配置用户名、IP、子网、全局阈值和动作 |
 | 登录风险规则页面 | 配置维度、计数类型、窗口、阈值、触发阶段、持续与冷却 |
 | 部署暴露形态配置 | 公网 / 内网 / 隔离网络默认策略与可信 CIDR |
 | 策略模拟 | 展示最近命中样本和预计影响范围 |
@@ -1609,16 +1755,21 @@ account_is_high_risk
 | 锁定审计页面 | 查询 `sys_account_lock_audit` 历史与原因 |
 | 管理 API | BFF 管理接口、权限、租户边界、操作审计 |
 | Profile 方法过滤 | Apollo/G 端不得选择 TOTP |
+| BFF allowlist 登记 | 新管理基路径同步 `BffConsolePathPolicy` 与契约测试，未登记即 404 |
+| 策略失效通道 | 实现 §7.8「管理端保存 → 运行期生效」链路与延迟验证 |
 
 ### Phase 5：高风险 Step-up
 
 | 任务 | 说明 |
 | --- | --- |
 | 用户级安全策略 | 独立表，不改用户主表 |
-| `ON_RISK` 评估 | 确定性规则优先 |
+| `WHEN_RISK` 评估 | 确定性规则优先 |
 | 部署 Profile 能力过滤 | Apollo/G 端排除 TOTP |
 | SMS Step-up 适配 | 优先评估 data-gateway `MFA_SMS` 能力；补齐 challenge 绑定、限次和脱敏 |
-| 无第二因子 fail-closed | 阻断待审查或按评审策略 |
+| 无第二因子 fail-closed | 终态错误码 `login_pending_review`（§10.4）；Spark Portal 可交互内绑定时优先 `verification_enrollment_required` |
+| 能力投影缺陷修复 | 修复 `maskedTargets` 无条件纳入 `RECOVERY_CODE` 的既有缺陷 |
+| SMS 假码兜底治理 | 未启用真实短信（验证码固定 `000000`）按依赖不可用处理，禁止兜底放行 |
+| 账号锁定审核（D8） | 简化审核：任务投影与去重、通过=一次性限时重登许可、拒绝=保持阻断、权限与审计（§9.5.8） |
 
 ### Phase 6：目标环境验证
 
@@ -1637,8 +1788,11 @@ account_is_high_risk
 | Apollo/G 端高风险 | 不出现 TOTP |
 | Apollo/G 端高风险 | 可完成 SMS OTP Step-up |
 | Apollo/G 端无可用因子 | 按评审策略阻断待审查 |
-| Spark User Web | 可管理防滥用策略、CAPTCHA 策略、高风险账号策略 |
+| Spark User Web | 可管理登录安全策略、CAPTCHA 策略、高风险账号策略 |
 | Spark User Web | 可查询当前锁定与锁定审计，并可受控解锁 |
+| G 端门面链路 | XFF 全链路传播与 AS 受信代理配置核对；门面登记后 CAPTCHA 端点可达 |
+| 策略热加载 | 管理端保存后运行期在既定延迟上限内生效 |
+| 阻断待审核（D8） | 无因子高风险账号收到 `login_pending_review`；审核通过后许可期内重登可进（一次性消费）；拒绝后仍阻断；重试不重复建任务 |
 
 ---
 
@@ -1647,15 +1801,17 @@ account_is_high_risk
 | 能力 | 回滚方式 |
 | --- | --- |
 | 阈值命中立即锁定 | 恢复旧返回语义；已锁定短路可保留 |
-| 登录防滥用策略 | `enabled=false` 或 observation mode |
+| 登录安全策略 | `enabled=false` 或 observation mode |
 | 登录 CAPTCHA | `captcha_mode=OFF` |
-| 高风险 Step-up | 用户策略回 `INHERIT`，应用策略不开 `ON_RISK` |
+| 高风险 Step-up | 用户策略回 `INHERIT`；规则行 action 不使用 `STEP_UP`；应用策略 `trigger_mode` 维持既有三值（`ALWAYS` / `ON_SENSITIVE` / `ON_HIGH_ACR`） |
 | Redis 新计数 key | TTL 自动过期；不作为账号生命周期数据 |
 | 新增策略表 | 保留历史数据，下线读取路径 |
 | 管理端策略页面 | 隐藏入口；策略数据保留并回退默认关闭 |
 | 当前锁定管理 | 隐藏页面；Redis TTL 自动解锁，不影响运行期判定 |
 | 账号锁定审计页面 | 隐藏页面；审计表保留 |
 | 高风险账号管理 | 用户策略回 `INHERIT`；Apollo/G 端继续隐藏 TOTP |
+| apollo 门面路由登记 | 移除登记即可；spark 侧 `captcha_mode=OFF` 后路由无副作用 |
+| 账号锁定审核（D8） | 菜单隐藏；任务数据保留；阻断判定不依赖审核页存在（未处置事件仅堆积告警，许可机制随菜单下线一并停用） |
 
 新增功能默认关闭，先观察，后灰度。
 
@@ -1686,6 +1842,62 @@ account_is_high_risk
 | D19 | 内网 / 隔离部署的 IP、子网、全局规则默认动作 | 建议：默认 `OBSERVE`，不默认 `DENY`；可信 CIDR 可豁免挑战但保留事件 |
 | D20 | 可选规则依赖异常时 fail-open 还是 fail-closed | 建议：按 Profile 配置；内网可 `OBSERVE` 降级并告警，公网高敏感应用可 `FAIL_CLOSED` |
 | D21 | 阈值是否固定推荐值 | 建议：不固定；管理端给建议值和模拟结果，仅用平台边界防止明显误配 |
+| D22 | `account_disabled` 独立对外错误码是否保留 | 保留=产品体验，并入 `invalid_credentials`=防枚举；现状第 1..N-1 次均返回独立码（2026-11-11 评审新增） |
+| D23 | 既有单用户名锁定是否并入规则行模型 | 并入=统一策略面但需迁移 `ApplicationCredentialAttemptProtector`；保留=改动小但两套机制并存（2026-11-11 评审新增） |
+| D24 | 锁定期间的继续尝试是否延长锁 TTL | 不延长存在「到期瞬间续爆破」窗口；延长则加重锁定 DoS；`clear_on_success` 各维度默认语义一并冻结（2026-11-11 评审新增） |
+| D25 | IP / 子网 / 全局动作状态的管理可见性与豁免通道范围 | 误伤排查出口（§9.5.7）；至少事件可查，视图与豁免可后置（2026-11-11 评审新增） |
+| D26 | data-gateway SMS 依赖修复是否作为 Phase 5 硬前置 | 响应体回传验证码、日志明文、签名过滤器缺陷、三套缓存 key 并存（2026-11-11 评审新增） |
+| D27 | Passkey 第一因素登录是否豁免用户级 Step-up | 现有应用级策略对 PASSKEY 登录一律跳过 2FA（2026-11-11 评审新增） |
+| D28 | 策略缓存与失效通道（§7.8） | 前车之鉴：`application_scope` TTL=-1 只能管理端失效；须定义保存→生效通道与延迟上限（2026-11-11 评审新增） |
+| D29 | Redis Cluster 单键 Lua + hash tag 约束固化为设计红线（§7.2.1） | 宿主已实证 CROSSSLOT 违规先例（2026-11-11 评审新增） |
+
+### 13.1 裁决记录（2026-11-12）
+
+用户裁决 D1–D29 关闭，Phase 0 冻结以此为基线：
+
+| 编号 | 裁决 |
+| --- | --- |
+| D1/D3/D4/D5/D6/D9/D10/D11/D12/D13/D15/D17/D18/D19/D20/D21/D25/D28/D29 | 按方案建议值冻结：第 N 次统一 `account_locked`；G 端 IMAGE + Portal ALTCHA；全局 CAPTCHA 应用级；子网默认不启用；观察模式启用；`remember_device` 不纳入；Spark User Web 承担管理；新增 `sys_account_lock_audit`；解锁默认清空窗口；CAPTCHA secret 仅 alias；尝试表加 `subject_id`；`attempt_count` 快照；规则行模型；内网默认 `OBSERVE`；依赖降级按 Profile；阈值不固定；IP/子网/全局第一阶段事件可查 + 告警；策略失效 = 管理端主动失效 + 短 TTL 兜底；Cluster 单键 Lua 红线 |
+| D2 | G 端第二因子 = **SMS OTP**：spark-iam-server 已实现完整链路，目标解析「已绑定密文优先、回退资料手机号」，**无需预绑定**；verification 命令走 `POST /oauth/interactions/resume`，门面已登记，预期 apollo 侧零改动（Phase 6 门面链路真机回归 + 发版前核对 G 端资料手机号覆盖率）。仍无可用因子（手机号缺失 / 通道故障）时**阻断待审查**。apollo-iam-server 侧不做自定义第二因子——AS Flow 的 `VerificationTask` 是唯一挂点，扩展点在 spark-iam-server 宿主 `VerificationMethodHandler`（框架 `VerificationMethod.custom()`） |
+| D7 | **SMS OTP 确认可用**；TOTP 排除（业务不接受身份验证器 App，太复杂）；Email OTP 暂不启用（未实现） |
+| D8 | **实施简化版审核**（2026-11-12 裁决）：spark-user-web 菜单「日常工作 / 审核管理 / 账号锁定审核」，处置只有**通过 / 拒绝**二值，不做复合动作；通过 = 一次性限时重登许可，拒绝 = 关闭事件保持阻断；设计见 §9.5.8 与 §13.2 |
+| D22 | `account_disabled` 独立对外错误码**保留**（产品体验优先） |
+| D23 | 单用户名锁定**保留既有实现**，Phase 1 只增强；规则行暂不含 USER 维度锁，统一动作待 0008 落地再评估 |
+| D24 | 锁 TTL **不延长**；策略校验强制 `lock_duration_seconds ≤ attempt_window_seconds`（到期即重锁）；`clear_on_success` 默认开启 |
+| D25 | 第一阶段事件可查 + 告警；IP/子网状态视图与豁免通道后置 |
+| D26 | data-gateway 修复**不作为硬前置**；处置 = 本仓与 apollo 侧调用链**不打印验证码与响应体**（含既有日志清理，如 apollo-iam-server `DataGatewayClientManager` 整体 JSON 打日志处）；data-gateway 侧缺陷（响应回传验证码、签名过滤器、三套缓存 key、日志明文）留待后续与该团队协调 |
+| D27 | **Passkey 第一因素登录豁免用户级 Step-up（含 `ALWAYS`）**；实际作用于 Spark Portal（G 端无 Passkey 前端）；个别账号需在 Passkey 下仍强制属后续新增需求 |
+
+D14/D16 已于 2026-11-10 裁决（不退役 / 旧数据可作废），不再重复。
+
+### 13.2 D8 管理员审核登录流程说明
+
+2026-11-12 裁决：**实施简化版**（独立菜单、通过 / 拒绝二值处置）。流程：
+
+```text
+高风险账号密码正确 + 无可用因子（或策略显式配置为审核）
+→ 不签发授权结果，登录挂起，生成待审核事件
+   （主体、应用、来源 IP / UA / 时段、风险原因、触发规则、尝试时间）
+→ 事件进管理端待审核队列并告警通知
+→ 管理员审核三件事：
+   1. 是否本人：带外联系（预留手机 / 工单）核对身份；
+   2. 来源合理性：IP、时段、设备与该账号历史登录是否相符；
+   3. 标记有效性：高风险标记是否误标、是否应解除；
+→ 处置（二值，2026-11-12 裁决简化）：通过 = 发放一次性限时重登许可；拒绝 = 关闭事件、保持阻断。
+   解除高风险标记、要求重置密码等复合动作不在审核页，仍走「高风险账号认证策略」页（§9.5.2）既有能力
+→ 审计记录审核人、结论与依据
+```
+
+审核对象是「这次登录是否放行」，不是密码本身（密码已验证正确）。D7 裁决 SMS 可用后，「无可用因子」人群收敛为无手机号用户与通道故障场景，事件量预期很小，因此审核页保持最简：列表 + 详情 + 通过 / 拒绝，不做复杂工单。
+
+G 端（apollo-iam-server）响应契约（若实施，2026-11-12 补充）：
+
+1. 挂起发生在 AS interaction 流程内、授权码签发之前：浏览器停在经门面透传的认证页上，`/bff/callback` 不会发生，apollo BFF 会话不建立——apollo-iam-server **无需新错误响应**，BFF 表现即「用户没有回来」，PAR 随 interaction 过期自然作废；
+2. 门面**零改动**：待审核状态随既有交互路由（`GET /oauth/interactions/{id}` / `POST resume`）响应体透传（raw 响应 + `ForwardHeaders` 全头透传链路已验证）；
+3. AS 侧契约：终态错误码 `login_pending_review`（见 §10.4），随 resume 失败结果返回；不携带风险原因细节（只进审计）。只在密码验证成功后出现，暴露水平与 `verification_enrollment_required` 相同，不违背 §4.5 / §10.3；
+4. 认证页无需新增页面：LoginForm 按错误码渲染终态提示（与 `account_locked` 同一处理路径与文案机制）；G 端复用同一认证页，自动生效；D8 已裁决实施，用户侧前端对该码零改动，只加管理端审核闭环（§9.5.8）；
+5. 放行机制采用**一次性限时重登许可**，不复活挂起 interaction（interaction / PAR TTL 为分钟级，管理员审核为小时级，复活不现实）：管理员放行后用户重新登录命中许可即可通过，apollo BFF 对此无感知；
+6. 仅当 G 端要求差异化体验时才在门面拦截改写响应（企业认证门「出站拦 resume」先例），默认不建议引入该耦合。
 
 ---
 
@@ -1699,6 +1911,8 @@ account_is_high_risk
 | Apollo/G 端 Profile 明确排除 TOTP、优选 SMS OTP | 需要综合考虑短信通道、可信手机号与认证强度 |
 
 本计划可以作为 pending 0008 的前置安全止血层。
+
+D20 的 `OBSERVE` 降级仅适用于可选增强规则；必要认证（密码校验、既有单用户名锁定、已生效的 MFA 要求）不因依赖不可用被跳过，与 0008 的「必要认证不能因分析不可用被跳过」原则显式对齐。
 
 ---
 
@@ -1721,6 +1935,9 @@ account_is_high_risk
 | 管理端 | 不允许通过修改 `sys_users.status` 解除登录临时锁 |
 | 管理端 | Apollo/G 端策略管理不能选择 TOTP |
 | 管理端 | CAPTCHA secret 不能明文保存或回显 |
+| 门面登记 | G 端经 apollo 门面可完成 CAPTCHA 获取与提交（新端点非 404） |
+| BFF 登记 | 新管理基路径经 BFF 可达（非 404） |
+| 策略生效 | 管理端保存后运行期在既定延迟上限内生效 |
 
 ### 15.2 可用性验收
 
@@ -1751,7 +1968,8 @@ account_is_high_risk
 5. OAuth/OIDC 授权码流程；
 6. 管理端 BFF 登录；
 7. 公开注册与密码重置；
-8. Redis Cluster 多实例场景。
+8. Redis Cluster 多实例场景；
+9. apollo 门面统一登录链路（门面登记端点与 XFF 传播）。
 
 ---
 
@@ -1759,9 +1977,25 @@ account_is_high_risk
 
 | 项 | 状态 |
 | --- | --- |
-| 方案版本 | 2026-11-11 评审稿 |
+| 方案版本 | 2026-11-11 评审稿（含同日代码事实核对修订，见 §17） |
 | 是否实施 | 否 |
 | 是否新增表 | 否；方案建议评审后按批次新增 `sys_login_risk_rule`、`sys_user_security_risk_policy`、`sys_user_security_event` 及细节表、`sys_account_lock_audit` |
 | 是否新增代码 | 否；本文仅登记方案 |
 | 是否修改 Apollo/G 端前端 | 否 |
-| 评审结论 | 待评审 |
+| 评审结论 | D1–D29 已裁决（2026-11-12，见 §13.1；D8 裁决为实施简化版审核 §9.5.8）；Phase 0 冻结以此为基线 |
+
+---
+
+## 17. 评审修订记录（2026-11-11）
+
+本轮按代码事实核对完成第一轮评审修订，要点：
+
+| 类别 | 修订 |
+| --- | --- |
+| 事实修正 | 锁定短路已提交（`d1f93f1`）而非待评审改动；锁定实现模块定位纠正（宿主 administration 域，非 `iam-web-core` / `iam-redis-spring-web`）；`trigger_mode` 实为三值；SMS OTP 登录第二因子后端已实现并接通 data-gateway 生产通道；真实错误码为 `verification_enrollment_required` |
+| 新增强制项 | apollo 门面路由登记（Phase 3 / §12 / §15）；BFF allowlist 登记（§9.5.6 / Phase 4）；策略加载与失效（§7.8、D28）；Redis Cluster 单键 Lua 红线（§7.2.1、D29） |
+| 设计补强 | 可信 IP 解析复用与门面链路前置（§7.3）；DELAY 实现约束（§7.4）；SMS 假码兜底治理（§7.7 / §8.6.1 / Phase 5）；能力投影既有缺陷修复（§8.7）；IP / 子网 / 全局管理可见性（§9.5.7、D25）；摘要无盐权衡与大小写分歧登记（§9.5.5）；Layer 1 短路先于 CAPTCHA 签发（§5） |
+| 一致性修正 | 「四层」→「五层」；`ON_RISK` 统一为 `WHEN_RISK`；`SUCCESS_LOGIN` 语义待 Phase 0 定义或删除（§9.2） |
+| 新增裁决 | D22–D29 |
+
+核对证据基线：spark-iam-server `feat-security-remediation` 分支（工作区仅本文档与图示未提交）；代码事实以 2026-11-11 工作区为准。
