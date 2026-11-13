@@ -1,7 +1,7 @@
 # 051 敏感操作 MFA 二次验证闭环方案
 
 - 日期：2026-10-31
-- 状态：M1+M2+M3 已实施并验收通过；**enforce-only 已固化（②-a 用户裁决，`f4cc0e7`）——缺证据一律 403，无运行期免验证能力（D7）**；D5 审计删除端点已下线（③-e 裁决）、D10/P2 后置评估（③-e 裁决）；真机演练：SQL 工单全链路 + Tier-1 ACR_UNAVAILABLE 拒绝 + enforce-only 拒绝（live）；**2026-10-31 全量代码评审修复见 §16（2 个绕过端点、Passkey 端到端断链、前端伪报成功等 19 项）**；**2026-11-01 §16 修复后本地真机演练见 §17：首轮发现 R1–R9；同日第二轮全部修复并复测通过（§17.5）；R2 最终按用户裁决改为「按链路拆分」（§17.6）——共享路径零改动 + 步进专用 `ForStepUp` 方法 + 独立 WebAuthn 存储，跨租户 Tier-1/Tier-2 与 Passkey 登录回归均真机通过（server 2178 + bff 175 全绿）；该批改动已提交（`896c375`）；新发现应用接口明文下发有效 appSecret，用户裁决暂不动、后置（方案已定，见 §17.5）**；**2026-11-04 已随 spark-user-web 同批发布至开发环境（见[发布核对单 §7.5](../deploy/sensitive-operation-stepup-release-checklist-20261031.md#75-dev-发布记录)），dev 发布后验收待回填**
+- 状态：M1+M2+M3 已实施并验收通过；**enforce-only 已固化（②-a 用户裁决，`f4cc0e7`）——缺证据一律 403，无运行期免验证能力（D7）**；D5 审计删除端点已下线（③-e 裁决）、D10/P2 后置评估（③-e 裁决）；真机演练：SQL 工单全链路 + Tier-1 ACR_UNAVAILABLE 拒绝 + enforce-only 拒绝（live）；**2026-10-31 全量代码评审修复见 §16（2 个绕过端点、Passkey 端到端断链、前端伪报成功等 19 项）**；**2026-11-01 §16 修复后本地真机演练见 §17：首轮发现 R1–R9；同日第二轮全部修复并复测通过（§17.5）；R2 最终按用户裁决改为「按链路拆分」（§17.6）——共享路径零改动 + 步进专用 `ForStepUp` 方法 + 独立 WebAuthn 存储，跨租户 Tier-1/Tier-2 与 Passkey 登录回归均真机通过（server 2178 + bff 175 全绿）；该批改动已提交（`896c375`）；新发现应用接口明文下发有效 appSecret，用户裁决暂不动、后置（方案已定，见 §17.5）**；**2026-11-13 闭环收敛（分支 A 死路 + 开关半残 + Cluster 跨槽）已随 0013 实施并修订本方案部分裁决，见 §18**；**2026-11-04 已随 spark-user-web 同批发布至开发环境（见[发布核对单 §7.5](../deploy/sensitive-operation-stepup-release-checklist-20261031.md#75-dev-发布记录)），dev 发布后验收待回填**
 - M1 提交：spark-iam-server（见本仓提交）、spark-user-web（见该仓提交）
 - 关联：`spark-iam/docs/implementation-plans/041-next-stage-milestones-20261019.md`（"敏感操作要求适当强度的重新验证"既定方向）；`050-introspection-scope-registration-plan-20261029.md`（管理面 CAS 先例）
 - 图：[闭环时序图](../diagrams/051-sensitive-operation-stepup-plan-20261031.drawio) · [交互状态机](../diagrams/051-sensitive-operation-stepup-interaction-20261031.drawio)（均在 [docs/diagrams](../diagrams/)，含 .svg/.png 导出物）
@@ -526,3 +526,57 @@ TTL 兜底：挑战与证据均 5min Redis TTL 自然过期，无需清扫任务
 - **回归**：server 2178 + bff 175 + 其余 88 用例 0 失败；前端 `lint:check`/`vue-tsc`/`vitest 235`/场景 21↔21 全绿。
 - **运行期核验**（重启后新 jar）：`/actuator/beans` 显示 `verificationMethodRegistry` 仍只有 4 个处理器（步进处理器未被收集）、`sensitiveOperationWebAuthnHandlerProvider` 已创建且 `@ConditionalOnBean` 命中；启动 0 ERROR。
 - **真机复测（跨租户，工作租户 `mfa-drill`、归属租户 `master`）**：Tier-2 密码重置（TOTP，`mfa`）→ 成功，凭据 `last_used_at` 落在 master 行、`failure_count=0`、目标租户无残留行；Tier-1 删除应用（仅 WEBAUTHN，`mfa-strong`）→ 成功，Passkey `sign_count` 3→4 落 master；**Passkey 登录回归**（登录期共享存储）→ 成功进入控制台，`sign_count` 4→5；两条链路审计均 CHALLENGE_CREATED → VERIFIED（携 achievedAcr）→ EXECUTED；运行日志 0 ERROR。
+
+---
+
+## 18. 闭环收敛（0013 方案，2026-11-13 已实施）
+
+本节记录 051 两个结构性缺口的收敛落地与对既有裁决的修订；设计细节、验收口径与实施记录见
+[055 敏感操作闭环收敛方案](055-sensitive-operation-closure-plan-20261113.md)。
+
+### 18.1 分支 A 语义替换（修订 B2 死路裁决）
+
+原 `createChallenge` 的「知识因子缺失（amr 无 pwd）或会话过旧（>12h）→ ACR_UNAVAILABLE
+死拒」整块移除：非密码会话与过旧会话的挑战照常创建，改为**挑战内密码再验证（知识步）**——
+
+- 需求判定按所选验证方法：WEBAUTHN 可达且会话新鲜时免密码（单条 WEBAUTHN 证据即满足
+  mfa-strong，密码对 Tier-1 的 ACR 零贡献）；TOTP/SMS_OTP 单持有类目场景需要密码。
+- `verifyChallenge` 入口按所选方法重算需求：为真且未验过 → 新错误码
+  `403 SENSITIVE_OPERATION_KNOWLEDGE_REQUIRED`（不焚挑战、不计次、不出审计）。
+- 知识步经新端点 `POST /admin/sensitive-operation/challenges/{id}/knowledge` 完成
+  （错密与码错共享 5 次预算 + D9 全局失败；密码 `request=false` 不落日志）。
+- 框架新鲜度锚点随知识证据重置（spark-iam 仓 `SensitiveOperationConfirmationService`
+  最小变更），过旧会话不再是死路。
+
+### 18.2 总开关语义升级（修订开关半残语义）
+
+`spark-iam.sensitive-operation.enabled=false` 自此为**全链路关闭**（修订本方案「只豁免执行端」
+的半残语义）：挑战链（创建/验证/知识步）最前置短路返回新错误码
+`403 SENSITIVE_OPERATION_DISABLED`，前端捕获后跳过弹窗直接执行原动作；执行端豁免行为不变，
+EXECUTED 审计带 bypass 标记（POLICY_DECISION=EXECUTION_BYPASSED）事后可辨识。开关经
+Nacos 热重绑不重启生效；关闭期挑战链不触达任何 Redis 脚本。
+
+### 18.3 新错误码与端点
+
+| 项 | 值 |
+| --- | --- |
+| 总开关关闭 | `403 SENSITIVE_OPERATION_DISABLED` |
+| 知识步密码错误 | `400 SENSITIVE_OPERATION_KNOWLEDGE_INVALID`（result.remainingAttempts，与码错同构） |
+| 知识步需求拦截 | `403 SENSITIVE_OPERATION_KNOWLEDGE_REQUIRED`（details.reason=SESSION_KNOWLEDGE/SESSION_STALE） |
+| 新端点 | `POST /admin/sensitive-operation/challenges/{id}/knowledge`（响应 `{knowledgeVerified:true}`） |
+| 挑战响应 hint | `knowledgeRequired`（按默认方法口径；用户切换方法后以 verify 判定为准） |
+| 审计 reason 细分 | B/C 分支 `DEPLOYMENT`；EXECUTED 豁免标记 `EXECUTION_BYPASSED`；知识步超限 `KNOWLEDGE_MAX_ATTEMPTS` |
+
+### 18.4 发布顺序强约束（修订 §16/M2 发布口径）
+
+**任何里程碑禁止后端单独先行**（R1）：旧前端对未知错误码 fail-closed 不执行，后端先行会让
+DISABLED 吞掉全部 29 个敏感操作场景。M0 前端先行或同批；M1+M2 同批最佳。
+
+### 18.5 Redis Cluster 修复（随 0013 M0.5/M1.5）
+
+- P1：BFF `REMOVE_IF_MATCH` 拆单键 compare-DEL + Java 侧 SREM（键名不变，生产活跃缺陷，
+  server `ef25289`）。
+- P2：挑战族键统一 `{tenant:subject}` hash tag + SAVE 两段式 CAS + 主体索引集维护移 Java；
+  markKnowledgeVerified 单键 CAS。**重新启用（enabled=true）的硬前置已具备**：真集群
+  （redis-cluster-verify 容器 8.6.1）四脚本 + 并发双建 + 槽一致性全部真连接验证通过，
+  standalone E2E 全绿。

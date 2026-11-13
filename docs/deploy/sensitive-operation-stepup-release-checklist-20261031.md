@@ -50,6 +50,21 @@
 
 ---
 
+## 1.5 本次增量（2026-11-13，0013 闭环收敛随 055 方案实施）
+
+错误码与契约面变化（旧前端 fail-closed 不识别新码——**发布顺序强约束：任何里程碑禁止后端单独先行**）：
+
+1. **新错误码**：
+   - `403 SENSITIVE_OPERATION_DISABLED`：`spark-iam.sensitive-operation.enabled=false` 全链路关闭（挑战链+执行端豁免，语义自此为全链路，不再只是执行端豁免）。前端捕获后跳过弹窗直接执行原动作；EXECUTED 审计带 `EXECUTION_BYPASSED` 标记。
+   - `400 SENSITIVE_OPERATION_KNOWLEDGE_INVALID`：知识步密码错误（result.remainingAttempts 与 CODE_INVALID 同构；与码错共享 5 次预算）。
+   - `403 SENSITIVE_OPERATION_KNOWLEDGE_REQUIRED`：verify 入口按所选方法判定需要知识步（不焚挑战不计次；details.reason=SESSION_KNOWLEDGE/SESSION_STALE）。
+2. **新端点**：`POST /admin/sensitive-operation/challenges/{id}/knowledge`（密码再验证；`request=false` 不落日志；BFF allowlist 前缀自动覆盖）；挑战创建响应增 `knowledgeRequired` hint（默认方法口径，旧前端忽略兼容）。
+3. **分支 A 死路移除**：非密码会话（SSO/社交/Passkey，amr 无 pwd）与会话过旧（>12h）不再创建期拒绝——旧 `ACR_UNAVAILABLE`（"for the current session"）自此只剩 DEPLOYMENT 语义（B/C 分支，审计 reason 细分为 `DEPLOYMENT`）。
+4. **Redis Cluster 修复**：P1 BFF 会话脚本拆单键（键名不变）；P2 挑战族 `{tenant:subject}` hash tag + SAVE 两段式 CAS——**重新启用 enabled=true 前置已具备**（真集群四脚本验证通过）。**重新启用前物料恢复前提见各环境 `spark-user-iam.yaml` 注释**。
+5. 开关热重绑：Nacos 改 `enabled` 不重启生效（ConfigurationPropertiesRebinder + 端口方法引用）。
+
+---
+
 ## 2. 发布前置检查
 
 ### 2.1 配置（Nacos `spark-user-iam.yaml` / bootstrap，逐项核对）
