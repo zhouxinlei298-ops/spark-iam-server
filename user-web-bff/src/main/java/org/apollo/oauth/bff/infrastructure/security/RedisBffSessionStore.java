@@ -53,10 +53,15 @@ public final class RedisBffSessionStore implements BffSessionStore {
     private static final DefaultRedisScript<Long> UPDATE_SESSION_IF_MATCH = new DefaultRedisScript<>(
             "if redis.call('GET',KEYS[1]) ~= ARGV[1] then return 0 end; "
                     + "redis.call('SET',KEYS[1],ARGV[2],'PX',ARGV[3]); return 1", Long.class);
-    private static final DefaultRedisScript<Long> REMOVE_IF_MATCH = new DefaultRedisScript<>(
-            "if redis.call('GET',KEYS[1]) ~= ARGV[1] then return 0 end; "
-                    + "local removed=redis.call('DEL',KEYS[1]); "
-                    + "redis.call('SREM',KEYS[2],ARGV[2]); return removed", Long.class);
+    /**
+     * 单键 compare-DEL-返回旧值脚本：仅操作会话键一个 key，天然 Redis Cluster 安全。
+     *
+     * <p>主体索引 SREM 由 Java 侧按脚本返回的旧 payload 维护（镜像 {@link #removeSession} 惯用法）；
+     * SREM 缺失由 {@link #findSessionsBySubject} 的 stale-member 清理兜底。</p>
+     */
+    private static final DefaultRedisScript<String> REMOVE_IF_MATCH = new DefaultRedisScript<>(
+            "local v=redis.call('GET',KEYS[1]); if v~=ARGV[1] then return false; end; "
+                    + "redis.call('DEL',KEYS[1]); return v", String.class);
 
     private static final DefaultRedisScript<Long> RELEASE_LOCK = new DefaultRedisScript<>(
             "if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('DEL',KEYS[1]) else return 0 end",
@@ -278,11 +283,20 @@ public final class RedisBffSessionStore implements BffSessionStore {
         }
         SessionPayload payload = read(SESSION_PREFIX + sessionId, SessionPayload.class);
         redisOps.del(SESSION_PREFIX + sessionId);
-        if (payload != null && payload.identity != null && payload.identity.principal() != null
-                && payload.identity.principal().subject() != null) {
-            String indexKey = SUBJECT_SESSIONS_PREFIX + payload.identity.principal().subject();
-            redisOps.getStringRedisTemplate().opsForSet().remove(indexKey, sessionId);
+        removeFromSubjectIndex(payload, sessionId);
+    }
+
+    /**
+     * 按会话 payload 内的主体清理索引成员（镜像既有惯用法，不信任调用方传入的 subject）；
+     * payload 缺失或反序列化失败时跳过，残留成员由 {@link #findSessionsBySubject} 清理兜底。
+     */
+    private void removeFromSubjectIndex(SessionPayload payload, String sessionId) {
+        if (payload == null || payload.identity == null || payload.identity.principal() == null
+                || payload.identity.principal().subject() == null) {
+            return;
         }
+        String indexKey = SUBJECT_SESSIONS_PREFIX + payload.identity.principal().subject();
+        redisOps.getStringRedisTemplate().opsForSet().remove(indexKey, sessionId);
     }
 
     @Override
@@ -292,11 +306,13 @@ public final class RedisBffSessionStore implements BffSessionStore {
         }
         try {
             String payload = objectMapper.writeValueAsString(SessionPayload.from(expected));
-            Long removed = redisOps.getStringRedisTemplate().execute(REMOVE_IF_MATCH,
-                    java.util.Arrays.asList(SESSION_PREFIX + expected.sessionId(),
-                            SUBJECT_SESSIONS_PREFIX + expected.subject()),
-                    payload, expected.sessionId());
-            return Long.valueOf(1L).equals(removed);
+            String removed = redisOps.getStringRedisTemplate().execute(REMOVE_IF_MATCH,
+                    Collections.singletonList(SESSION_PREFIX + expected.sessionId()), payload);
+            if (removed == null) {
+                return false;
+            }
+            removeFromSubjectIndex(deserialize(removed, SessionPayload.class), expected.sessionId());
+            return true;
         } catch (Exception failure) {
             throw new IllegalStateException("Unable to conditionally remove BFF session", failure);
         }

@@ -102,6 +102,18 @@ class RedisBffSessionStoreTest {
             Set<String> members = sets.get(invocation.getArgument(0));
             return members == null ? 0L : members.remove(invocation.getArgument(1)) ? 1L : 0L;
         });
+        // 单键 compare-DEL-返回旧值脚本（REMOVE_IF_MATCH）：命中返回旧 payload，不匹配/键缺失返回 null。
+        lenient().when(redisTemplate.execute(any(RedisScript.class), anyList(), any(String.class)))
+                .thenAnswer(invocation -> {
+                    String key = ((List<String>) invocation.getArgument(1)).get(0);
+                    String expected = invocation.getArgument(2);
+                    String stored = strings.get(key);
+                    if (stored == null || !stored.equals(expected)) {
+                        return null;
+                    }
+                    strings.remove(key);
+                    return stored;
+                });
     }
 
     @Test
@@ -164,6 +176,35 @@ class RedisBffSessionStoreTest {
         assertFalse(strings.containsKey(SESSION_KEY_PREFIX + "session-a"));
         assertTrue(store.findSessionsBySubject("sub-1").isEmpty());
         verify(setOperations).remove(eq(SUBJECT_INDEX_PREFIX + "sub-1"), eq("session-a"));
+    }
+
+    /**
+     * compare-DEL-返回旧值语义：payload 一致才删，并按脚本返回的旧 payload 内 subject 清索引
+     * （镜像 removeSession 惯用法，索引键与会话键分属不同槽位也不需要跨键脚本）。
+     */
+    @Test
+    void removeSessionIfSameDeletesSessionKeyAndIndexEntryWhenPayloadMatches() {
+        store.saveSession(session("session-a", "sub-1", "handle-a", Instant.now().plusSeconds(300)));
+        BffSession live = store.findSession("session-a")
+                .orElseThrow(() -> new IllegalStateException("session-a must be found"));
+
+        assertTrue(store.removeSessionIfSame(live));
+
+        assertFalse(strings.containsKey(SESSION_KEY_PREFIX + "session-a"));
+        assertTrue(store.findSessionsBySubject("sub-1").isEmpty());
+        verify(setOperations).remove(eq(SUBJECT_INDEX_PREFIX + "sub-1"), eq("session-a"));
+    }
+
+    @Test
+    void removeSessionIfSameKeepsSessionWhenStoredPayloadDiffers() {
+        store.saveSession(session("session-a", "sub-1", "handle-a", Instant.now().plusSeconds(300)));
+        // 同 id 但 payload 已变化（如刷新期间 token 轮换），compare 不匹配必须保留存量会话与索引。
+        BffSession stale = session("session-a", "sub-1", "handle-a", Instant.now().plusSeconds(900));
+
+        assertFalse(store.removeSessionIfSame(stale));
+        assertTrue(strings.containsKey(SESSION_KEY_PREFIX + "session-a"));
+        assertEquals(Collections.singleton("session-a"), sets.get(SUBJECT_INDEX_PREFIX + "sub-1"));
+        assertFalse(store.removeSessionIfSame(null));
     }
 
     /**
