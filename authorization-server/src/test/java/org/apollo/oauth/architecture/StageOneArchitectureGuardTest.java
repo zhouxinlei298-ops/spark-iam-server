@@ -40,7 +40,8 @@ class StageOneArchitectureGuardTest {
      * 做短信验证码校验（此前验证码字段从未校验），+1=18；后续随 SmsCodeService 契约
      * 化（administration.shared.contract）下调。
      */
-    private static final int ADMINISTRATION_IAM_RUNTIME_REFERENCE_BASELINE = 18;
+    /** 0013 M1 增 StepUpKnowledgeVerifierAdapter（挑战内密码再验证的 principal 侧适配器）。 */
+    private static final int ADMINISTRATION_IAM_RUNTIME_REFERENCE_BASELINE = 19;
     private static final Pattern IMPORT_PATTERN = Pattern.compile(
             "^import org\\.apollo\\.oauth\\.infrastructure\\.(entity|repository)\\.",
             Pattern.MULTILINE);
@@ -57,6 +58,7 @@ class StageOneArchitectureGuardTest {
                     "org.apollo.oauth.administration.principal.application.service.SelfContactChangeApplicationService",
                     "org.apollo.oauth.administration.principal.application.service.SelfPasswordChangeApplicationService",
                     "org.apollo.oauth.administration.principal.infrastructure.adapter.AdministrationCredentialVerificationAuthenticator",
+                    "org.apollo.oauth.administration.principal.infrastructure.adapter.StepUpKnowledgeVerifierAdapter",
                     "org.apollo.oauth.administration.platform.application.event.LoginListener",
                     "org.apollo.oauth.administration.platform.application.service.ClientConfigDriftApplicationService",
                     "org.apollo.oauth.administration.platform.application.service.PlatformFlowAdministrationService",

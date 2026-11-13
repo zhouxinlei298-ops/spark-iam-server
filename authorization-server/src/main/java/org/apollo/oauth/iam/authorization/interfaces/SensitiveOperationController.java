@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.iam.authorization.application.model.SensitiveOperationChallengeDTO;
 import org.apollo.oauth.iam.authorization.application.model.SensitiveOperationChallengeVO;
+import org.apollo.oauth.iam.authorization.application.model.SensitiveOperationKnowledgeDTO;
+import org.apollo.oauth.iam.authorization.application.model.SensitiveOperationKnowledgeVO;
 import org.apollo.oauth.iam.authorization.application.model.SensitiveOperationVerifyDTO;
 import org.apollo.oauth.iam.authorization.application.model.SensitiveOperationVerifyVO;
 import org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationChallengeService;
@@ -66,6 +68,7 @@ public class SensitiveOperationController {
         vo.setExpiresAt(view.getExpiresAt());
         vo.setSummary(view.getSummary());
         vo.setWebauthnOptions(view.getWebauthnOptions());
+        vo.setKnowledgeRequired(view.isKnowledgeRequired());
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .cacheControl(CacheControl.noStore())
                 .body(vo);
@@ -91,6 +94,29 @@ public class SensitiveOperationController {
         vo.setVerified(view.isVerified());
         vo.setAchievedAcr(view.getAchievedAcr());
         vo.setEvidenceExpiresAt(view.getEvidenceExpiresAt());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(vo);
+    }
+
+    /**
+     * 知识步密码再验证（0013 方案 §3.4）：错密与码错共享 5 次预算并计入 D9 全局失败；
+     * 第 5 次错误挑战整体作废。密码不落日志（request = false）。
+     *
+     * @param challengeId 挑战标识
+     * @param request     知识步请求（明文密码）
+     * @return 知识步结果（knowledgeVerified=true）
+     */
+    @ApiOperation(value = "敏感操作知识步密码再验证", httpMethod = "POST")
+    @HttpRequestLog(value = "敏感操作知识步密码再验证", request = false)
+    @PostMapping("/challenges/{challengeId}/knowledge")
+    public ResponseEntity<SensitiveOperationKnowledgeVO> verifyKnowledge(
+            @PathVariable("challengeId") String challengeId,
+            @Valid @RequestBody SensitiveOperationKnowledgeDTO request) {
+        SensitiveOperationChallengeService.SensitiveOperationKnowledgeView view =
+                challengeService.verifyKnowledge(challengeId, request.getPassword());
+        SensitiveOperationKnowledgeVO vo = new SensitiveOperationKnowledgeVO();
+        vo.setKnowledgeVerified(view.isKnowledgeVerified());
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(vo);

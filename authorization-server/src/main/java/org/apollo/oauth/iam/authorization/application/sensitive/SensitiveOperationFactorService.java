@@ -2,6 +2,8 @@ package org.apollo.oauth.iam.authorization.application.sensitive;
 
 import com.github.sparkzxl.iam.core.assurance.FactorCategory;
 import com.github.sparkzxl.iam.core.assurance.FactorEvidence;
+import com.github.sparkzxl.iam.server.assurance.AcrLevel;
+import com.github.sparkzxl.iam.server.assurance.AcrSatisfactionPolicy;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import java.time.Instant;
 import java.util.LinkedHashSet;
@@ -49,6 +51,28 @@ public class SensitiveOperationFactorService {
     private static final String METHOD_TOTP = "TOTP";
     private static final String METHOD_SMS_OTP = "SMS_OTP";
     private static final String METHOD_WEBAUTHN = "WEBAUTHN";
+
+    /**
+     * 方法 → 类目/强度静态映射：与 verifyWebAuthn/verifyTotp/verifySms 实际产出的证据一致
+     * （由 {@code SensitiveOperationFactorServiceMethodAcrTest} 锁定，0013 方案 §3.1）。
+     */
+    private static final java.util.Map<String, java.util.List<FactorCategory>> METHOD_CATEGORIES =
+            new java.util.HashMap<>();
+    private static final java.util.Map<String, Boolean> METHOD_STRONG = new java.util.HashMap<>();
+
+    static {
+        METHOD_CATEGORIES.put(METHOD_WEBAUTHN,
+                java.util.Arrays.asList(FactorCategory.POSSESSION, FactorCategory.INHERENCE));
+        METHOD_STRONG.put(METHOD_WEBAUTHN, Boolean.TRUE);
+        METHOD_CATEGORIES.put(METHOD_TOTP,
+                java.util.Collections.singletonList(FactorCategory.POSSESSION));
+        METHOD_STRONG.put(METHOD_TOTP, Boolean.FALSE);
+        METHOD_CATEGORIES.put(METHOD_SMS_OTP,
+                java.util.Collections.singletonList(FactorCategory.POSSESSION));
+        METHOD_STRONG.put(METHOD_SMS_OTP, Boolean.FALSE);
+    }
+
+    private static final AcrSatisfactionPolicy METHOD_ACR_POLICY = new AcrSatisfactionPolicy();
     /** 步进 WebAuthn 仪式的合成交互标识前缀（interactionId = 前缀 + 步进挑战ID）。 */
     public static final String WEBAUTHN_INTERACTION_PREFIX = "sensitive-op:";
 
@@ -312,6 +336,29 @@ public class SensitiveOperationFactorService {
             throw invalidCode();
         }
         return possessionEvidence(subject, homeTenantId, clientId, METHOD_SMS_OTP);
+    }
+
+    /**
+     * 判定单条所选方法的全量证据能否独立满足要求的 ACR（0013 方案 §3.1）。
+     *
+     * <p>WEBAUTHN 单条证据即 {POSSESSION, INHERENCE}+strong，可独立满足 mfa-strong；
+     * TOTP/SMS_OTP 单持有类目只能满足 PWD。PASSWORD 不参与（无步进单方法语义），
+     * 未登记方法一律 false（fail-closed）。用于知识步需求判定：
+     * 可独立满足时挑战不引入密码步。</p>
+     *
+     * @param method      所选验证方法
+     * @param requiredAcr 要求等级
+     * @return 单方法证据即可满足时 true
+     */
+    public boolean satisfiesAcrAlone(String method, AcrLevel requiredAcr) {
+        java.util.List<FactorCategory> categories = METHOD_CATEGORIES.get(method);
+        if (categories == null) {
+            return false;
+        }
+        return METHOD_ACR_POLICY.satisfies(java.util.Collections.singletonList(
+                new FactorEvidence("method-preview", "", "", method,
+                        new java.util.LinkedHashSet<>(categories),
+                        Boolean.TRUE.equals(METHOD_STRONG.get(method)), Instant.now())), requiredAcr);
     }
 
     /**

@@ -289,6 +289,9 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
             root.put("summary", challenge.getSummary());
             root.put("createdAt", challenge.getCreatedAt().toEpochMilli());
             root.put("expiresAt", challenge.getExpiresAt().toEpochMilli());
+            if (challenge.getKnowledgeVerifiedAt() != null) {
+                root.put("knowledgeVerifiedAt", challenge.getKnowledgeVerifiedAt().toEpochMilli());
+            }
             return objectMapper.writeValueAsString(root);
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("unable to serialize sensitive operation challenge", ex);
@@ -306,6 +309,7 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
                     entry.getValue().asText()));
             Set<String> methods = new LinkedHashSet<>();
             root.path("methods").forEach(item -> methods.add(item.asText()));
+            JsonNode knowledgeVerifiedAt = root.path("knowledgeVerifiedAt");
             return Optional.of(new SensitiveOperationChallenge(
                     root.required("challengeId").asText(),
                     root.required("tenantId").asText(),
@@ -318,7 +322,9 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
                     root.required("defaultMethod").asText(),
                     root.path("summary").asText(""),
                     Instant.ofEpochMilli(root.required("createdAt").asLong()),
-                    Instant.ofEpochMilli(root.required("expiresAt").asLong())));
+                    Instant.ofEpochMilli(root.required("expiresAt").asLong()),
+                    knowledgeVerifiedAt.isMissingNode() || knowledgeVerifiedAt.isNull()
+                            ? null : Instant.ofEpochMilli(knowledgeVerifiedAt.asLong())));
         } catch (Exception ex) {
             log.warn("Discarding malformed sensitive operation challenge payload");
             return Optional.empty();
@@ -402,6 +408,38 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
                         + "end; "
                         + "return current;");
         return script;
+    }
+
+    /**
+     * 单键 CAS：仅操作挑战键一个 key（Redis Cluster 天然安全，0013 §3.4）。
+     * 旧 JSON 与 ARGV 比对防与 attempt 作废脚本竞态；匹配则以剩余 TTL（PTTL）重写新值。
+     */
+    private static final DefaultRedisScript<String> MARK_KNOWLEDGE_SCRIPT = new DefaultRedisScript<>(
+            "local current = redis.call('GET', KEYS[1]); "
+                    + "if not current or current ~= ARGV[1] then return nil; end; "
+                    + "local ttl = redis.call('PTTL', KEYS[1]); "
+                    + "if ttl <= 0 then return nil; end; "
+                    + "redis.call('SET', KEYS[1], ARGV[2], 'PX', ttl); "
+                    + "return ARGV[2];", String.class);
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean markKnowledgeVerified(String tenantId, String subject, String challengeId,
+                                         SensitiveOperationChallenge expected,
+                                         Instant verifiedAt) {
+        String challengeKey = challengeKey(tenantId, subject, challengeId);
+        String updated;
+        try {
+            updated = redisTemplate.execute(MARK_KNOWLEDGE_SCRIPT,
+                    Collections.singletonList(challengeKey),
+                    serialize(expected), serialize(expected.withKnowledgeVerifiedAt(verifiedAt)));
+        } catch (RuntimeException ex) {
+            throw new IllegalStateException(
+                    "unable to mark sensitive operation knowledge verification", ex);
+        }
+        return updated != null;
     }
 
     private static DefaultRedisScript<Long> createQuotaScript() {

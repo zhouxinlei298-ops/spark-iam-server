@@ -30,9 +30,13 @@ public class SensitiveOperationChallenge {
     private final String summary;
     private final Instant createdAt;
     private final Instant expiresAt;
+    /**
+     * 密码再验证通过时间；null=本挑战尚未完成知识步（0013 方案 §3.2）。
+     */
+    private final Instant knowledgeVerifiedAt;
 
     /**
-     * 创建步进挑战。
+     * 创建步进挑战（知识步未验证）。
      *
      * @param challengeId        挑战标识
      * @param tenantId           工作租户（挑战键绑定）
@@ -52,6 +56,21 @@ public class SensitiveOperationChallenge {
                                        Map<String, String> params, String operationHash,
                                        Set<String> methods, String defaultMethod, String summary,
                                        Instant createdAt, Instant expiresAt) {
+        this(challengeId, tenantId, subject, operationType, operationReference, params,
+                operationHash, methods, defaultMethod, summary, createdAt, expiresAt, null);
+    }
+
+    /**
+     * 创建步进挑战。
+     *
+     * @param knowledgeVerifiedAt 密码再验证通过时间；null=未验证（旧挑战 JSON 缺字段按 null 反序列化）
+     */
+    public SensitiveOperationChallenge(String challengeId, String tenantId, String subject,
+                                       String operationType, String operationReference,
+                                       Map<String, String> params, String operationHash,
+                                       Set<String> methods, String defaultMethod, String summary,
+                                       Instant createdAt, Instant expiresAt,
+                                       Instant knowledgeVerifiedAt) {
         this.challengeId = requireText(challengeId, "challengeId");
         this.tenantId = requireText(tenantId, "tenantId");
         this.subject = requireText(subject, "subject");
@@ -65,6 +84,19 @@ public class SensitiveOperationChallenge {
         this.summary = summary == null ? "" : summary;
         this.createdAt = createdAt == null ? Instant.now() : createdAt;
         this.expiresAt = expiresAt;
+        this.knowledgeVerifiedAt = knowledgeVerifiedAt;
+    }
+
+    /**
+     * 知识步验证通过后的派生挑战（不可变，写回经存储层 CAS）。
+     *
+     * @param verifiedAt 密码再验证通过时间
+     * @return 携带 knowledgeVerifiedAt 的新挑战实例
+     */
+    public SensitiveOperationChallenge withKnowledgeVerifiedAt(Instant verifiedAt) {
+        return new SensitiveOperationChallenge(challengeId, tenantId, subject, operationType,
+                operationReference, params, operationHash, methods, defaultMethod, summary,
+                createdAt, expiresAt, verifiedAt);
     }
 
     private static String requireText(String value, String name) {
@@ -120,5 +152,9 @@ public class SensitiveOperationChallenge {
 
     public Instant getExpiresAt() {
         return expiresAt;
+    }
+
+    public Instant getKnowledgeVerifiedAt() {
+        return knowledgeVerifiedAt;
     }
 }

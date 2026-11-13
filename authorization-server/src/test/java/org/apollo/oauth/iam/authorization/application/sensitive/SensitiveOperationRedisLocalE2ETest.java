@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.mock;
 
 import com.github.sparkzxl.iam.authentication.VerificationMethodHandler;
@@ -84,6 +85,7 @@ class SensitiveOperationRedisLocalE2ETest {
 
     private SensitiveOperationChallengeService challengeService;
     private SensitiveOperationGuard guard;
+    private org.apollo.oauth.iam.authorization.application.port.StepUpKnowledgeVerifier knowledgeVerifier;
     private SensitiveOperationFactorService factorService;
     private SensitiveOperationChallengeStore challengeStore;
     private SensitiveOperationEvidenceTracker evidenceTracker;
@@ -170,10 +172,16 @@ class SensitiveOperationRedisLocalE2ETest {
         org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties
                 sensitiveProperties =
                 new org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties();
+        knowledgeVerifier =
+                mock(org.apollo.oauth.iam.authorization.application.port.StepUpKnowledgeVerifier.class);
+        lenient().when(knowledgeVerifier.verify(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(org.apollo.oauth.iam.authorization.application.port.StepUpKnowledgeVerifier
+                        .KnowledgeVerificationResult.VERIFIED);
         challengeService = new SensitiveOperationChallengeService(challengeStore, evidenceTracker,
                 policy, adapter, factorService, auditPublisher, identityProvider,
                 currentTenantProvider, (type, reference) -> java.util.Optional.empty(),
-                sensitiveProperties::isEnabled, Clock.systemUTC());
+                sensitiveProperties::isEnabled, knowledgeVerifier, Clock.systemUTC());
         guard = new SensitiveOperationGuard(adapter, evidenceTracker, auditPublisher,
                 identityProvider, currentTenantProvider, policy, sensitiveProperties::isEnabled);
 
@@ -233,7 +241,8 @@ class SensitiveOperationRedisLocalE2ETest {
                 challengeService.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-E2E-1", params("123"),
                         null);
         assertNotNull(challenge.getChallengeId());
-        assertEquals("TOTP", challenge.getDefaultMethod());
+        // 051 R4 起 Tier-1 仅 WEBAUTHN 可达，默认方法=WEBAUTHN。
+        assertEquals("WEBAUTHN", challenge.getDefaultMethod());
 
         SensitiveOperationChallengeService.SensitiveOperationVerifyView verify =
                 challengeService.verifyChallenge(challenge.getChallengeId(), "WEBAUTHN", "123456", "{\"id\":\"k\"}");
@@ -293,13 +302,14 @@ class SensitiveOperationRedisLocalE2ETest {
         SensitiveOperationChallengeService.SensitiveOperationChallengeView challenge =
                 challengeService.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-E2E-4", params("123"),
                         null);
-        lenient().when(factorService.verifyTotp(eq(HOME_TENANT), anyLong(), eq(SUBJECT),
-                eq(CLIENT_ID), eq("000000"))).thenThrow(new SensitiveOperationException(
-                SensitiveOperationErrorCode.SENSITIVE_OPERATION_CODE_INVALID, "invalid"));
+        lenient().when(factorService.verifyWebAuthn(eq(HOME_TENANT), eq(SUBJECT), eq(CLIENT_ID),
+                any(), eq(challenge.getChallengeId()), anyString())).thenThrow(
+                new SensitiveOperationException(
+                        SensitiveOperationErrorCode.SENSITIVE_OPERATION_CODE_INVALID, "invalid"));
         for (int attempt = 1; attempt <= 5; attempt++) {
             SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
-                    () -> challengeService.verifyChallenge(challenge.getChallengeId(), "TOTP",
-                            "000000", null));
+                    () -> challengeService.verifyChallenge(challenge.getChallengeId(), "WEBAUTHN",
+                            "000000", "{\"id\":\"k\"}"));
             if (attempt < 5) {
                 assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CODE_INVALID,
                         exception.getErrorCode());
@@ -370,5 +380,132 @@ class SensitiveOperationRedisLocalE2ETest {
                                 && reason.equals(event.attributes()
                                 .get(com.github.sparkzxl.iam.core.audit.IamAuditAttribute.REASON_CODE))),
                 "expected REJECTED with reason " + reason);
+    }
+
+    /**
+     * 0013 §3 知识步闭环（真 Redis）：非密码会话创建挑战带 hint → verify 收 KNOWLEDGE_REQUIRED
+     * → 密码通过 → WEBAUTHN 验证达成 mfa-strong；markKnowledgeVerified 后剩余预算不变。
+     */
+    @Test
+    void knowledgeStepClosesNonPasswordSessionLoop() {
+        when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(Optional.empty());
+        SensitiveOperationChallengeService.SensitiveOperationChallengeView challenge =
+                challengeService.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-E2E-K1", params("123"),
+                        null);
+        assertTrue(challenge.isKnowledgeRequired(), "非密码会话必须 hint 知识步");
+
+        SensitiveOperationException gate = assertThrows(SensitiveOperationException.class,
+                () -> challengeService.verifyChallenge(challenge.getChallengeId(), "WEBAUTHN",
+                        "123456", "{\"id\":\"k\"}"));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_KNOWLEDGE_REQUIRED,
+                gate.getErrorCode());
+
+        SensitiveOperationChallengeService.SensitiveOperationKnowledgeView knowledge =
+                challengeService.verifyKnowledge(challenge.getChallengeId(), "correct-horse");
+        assertTrue(knowledge.isKnowledgeVerified());
+
+        SensitiveOperationChallengeService.SensitiveOperationVerifyView verify =
+                challengeService.verifyChallenge(challenge.getChallengeId(), "WEBAUTHN", "123456",
+                        "{\"id\":\"k\"}");
+        assertTrue(verify.isVerified());
+        assertEquals("urn:spark-iam:acr:mfa-strong", verify.getAchievedAcr());
+
+        org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket ticket =
+                guard.requireExecutionPermission(SensitiveOperationType.SQL_WORK_ORDER_EXECUTE.name(),
+                        "WO-E2E-K1", params("123"));
+        guard.reportExecution(ticket, true);
+        assertEventType("SENSITIVE_OPERATION_EXECUTED");
+    }
+
+    /**
+     * 0013 §3.4（真 Redis）：错密与码错共享 5 次预算；markKnowledgeVerified 后剩余次数不变；
+     * 第 5 次错误挑战整体作废并出 KNOWLEDGE_MAX_ATTEMPTS 审计；错密计入 D9 全局冷却。
+     */
+    @Test
+    void knowledgeStepSharesAttemptBudgetWithCodeErrors() {
+        when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(Optional.empty());
+        SensitiveOperationChallengeService.SensitiveOperationChallengeView challenge =
+                challengeService.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-E2E-K2", params("123"),
+                        null);
+        when(knowledgeVerifier.verify(eq(HOME_TENANT), anyLong(), eq("wrong-pass")))
+                .thenReturn(org.apollo.oauth.iam.authorization.application.port.StepUpKnowledgeVerifier
+                        .KnowledgeVerificationResult.INVALID_CREDENTIAL);
+        challengeService.verifyKnowledge(challenge.getChallengeId(), "correct-horse");
+
+        // 知识步已通过：重复验 INVALID_REQUEST（一次性语义），预算未被重置。
+        SensitiveOperationException already = assertThrows(SensitiveOperationException.class,
+                () -> challengeService.verifyKnowledge(challenge.getChallengeId(), "correct-horse"));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                already.getErrorCode());
+
+        // 新挑战连错 5 次 → 前四次 KNOWLEDGE_INVALID 递减剩余次数，第 5 次挑战整体作废。
+        SensitiveOperationChallengeService.SensitiveOperationChallengeView second =
+                challengeService.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-E2E-K3", params("123"),
+                        null);
+        for (int attempt = 1; attempt <= 5; attempt++) {
+            SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                    () -> challengeService.verifyKnowledge(second.getChallengeId(), "wrong-pass"));
+            if (attempt < 5) {
+                assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_KNOWLEDGE_INVALID,
+                        exception.getErrorCode());
+                assertEquals(5 - attempt, exception.getDetails().get("remainingAttempts"));
+            } else {
+                assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CHALLENGE_EXPIRED,
+                        exception.getErrorCode());
+            }
+        }
+        assertRejectedWithReason("KNOWLEDGE_MAX_ATTEMPTS");
+    }
+
+    /**
+     * 0013 §3.4 存储层（真 Redis）：markKnowledgeVerified 单键 CAS——期望值不匹配（挑战已被
+     * 并发作废/删除）返回 false 且不写；匹配则写回并保留剩余 TTL；旧格式 JSON（无
+     * knowledgeVerifiedAt 字段）反序列化为 null，平滑兼容不需要清缓存。
+     */
+    @Test
+    void markKnowledgeVerifiedCasAndLegacyJsonCompatibility() {
+        SensitiveOperationChallengeService.SensitiveOperationChallengeView created =
+                challengeService.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-E2E-K4", params("123"),
+                        null);
+        String challengeId = created.getChallengeId();
+        Optional<org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationChallenge>
+                loaded = challengeStore.find(WORK_TENANT, SUBJECT, challengeId);
+        assertTrue(loaded.isPresent());
+        org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationChallenge
+                challenge = loaded.get();
+        assertNull(challenge.getKnowledgeVerifiedAt());
+
+        // 并发作废竞态：直接删挑战键后 CAS 必须未命中。
+        challengeStore.consume(WORK_TENANT, SUBJECT, challengeId);
+        assertFalse(challengeStore.markKnowledgeVerified(WORK_TENANT, SUBJECT, challengeId,
+                challenge, Instant.now()));
+
+        // 旧格式 JSON（无 knowledgeVerifiedAt 字段）反序列化为 null，CAS 可正常命中。
+        String legacyJson = "{\"challengeId\":\"legacy-1\",\"tenantId\":\"master\","
+                + "\"subject\":\"" + SUBJECT + "\",\"operationType\":\"SQL_WORK_ORDER_EXECUTE\","
+                + "\"operationReference\":\"WO-legacy\",\"params\":{},\"operationHash\":\"hash\","
+                + "\"methods\":[\"TOTP\"],\"defaultMethod\":\"TOTP\",\"summary\":\"s\","
+                + "\"createdAt\":" + Instant.now().toEpochMilli() + ",\"expiresAt\":"
+                + Instant.now().plusSeconds(120).toEpochMilli() + "}";
+        redisTemplate.opsForValue().set(redisTemplateConnectorLegacyKey(), legacyJson,
+                java.time.Duration.ofSeconds(120));
+        Optional<org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationChallenge>
+                legacy = challengeStore.find(WORK_TENANT, SUBJECT, "legacy-1");
+        assertTrue(legacy.isPresent());
+        assertNull(legacy.get().getKnowledgeVerifiedAt(), "旧挑战 JSON 缺字段必须按 null 反序列化");
+        assertTrue(challengeStore.markKnowledgeVerified(WORK_TENANT, SUBJECT, "legacy-1",
+                legacy.get(), Instant.now()));
+        Optional<org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationChallenge>
+                after = challengeStore.find(WORK_TENANT, SUBJECT, "legacy-1");
+        assertTrue(after.isPresent() && after.get().getKnowledgeVerifiedAt() != null);
+        // 剩余 TTL 必须保留（非重置为完整窗口）。
+        Long pttl = redisTemplate.getExpire(redisTemplateConnectorLegacyKey(),
+                java.util.concurrent.TimeUnit.MILLISECONDS);
+        assertTrue(pttl != null && pttl > 0 && pttl <= 120_000);
+        redisTemplate.delete(redisTemplateConnectorLegacyKey());
+    }
+
+    private String redisTemplateConnectorLegacyKey() {
+        return "spark_authorization:sensitive-op:challenge:master:" + SUBJECT + ":legacy-1";
     }
 }

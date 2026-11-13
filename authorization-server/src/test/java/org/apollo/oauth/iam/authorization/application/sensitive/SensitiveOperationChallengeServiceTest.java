@@ -60,6 +60,7 @@ class SensitiveOperationChallengeServiceTest {
     private CurrentTenantProvider currentTenantProvider;
     private SensitiveOperationTargetLabelProvider targetLabelProvider;
     private org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties properties;
+    private org.apollo.oauth.iam.authorization.application.port.StepUpKnowledgeVerifier knowledgeVerifier;
     private SensitiveOperationChallengeService service;
 
     @BeforeEach
@@ -73,6 +74,7 @@ class SensitiveOperationChallengeServiceTest {
                         stubHandler(com.github.sparkzxl.iam.authentication.VerificationMethod.WEBAUTHN))));
         confirmationAdapter = mock(ApolloSensitiveOperationConfirmationAdapter.class);
         factorService = mock(SensitiveOperationFactorService.class);
+        knowledgeVerifier = mock(org.apollo.oauth.iam.authorization.application.port.StepUpKnowledgeVerifier.class);
         auditPublisher = mock(SensitiveOperationAuditPublisher.class);
         identityProvider = mock(AdminAuthenticatedIdentityProvider.class);
         currentTenantProvider = mock(CurrentTenantProvider.class);
@@ -82,7 +84,7 @@ class SensitiveOperationChallengeServiceTest {
         service = new SensitiveOperationChallengeService(challengeStore, evidenceTracker, policy,
                 confirmationAdapter, factorService, auditPublisher, identityProvider,
                 currentTenantProvider, targetLabelProvider, properties::isEnabled,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                knowledgeVerifier, Clock.fixed(NOW, ZoneOffset.UTC));
         lenient().when(identityProvider.requiredIdentity()).thenReturn(identity());
         lenient().when(identityProvider.requiredClientId()).thenReturn(CLIENT_ID);
         lenient().when(currentTenantProvider.currentTenantId()).thenReturn(WORK_TENANT);
@@ -133,15 +135,24 @@ class SensitiveOperationChallengeServiceTest {
         verify(challengeStore, never()).save(any());
     }
 
+    /**
+     * 0013 §3.3：分支 A 死路整体移除——非密码会话不再拒绝创建，挑战照常建立并按
+     * 默认方法口径下发知识步 hint；不出 REJECTED 审计。
+     */
     @Test
-    void createRejectsWithAcrUnavailableWhenKnowledgeFactorMissing() {
+    void createKeepsChallengingWithoutSessionKnowledgeAndHintsKnowledgeStep() {
         when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(Optional.empty());
-        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
-                () -> service.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-1", params(), null));
-        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
-                exception.getErrorCode());
-        verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
-                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("ACR_UNAVAILABLE"));
+
+        SensitiveOperationChallengeService.SensitiveOperationChallengeView view =
+                service.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-1", params(), null);
+
+        assertTrue(view.isKnowledgeRequired(), "非密码会话 + 单持有类目方法必须 hint 知识步");
+        verify(auditPublisher, never()).rejected(anyString(), anyString(), anyString(),
+                anyString(), anyString(), anyString(), anyString());
+        ArgumentCaptor<SensitiveOperationChallenge> captor =
+                ArgumentCaptor.forClass(SensitiveOperationChallenge.class);
+        verify(challengeStore).save(captor.capture());
+        assertNull(captor.getValue().getKnowledgeVerifiedAt(), "新建挑战未完成知识步");
     }
 
     @Test
@@ -444,5 +455,204 @@ class SensitiveOperationChallengeServiceTest {
         verify(auditPublisher, never()).rejected(anyString(), anyString(), anyString(),
                 anyString(), anyString(), anyString(), anyString());
         verify(challengeStore, never()).find(anyString(), anyString(), anyString());
+    }
+
+    /**
+     * 0013 §3.4 知识步：密码通过后单键 CAS 写回 knowledgeVerifiedAt，不重置共享预算、
+     * 不计尝试次数。
+     */
+    @Test
+    void verifyKnowledgeMarksChallengeAndKeepsAttemptBudget() {
+        when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(Optional.empty());
+        when(challengeStore.find(eq(WORK_TENANT), eq(SUBJECT), eq("challenge-1")))
+                .thenReturn(Optional.of(challenge("TOTP")));
+        when(knowledgeVerifier.verify(eq(HOME_TENANT), anyLong(), eq("correct-horse")))
+                .thenReturn(org.apollo.oauth.iam.authorization.application.port.StepUpKnowledgeVerifier
+                        .KnowledgeVerificationResult.VERIFIED);
+        when(challengeStore.markKnowledgeVerified(eq(WORK_TENANT), eq(SUBJECT), eq("challenge-1"),
+                any(), eq(NOW))).thenReturn(true);
+
+        SensitiveOperationChallengeService.SensitiveOperationKnowledgeView view =
+                service.verifyKnowledge("challenge-1", "correct-horse");
+
+        assertTrue(view.isKnowledgeVerified());
+        ArgumentCaptor<Instant> verifiedAt = ArgumentCaptor.forClass(Instant.class);
+        verify(challengeStore).markKnowledgeVerified(eq(WORK_TENANT), eq(SUBJECT), eq("challenge-1"),
+                any(), verifiedAt.capture());
+        assertNotNull(verifiedAt.getValue());
+        verify(challengeStore, never()).recordFailedAttempt(anyString(), anyString(), anyString(), anyInt());
+        verify(challengeStore, never()).consume(anyString(), anyString(), anyString());
+    }
+
+    /**
+     * 0013 §3.4：错密与码错共享 5 次预算（recordFailedAttempt 同一计数器），
+     * 单次错密不出 REJECTED 审计。
+     */
+    @Test
+    void verifyKnowledgeCountsWrongPasswordAgainstSharedBudget() {
+        when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(Optional.empty());
+        when(challengeStore.find(eq(WORK_TENANT), eq(SUBJECT), eq("challenge-1")))
+                .thenReturn(Optional.of(challenge("TOTP")));
+        when(knowledgeVerifier.verify(eq(HOME_TENANT), anyLong(), eq("wrong-pass")))
+                .thenReturn(org.apollo.oauth.iam.authorization.application.port.StepUpKnowledgeVerifier
+                        .KnowledgeVerificationResult.INVALID_CREDENTIAL);
+        when(challengeStore.recordFailedAttempt(eq(WORK_TENANT), eq(SUBJECT), eq("challenge-1"),
+                eq(5))).thenReturn(2);
+        when(challengeStore.recordGlobalFailure(eq(SUBJECT), anyInt(), anyLong(), anyLong()))
+                .thenReturn(false);
+
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyKnowledge("challenge-1", "wrong-pass"));
+
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_KNOWLEDGE_INVALID,
+                exception.getErrorCode());
+        assertEquals(3, exception.getDetails().get("remainingAttempts"));
+        verify(auditPublisher, never()).rejected(anyString(), anyString(), anyString(),
+                anyString(), anyString(), anyString(), anyString());
+        verify(challengeStore, never()).markKnowledgeVerified(anyString(), anyString(), anyString(),
+                any(), any());
+    }
+
+    /**
+     * 0013 §3.4：第 5 次错误挑战整体作废（410）并出 KNOWLEDGE_MAX_ATTEMPTS 审计；
+     * 错密计入 D9 全局失败（达阈值出 RATE_LIMITED_COOLDOWN 审计）。
+     */
+    @Test
+    void verifyKnowledgeExpiresChallengeAtMaxAttemptsAndAudits() {
+        when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(Optional.empty());
+        when(challengeStore.find(eq(WORK_TENANT), eq(SUBJECT), eq("challenge-1")))
+                .thenReturn(Optional.of(challenge("TOTP")));
+        when(knowledgeVerifier.verify(eq(HOME_TENANT), anyLong(), eq("wrong-pass")))
+                .thenReturn(org.apollo.oauth.iam.authorization.application.port.StepUpKnowledgeVerifier
+                        .KnowledgeVerificationResult.INVALID_CREDENTIAL);
+        when(challengeStore.recordFailedAttempt(eq(WORK_TENANT), eq(SUBJECT), eq("challenge-1"),
+                eq(5))).thenReturn(5);
+        when(challengeStore.recordGlobalFailure(eq(SUBJECT), anyInt(), anyLong(), anyLong()))
+                .thenReturn(true);
+
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyKnowledge("challenge-1", "wrong-pass"));
+
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_CHALLENGE_EXPIRED,
+                exception.getErrorCode());
+        verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("KNOWLEDGE_MAX_ATTEMPTS"));
+        verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("RATE_LIMITED_COOLDOWN"));
+    }
+
+    /**
+     * 0013 §3.5：账号状态不可用（禁用/无密码哈希）fail-closed 且不计尝试次数。
+     */
+    @Test
+    void verifyKnowledgeRejectsAccountUnavailableWithoutCounting() {
+        when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(Optional.empty());
+        when(challengeStore.find(eq(WORK_TENANT), eq(SUBJECT), eq("challenge-1")))
+                .thenReturn(Optional.of(challenge("TOTP")));
+        when(knowledgeVerifier.verify(eq(HOME_TENANT), anyLong(), eq("whatever")))
+                .thenReturn(org.apollo.oauth.iam.authorization.application.port.StepUpKnowledgeVerifier
+                        .KnowledgeVerificationResult.ACCOUNT_UNAVAILABLE);
+
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyKnowledge("challenge-1", "whatever"));
+
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_KNOWLEDGE_INVALID,
+                exception.getErrorCode());
+        verify(challengeStore, never()).recordFailedAttempt(anyString(), anyString(), anyString(), anyInt());
+        verify(challengeStore, never()).recordGlobalFailure(anyString(), anyInt(), anyLong(), anyLong());
+    }
+
+    /**
+     * 0013 §3.4 一次性语义：已验过重复验、或本挑战不需要知识步，均 INVALID_REQUEST。
+     */
+    @Test
+    void verifyKnowledgeRejectsWhenNotPending() {
+        // 默认 setUp：密码会话且新鲜 → 本挑战不需要知识步。
+        SensitiveOperationException notRequired = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyKnowledge("challenge-1", "password"));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                notRequired.getErrorCode());
+
+        // 已验过：challenge 带 knowledgeVerifiedAt。
+        when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(Optional.empty());
+        when(challengeStore.find(eq(WORK_TENANT), eq(SUBJECT), eq("challenge-1")))
+                .thenReturn(Optional.of(challenge("TOTP").withKnowledgeVerifiedAt(NOW)));
+        SensitiveOperationException already = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyKnowledge("challenge-1", "password"));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                already.getErrorCode());
+        verify(challengeStore, never()).markKnowledgeVerified(anyString(), anyString(), anyString(),
+                any(), any());
+    }
+
+    /**
+     * 0013 §3.4/D9：冷却期短路 knowledge 端点（RATE_LIMITED），与 verifyChallenge 同构出审计。
+     */
+    @Test
+    void verifyKnowledgeShortCircuitsWhenCoolingDown() {
+        when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(Optional.empty());
+        when(challengeStore.find(eq(WORK_TENANT), eq(SUBJECT), eq("challenge-1")))
+                .thenReturn(Optional.of(challenge("TOTP")));
+        when(challengeStore.isCoolingDown(eq(SUBJECT))).thenReturn(true);
+
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyKnowledge("challenge-1", "password"));
+
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_RATE_LIMITED,
+                exception.getErrorCode());
+        verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq("RATE_LIMITED_COOLDOWN"));
+        verify(knowledgeVerifier, never()).verify(anyString(), anyLong(), anyString());
+    }
+
+    /**
+     * 0013 §3.6：验证入口按所选方法重算知识步需求——非密码会话收到 KNOWLEDGE_REQUIRED
+     * （不焚挑战、不计次、不出审计、details 携带 SESSION_KNOWLEDGE 原因）；知识步完成后
+     * 确认链收到 PASSWORD/KNOWLEDGE 证据替代会话知识证据。
+     */
+    @Test
+    void verifyRequiresKnowledgeForNonPasswordSessionThenCompletesWithKnowledgeEvidence() {
+        when(factorService.knowledgeEvidence(any(), anyString())).thenReturn(Optional.empty());
+        SensitiveOperationException gate = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyChallenge("challenge-1", "TOTP", "123456", null));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_KNOWLEDGE_REQUIRED,
+                gate.getErrorCode());
+        assertEquals("SESSION_KNOWLEDGE", gate.getDetails().get("reason"));
+        verify(challengeStore, never()).consume(anyString(), anyString(), anyString());
+        verify(auditPublisher, never()).rejected(anyString(), anyString(), anyString(),
+                anyString(), anyString(), anyString(), anyString());
+
+        // 知识步通过后：挑战带 knowledgeVerifiedAt → verify 重入成功，确认证据为
+        // PASSWORD(KNOWLEDGE, verifiedAt=knowledgeVerifiedAt) + TOTP(POSSESSION)。
+        SensitiveOperationChallenge verified =
+                challenge("TOTP").withKnowledgeVerifiedAt(NOW.minusSeconds(30));
+        when(challengeStore.find(anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(verified));
+        when(challengeStore.consume(anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(verified));
+        when(factorService.verifyTotp(eq(HOME_TENANT), anyLong(), eq(SUBJECT), eq(CLIENT_ID),
+                eq("123456"))).thenReturn(possessionEvidence("TOTP"));
+        OperationConfirmationEvidence confirmation = new OperationConfirmationEvidence(
+                com.github.sparkzxl.iam.core.context.TenantId.of(HOME_TENANT), SUBJECT,
+                "SQL_WORK_ORDER_EXECUTE", "WO-1", "hash", "urn:spark-iam:acr:mfa",
+                new LinkedHashSet<>(Collections.singletonList("TOTP")), NOW, NOW.plusSeconds(300),
+                "apollo-sensitive-operation-v1");
+        when(confirmationAdapter.confirm(any(), any(), any(), any())).thenReturn(confirmation);
+
+        SensitiveOperationChallengeService.SensitiveOperationVerifyView view =
+                service.verifyChallenge("challenge-1", "TOTP", "123456", null);
+
+        assertTrue(view.isVerified());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<java.util.List<com.github.sparkzxl.iam.core.assurance.FactorEvidence>> evidence =
+                ArgumentCaptor.forClass(java.util.List.class);
+        verify(confirmationAdapter).confirm(any(), any(), evidence.capture(), any());
+        assertEquals(2, evidence.getValue().size(), "知识步证据替代会话知识证据，无重复");
+        com.github.sparkzxl.iam.core.assurance.FactorEvidence knowledge = evidence.getValue().get(0);
+        assertEquals("PASSWORD", knowledge.method());
+        assertTrue(knowledge.categories()
+                .contains(com.github.sparkzxl.iam.core.assurance.FactorCategory.KNOWLEDGE));
+        assertEquals(NOW.minusSeconds(30), knowledge.verifiedAt(),
+                "锚点来源必须是 knowledgeVerifiedAt");
     }
 }

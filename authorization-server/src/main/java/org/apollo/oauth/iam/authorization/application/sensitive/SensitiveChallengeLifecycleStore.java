@@ -1,5 +1,6 @@
 package org.apollo.oauth.iam.authorization.application.sensitive;
 
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -53,4 +54,21 @@ public interface SensitiveChallengeLifecycleStore {
      * @throws IllegalStateException Redis 不可用时抛出（fail-closed）
      */
     Optional<SensitiveOperationChallenge> consume(String tenantId, String subject, String challengeId);
+
+    /**
+     * 标记挑战的知识步（密码再验证）通过（0013 方案 §3.4）。
+     *
+     * <p>单键 CAS：仅重写挑战键自身（比对旧 JSON 防与尝试作废脚本竞态，以剩余 TTL 重写）；
+     * 不重置、不清零该挑战的剩余尝试次数（错密与码错共享预算）。</p>
+     *
+     * @param tenantId    工作租户
+     * @param subject     主体
+     * @param challengeId 挑战标识
+     * @param expected    读取到的当前挑战（CAS 期望值）
+     * @param verifiedAt  密码再验证通过时间
+     * @return CAS 命中并写回为 true；挑战已被并发作废/消费时为 false（调用方按挑战失效处理）
+     * @throws IllegalStateException Redis 不可用时抛出（fail-closed）
+     */
+    boolean markKnowledgeVerified(String tenantId, String subject, String challengeId,
+                                  SensitiveOperationChallenge expected, Instant verifiedAt);
 }

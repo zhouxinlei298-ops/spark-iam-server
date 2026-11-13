@@ -124,6 +124,6 @@ class SensitiveOperationControllerTest {
     private SensitiveOperationChallengeService.SensitiveOperationChallengeView challengeView() {
         return new SensitiveOperationChallengeService.SensitiveOperationChallengeView("challenge-1",
                 new LinkedHashSet<>(java.util.Collections.singletonList("TOTP")), "TOTP",
-                Instant.now().plusSeconds(300), "执行 SQL 工单「WO-1」", null);
+                Instant.now().plusSeconds(300), "执行 SQL 工单「WO-1」", null, false);
     }
 }

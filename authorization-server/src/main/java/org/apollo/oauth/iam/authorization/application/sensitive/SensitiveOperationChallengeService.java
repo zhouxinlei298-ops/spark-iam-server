@@ -11,7 +11,9 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.iam.authorization.application.exception.SensitiveOperationException;
+import com.github.sparkzxl.iam.core.assurance.FactorCategory;
 import org.apollo.oauth.iam.authorization.application.port.AdminAuthenticatedIdentityProvider;
+import org.apollo.oauth.iam.authorization.application.port.StepUpKnowledgeVerifier;
 import org.apollo.oauth.iam.authorization.application.port.SensitiveOperationSwitchPort;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -84,6 +86,7 @@ public class SensitiveOperationChallengeService {
     private final CurrentTenantProvider currentTenantProvider;
     private final SensitiveOperationTargetLabelProvider targetLabelProvider;
     private final SensitiveOperationSwitchPort operationSwitch;
+    private final StepUpKnowledgeVerifier knowledgeVerifier;
     private final Clock clock;
 
     /**
@@ -99,6 +102,7 @@ public class SensitiveOperationChallengeService {
      * @param currentTenantProvider 工作租户端口
      * @param targetLabelProvider  操作目标展示标签端口（摘要信任锚）
      * @param operationSwitch      总开关端口（调用期读取，Nacos 热重绑免重启）
+     * @param knowledgeVerifier    步进知识因子校验端口（principal 域适配器）
      * @param clock                时钟
      */
     public SensitiveOperationChallengeService(SensitiveOperationChallengeStore challengeStore,
@@ -111,6 +115,7 @@ public class SensitiveOperationChallengeService {
                                               CurrentTenantProvider currentTenantProvider,
                                               SensitiveOperationTargetLabelProvider targetLabelProvider,
                                               SensitiveOperationSwitchPort operationSwitch,
+                                              StepUpKnowledgeVerifier knowledgeVerifier,
                                               Clock clock) {
         this.challengeStore = challengeStore;
         this.evidenceTracker = evidenceTracker;
@@ -122,6 +127,7 @@ public class SensitiveOperationChallengeService {
         this.currentTenantProvider = currentTenantProvider;
         this.targetLabelProvider = targetLabelProvider;
         this.operationSwitch = operationSwitch;
+        this.knowledgeVerifier = knowledgeVerifier;
         this.clock = clock == null ? Clock.systemUTC() : clock;
     }
 
@@ -169,8 +175,9 @@ public class SensitiveOperationChallengeService {
             requirement = policy.evaluate(type, reference);
         } catch (IllegalStateException exception) {
             // 部署未注册该 Tier 可用的任何方法（如 Tier-1 无 WEBAUTHN）：输码也必然失败，fail-closed。
+            // 审计 reason 细分（0013 §1.1）：部署缺口，与会话态问题区分。
             auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
-                    ApolloSensitiveOperationPolicy.POLICY_VERSION, "ACR_UNAVAILABLE");
+                    ApolloSensitiveOperationPolicy.POLICY_VERSION, "DEPLOYMENT");
             throw new SensitiveOperationException(
                     SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
                     "required assurance is unreachable in this deployment");
@@ -197,22 +204,13 @@ public class SensitiveOperationChallengeService {
                     requirement.policyVersion(), "FACTOR_REQUIRED");
             throw factorRequired(requirement.allowedMethods());
         }
-        // B2 可达性前置：知识因子缺失（会话非密码建立）或会话过旧时，输码也必然失败，直接拒绝。
-        boolean knowledgeAvailable =
-                factorService.knowledgeEvidence(identity, clientId).isPresent();
-        boolean sessionFresh = identity.authenticatedAt() != null && Instant.now(clock)
-                .isBefore(identity.authenticatedAt().plus(requirement.maxAuthenticationAge()));
-        if (!knowledgeAvailable || !sessionFresh) {
-            auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
-                    requirement.policyVersion(), "ACR_UNAVAILABLE");
-            throw new SensitiveOperationException(
-                    SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
-                    "required assurance is unreachable for the current session");
-        }
-
+        // 0013 §3.3：分支 A 死路整体移除——知识步需求改为验证期按所选方法判定（§3.6），
+        // 创建期仅按默认方法口径下发 hint 供前端预置交互阶段，不再抛 ACR_UNAVAILABLE。
         String defaultMethod = possession.contains(preferredMethod) ? preferredMethod
                 : (possession.contains(requirement.defaultMethod()) ? requirement.defaultMethod()
                         : possession.iterator().next());
+        boolean knowledgeRequiredHint =
+                knowledgeRequired(defaultMethod, requirement, identity, clientId);
         Map<String, String> canonicalParams = canonicalizeParams(type, params);
         String operationHash = SensitiveOperationHashCalculator.compute(type.name(), reference,
                 type.hashParams(), params);
@@ -235,7 +233,7 @@ public class SensitiveOperationChallengeService {
                     // FACTOR_REQUIRED（用户绑了也没用），按 ACR 不可达 fail-closed。
                     log.info("WebAuthn ceremony stack is unavailable for step-up");
                     auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
-                            requirement.policyVersion(), "ACR_UNAVAILABLE");
+                            requirement.policyVersion(), "DEPLOYMENT");
                     throw new SensitiveOperationException(
                             SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
                             "required assurance is unreachable in this deployment", exception, null);
@@ -277,7 +275,7 @@ public class SensitiveOperationChallengeService {
                 requirement.policyVersion());
         return new SensitiveOperationChallengeView(challenge.getChallengeId(),
                 new LinkedHashSet<>(possession), defaultMethod, challenge.getExpiresAt(),
-                challenge.getSummary(), webauthnOptions);
+                challenge.getSummary(), webauthnOptions, knowledgeRequiredHint);
     }
 
     /**
@@ -323,6 +321,17 @@ public class SensitiveOperationChallengeService {
         if (!challenge.getMethods().contains(selectedMethod)) {
             throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
                     "verification method is not available for this challenge");
+        }
+        // 0013 §3.6：按所选方法重算知识步需求（方法切换可能改变判定，每入口重算不缓存）。
+        // 为真且未验过 → KNOWLEDGE_REQUIRED：不焚挑战、不计失败次数、不出 REJECTED 审计
+        // （流程前置而非验证失败），前端切 knowledge 阶段补密码后重入。
+        SensitiveOperationRequirement gateRequirement = requirementFor(challenge);
+        if (knowledgeRequired(selectedMethod, gateRequirement, identity, clientId)
+                && challenge.getKnowledgeVerifiedAt() == null) {
+            throw new SensitiveOperationException(
+                    SensitiveOperationErrorCode.SENSITIVE_OPERATION_KNOWLEDGE_REQUIRED,
+                    "knowledge verification is required before factor verification", null,
+                    knowledgeGateDetails(challenge, gateRequirement, identity, clientId));
         }
         // 051 评审修复：code 按方法校验——WEBAUTHN 以断言替代验证码（DTO 不再无条件强校验
         // 6 位码），其余方法仍必须为 6 位数字。
@@ -392,7 +401,16 @@ public class SensitiveOperationChallengeService {
         SensitiveOperationRequirement requirement = policy.evaluate(consumedType,
                 consumed.getOperationReference());
         List<FactorEvidence> evidence = new ArrayList<>();
-        factorService.knowledgeEvidence(identity, clientId).ifPresent(evidence::add);
+        if (consumed.getKnowledgeVerifiedAt() != null) {
+            // 0013 §3.6：知识步密码证据替代会话知识证据；verifiedAt=knowledgeVerifiedAt 必然
+            // 晚于会话认证时间，框架新鲜度锚点（§5）随之重置。allowedMethods 不含 PASSWORD，
+            // trustedMethods 仍只把持有方法计入 amr——无契约变化。
+            evidence.add(new FactorEvidence(subject, homeTenant, clientId, "PASSWORD",
+                    Collections.singleton(FactorCategory.KNOWLEDGE), false,
+                    consumed.getKnowledgeVerifiedAt()));
+        } else {
+            factorService.knowledgeEvidence(identity, clientId).ifPresent(evidence::add);
+        }
         evidence.add(possession);
 
         SensitiveOperation operation = new SensitiveOperation(TenantId.of(homeTenant), subject,
@@ -427,6 +445,136 @@ public class SensitiveOperationChallengeService {
                 confirmation.achievedAcr());
         return new SensitiveOperationVerifyView(true, confirmation.achievedAcr(),
                 confirmation.expiresAt());
+    }
+
+    /**
+     * 挑战内密码再验证（知识步，0013 方案 §3.4）。
+     *
+     * <p>前置顺序：总开关 → 挑战存在 → 本挑战按默认方法需要知识步且未验过（一次性语义）→
+     * D9 冷却 → 密码校验。错密与验证码错误共享同一 recordFailedAttempt 计数器（5 次总预算
+     * 跨两阶段），并同桶计入 D9 全局失败；账号状态不可用 fail-closed 不计次。
+     * 密码经 {@code @HttpRequestLog(request = false)} 不落日志。</p>
+     *
+     * @param challengeId 挑战标识
+     * @param password    明文密码
+     * @return 知识步结果视图
+     */
+    public SensitiveOperationKnowledgeView verifyKnowledge(String challengeId, String password) {
+        if (!operationSwitch.enabled()) {
+            // 总开关关闭：与创建/验证入口同语义短路（§4.2 表格 knowledge 端点行）。
+            log.info("Sensitive operation chain is disabled, short-circuiting knowledge verification");
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_DISABLED,
+                    "sensitive operation is disabled");
+        }
+        if (challengeId == null || challengeId.trim().isEmpty()
+                || password == null || password.isEmpty()) {
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                    "challenge id and password are required");
+        }
+        AuthenticatedIdentity identity = identityProvider.requiredIdentity();
+        String homeTenant = identity.principal().tenantId();
+        String subject = identity.principal().subject();
+        String workTenant = currentTenantProvider.currentTenantId();
+        String clientId = identityProvider.requiredClientId();
+
+        SensitiveOperationChallenge challenge = challengeStore
+                .find(workTenant, subject, challengeId.trim())
+                .orElseThrow(this::challengeExpired);
+        SensitiveOperationRequirement requirement = requirementFor(challenge);
+        if (challenge.getKnowledgeVerifiedAt() != null
+                || !knowledgeRequired(challenge.getDefaultMethod(), requirement, identity, clientId)) {
+            // 已验过重复验、或本挑战不需要知识步：一次性语义，按非法请求 fail-closed。
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
+                    "knowledge verification is not pending for this challenge");
+        }
+        if (challengeStore.isCoolingDown(subject)) {
+            // D9 全局冷却短路：与 verifyChallenge 同构，显式接线（R6）。
+            auditPublisher.rejected(workTenant, subject, clientId, challenge.getOperationType(),
+                    challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
+                    "RATE_LIMITED_COOLDOWN");
+            throw new SensitiveOperationException(
+                    SensitiveOperationErrorCode.SENSITIVE_OPERATION_RATE_LIMITED,
+                    "verification is cooling down");
+        }
+
+        StepUpKnowledgeVerifier.KnowledgeVerificationResult result =
+                knowledgeVerifier.verify(homeTenant, userId(subject), password);
+        if (result == StepUpKnowledgeVerifier.KnowledgeVerificationResult.ACCOUNT_UNAVAILABLE) {
+            // 账号状态不可用（禁用/无密码哈希）：重试无意义，fail-closed 且不计尝试次数。
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_KNOWLEDGE_INVALID,
+                    "knowledge verification is unavailable for this account");
+        }
+        if (result == StepUpKnowledgeVerifier.KnowledgeVerificationResult.INVALID_CREDENTIAL) {
+            int attempts = challengeStore.recordFailedAttempt(workTenant, subject,
+                    challenge.getChallengeId(), MAX_ATTEMPTS);
+            if (challengeStore.recordGlobalFailure(subject, GLOBAL_FAILURE_THRESHOLD,
+                    GLOBAL_FAILURE_WINDOW.toMillis(), GLOBAL_COOLDOWN.toMillis())) {
+                auditPublisher.rejected(workTenant, subject, clientId, challenge.getOperationType(),
+                        challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
+                        "RATE_LIMITED_COOLDOWN");
+            }
+            if (attempts >= MAX_ATTEMPTS) {
+                auditPublisher.rejected(workTenant, subject, clientId, challenge.getOperationType(),
+                        challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
+                        "KNOWLEDGE_MAX_ATTEMPTS");
+                throw challengeExpired();
+            }
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_KNOWLEDGE_INVALID,
+                    "password is invalid", null,
+                    remainingAttempts(MAX_ATTEMPTS - attempts));
+        }
+        // 通过：单键 CAS 写回 knowledgeVerifiedAt；不重置、不清零剩余次数（§3.4 共享预算）。
+        boolean marked = challengeStore.markKnowledgeVerified(workTenant, subject,
+                challenge.getChallengeId(), challenge, Instant.now(clock));
+        if (!marked) {
+            // CAS 未命中：挑战已被并发作废/消费，按失效处理。
+            throw challengeExpired();
+        }
+        return new SensitiveOperationKnowledgeView(true);
+    }
+
+    /**
+     * 知识步需求判定谓词（0013 方案 §3.1，创建 hint 与验证入口共用）。
+     */
+    private boolean knowledgeRequired(String method, SensitiveOperationRequirement requirement,
+                                      AuthenticatedIdentity identity, String clientId) {
+        boolean sessionKnowledgeAvailable =
+                factorService.knowledgeEvidence(identity, clientId).isPresent();
+        boolean sessionFresh = identity.authenticatedAt() != null && Instant.now(clock)
+                .isBefore(identity.authenticatedAt().plus(requirement.maxAuthenticationAge()));
+        return !(sessionFresh
+                && (sessionKnowledgeAvailable || factorService.satisfiesAcrAlone(method,
+                        requirement.requiredAcr())));
+    }
+
+    /**
+     * 挑战重建需求描述（策略为静态注册表，重评估失败按挑战失效 fail-closed）。
+     */
+    private SensitiveOperationRequirement requirementFor(SensitiveOperationChallenge challenge) {
+        SensitiveOperationType type = SensitiveOperationType.parse(challenge.getOperationType());
+        if (type == null) {
+            throw challengeExpired();
+        }
+        try {
+            return policy.evaluate(type, challenge.getOperationReference());
+        } catch (IllegalStateException exception) {
+            throw challengeExpired();
+        }
+    }
+
+    /**
+     * KNOWLEDGE_REQUIRED 附加数据：会话态原因细分（0013 §1.1，SESSION_STALE 优先于
+     * SESSION_KNOWLEDGE），供前端与排障区分两个子条件；不出审计。
+     */
+    private Map<String, Object> knowledgeGateDetails(SensitiveOperationChallenge challenge,
+                                                     SensitiveOperationRequirement requirement,
+                                                     AuthenticatedIdentity identity, String clientId) {
+        boolean sessionFresh = identity.authenticatedAt() != null && Instant.now(clock)
+                .isBefore(identity.authenticatedAt().plus(requirement.maxAuthenticationAge()));
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("reason", sessionFresh ? "SESSION_KNOWLEDGE" : "SESSION_STALE");
+        details.put("method", challenge.getDefaultMethod());
+        return details;
     }
 
     private Map<String, Object> remainingAttempts(int remaining) {
@@ -492,19 +640,38 @@ public class SensitiveOperationChallengeService {
         private final Instant expiresAt;
         private final String summary;
         private final java.util.Map<String, Object> webauthnOptions;
+        /**
+         * 知识步 hint（0013 §3.3/§6，按默认方法口径；用户切换方法后以 verify 入口判定为准，
+         * 旧前端忽略该字段兼容）。
+         */
+        private final boolean knowledgeRequired;
 
         public SensitiveOperationChallengeView(String challengeId, Set<String> methods,
                                                 String defaultMethod, Instant expiresAt,
                                                 String summary,
-                                                java.util.Map<String, Object> webauthnOptions) {
+                                                java.util.Map<String, Object> webauthnOptions,
+                                                boolean knowledgeRequired) {
             this.challengeId = challengeId;
             this.methods = methods;
             this.defaultMethod = defaultMethod;
             this.expiresAt = expiresAt;
             this.summary = summary;
             this.webauthnOptions = webauthnOptions;
+            this.knowledgeRequired = knowledgeRequired;
         }
 
+    }
+
+    /**
+     * 知识步结果视图（0013 §3.4：响应仅 { knowledgeVerified: true }）。
+     */
+    @Getter
+    public static final class SensitiveOperationKnowledgeView {
+        private final boolean knowledgeVerified;
+
+        public SensitiveOperationKnowledgeView(boolean knowledgeVerified) {
+            this.knowledgeVerified = knowledgeVerified;
+        }
     }
 
     /**

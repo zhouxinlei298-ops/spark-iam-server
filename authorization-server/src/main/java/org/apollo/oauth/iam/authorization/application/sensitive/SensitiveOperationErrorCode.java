@@ -56,7 +56,17 @@ public enum SensitiveOperationErrorCode {
      * 总开关关闭（spark-iam.sensitive-operation.enabled=false）：挑战链与执行端全链路豁免，
      * 前端捕获后跳过弹窗直接执行（0013 方案 §4）。
      */
-    SENSITIVE_OPERATION_DISABLED(403);
+    SENSITIVE_OPERATION_DISABLED(403),
+
+    /**
+     * 知识步密码错误（响应携带剩余尝试次数；与验证码错误共享 5 次预算，0013 方案 §3.4）。
+     */
+    SENSITIVE_OPERATION_KNOWLEDGE_INVALID(400),
+
+    /**
+     * 按所选方法计算需要知识步且本挑战尚未完成（流程前置，不焚挑战不计次数，0013 方案 §3.6）。
+     */
+    SENSITIVE_OPERATION_KNOWLEDGE_REQUIRED(403);
 
     private final int httpStatus;
 
