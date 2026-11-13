@@ -167,11 +167,15 @@ class SensitiveOperationRedisLocalE2ETest {
         lenient().when(identityProvider.requiredClientId()).thenReturn(CLIENT_ID);
         CurrentTenantProvider currentTenantProvider = mock(CurrentTenantProvider.class);
         lenient().when(currentTenantProvider.currentTenantId()).thenReturn(WORK_TENANT);
+        org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties
+                sensitiveProperties =
+                new org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties();
         challengeService = new SensitiveOperationChallengeService(challengeStore, evidenceTracker,
                 policy, adapter, factorService, auditPublisher, identityProvider,
-                currentTenantProvider, (type, reference) -> java.util.Optional.empty(), Clock.systemUTC());
+                currentTenantProvider, (type, reference) -> java.util.Optional.empty(),
+                sensitiveProperties::isEnabled, Clock.systemUTC());
         guard = new SensitiveOperationGuard(adapter, evidenceTracker, auditPublisher,
-                identityProvider, currentTenantProvider, policy, true);
+                identityProvider, currentTenantProvider, policy, sensitiveProperties::isEnabled);
 
         lenient().when(factorService.availablePossessionMethods(eq(HOME_TENANT), anyLong()))
                 .thenReturn(new LinkedHashSet<>(java.util.Arrays.asList("TOTP", "WEBAUTHN")));

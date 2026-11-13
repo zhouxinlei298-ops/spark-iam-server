@@ -14,6 +14,7 @@ import com.github.sparkzxl.iam.webauthn.WebAuthnCeremonyService;
 import com.github.sparkzxl.iam.webauthn.WebAuthnVerificationMethodHandler;
 import java.time.Clock;
 import org.apollo.oauth.iam.authorization.application.port.WebAuthnRelyingPartyPort;
+import org.apollo.oauth.iam.authorization.application.port.SensitiveOperationSwitchPort;
 import org.apollo.oauth.iam.authorization.application.sensitive.ApolloSensitiveOperationConfirmationAdapter;
 import org.apollo.oauth.iam.authorization.application.sensitive.ApolloSensitiveOperationPolicy;
 import org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationAuditPublisher;
@@ -200,6 +201,19 @@ public class ApolloSensitiveOperationConfiguration {
                         .orElseThrow(() -> new IllegalArgumentException(
                                 "webauthn rp configuration is unavailable")));
         return () -> handler;
+    }
+
+    /**
+     * 敏感操作总开关端口：方法引用直连 properties 实例，ConfigurationPropertiesRebinder
+     * 热重绑后返回新值（0013 §4，验收含「不重启生效」）。
+     *
+     * @param properties 步进配置
+     * @return 总开关端口
+     */
+    @Bean
+    @ConditionalOnMissingBean(SensitiveOperationSwitchPort.class)
+    public SensitiveOperationSwitchPort sensitiveOperationSwitchPort(SensitiveOperationProperties properties) {
+        return properties::isEnabled;
     }
 
     /**

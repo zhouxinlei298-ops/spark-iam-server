@@ -12,6 +12,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.iam.authorization.application.exception.SensitiveOperationException;
 import org.apollo.oauth.iam.authorization.application.port.AdminAuthenticatedIdentityProvider;
+import org.apollo.oauth.iam.authorization.application.port.SensitiveOperationSwitchPort;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
@@ -81,6 +83,7 @@ public class SensitiveOperationChallengeService {
     private final AdminAuthenticatedIdentityProvider identityProvider;
     private final CurrentTenantProvider currentTenantProvider;
     private final SensitiveOperationTargetLabelProvider targetLabelProvider;
+    private final SensitiveOperationSwitchPort operationSwitch;
     private final Clock clock;
 
     /**
@@ -95,6 +98,7 @@ public class SensitiveOperationChallengeService {
      * @param identityProvider     管理面身份端口
      * @param currentTenantProvider 工作租户端口
      * @param targetLabelProvider  操作目标展示标签端口（摘要信任锚）
+     * @param operationSwitch      总开关端口（调用期读取，Nacos 热重绑免重启）
      * @param clock                时钟
      */
     public SensitiveOperationChallengeService(SensitiveOperationChallengeStore challengeStore,
@@ -106,6 +110,7 @@ public class SensitiveOperationChallengeService {
                                               AdminAuthenticatedIdentityProvider identityProvider,
                                               CurrentTenantProvider currentTenantProvider,
                                               SensitiveOperationTargetLabelProvider targetLabelProvider,
+                                              SensitiveOperationSwitchPort operationSwitch,
                                               Clock clock) {
         this.challengeStore = challengeStore;
         this.evidenceTracker = evidenceTracker;
@@ -116,6 +121,7 @@ public class SensitiveOperationChallengeService {
         this.identityProvider = identityProvider;
         this.currentTenantProvider = currentTenantProvider;
         this.targetLabelProvider = targetLabelProvider;
+        this.operationSwitch = operationSwitch;
         this.clock = clock == null ? Clock.systemUTC() : clock;
     }
 
@@ -133,6 +139,14 @@ public class SensitiveOperationChallengeService {
                                                            String operationReference,
                                                            Map<String, String> params,
                                                            String preferredMethod) {
+        if (!operationSwitch.enabled()) {
+            // 总开关关闭（0013 §4）：最前置短路，不出 REJECTED 审计、不计创建限流（D1），
+            // 也不触达任何 Redis 脚本（生产集群 Proxy 下 CROSSSLOT 随之不可能触发）。
+            log.info("Sensitive operation chain is disabled, short-circuiting challenge creation: {}",
+                    operationTypeName);
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_DISABLED,
+                    "sensitive operation is disabled");
+        }
         SensitiveOperationType type = SensitiveOperationType.parse(operationTypeName);
         if (type == null) {
             throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
@@ -277,6 +291,12 @@ public class SensitiveOperationChallengeService {
      */
     public SensitiveOperationVerifyView verifyChallenge(String challengeId, String method,
                                                         String code, String assertionJson) {
+        if (!operationSwitch.enabled()) {
+            // 总开关关闭：存量在途挑战一并短路，杜绝「关开关瞬间旧挑战 mint 证据」（0013 §4.2）。
+            log.info("Sensitive operation chain is disabled, short-circuiting challenge verification");
+            throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_DISABLED,
+                    "sensitive operation is disabled");
+        }
         if (challengeId == null || challengeId.trim().isEmpty()) {
             throw new SensitiveOperationException(SensitiveOperationErrorCode.SENSITIVE_OPERATION_INVALID_REQUEST,
                     "challenge id is required");

@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import com.github.sparkzxl.iam.core.context.TenantId;
@@ -24,6 +25,7 @@ import java.util.Optional;
 import org.apollo.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.apollo.oauth.iam.authorization.application.exception.SensitiveOperationException;
 import org.apollo.oauth.iam.authorization.application.port.AdminAuthenticatedIdentityProvider;
+import org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties;
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +44,7 @@ class SensitiveOperationGuardTest {
     private SensitiveOperationEvidenceTracker evidenceTracker;
     private SensitiveOperationAuditPublisher auditPublisher;
     private ApolloSensitiveOperationPolicy policy;
+    private SensitiveOperationProperties properties;
     private SensitiveOperationGuard guard;
     @BeforeEach
     void setUp() {
@@ -54,8 +57,9 @@ class SensitiveOperationGuardTest {
         policy = mock(ApolloSensitiveOperationPolicy.class);
         lenient().when(policy.currentVersion())
                 .thenReturn(ApolloSensitiveOperationPolicy.POLICY_VERSION);
+        properties = new SensitiveOperationProperties();
         guard = new SensitiveOperationGuard(confirmationAdapter, evidenceTracker, auditPublisher,
-                identityProvider, currentTenantProvider, policy, true);
+                identityProvider, currentTenantProvider, policy, properties::isEnabled);
         AuthenticatedIdentity identity = new AuthenticatedIdentity(
                 new IdentityPrincipal(SUBJECT, "alice", "Alice", null, HOME_TENANT,
                         Collections.emptyMap()), Collections.emptySet(), Instant.now(),
@@ -144,6 +148,37 @@ class SensitiveOperationGuardTest {
                 eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString());
         guard.reportExecution(ticket, false);
         verify(auditPublisher).executed(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
-                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq(false));
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq(false), eq(false));
+    }
+
+    @Test
+    void disabledFlagSkipsEvidenceConsumptionAndMarksBypassTicket() {
+        properties.setEnabled(false);
+
+        SensitiveOperationExecutionTicket ticket =
+                guard.requireExecutionPermission(SensitiveOperationType.SQL_WORK_ORDER_EXECUTE.name(),
+                        "WO-1", params());
+
+        // 豁免执行：不消费框架证据、不出 REJECTED 审计；票据带 bypass 标记（0013 D7）。
+        verify(confirmationAdapter, never()).consumeForExecution(any(TenantId.class), anyString(),
+                anyString(), anyString(), anyString());
+        verify(auditPublisher, never()).rejected(anyString(), anyString(), anyString(), anyString(),
+                anyString(), anyString(), anyString());
+        assertTrue(ticket.isBypassExecution());
+
+        guard.reportExecution(ticket, true);
+        verify(auditPublisher).executed(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
+                eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString(), eq(true), eq(true));
+    }
+
+    @Test
+    void enabledFlagKeepsEnforceOnlyRejection() {
+        when(confirmationAdapter.consumeForExecution(any(TenantId.class), anyString(), anyString(),
+                anyString(), anyString())).thenReturn(Optional.empty());
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> guard.requireExecutionPermission(SensitiveOperationType.SQL_WORK_ORDER_EXECUTE.name(),
+                        "WO-1", params()));
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_REQUIRED,
+                exception.getErrorCode());
     }
 }

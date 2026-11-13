@@ -88,9 +88,12 @@ class SensitiveOperationP0GuardCoverageTest {
         when(identityProvider.requiredClientId()).thenReturn("master");
         currentTenantProvider = mock(CurrentTenantProvider.class);
         when(currentTenantProvider.currentTenantId()).thenReturn("master");
+        org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties
+                properties =
+                new org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties();
         guard = new SensitiveOperationGuard(adapter, tracker,
                 mock(SensitiveOperationAuditPublisher.class), identityProvider,
-                currentTenantProvider, mock(ApolloSensitiveOperationPolicy.class), true);
+                currentTenantProvider, mock(ApolloSensitiveOperationPolicy.class), properties::isEnabled);
     }
 
     private static ApplicationVO applicationVO(long id, String appId) {

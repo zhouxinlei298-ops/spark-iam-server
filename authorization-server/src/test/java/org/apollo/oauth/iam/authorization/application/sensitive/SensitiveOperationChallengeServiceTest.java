@@ -59,6 +59,7 @@ class SensitiveOperationChallengeServiceTest {
     private AdminAuthenticatedIdentityProvider identityProvider;
     private CurrentTenantProvider currentTenantProvider;
     private SensitiveOperationTargetLabelProvider targetLabelProvider;
+    private org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties properties;
     private SensitiveOperationChallengeService service;
 
     @BeforeEach
@@ -77,9 +78,11 @@ class SensitiveOperationChallengeServiceTest {
         currentTenantProvider = mock(CurrentTenantProvider.class);
         targetLabelProvider = mock(SensitiveOperationTargetLabelProvider.class);
         lenient().when(targetLabelProvider.label(any(), anyString())).thenReturn(Optional.empty());
+        properties = new org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties();
         service = new SensitiveOperationChallengeService(challengeStore, evidenceTracker, policy,
                 confirmationAdapter, factorService, auditPublisher, identityProvider,
-                currentTenantProvider, targetLabelProvider, Clock.fixed(NOW, ZoneOffset.UTC));
+                currentTenantProvider, targetLabelProvider, properties::isEnabled,
+                Clock.fixed(NOW, ZoneOffset.UTC));
         lenient().when(identityProvider.requiredIdentity()).thenReturn(identity());
         lenient().when(identityProvider.requiredClientId()).thenReturn(CLIENT_ID);
         lenient().when(currentTenantProvider.currentTenantId()).thenReturn(WORK_TENANT);
@@ -405,5 +408,41 @@ class SensitiveOperationChallengeServiceTest {
                 new IdentityPrincipal(SUBJECT, "alice", "Alice", null, HOME_TENANT,
                         Collections.emptyMap()), Collections.emptySet(), NOW.minusSeconds(60),
                 Collections.singletonMap("amr", java.util.Arrays.asList("pwd")));
+    }
+
+    /**
+     * 0013 §4.2：总开关关闭时挑战创建最前置短路——不出 REJECTED 审计、不计创建限流、
+     * 不触达任何 Redis 脚本（生产集群 Proxy 下 CROSSSLOT 不再可能触发）。
+     */
+    @Test
+    void createShortCircuitsWithDisabledWhenSwitchIsOff() {
+        properties.setEnabled(false);
+
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> service.createChallenge("SQL_WORK_ORDER_EXECUTE", "WO-1", params(), null));
+
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_DISABLED,
+                exception.getErrorCode());
+        verify(auditPublisher, never()).rejected(anyString(), anyString(), anyString(),
+                anyString(), anyString(), anyString(), anyString());
+        verify(challengeStore, never()).tryAcquireCreateQuota(anyString(), anyInt(), anyLong());
+        verify(challengeStore, never()).save(any());
+    }
+
+    /**
+     * 0013 §4.2：总开关关闭时验证入口同样短路，存量在途挑战一并作废语义。
+     */
+    @Test
+    void verifyShortCircuitsWithDisabledWhenSwitchIsOff() {
+        properties.setEnabled(false);
+
+        SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
+                () -> service.verifyChallenge("challenge-1", "TOTP", "123456", null));
+
+        assertEquals(SensitiveOperationErrorCode.SENSITIVE_OPERATION_DISABLED,
+                exception.getErrorCode());
+        verify(auditPublisher, never()).rejected(anyString(), anyString(), anyString(),
+                anyString(), anyString(), anyString(), anyString());
+        verify(challengeStore, never()).find(anyString(), anyString(), anyString());
     }
 }

@@ -216,8 +216,8 @@ public class GlobalExceptionHandler implements Ordered {
     /**
      * 将敏感操作步进验证异常映射为稳定错误码与对应 HTTP 状态。
      *
-     * <p>状态映射由 {@code SensitiveOperationErrorCode} 声明：403（缺证据/无因子/ACR 不可达）、
-     * 400（码错/请求非法）、410（挑战失效）、429（限流）、503（短信通道不可用）。
+     * <p>状态映射由 {@code SensitiveOperationErrorCode} 声明：403（缺证据/无因子/ACR 不可达/
+     * 总开关关闭）、400（码错/请求非法）、410（挑战失效）、429（限流）、503（短信通道不可用）。
      * 附加数据（如剩余尝试次数）进入信封 result 供前端分支。</p>
      *
      * @param exception 敏感操作异常

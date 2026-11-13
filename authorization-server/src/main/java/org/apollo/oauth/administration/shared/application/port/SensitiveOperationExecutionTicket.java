@@ -17,9 +17,10 @@ public final class SensitiveOperationExecutionTicket {
     private final String subject;
     private final String clientId;
     private final String policyVersion;
+    private final boolean bypassExecution;
 
     /**
-     * 创建执行凭据。
+     * 创建执行凭据（默认经完整 step-up 验证，非豁免执行）。
      *
      * @param operationType      场景名
      * @param operationReference 操作引用
@@ -31,12 +32,29 @@ public final class SensitiveOperationExecutionTicket {
     public SensitiveOperationExecutionTicket(String operationType, String operationReference,
                                              String workTenant, String subject, String clientId,
                                              String policyVersion) {
+        this(operationType, operationReference, workTenant, subject, clientId, policyVersion, false);
+    }
+
+    /**
+     * 创建执行凭据。
+     *
+     * @param bypassExecution 总开关豁免执行标记（spark-iam.sensitive-operation.enabled=false
+     *                        时跳过证据消费直接放行，EXECUTED 审计据此标记事后可辨识，0013 D7）
+     */
+    public SensitiveOperationExecutionTicket(String operationType, String operationReference,
+                                             String workTenant, String subject, String clientId,
+                                             String policyVersion, boolean bypassExecution) {
         this.operationType = operationType;
         this.operationReference = operationReference;
         this.workTenant = workTenant;
         this.subject = subject;
         this.clientId = clientId;
         this.policyVersion = policyVersion;
+        this.bypassExecution = bypassExecution;
+    }
+
+    public boolean isBypassExecution() {
+        return bypassExecution;
     }
 
     public String getOperationType() {

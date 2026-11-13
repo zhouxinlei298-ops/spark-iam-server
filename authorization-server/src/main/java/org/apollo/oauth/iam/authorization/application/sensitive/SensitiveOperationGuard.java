@@ -10,8 +10,9 @@ import org.apollo.oauth.administration.shared.application.port.SensitiveOperatio
 import org.apollo.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import org.apollo.oauth.iam.authorization.application.exception.SensitiveOperationException;
 import org.apollo.oauth.iam.authorization.application.port.AdminAuthenticatedIdentityProvider;
+import org.apollo.oauth.iam.authorization.application.port.SensitiveOperationSwitchPort;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
@@ -37,7 +38,7 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
     private final AdminAuthenticatedIdentityProvider identityProvider;
     private final CurrentTenantProvider currentTenantProvider;
     private final ApolloSensitiveOperationPolicy policy;
-    private final boolean enforcementEnabled;
+    private final SensitiveOperationSwitchPort operationSwitch;
 
     /**
      * 创建执行守卫。
@@ -48,6 +49,7 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
      * @param identityProvider      管理面身份端口
      * @param currentTenantProvider 工作租户端口
      * @param policy                敏感操作策略（版本线性化点）
+     * @param operationSwitch       总开关端口（调用期读取，Nacos 热重绑免重启）
      */
     public SensitiveOperationGuard(ApolloSensitiveOperationConfirmationAdapter confirmationAdapter,
                                    SensitiveOperationEvidenceTracker evidenceTracker,
@@ -55,15 +57,14 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
                                    AdminAuthenticatedIdentityProvider identityProvider,
                                    CurrentTenantProvider currentTenantProvider,
                                    ApolloSensitiveOperationPolicy policy,
-                                   @Value("${spark-iam.sensitive-operation.enabled:true}")
-                                   boolean enforcementEnabled) {
+                                   SensitiveOperationSwitchPort operationSwitch) {
         this.confirmationAdapter = confirmationAdapter;
         this.evidenceTracker = evidenceTracker;
         this.auditPublisher = auditPublisher;
         this.identityProvider = identityProvider;
         this.currentTenantProvider = currentTenantProvider;
         this.policy = policy;
-        this.enforcementEnabled = enforcementEnabled;
+        this.operationSwitch = operationSwitch;
     }
 
     /**
@@ -88,10 +89,12 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
                     "sensitive operation parameters are invalid", exception, null);
         }
         AuthenticatedIdentity identity = identityProvider.requiredIdentity();
-        if (!enforcementEnabled) {
-            // 显式豁免（如开发环境）：跳过证据消费，直接放行执行；默认 true（fail-closed）。
-            return ticket(type, reference, currentTenantProvider.currentTenantId(),
-                    identity.principal().subject(), identityProvider.requiredClientId(), policy.currentVersion());
+        if (!operationSwitch.enabled()) {
+            // 显式运维豁免（0013 §4）：跳过证据消费，直接放行执行；默认 true（fail-closed）。
+            // 票据带 bypass 标记，EXECUTED 审计据此标注豁免执行（D7）。
+            return new SensitiveOperationExecutionTicket(type.name(), reference,
+                    currentTenantProvider.currentTenantId(), identity.principal().subject(),
+                    identityProvider.requiredClientId(), policy.currentVersion(), true);
         }
         String homeTenant = identity.principal().tenantId();
         String subject = identity.principal().subject();
@@ -129,7 +132,7 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
         }
         auditPublisher.executed(ticket.getWorkTenant(), ticket.getSubject(), ticket.getClientId(),
                 ticket.getOperationType(), ticket.getOperationReference(),
-                ticket.getPolicyVersion(), succeeded);
+                ticket.getPolicyVersion(), succeeded, ticket.isBypassExecution());
     }
 
     private String rejectionReason(String homeTenant, String subject, String operationType,

@@ -50,7 +50,13 @@ public enum SensitiveOperationErrorCode {
     /**
      * SMS 发送失败（通道故障/欠费），创建 fail-closed（B8）。
      */
-    SENSITIVE_OPERATION_SMS_UNAVAILABLE(503);
+    SENSITIVE_OPERATION_SMS_UNAVAILABLE(503),
+
+    /**
+     * 总开关关闭（spark-iam.sensitive-operation.enabled=false）：挑战链与执行端全链路豁免，
+     * 前端捕获后跳过弹窗直接执行（0013 方案 §4）。
+     */
+    SENSITIVE_OPERATION_DISABLED(403);
 
     private final int httpStatus;
 

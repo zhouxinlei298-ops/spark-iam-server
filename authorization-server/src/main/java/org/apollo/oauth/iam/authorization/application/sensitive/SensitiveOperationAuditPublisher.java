@@ -105,9 +105,22 @@ public class SensitiveOperationAuditPublisher {
      */
     public void executed(String tenantId, String subject, String clientId, String operationType,
                          String operationReference, String policyVersion, boolean succeeded) {
+        executed(tenantId, subject, clientId, operationType, operationReference, policyVersion,
+                succeeded, false);
+    }
+
+    /**
+     * 发布证据消费与执行事件（总开关豁免执行带 bypass 标记，0013 D7）。
+     *
+     * @param bypass 豁免执行（spark-iam.sensitive-operation.enabled=false）：POLICY_DECISION
+     *               记 EXECUTION_BYPASSED，事后审计可辨识「未经验证直接执行」
+     */
+    public void executed(String tenantId, String subject, String clientId, String operationType,
+                         String operationReference, String policyVersion, boolean succeeded,
+                         boolean bypass) {
         publish(EXECUTED, succeeded ? IamAuditEventResult.SUCCESS : IamAuditEventResult.FAILURE,
                 tenantId, subject, clientId, operationType, operationReference, policyVersion,
-                null, null);
+                null, null, bypass);
     }
 
     /**
@@ -124,13 +137,21 @@ public class SensitiveOperationAuditPublisher {
     public void rejected(String tenantId, String subject, String clientId, String operationType,
                          String operationReference, String policyVersion, String reason) {
         publish(REJECTED, IamAuditEventResult.DENIED, tenantId, subject, clientId, operationType,
-                operationReference, policyVersion, reason, null);
+                operationReference, policyVersion, reason, null, false);
     }
 
     private void publish(IamAuditEventType type, IamAuditEventResult result, String tenantId,
                          String subject, String clientId, String operationType,
                          String operationReference, String policyVersion, String reason,
                          String achievedAcr) {
+        publish(type, result, tenantId, subject, clientId, operationType, operationReference,
+                policyVersion, reason, achievedAcr, false);
+    }
+
+    private void publish(IamAuditEventType type, IamAuditEventResult result, String tenantId,
+                         String subject, String clientId, String operationType,
+                         String operationReference, String policyVersion, String reason,
+                         String achievedAcr, boolean bypass) {
         try {
             IamAuditEvent.Builder builder = IamAuditEvent.builder(type, result)
                     .tenantId(TenantId.of(tenantId))
@@ -146,6 +167,9 @@ public class SensitiveOperationAuditPublisher {
             }
             if (achievedAcr != null) {
                 builder.attribute(IamAuditAttribute.POLICY_DECISION, achievedAcr);
+            }
+            if (bypass) {
+                builder.attribute(IamAuditAttribute.POLICY_DECISION, "EXECUTION_BYPASSED");
             }
             auditEventPublisher.publish(builder.build());
         } catch (RuntimeException exception) {

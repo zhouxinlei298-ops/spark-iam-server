@@ -82,6 +82,12 @@ class ApolloSensitiveOperationClosureTest {
                     assertNull(context.getStartupFailure());
                     assertNotNull(context.getBean(ApolloSensitiveOperationConfirmationAdapter.class));
                     assertNotNull(context.getBean(SensitiveOperationConfirmationService.class));
+                    // 0013 §4：总开关端口随装配提供，默认 fail-closed（enabled=true）。
+                    assertNotNull(context.getBean(
+                            org.apollo.oauth.iam.authorization.application.port.SensitiveOperationSwitchPort.class));
+                    assertTrue(context.getBean(
+                                    org.apollo.oauth.iam.authorization.application.port.SensitiveOperationSwitchPort.class)
+                            .enabled());
                 });
     }
 
@@ -257,6 +263,12 @@ class ApolloSensitiveOperationClosureTest {
         @Bean
         com.github.sparkzxl.iam.server.adaptive.AdaptiveAuthenticationPolicy hostAdaptivePolicy() {
             return request -> null;
+        }
+
+        @Bean
+        org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties
+        sensitiveOperationProperties() {
+            return new org.apollo.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties();
         }
     }
 }
