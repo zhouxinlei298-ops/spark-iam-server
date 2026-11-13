@@ -34,8 +34,14 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 public class RedisSensitiveOperationChallengeStore implements SensitiveOperationChallengeStore {
 
     private static final String PREFIX = OauthConstant.AUTHORIZATION_CACHE_PREFIX + "sensitive-op:";
-    private static final String CHALLENGE_KEY = PREFIX + "challenge:%s:%s:%s";
-    private static final String ACTIVE_INDEX_KEY = PREFIX + "active:%s:%s:%s:%s";
+    /**
+     * 挑战族键统一携带 {tenant:subject} hash tag（0013 §13/D9）：挑战、尝试计数、活跃索引
+     * 同槽，Redis Cluster 下多键脚本不再 CROSSSLOT；主体索引集（跨租户作废语义，B7）不进 tag，
+     * 维护移 Java 侧尽力而为，缺失由 TTL 兜底。键名变更：部署后在途挑战（≤5 分钟 TTL）自然
+     * 过渡，无迁移脚本。
+     */
+    private static final String CHALLENGE_KEY = PREFIX + "challenge:{%s:%s}:%s";
+    private static final String ACTIVE_INDEX_KEY = PREFIX + "active:{%s:%s}:%s:%s";
     private static final String ATTEMPTS_SUFFIX = ":attempts";
     private static final String SUBJECT_CHALLENGES_KEY = PREFIX + "subject-challenges:%s";
     private static final String CREATE_RATE_KEY = PREFIX + "create-rate:%s";
@@ -69,19 +75,35 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
     @Override
     public void save(SensitiveOperationChallenge challenge) {
         long ttlMillis = ttlMillis(challenge);
-        String challengeKey = challengeKey(challenge.getTenantId(), challenge.getSubject(),
-                challenge.getChallengeId());
-        String activeIndexKey = activeIndexKey(challenge.getTenantId(), challenge.getSubject(),
+        String tenantId = challenge.getTenantId();
+        String subject = challenge.getSubject();
+        String challengeKey = challengeKey(tenantId, subject, challenge.getChallengeId());
+        String activeIndexKey = activeIndexKey(tenantId, subject,
                 challenge.getOperationType(), challenge.getOperationReference());
-        String subjectKey = subjectChallengesKey(challenge.getSubject());
+        // 两段式（0013 §13.1）：Java 先读活跃索引取旧挑战 id，旧挑战/旧尝试键以显式 KEYS
+        // 传入（消灭 ARGV 拼键）；脚本内以 GET active == ARGV[4] 做 CAS——并发双建时不删旧键、
+        // 照常落新，孤儿键由 5 分钟 TTL 兜底。
+        String oldChallengeId;
         try {
-            redisTemplate.execute(SAVE_SCRIPT,
-                    java.util.Arrays.asList(activeIndexKey, challengeKey, subjectKey),
+            oldChallengeId = redisTemplate.opsForValue().get(activeIndexKey);
+        } catch (RuntimeException ex) {
+            throw new IllegalStateException("unable to read sensitive operation active index", ex);
+        }
+        java.util.List<String> keys = oldChallengeId == null
+                ? java.util.Arrays.asList(activeIndexKey, challengeKey)
+                : java.util.Arrays.asList(activeIndexKey, challengeKey,
+                        challengeKey(tenantId, subject, oldChallengeId),
+                        challengeKey(tenantId, subject, oldChallengeId) + ATTEMPTS_SUFFIX);
+        try {
+            redisTemplate.execute(SAVE_SCRIPT, keys,
                     serialize(challenge), Long.toString(ttlMillis), challenge.getChallengeId(),
-                    challengeKeyPrefix(challenge.getTenantId(), challenge.getSubject()));
+                    oldChallengeId == null ? "" : oldChallengeId);
         } catch (RuntimeException ex) {
             throw new IllegalStateException("unable to persist sensitive operation challenge", ex);
         }
+        // 主体索引集维护移 Java（§13.1）：SADD+PEXPIRE 尽力而为，最坏漏一条作废由
+        // 挑战键租户绑定 + TTL 兜底；B7 subject-only 契约不动。
+        addToSubjectIndex(subject, challengeKey, ttlMillis);
     }
 
     /**
@@ -117,13 +139,18 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
         try {
             attempts = redisTemplate.execute(FAILED_ATTEMPT_SCRIPT,
                     java.util.Arrays.asList(challengeKey + ATTEMPTS_SUFFIX, challengeKey,
-                            activeIndexKey, subjectChallengesKey(subject)),
+                            activeIndexKey),
                     Integer.toString(maxAttempts),
                     Long.toString(Duration.ofMinutes(10).toMillis()));
         } catch (RuntimeException ex) {
             throw new IllegalStateException("unable to record sensitive operation attempt", ex);
         }
-        return attempts == null ? 0 : attempts.intValue();
+        int current = attempts == null ? 0 : attempts.intValue();
+        if (current >= maxAttempts) {
+            // 超限作废：主体索引集维护移 Java（0013 §13.1，尽力而为，TTL 兜底）。
+            removeFromSubjectIndex(subject, challengeKey);
+        }
+        return current;
     }
 
     /**
@@ -143,9 +170,13 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
         try {
             value = redisTemplate.execute(CONSUME_SCRIPT,
                     java.util.Arrays.asList(challengeKey, activeIndexKey,
-                            challengeKey + ATTEMPTS_SUFFIX, subjectChallengesKey(subject)));
+                            challengeKey + ATTEMPTS_SUFFIX));
         } catch (RuntimeException ex) {
             throw new IllegalStateException("unable to consume sensitive operation challenge", ex);
+        }
+        if (value != null) {
+            // 成功即焚：主体索引集维护移 Java（0013 §13.1，尽力而为）。
+            removeFromSubjectIndex(subject, challengeKey);
         }
         return deserialize(value);
     }
@@ -349,6 +380,33 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
         return String.format(SUBJECT_CHALLENGES_KEY, subject);
     }
 
+    /**
+     * 主体索引集维护（0013 §13.1 移 Java）：SADD+PEXPIRE(TTL+60s) 尽力而为；
+     * 失败只告警——挑战键租户绑定 + TTL 兜底，不阻断保存主流程。
+     */
+    private void addToSubjectIndex(String subject, String challengeKey, long ttlMillis) {
+        try {
+            String subjectKey = subjectChallengesKey(subject);
+            redisTemplate.opsForSet().add(subjectKey, challengeKey);
+            redisTemplate.expire(subjectKey, Duration.ofMillis(ttlMillis + 60_000));
+        } catch (RuntimeException ex) {
+            log.warn("Failed to index sensitive operation challenge for subject {}: {}",
+                    subject, ex.getMessage());
+        }
+    }
+
+    /**
+     * 主体索引集成员清理（尽力而为）：成员缺失/键已过期均为幂等 no-op。
+     */
+    private void removeFromSubjectIndex(String subject, String challengeKey) {
+        try {
+            redisTemplate.opsForSet().remove(subjectChallengesKey(subject), challengeKey);
+        } catch (RuntimeException ex) {
+            log.warn("Failed to remove sensitive operation challenge index for subject {}: {}",
+                    subject, ex.getMessage());
+        }
+    }
+
     private static String digest(String value) {
         try {
             byte[] hash = java.security.MessageDigest.getInstance("SHA-256")
@@ -363,24 +421,32 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
         }
     }
 
+    /**
+     * SAVE 两段式 CAS（0013 §13.1/D9）：全部键位显式 KEYS、无 ARGV 拼键。
+     *
+     * <p>KEYS=[活跃索引, 新挑战键(, 旧挑战键, 旧尝试键)]，ARGV=[新 JSON, TTL 毫秒,
+     * 新挑战 id, 期望旧 id]；脚本内 {@code GET active == ARGV[4]} 命中才删旧两键（CAS），
+     * 并发双建时照常落新、不删旧键，孤儿键由 TTL 兜底；主体索引集 SADD/PEXPIRE 移 Java。</p>
+     */
     private static DefaultRedisScript<Long> saveScript() {
         DefaultRedisScript<Long> script = new DefaultRedisScript<>();
         script.setResultType(Long.class);
         script.setScriptText(
-                "local old = redis.call('GET', KEYS[1]); "
-                        + "if old then "
-                        + "redis.call('DEL', ARGV[4] .. old); "
-                        + "redis.call('DEL', ARGV[4] .. old .. ':attempts'); "
-                        + "redis.call('SREM', KEYS[3], ARGV[4] .. old); "
+                "local active = redis.call('GET', KEYS[1]); "
+                        + "if active and #KEYS > 3 and active == ARGV[4] then "
+                        + "redis.call('DEL', KEYS[3]); "
+                        + "redis.call('DEL', KEYS[4]); "
                         + "end; "
                         + "redis.call('SET', KEYS[2], ARGV[1], 'PX', ARGV[2]); "
                         + "redis.call('SET', KEYS[1], ARGV[3], 'PX', ARGV[2]); "
-                        + "redis.call('SADD', KEYS[3], KEYS[2]); "
-                        + "redis.call('PEXPIRE', KEYS[3], tonumber(ARGV[2]) + 60000); "
                         + "return 1;");
         return script;
     }
 
+    /**
+     * CONSUME 原子焚毁（0013 §13.1）：挑战/活跃索引/尝试键同 {tenant:subject} 槽全显式；
+     * 主体索引集 SREM 移 Java。
+     */
     private static DefaultRedisScript<String> consumeScript() {
         DefaultRedisScript<String> script = new DefaultRedisScript<>();
         script.setResultType(String.class);
@@ -390,11 +456,14 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
                         + "redis.call('DEL', KEYS[1]); "
                         + "redis.call('DEL', KEYS[2]); "
                         + "redis.call('DEL', KEYS[3]); "
-                        + "redis.call('SREM', KEYS[4], KEYS[1]); "
                         + "return value;");
         return script;
     }
 
+    /**
+     * FAILED_ATTEMPT 计次作废（0013 §13.1）：尝试键 INCR+PEXPIRE，达上限焚挑战+活跃索引；
+     * 主体索引集 SREM 移 Java。
+     */
     private static DefaultRedisScript<Long> failedAttemptScript() {
         DefaultRedisScript<Long> script = new DefaultRedisScript<>();
         script.setResultType(Long.class);
@@ -404,7 +473,6 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
                         + "if current >= tonumber(ARGV[1]) then "
                         + "redis.call('DEL', KEYS[2]); "
                         + "redis.call('DEL', KEYS[3]); "
-                        + "redis.call('SREM', KEYS[4], KEYS[2]); "
                         + "end; "
                         + "return current;");
         return script;
@@ -412,7 +480,7 @@ public class RedisSensitiveOperationChallengeStore implements SensitiveOperation
 
     /**
      * 单键 CAS：仅操作挑战键一个 key（Redis Cluster 天然安全，0013 §3.4）。
-     * 旧 JSON 与 ARGV 比对防与 attempt 作废脚本竞态；匹配则以剩余 TTL（PTTL）重写新值。
+     * 旧 JSON 与 ARGV 比对防与尝试作废脚本竞态；匹配则以剩余 TTL（PTTL）重写新值。
      */
     private static final DefaultRedisScript<String> MARK_KNOWLEDGE_SCRIPT = new DefaultRedisScript<>(
             "local current = redis.call('GET', KEYS[1]); "

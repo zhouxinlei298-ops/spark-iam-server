@@ -487,7 +487,7 @@ class SensitiveOperationRedisLocalE2ETest {
                 + "\"methods\":[\"TOTP\"],\"defaultMethod\":\"TOTP\",\"summary\":\"s\","
                 + "\"createdAt\":" + Instant.now().toEpochMilli() + ",\"expiresAt\":"
                 + Instant.now().plusSeconds(120).toEpochMilli() + "}";
-        redisTemplate.opsForValue().set(redisTemplateConnectorLegacyKey(), legacyJson,
+        redisTemplate.opsForValue().set(legacyChallengeKey(), legacyJson,
                 java.time.Duration.ofSeconds(120));
         Optional<org.apollo.oauth.iam.authorization.application.sensitive.SensitiveOperationChallenge>
                 legacy = challengeStore.find(WORK_TENANT, SUBJECT, "legacy-1");
@@ -499,13 +499,14 @@ class SensitiveOperationRedisLocalE2ETest {
                 after = challengeStore.find(WORK_TENANT, SUBJECT, "legacy-1");
         assertTrue(after.isPresent() && after.get().getKnowledgeVerifiedAt() != null);
         // 剩余 TTL 必须保留（非重置为完整窗口）。
-        Long pttl = redisTemplate.getExpire(redisTemplateConnectorLegacyKey(),
+        Long pttl = redisTemplate.getExpire(legacyChallengeKey(),
                 java.util.concurrent.TimeUnit.MILLISECONDS);
         assertTrue(pttl != null && pttl > 0 && pttl <= 120_000);
-        redisTemplate.delete(redisTemplateConnectorLegacyKey());
+        redisTemplate.delete(legacyChallengeKey());
     }
 
-    private String redisTemplateConnectorLegacyKey() {
-        return "spark_authorization:sensitive-op:challenge:master:" + SUBJECT + ":legacy-1";
+    private String legacyChallengeKey() {
+        // 0013 §13.1 起：挑战键携带 {tenant:subject} hash tag；旧格式 JSON 兼容指载荷形态。
+        return "spark_authorization:sensitive-op:challenge:{master:" + SUBJECT + "}:legacy-1";
     }
 }
