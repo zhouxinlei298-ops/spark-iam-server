@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -14,7 +15,6 @@ import org.apollo.oauth.iam.telemetry.domain.repository.SecurityAuditOutboxRepos
 import org.apollo.oauth.iam.telemetry.domain.repository.SecurityAuditRecordRepository;
 import org.apollo.oauth.iam.telemetry.infrastructure.entity.SecurityAuditOutbox;
 import org.apollo.oauth.iam.telemetry.infrastructure.entity.SecurityAuditRecord;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
  * @since 2026-08-15
  */
 @Service
-@ConditionalOnProperty(prefix = "spark-iam.security-audit", name = "enabled", havingValue = "true")
+@IamFeatureEnabled("security-audit")
 public class SecurityAuditOutboxDeliveryService {
 
     private static final ZoneId STORAGE_ZONE = ZoneId.systemDefault();

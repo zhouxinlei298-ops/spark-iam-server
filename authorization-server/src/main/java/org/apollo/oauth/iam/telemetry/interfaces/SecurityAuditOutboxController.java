@@ -1,13 +1,13 @@
 package org.apollo.oauth.iam.telemetry.interfaces;
 
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
+import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import org.apollo.oauth.iam.telemetry.application.model.SecurityAuditOutboxMetricsVO;
 import org.apollo.oauth.iam.telemetry.application.service.SecurityAuditOutboxMetricsService;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/admin/platform/security-audit-outbox")
-@ConditionalOnProperty(prefix = "spark-iam.security-audit", name = "enabled", havingValue = "true")
+@IamFeatureEnabled("security-audit")
 @Api(tags = {"平台安全审计Outbox观测"})
 public class SecurityAuditOutboxController {
 

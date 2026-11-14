@@ -1,11 +1,11 @@
 package org.apollo.oauth.iam.authorization.interfaces;
 
+import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import org.apollo.oauth.iam.authorization.application.service.InteractionCompletionQueryService;
 import org.apollo.oauth.iam.authorization.domain.model.InteractionCompletion;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/internal/interaction-completions")
-@ConditionalOnProperty(prefix = "spark-iam.interaction-completion", name = "enabled", havingValue = "true")
+@IamFeatureEnabled("interaction-completion")
 public class InteractionCompletionController {
 
     private final InteractionCompletionQueryService queryService;

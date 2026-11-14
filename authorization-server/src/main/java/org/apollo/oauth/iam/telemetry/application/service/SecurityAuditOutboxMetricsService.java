@@ -1,11 +1,11 @@
 package org.apollo.oauth.iam.telemetry.application.service;
 
+import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import org.apollo.oauth.iam.telemetry.application.model.SecurityAuditOutboxMetricsVO;
 import org.apollo.oauth.iam.telemetry.application.model.SecurityAuditOutboxStatus;
 import org.apollo.oauth.iam.telemetry.domain.repository.SecurityAuditOutboxRepository;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 /**
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
  * @since 2026-08-15
  */
 @Service
-@ConditionalOnProperty(prefix = "spark-iam.security-audit", name = "enabled", havingValue = "true")
+@IamFeatureEnabled("security-audit")
 public class SecurityAuditOutboxMetricsService {
 
     private static final DateTimeFormatter GENERATED_AT_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE_TIME;

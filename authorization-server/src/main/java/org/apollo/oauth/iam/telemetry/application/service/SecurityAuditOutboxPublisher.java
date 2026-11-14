@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.github.sparkzxl.iam.core.audit.IamAuditAttribute;
 import com.github.sparkzxl.iam.core.audit.IamAuditEvent;
 import com.github.sparkzxl.iam.core.audit.IamAuditEventPublisher;
+import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.LinkedHashMap;
@@ -12,7 +13,6 @@ import java.util.Map;
 import org.apollo.oauth.iam.telemetry.application.model.SecurityAuditOutboxStatus;
 import org.apollo.oauth.iam.telemetry.domain.repository.SecurityAuditOutboxRepository;
 import org.apollo.oauth.iam.telemetry.infrastructure.entity.SecurityAuditOutbox;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -29,7 +29,7 @@ import org.springframework.stereotype.Service;
  * @since 2026-08-15
  */
 @Service
-@ConditionalOnProperty(prefix = "spark-iam.security-audit", name = "enabled", havingValue = "true")
+@IamFeatureEnabled("security-audit")
 public class SecurityAuditOutboxPublisher implements IamAuditEventPublisher {
 
     private static final ZoneId STORAGE_ZONE = ZoneId.systemDefault();

@@ -2,9 +2,9 @@ package org.apollo.oauth.iam.authorization.infrastructure.config;
 
 import com.github.sparkzxl.iam.core.audit.IamAuditEventPublisher;
 import com.github.sparkzxl.iam.server.event.AuthorizationServerEventPublisher;
+import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import org.apollo.oauth.iam.authorization.infrastructure.event.ApolloRefreshTokenReplayAuditEventPublisher;
 import org.springframework.beans.factory.config.BeanPostProcessor;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -22,7 +22,7 @@ import org.springframework.context.annotation.Configuration;
  * @since 2026-09-12
  */
 @Configuration
-@ConditionalOnProperty(prefix = "spark-iam.security-audit", name = "enabled", havingValue = "true")
+@IamFeatureEnabled("security-audit")
 public class ApolloTokenReplayAuditConfiguration {
 
     /**

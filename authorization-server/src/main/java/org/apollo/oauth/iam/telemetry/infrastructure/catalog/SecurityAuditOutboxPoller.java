@@ -2,6 +2,7 @@ package org.apollo.oauth.iam.telemetry.infrastructure.catalog;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -17,7 +18,6 @@ import org.apollo.oauth.iam.telemetry.domain.repository.SecurityAuditOutboxRepos
 import org.apollo.oauth.iam.telemetry.infrastructure.config.SecurityAuditProperties;
 import org.apollo.oauth.iam.telemetry.infrastructure.entity.SecurityAuditOutbox;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -35,7 +35,7 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
-@ConditionalOnProperty(prefix = "spark-iam.security-audit", name = "enabled", havingValue = "true")
+@IamFeatureEnabled("security-audit")
 public class SecurityAuditOutboxPoller {
 
     private static final String METRIC_PREFIX = "apollo.iam_security_audit.outbox.";

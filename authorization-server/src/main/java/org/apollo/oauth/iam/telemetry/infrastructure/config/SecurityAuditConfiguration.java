@@ -1,6 +1,7 @@
 package org.apollo.oauth.iam.telemetry.infrastructure.config;
 
 import com.github.sparkzxl.iam.core.audit.IamAuditEventPublisher;
+import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import org.apollo.oauth.iam.telemetry.application.service.BffTenantSwitchSecurityAuditIngressService;
 import org.apollo.oauth.iam.telemetry.infrastructure.security.SecurityAuditReferenceHasher;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -18,7 +19,7 @@ import org.springframework.context.annotation.Configuration;
  * @since 2026-08-15
  */
 @Configuration
-@ConditionalOnProperty(prefix = "spark-iam.security-audit", name = "enabled", havingValue = "true")
+@IamFeatureEnabled("security-audit")
 @EnableConfigurationProperties(SecurityAuditProperties.class)
 public class SecurityAuditConfiguration {
 

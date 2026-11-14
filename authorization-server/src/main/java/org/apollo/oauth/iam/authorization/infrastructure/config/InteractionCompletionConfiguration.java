@@ -1,8 +1,8 @@
 package org.apollo.oauth.iam.authorization.infrastructure.config;
 
+import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import org.apollo.oauth.iam.authorization.application.service.InteractionCompletionQueryService;
 import org.apollo.oauth.iam.authorization.application.service.InteractionCompletionStore;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Configuration;
  * @since 2026-10-30
  */
 @Configuration
-@ConditionalOnProperty(prefix = "spark-iam.interaction-completion", name = "enabled", havingValue = "true")
+@IamFeatureEnabled("interaction-completion")
 @EnableConfigurationProperties(InteractionCompletionProperties.class)
 public class InteractionCompletionConfiguration {
 

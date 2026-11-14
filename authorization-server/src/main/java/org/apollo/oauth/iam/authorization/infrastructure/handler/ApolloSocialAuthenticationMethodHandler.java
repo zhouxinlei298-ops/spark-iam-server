@@ -7,9 +7,9 @@ import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.flow.FlowResult;
 import com.github.sparkzxl.iam.social.flow.SocialLoginFlow;
 import com.github.sparkzxl.iam.social.flow.SocialProtocolCompletion;
+import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import org.apollo.oauth.iam.authorization.infrastructure.AuthenticationEvidenceFactory;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
  * @since 2026-09-12 09:45:00
  */
 @Component
-@ConditionalOnProperty(prefix = "spark-iam", name = {"enabled", "social.enabled"}, havingValue = "true")
+@IamFeatureEnabled("social")
 public final class ApolloSocialAuthenticationMethodHandler implements SocialAuthenticationMethodHandler {
 
     private final ObjectProvider<SocialLoginFlow> socialLoginFlowProvider;

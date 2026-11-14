@@ -4,12 +4,12 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.sparkzxl.cache.redis.RedisOps;
+import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.oauth.iam.authorization.application.service.InteractionCompletionStore;
 import org.apollo.oauth.iam.authorization.domain.model.InteractionCompletion;
 import org.apollo.oauth.iam.authorization.infrastructure.config.InteractionCompletionProperties;
 import org.apollo.oauth.sharedkernel.oauth.CacheKeyDefinition;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
@@ -28,7 +28,7 @@ import java.util.Optional;
  */
 @Slf4j
 @Component
-@ConditionalOnProperty(prefix = "spark-iam.interaction-completion", name = "enabled", havingValue = "true")
+@IamFeatureEnabled("interaction-completion")
 @EnableConfigurationProperties(InteractionCompletionProperties.class)
 public class RedisInteractionCompletionStore implements InteractionCompletionStore {
 
