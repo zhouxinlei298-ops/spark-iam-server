@@ -4,7 +4,6 @@ import com.github.sparkzxl.iam.core.audit.IamAuditEventPublisher;
 import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import org.apollo.oauth.iam.telemetry.application.service.BffTenantSwitchSecurityAuditIngressService;
 import org.apollo.oauth.iam.telemetry.infrastructure.security.SecurityAuditReferenceHasher;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -42,8 +41,7 @@ public class SecurityAuditConfiguration {
      * @return BFF 租户切换审计 ingress 服务
      */
     @Bean
-    @ConditionalOnProperty(prefix = "spark-iam.security-audit",
-            name = "bff-tenant-switch-ingress-enabled", havingValue = "true")
+    @IamFeatureEnabled(value = "security-audit", enabledProperty = "bff-tenant-switch-ingress-enabled")
     public BffTenantSwitchSecurityAuditIngressService bffTenantSwitchSecurityAuditIngressService(
             IamAuditEventPublisher auditEventPublisher, SecurityAuditProperties properties) {
         return new BffTenantSwitchSecurityAuditIngressService(auditEventPublisher, properties);

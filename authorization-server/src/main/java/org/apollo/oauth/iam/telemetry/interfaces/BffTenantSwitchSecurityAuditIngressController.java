@@ -1,8 +1,8 @@
 package org.apollo.oauth.iam.telemetry.interfaces;
 
+import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import org.apollo.oauth.iam.telemetry.application.model.BffTenantSwitchSecurityAuditEventCommand;
 import org.apollo.oauth.iam.telemetry.application.service.BffTenantSwitchSecurityAuditIngressService;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -27,8 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/internal/security-audit/events")
-@ConditionalOnProperty(prefix = "spark-iam.security-audit",
-        name = {"enabled", "bff-tenant-switch-ingress-enabled"}, havingValue = "true")
+@IamFeatureEnabled(value = "security-audit", enabledProperty = "bff-tenant-switch-ingress-enabled")
 public class BffTenantSwitchSecurityAuditIngressController {
 
     private final BffTenantSwitchSecurityAuditIngressService ingressService;
