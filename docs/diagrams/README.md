@@ -59,3 +59,15 @@
 | 图表 | 内容 |
 | --- | --- |
 | [error-handling-current-vs-lightweight-20261026](error-handling-current-vs-lightweight-20261026.drawio) | spark-iam 错误处理现状与轻量化对比：token 渲染链 5 次形态转换/7 类 → 3 次转换/单入口（删除纯委托层）、错误码四处登记 → `ProtocolErrorDescriptor` 唯一事实源；标注刻意保留的安全层（契约白名单、双受众脱敏、出口日志、状态策略）与宿主侧同步轻量化项 |
+
+## 图表治理与双技能分工（2026-11-14 起）
+
+- **生成**：新图一律用 anthropic-diagram 技能——风格调色板、语义色槽、layout-math 文本度量与 DiagramSpec 规划的唯一权威（顶层 AGENTS.md 图表约束）。
+- **交付前校验（双探针）**：anthropic-diagram `validate_drawio.py`（文本度量/容器规范，有 error 不得导出）必跑；drawio-skill `validate.py --score` 作第二道结构探针（穿块/交叉/重叠信号有效）。
+- **validate.py 误报白名单**（以下三类告警不计缺陷，以渲染目检定案）：
+  1. `E-PAGE-MODEL no <mxGraphModel>` —— 裸 mxGraphModel 格式（draw.io 可正常打开；包裹副本复验即可）；
+  2. `W-OVERLAP` 中容器/画布边框对内容盒的合法容纳（`border` 框、swimlane 面板与其子盒）；
+  3. 时序图消息标签背景压生命线。
+- **渲染是 ground truth**：几何告警只作初筛，最终以 draw.io 导出 PNG 目检为准（压字 / 连线穿块 / 标签压标题带 / 边互不交叉）。
+- **间距基线**：盒间纵向 ≥36px；泳道标题带→首块、末块→面板底边 ≥28px。
+- **后续可选**：ci-gate（图表门禁）、prdiff（PR 图 diff）、restyle、derasterize 等 drawio-skill 工具按需引入，不改变生成侧技能约定。
