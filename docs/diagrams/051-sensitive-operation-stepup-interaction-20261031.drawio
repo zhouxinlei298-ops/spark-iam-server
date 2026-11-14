@@ -13,51 +13,51 @@
     </mxCell>
 
     <mxCell id="start" value="点击危险操作确认" style="rounded=1;whiteSpace=wrap;arcSize=50;fillColor=#F8E9E1;strokeColor=#D88966;strokeWidth=1.8;fontColor=#D88966;fontSize=16;fontStyle=1;" vertex="1" parent="1">
-      <mxGeometry x="60" y="190" width="190" height="90" as="geometry"/>
+      <mxGeometry x="60" y="206" width="190" height="90" as="geometry"/>
     </mxCell>
     <mxCell id="creating" value="创建挑战中&#10;（按钮 loading 防双击）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="330" y="190" width="200" height="90" as="geometry"/>
+      <mxGeometry x="330" y="206" width="200" height="90" as="geometry"/>
     </mxCell>
     <mxCell id="d_create" value="挑战&#10;创建结果" style="rhombus;whiteSpace=wrap;fillColor=#E6D7B4;strokeColor=#BFA777;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="610" y="170" width="190" height="130" as="geometry"/>
+      <mxGeometry x="610" y="186" width="190" height="130" as="geometry"/>
     </mxCell>
     <mxCell id="challenged" value="输码态：操作摘要上屏&#10;6 位码自动聚焦&#10;重发 60s · 过期倒计时" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="880" y="190" width="280" height="90" as="geometry"/>
+      <mxGeometry x="880" y="206" width="280" height="90" as="geometry"/>
     </mxCell>
     <mxCell id="nofactor" value="403 无因子&#10;内嵌快速绑定 TOTP（不跳页）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="640" y="340" width="250" height="70" as="geometry"/>
+      <mxGeometry x="640" y="356" width="250" height="70" as="geometry"/>
     </mxCell>
     <mxCell id="blocked" value="429 限流 · 稍后再试" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F8DFDA;strokeColor=#D96B63;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="330" y="340" width="200" height="70" as="geometry"/>
+      <mxGeometry x="330" y="356" width="200" height="70" as="geometry"/>
     </mxCell>
 
     <mxCell id="d_verify" value="verify&#10;结果" style="rhombus;whiteSpace=wrap;fillColor=#E6D7B4;strokeColor=#BFA777;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="880" y="440" width="190" height="130" as="geometry"/>
+      <mxGeometry x="880" y="462" width="190" height="130" as="geometry"/>
     </mxCell>
     <mxCell id="executing" value="自动执行原动作&#10;（证据已确认，静默执行）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EEEAF9;strokeColor=#9A90D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="560" y="460" width="250" height="90" as="geometry"/>
+      <mxGeometry x="560" y="482" width="250" height="90" as="geometry"/>
     </mxCell>
     <mxCell id="d_exec" value="执行&#10;结果" style="rhombus;whiteSpace=wrap;fillColor=#E6D7B4;strokeColor=#BFA777;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="300" y="440" width="190" height="130" as="geometry"/>
+      <mxGeometry x="300" y="462" width="190" height="130" as="geometry"/>
     </mxCell>
 
     <mxCell id="done" value="完成 · 进入原有成功流程" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#CFE8D7;strokeColor=#71AE88;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="60" y="640" width="210" height="80" as="geometry"/>
+      <mxGeometry x="60" y="662" width="210" height="80" as="geometry"/>
     </mxCell>
     <mxCell id="conflict" value="403 证据已消费&#10;「操作已执行或已失效，请刷新」" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F8DFDA;strokeColor=#D96B63;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="350" y="640" width="290" height="80" as="geometry"/>
+      <mxGeometry x="350" y="662" width="290" height="80" as="geometry"/>
     </mxCell>
     <mxCell id="failed" value="业务失败&#10;可重新发起（需重新验证）" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F3E4DA;strokeColor=#C88E6A;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="710" y="640" width="290" height="80" as="geometry"/>
+      <mxGeometry x="710" y="662" width="290" height="80" as="geometry"/>
     </mxCell>
     <mxCell id="expired" value="挑战失效（码错×5 / 超时）&#10;须重新发起" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#F8DFDA;strokeColor=#D96B63;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="1060" y="640" width="280" height="80" as="geometry"/>
+      <mxGeometry x="1060" y="662" width="280" height="80" as="geometry"/>
     </mxCell>
     <mxCell id="cancelled" value="关闭弹窗即取消（任意状态）&#10;零副作用 · 挑战自然过期" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#EFECE6;strokeColor=#B4AEA6;strokeWidth=1.8;fontColor=#7A756E;fontSize=16;" vertex="1" parent="1">
-      <mxGeometry x="60" y="830" width="320" height="70" as="geometry"/>
+      <mxGeometry x="60" y="852" width="320" height="70" as="geometry"/>
     </mxCell>
     <mxCell id="note" value="① verify 成功挑战即焚；同主体+同场景+同引用活跃挑战唯一，新挑战自动作废旧挑战；&#10;② 执行端点顺序 = 廉价校验 → consumeForExecution → 副作用，可预期失败不烧证据，业务失败不退回证据；&#10;③ 403 已消费 ≠ 无权限（双开/重放专用文案）；连续场景优先批量端点，不做证据复用（见 D3 否决记录）。" style="rounded=1;whiteSpace=wrap;arcSize=6;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.5;fontColor=#2D2B28;fontSize=16;align=left;spacing=14;" vertex="1" parent="1">
-      <mxGeometry x="460" y="810" width="880" height="100" as="geometry"/>
+      <mxGeometry x="460" y="832" width="880" height="100" as="geometry"/>
     </mxCell>
 
     <mxCell id="e1" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" source="start" target="creating" parent="1">
@@ -75,16 +75,16 @@
     <mxCell id="e5" value="限流" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#D96B63;strokeWidth=1.8;rounded=1;exitX=0.15;exitY=1;entryX=1;entryY=0.5;fontSize=14;" edge="1" source="d_create" target="blocked" parent="1">
       <mxGeometry relative="1" as="geometry">
         <Array as="points">
-          <mxPoint x="638" y="375"/>
+          <mxPoint x="638" y="391" />
         </Array>
       </mxGeometry>
     </mxCell>
     <mxCell id="e6" value="绑定成功" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#7A756E;strokeWidth=1.8;rounded=1;exitX=0.5;exitY=0;entryX=0;entryY=0.5;fontSize=14;" edge="1" source="nofactor" target="challenged" parent="1">
       <mxGeometry relative="1" as="geometry">
         <Array as="points">
-          <mxPoint x="765" y="305"/>
-          <mxPoint x="845" y="305"/>
-          <mxPoint x="845" y="235"/>
+          <mxPoint x="765" y="321" />
+          <mxPoint x="845" y="321" />
+          <mxPoint x="845" y="251" />
         </Array>
       </mxGeometry>
     </mxCell>
@@ -97,16 +97,16 @@
     <mxCell id="e9" value="码错 · 剩余次数" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#D96B63;strokeWidth=1.8;rounded=1;exitX=1;exitY=0.5;entryX=1;entryY=0.5;fontSize=14;" edge="1" source="d_verify" target="challenged" parent="1">
       <mxGeometry relative="1" as="geometry">
         <Array as="points">
-          <mxPoint x="1120" y="505"/>
-          <mxPoint x="1120" y="235"/>
+          <mxPoint x="1120" y="527" />
+          <mxPoint x="1120" y="251" />
         </Array>
       </mxGeometry>
     </mxCell>
     <mxCell id="e10" value="失效" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#D96B63;strokeWidth=1.8;rounded=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=14;" edge="1" source="d_verify" target="expired" parent="1">
       <mxGeometry relative="1" as="geometry">
         <Array as="points">
-          <mxPoint x="975" y="605"/>
-          <mxPoint x="1200" y="605"/>
+          <mxPoint x="975" y="627" />
+          <mxPoint x="1200" y="627" />
         </Array>
       </mxGeometry>
     </mxCell>
@@ -116,33 +116,33 @@
     <mxCell id="e13" value="成功" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#71AE88;strokeWidth=1.8;rounded=1;exitX=0.15;exitY=1;entryX=0.5;entryY=0;fontSize=14;" edge="1" source="d_exec" target="done" parent="1">
       <mxGeometry relative="1" as="geometry">
         <Array as="points">
-          <mxPoint x="328" y="605"/>
-          <mxPoint x="165" y="605"/>
+          <mxPoint x="328" y="627" />
+          <mxPoint x="165" y="627" />
         </Array>
       </mxGeometry>
     </mxCell>
     <mxCell id="e14" value="已消费" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#D96B63;strokeWidth=1.8;rounded=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=14;" edge="1" source="d_exec" target="conflict" parent="1">
       <mxGeometry relative="1" as="geometry">
         <Array as="points">
-          <mxPoint x="395" y="635"/>
+          <mxPoint x="395" y="622" />
         </Array>
       </mxGeometry>
     </mxCell>
     <mxCell id="e15" value="业务失败" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#C88E6A;strokeWidth=1.8;rounded=1;exitX=0.85;exitY=1;entryX=0.5;entryY=0;fontSize=14;" edge="1" source="d_exec" target="failed" parent="1">
       <mxGeometry relative="1" as="geometry">
         <Array as="points">
-          <mxPoint x="461" y="620"/>
-          <mxPoint x="855" y="620"/>
+          <mxPoint x="461" y="642" />
+          <mxPoint x="855" y="642" />
         </Array>
       </mxGeometry>
     </mxCell>
     <mxCell id="e16" value="点击重新发起" style="endArrow=open;endSize=14;edgeStyle=orthogonalEdgeStyle;strokeColor=#8E8982;strokeWidth=1.8;rounded=1;dashed=1;dashPattern=6 6;exitX=0.5;exitY=1;entryX=0.5;entryY=1;fontSize=14;" edge="1" source="expired" target="creating" parent="1">
       <mxGeometry relative="1" as="geometry">
         <Array as="points">
-          <mxPoint x="1200" y="760"/>
-          <mxPoint x="50" y="760"/>
-          <mxPoint x="50" y="320"/>
-          <mxPoint x="430" y="320"/>
+          <mxPoint x="1200" y="782" />
+          <mxPoint x="50" y="782" />
+          <mxPoint x="50" y="336" />
+          <mxPoint x="430" y="336" />
         </Array>
       </mxGeometry>
     </mxCell>
