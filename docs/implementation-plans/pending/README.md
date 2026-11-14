@@ -17,7 +17,7 @@
 | 0009 | 052 | [平台级密钥管理（内部消费）设计方案](0009-platform-managed-key-plan-20261101.md) | 设计定稿待评审、未实施 | 用户裁决暂缓（当前改动过大） | spark-iam-server / spark-user-web |
 | 0011 | — | [安全修复总计划](0011-security-remediation-plan-20261105.md) | 设计稿待评审、未实施 | 主目录 053 审计产物；先做 P0 盘点 | spark-iam-server / spark-user-web |
 | 0012 | — | [Path 改造实施计划](0012-path-migration-plan-20261105.md) | 设计稿待评审、未实施 | 0011；A-23/A-24/A-25 | spark-iam-server / spark-user-web |
-| 0014 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](0014-login-abuse-captcha-risk-stepup-plan-20261110.md) | 评审稿、未实施 | 阈值命中立即锁定；风险阈值采用规则行配置；单账号锁需补充 IP / 子网 / 全局防滥用；高风险 Step-up 按 Profile 分离，Apollo/G 端排除 TOTP 并优选 SMS OTP；CAPTCHA 评估复用 data-gateway 图形验证码模式；内网 / 隔离部署默认观察不阻断 | spark-iam-server / spark-user-web |
+| 0014 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](0014-login-abuse-captcha-risk-stepup-plan-20261110.md) | 评审稿、未实施 | 阈值命中立即锁定；风险阈值采用规则行配置；单账号锁需补充 IP / 子网 / 全局防滥用；高风险 Step-up 按 Profile 分离，Apollo/G 端排除 TOTP 并优选 SMS OTP；CAPTCHA 评估复用 data-gateway 图形验证码模式；内网 / 隔离部署默认观察不阻断；2026-11-14 二轮影响分析固化 §18（无条件生效项、灰度前置核对、集群前提、异步化硬要求、独立分支开发） | spark-iam-server / spark-user-web |
 
 ## 规则
 

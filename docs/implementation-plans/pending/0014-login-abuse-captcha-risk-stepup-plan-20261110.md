@@ -4,6 +4,7 @@
 - 日期：2026-11-10
 - 状态：**评审稿；只做方案，不启动代码、数据库、配置或前端改造**
 - 修订：2026-11-11 完成第一轮代码事实核对评审修订（见 §17）
+- 修订：2026-11-14 完成第二轮实施影响分析修订（集群缓解、异步化硬要求、发版清单固化，见 §18）
 - 裁决：2026-11-12 D1–D29 已裁决（见 §13.1）
 - 关联计划：
   - [0008 风险观察与自适应认证实施计划](0008-risk-adaptive-authentication-plan-20261019.md)：长期风险引擎与自适应认证总方向；
@@ -483,7 +484,8 @@ MFA 失败计数
 1. 每维度独立键、单键 Lua；多键操作必须按 `credential-attempt` 先例使用 `{digest}` hash tag 落同一 slot。宿主已实证存在 CROSSSLOT 违规先例（2026-11-11 审计），新增计数不得重蹈（D29）；
 2. `DISTINCT_USERNAME` / `DISTINCT_IP` 计数结构需选型：ZSET member 膨胀、HLL 误差、capped set 上限语义各有代价，实施设计冻结；
 3. 键内 IP 用明文还是摘要、子网聚合键的编码方式，需与调试性、键空间可枚举性一起权衡后冻结；
-4. 每次登录新增的 Redis 往返（用户 / IP / 子网 / 应用 / 租户至少 5 类键）与性能预算需在实施设计评估，明确可否合并或按需惰性计数。
+4. 每次登录新增的 Redis 往返（用户 / IP / 子网 / 应用 / 租户至少 5 类键）与性能预算需在实施设计评估，明确可否合并或按需惰性计数；
+5. 5 类维度键**禁止逐键往返**（2026-11-14 固化）：以 `{tenantId:appId}` 作 hash tag 落同一 slot 后单 Lua 多键原子判定（先例：`ApplicationCredentialAttemptProtector` 键注释已固化该约定），或 Lettuce pipeline；`ALREADY_LOCKED` 竞态在合并脚本内一并原子化；`DISTINCT_*` 计数结构选 capped set / HLL 保 O(1) 写入；POST_PASSWORD_SUCCESS 规则惰性计数（仅成功路径计、规则未启用零键零往返）。主链路异步化硬要求全貌见 §18.4。
 
 ### 7.3 IP 解析约束
 
@@ -644,7 +646,8 @@ OBSERVE 降级不是“视为挑战通过”，而是本轮不执行该可选阻
 1. 明确消费方式：逐请求直读、进程内缓存（TTL 或版本失效）、或管理端变更主动失效广播；
 2. 管理端必须是唯一失效入口。本仓已有前车之鉴：`application_scope` 缓存 TTL=-1，SQL 直改永不生效且重启无效；本计划所有策略缓存都必须定义「管理端保存 → 运行期生效」的通道与延迟上限；
 3. 发版单 / SQL 直改规程必须配对缓存清理清单（沿用既有 runbook 惯例）；
-4. 生效延迟上限写入验收标准（Phase 6 验证项）。
+4. 生效延迟上限写入验收标准（Phase 6 验证项）；
+5. **多实例部署为显式前提**（2026-11-14 固化；生产现状即 NGINX 双实例轮询）：管理端主动失效必须广播到达所有实例（Redis pub/sub 现成通道）+ 短 TTL 兜底；「生效延迟上限」验收按每一实例分别验证，防止单实例生效、另一实例策略视图漂移（NGINX 轮询下表现为时灵时不灵，极难排查）。
 
 ---
 
@@ -1005,6 +1008,8 @@ sys_account_lock_audit
 
 审计写入失败不应阻断 Redis 锁定状态转换，但必须打安全告警。如果评审认为锁定审计必须强一致，可改为本地事件 + outbox；该取舍需在 Phase 0 决策。
 
+2026-11-14 固化：锁定审计与安全事件写入**一律异步**，禁止在认证线程同步落库——沿用既有 `@Async LoginEvent` 先例（`recordPasswordFailure` 发布事件、`LoginListener` 异步落库），或复用 `SecurityAuditOutboxPoller` 认领式投递管道（已支持多节点并发轮询 + 认领超时重认领，集群安全）。「告警 vs outbox」的 Phase 0 取舍据此收敛为默认 outbox。
+
 ### 9.3 事件字段要求
 
 安全事件应包含：
@@ -1085,7 +1090,7 @@ unlock_event_id -> ACCOUNT_ADMIN_UNLOCKED 主事件
 
 它保存锁定快照和管理读模型，不依赖原始认证尝试表动态统计。用户详情页的时间线优先查询主账本，再按需加载细节表。
 
-主账本与细节表自身的留存 / 清理周期、观察模式事件量与告警节流（如 `LOGIN_RULE_DEPENDENCY_DEGRADED` 风暴）需在实施设计补充（低优先级登记）。
+主账本与细节表自身的留存 / 清理周期、观察模式事件量与告警节流（如 `LOGIN_RULE_DEPENDENCY_DEGRADED` 风暴）需在实施设计补充（低优先级登记）。2026-11-14 补充固化：事件写入走异步管道（同 §9.2 固化结论）；告警节流阈值按部署实例数**合计**配置，不按单实例口径。
 
 ### 9.4 指标
 
@@ -1708,6 +1713,7 @@ account_is_high_risk
 | 确认账号锁定审计模型 | 是否新增 `sys_account_lock_audit`；审计失败是告警还是 outbox |
 | 确认管理端范围 | Spark User Web 管理登录防滥用、CAPTCHA、高风险账号策略、当前锁定和审计 |
 | 裁决 D22–D29 | 本轮评审新增决策项：`account_disabled` 码、单用户名锁归宿、锁 TTL 延长、IP 维度管理可见性、SMS 依赖前置、Passkey 豁免、策略失效通道、Cluster 红线 |
+| 落实 §18 固化项（2026-11-14） | 无条件生效项进发版单（§18.1）、灰度前置核对（§18.2）、集群前提（§18.3）、异步化硬要求（§18.4）写入实施设计 |
 
 ### Phase 1：锁定语义增强
 
@@ -1791,7 +1797,7 @@ account_is_high_risk
 | Spark User Web | 可管理登录安全策略、CAPTCHA 策略、高风险账号策略 |
 | Spark User Web | 可查询当前锁定与锁定审计，并可受控解锁 |
 | G 端门面链路 | XFF 全链路传播与 AS 受信代理配置核对；门面登记后 CAPTCHA 端点可达 |
-| 策略热加载 | 管理端保存后运行期在既定延迟上限内生效 |
+| 策略热加载 | 管理端保存后运行期在既定延迟上限内生效；多实例部署逐实例验证（§7.8 第 5 条 / §18.3） |
 | 阻断待审核（D8） | 无因子高风险账号收到 `login_pending_review`；审核通过后许可期内重登可进（一次性消费）；拒绝后仍阻断；重试不重复建任务 |
 
 ---
@@ -1983,6 +1989,7 @@ D20 的 `OBSERVE` 降级仅适用于可选增强规则；必要认证（密码�
 | 是否新增代码 | 否；本文仅登记方案 |
 | 是否修改 Apollo/G 端前端 | 否 |
 | 评审结论 | D1–D29 已裁决（2026-11-12，见 §13.1；D8 裁决为实施简化版审核 §9.5.8）；Phase 0 冻结以此为基线 |
+| 二轮影响分析 | 2026-11-14 实施影响 / 集群缓解 / 异步化分析固化为强制检查项（见 §18）；是否实施仍为否 |
 
 ---
 
@@ -1999,3 +2006,80 @@ D20 的 `OBSERVE` 降级仅适用于可选增强规则；必要认证（密码�
 | 新增裁决 | D22–D29 |
 
 核对证据基线：spark-iam-server `feat-security-remediation` 分支（工作区仅本文档与图示未提交）；代码事实以 2026-11-11 工作区为准。
+
+---
+
+## 18. 实施影响分析与发版清单固化（2026-11-14）
+
+2026-11-14 完成第二轮实施影响分析（含代码事实核对，锚点见 §18.6），结论经用户确认后固化为实施与发版的强制检查项；与 D1–D29 裁决同级生效，实施设计与发版单不得遗漏。总判定：契约兼容性（内联字段 / 终态错误码）、默认关闭灰度、回滚策略三个维度均为低扰动升级设计；实施风险不在升级动作本身，而在认证核心链路回归质量、灰度前置核对是否作为硬门槛执行、破坏性数据操作的流程隔离。
+
+### 18.1 无条件生效项（随发版生效，不受开关控制，发版单必列）
+
+| 项 | 性质 | 处置要求 |
+| --- | --- | --- |
+| Phase 1 第 N 次失败立即 `account_locked`（§6） | 语义修复，随发版无条件生效 | 前端已有该错误码路径（`ACCOUNT_LOCKED` Reason 既有，锁定短路已在用），风险低；发版说明必须写明用户可见文案变化（第 N 次失败从凭据错误变锁定提示） |
+| `maskedTargets` 能力投影缺陷修复（§8.7） | 行为变化，随 Phase 5 发版无条件生效 | 对已启用 `ON_SENSITIVE` / `ALWAYS` 的应用定点回归；受影响用户从「拿到不可完成挑战」变为 enrollment 引导 |
+| `sys_client_auth_attempt` 旧数据清空（§9.5.4.3） | **破坏性、不可逆** | 单独审批 + 维护窗口 + 可选离线备份 + rename-then-drop 路线；**禁止混入常规发版单** |
+
+### 18.2 灰度前置核对清单（启用功能前执行，非发版前）
+
+| # | 核对项 | 判据 |
+| --- | --- | --- |
+| 1 | XFF 全链路受信代理配置（NGINX + 门面网段，§7.3） | G 端 AS 直连地址=门面，未核对就启用 IP 规则 = 全体 G 端用户共享门面 IP、一次命中全员 CAPTCHA；硬前置，规则先 `OBSERVE` |
+| 2 | G 端资料手机号覆盖率（D2） | 决定「无可用因子 → 阻断待审查」事件量与 D8 审核队列实际负载 |
+| 3 | CAPTCHA secret alias 物料各环境就位（D13） | 管理端不允许明文 secret；若实现走 keyring 新用途，须同步 `values().length==7` 断言与 keyring runbook |
+| 4 | apollo 门面 CAPTCHA 端点登记在目标环境生效 | 非 404（§15.1 门面登记项） |
+| 5 | dev/local 未接真实短信的语义确认（§7.7） | SMS 假码 `000000` 兜底被禁 → SMS Step-up 变阻断待审查；051 演练脚本相应调整 |
+
+### 18.3 集群部署前提与修正项
+
+生产现状 = NGINX 双实例 upstream 轮询 + Redis Cluster。方案运行期状态全部外置（Redis / DB），无本地状态依赖、不需要 ip_hash / sticky，集群整体中性偏利好；以下为必须显式落实的集群项：
+
+1. **D28 跨实例失效**：策略缓存广播失效 + 逐实例验收（§7.8 第 5 条），方案层面唯一真实的集群缺口；
+2. **Redis fail-closed 爆炸半径**：不因集群缓解（双实例共享同一 Redis），缓解手段 = D20 可选规则 `OBSERVE` 降级 + 既有单用户名锁维持 fail-closed 不变；hash tag 同 slot 使 Cluster 局部 slot 故障的爆炸半径局部化到该 slot 上的租户；
+3. **告警节流与事件量统计**：按部署实例数合计配置，不按单实例口径（§9.3.1 固化结论）；
+4. **新增定时任务（留存清理等）**：多实例并发必须认领式或幂等，先例 `SecurityAuditOutboxPoller` 认领模式直接可抄；
+5. 滚动发版窗口内新旧实例并存仅表现为瞬时对外文案差异（旧实例第 N 次失败 `invalid_credentials` / 新实例 `account_locked`），Redis 锁状态共享、无状态冲突，可接受。
+
+### 18.4 主链路异步化硬要求（写入实施设计评审）
+
+目标：默认态零新增耗时；规则启用后正常用户 +1~2 合并 RTT（约 +1~3ms，相对 BCrypt 50~100ms 占比 <5%）。三条硬要求：
+
+1. **新增审计 / 事件一律异步**：沿用 `@Async LoginEvent` 先例（`recordPasswordFailure` 发布事件、`LoginListener` 异步落库）或复用 `SecurityAuditOutboxPoller` 管道；禁止在认证线程同步落库；
+2. **多维 Redis 计数必须合并 RTT**：同 slot 单 Lua 多键（hash tag 先例见 `ApplicationCredentialAttemptProtector` 键注释）或 pipeline，禁止 5 键逐个往返（§7.2.1 第 5 条）；`ALREADY_LOCKED` 竞态在合并脚本内原子化；
+3. **策略缓存跨实例失效广播**：见 §7.8 第 5 条 / §18.3 第 1 条。
+
+必须同步的安全判定（不可异步，异步会破坏判定正确性）：`isLocked` 检查、`recordFailure`、PRE_PASSWORD 规则判定、CAPTCHA 校验（GETDEL 原子一次性）、POST_PASSWORD_SUCCESS STEP_UP 判定、D8 重登许可检查。
+
+可异步项：锁定审计写入、事件主账本与细节表、告警通知、`DELAY` 动作（Java 8 Servlet 栈用 `DeferredResult` 延迟响应，不占容器线程）、指标（Micrometer 内存计数）。
+
+### 18.5 分支策略、发版顺序与物料基线
+
+**分支策略（2026-11-14 固化）：实施在独立 feature 分支进行，master 始终保持可发布状态。**
+
+1. spark-iam-server：`feat-login-abuse-captcha-stepup`（沿本仓 `feat-security-remediation` 命名惯例），按切片滚动提交；
+2. spark-user-web：同名 feature 分支承载认证页与管理端改动；
+3. apollo-iam-server：门面登记 + D26 日志清理改动小，随切片 2 需要时开出 `feat-login-captcha-facade`；
+4. 合入节奏：每切片自测全绿（server `mvn test` / web `pnpm lint:check` + test）→ 用户评审 → 合入 master → 发版；分支存活期短，rebase 保持与 master 最小偏差；
+5. SQL 与部署物料不入库（`iam-deploy/` 纪律不变），分支只承载代码与 docs；破坏性操作脚本（§18.1 第 3 项）在分支内评审、永远只在发版窗口执行。
+
+无强制联动停机、无跨仓原子发布；联动需求收敛为「启用某环境功能前，对应登记必须已完成」：
+
+1. **spark-iam-server**（authorization-server + user-web-bff 同仓重建，含迁移 SQL 0013+ 双方言与 Nacos 新键）：一切前置，默认关闭可独立发；
+2. **spark-user-web**（认证页 + 管理端）：依赖 ① 的新端点与新契约，先行发版无害（旧前端忽略内联字段有服务端兜底），建议随后；
+3. **apollo-iam-server**（门面 CAPTCHA 端点登记 + D26 日志清理）：G 端启用 CAPTCHA 前必须到位；resume 透传零改动可独立发；
+4. **每环境灰度**：SQL/seed → Nacos 键 → 规则 `OBSERVE` → 逐项启用。
+
+物料纪律：`iam-deploy/` 按环境落 SQL + Nacos；deploy-config 的 dev/local 整库脚本内联新迁移；新策略缓存禁止 TTL=-1；发版单配对缓存键 DEL 清单（§7.8）。
+
+### 18.6 本轮新增代码锚点（2026-11-14 核对，基线 master `255ba73`）
+
+| 锚点 | 事实 |
+| --- | --- |
+| `CredentialAttemptProtectionPort.java:60` | `recordFailure()` 现返回 `void`，Phase 1 改枚举；`ALREADY_LOCKED` 为 v1 必需（并发越过阈值真实存在） |
+| `AdministrationCredentialVerificationAuthenticator.java:89-117` | 4 处失败分支（密码不匹配 / 租户不匹配 ×2 / 账号停用）统一映射点；锁定短路双检已在用 `ACCOUNT_LOCKED` Reason |
+| `ApolloApplicationVerificationAssurancePolicy.java:182-184` | `maskedTargets` 缺陷实证：非 TOTP/WEBAUTHN/SMS 方法无条件进可用集（RECOVERY_CODE 缺陷根因） |
+| `LoginListener.java:34` | 登录审计当前已异步（`@Async @EventListener`），新增审计沿用该模式 |
+| `SecurityAuditOutboxPoller` | 认领式多节点并发轮询 + 认领超时重认领，集群安全先例 |
+| `ApplicationCredentialAttemptProtector.java:198` | hash tag 同 slot 约定已在键注释固化 |
+| `scripts/sql/v2/{mysql,postgresql}/0012` | 迁移基线；本计划新表自 0013 起编号、双方言 ×8 张 + `sys_client_auth_attempt` ALTER |
