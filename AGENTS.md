@@ -268,6 +268,23 @@ MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId(
 - 配置类继续遵循外部配置适配位置约束，只能落在子域 `infrastructure/config` 或 `bootstrap`；领域和应用层只接收从配置类提取的显式构造参数。
 - 新增或改变绑定层级时，补充针对性绑定测试；涉及 Profile 的关键参数应验证真实配置源能绑定到配置模型，不把未绑定 key 留给运行时隐式解析。
 
+### 开关治理
+
+开关按语义分四类，治理机制各不相同；新增开关前先归类，再选择对应机制：
+
+| 类别 | 判据 | 机制 |
+| --- | --- | --- |
+| 装配期层级门控 | 启动期决定是否装配某个 `spark-iam.*` 能力，运行期不变化 | `@IamFeatureEnabled`（SparkIAM 注解，位于 `com.github.sparkzxl.iam.spring.boot.autoconfigure`）：按「全局 `spark-iam.enabled` → 特性 → `enabledProperty` 子能力」逐层判定 |
+| 运行期热开关 | 运维豁免型开关，要求经 Nacos 热重绑后不重启生效 | 端口范式：properties 方法引用（调用期读取，非构造期快照）+ application 端口 + infrastructure 装配适配器；先例为 `SensitiveOperationSwitchPort`（`application/port`）与 `ApolloSensitiveOperationConfiguration`（infrastructure 装配）。此类开关明确排除在装配期门控外 |
+| 业务域开关 | `iam.introspection.scope.*`、`apollo.data-protection.*`、`apollo.oss.*` 等非 `spark-iam.*` 所有权 | 归宿主业务自治，不进 spark-iam 层级，不套用 `@IamFeatureEnabled` |
+| 非布尔条件 | 字符串/枚举条件（如 protocol-plane issuer）、工具内部 flag | 注解模型不覆盖，维持既有条件机制 |
+
+新代码强制规则：
+
+- `spark-iam.*` 装配期门控一律使用 `@IamFeatureEnabled`，禁止新增单层 `@ConditionalOnProperty(prefix = "spark-iam", name = "enabled")`——该形态丢失特性层级，存量单层门控按触达节奏迁移。
+- 语义陷阱：`@ConditionalOnProperty` 的 `matchIfMissing` 默认 `false`，missing=禁用；框架 `IamFeatureEnabledRule` 中全局 `spark-iam.enabled` missing=启用，特性层 missing=禁用（`matchIfMissing` 默认 `false`，两侧一致）。三环境 `spark-iam.enabled` 均显式 `true`，全局层差异在现网不触发；迁移时必须核对两层语义，不静默改默认值。
+- 运行期热开关不得迁移为装配期门控：`@Conditional` 仅启动期一次求值，会把「Nacos 不重启生效」退化为重启生效；注解管「要不要装配」，端口管「运行期豁免」，二者互补不可互替。
+
 ### 图表约束
 
 - 涉及架构图、流程图、时序图、对比图、泳道图或将设计说明可视化的任务，必须使用 `anthropic-diagram` 技能，输出可编辑 `.drawio` 源文件，需要预览时附 SVG/PNG。
