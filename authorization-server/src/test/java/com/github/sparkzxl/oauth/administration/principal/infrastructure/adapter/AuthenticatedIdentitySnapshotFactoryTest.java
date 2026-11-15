@@ -1,6 +1,6 @@
 package com.github.sparkzxl.oauth.administration.principal.infrastructure.adapter;
 
-import com.alibaba.fastjson.JSONObject;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.User;
@@ -21,7 +21,7 @@ class AuthenticatedIdentitySnapshotFactoryTest {
 
     @Test
     void mergesCustomAttributesFromCustomDataIntoIdentityAttributes() {
-        JSONObject customData = new JSONObject();
+        Map<String, Object> customData = new LinkedHashMap<>();
         customData.put("department", "engineering");
         customData.put("employee_no", "EMP-001");
         customData.put("metadata", "{\"level\":5}");
@@ -40,7 +40,7 @@ class AuthenticatedIdentitySnapshotFactoryTest {
 
     @Test
     void reservedKeysKeepPrecedenceOverCustomDataDuplicates() {
-        JSONObject customData = new JSONObject();
+        Map<String, Object> customData = new LinkedHashMap<>();
         customData.put("user_code", "SHOULD-BE-IGNORED");
         customData.put("department", "sales");
 
@@ -79,7 +79,7 @@ class AuthenticatedIdentitySnapshotFactoryTest {
 
     @Test
     void independentGenerationCannotComeFromCustomDataOrProfileVersion() {
-        JSONObject custom = new JSONObject();
+        Map<String, Object> custom = new LinkedHashMap<>();
         custom.put("credential_generation", "999");
         User user = activeUser().setVersion(3).setCredentialGeneration(51L).setCustomData(custom);
         AuthenticatedIdentitySnapshot snapshot = AuthenticatedIdentitySnapshotFactory.from(user, null, null).get();

@@ -1,8 +1,8 @@
 package com.github.sparkzxl.oauth.administration.shared.domain.model.vo;
 
-import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
+import java.util.Map;
 import lombok.Data;
 
 /**
@@ -16,6 +16,6 @@ import lombok.Data;
 public class CustomVO {
 
     @ApiModelProperty(value = "customData", name = "扩展数据")
-    private JSONObject customData;
+    private Map<String, Object> customData;
 
 }

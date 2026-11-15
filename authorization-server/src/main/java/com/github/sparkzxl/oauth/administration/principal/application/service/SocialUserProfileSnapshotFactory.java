@@ -1,6 +1,6 @@
 package com.github.sparkzxl.oauth.administration.principal.application.service;
 
-import com.alibaba.fastjson.JSON;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.iam.social.justauth.JustAuthSchemaCatalog;
 import com.github.sparkzxl.iam.social.profile.SocialUserProfile;
 import java.util.Arrays;
@@ -46,8 +46,9 @@ public class SocialUserProfileSnapshotFactory {
         if (!additional.isEmpty()) {
             snapshot.put("additional", additional);
         }
-        return new SocialUserProfileSnapshot(profileSchemaVersion, gender, location, JSON.toJSONString(snapshot),
-                additional.isEmpty() ? null : JSON.toJSONString(additional));
+        String snapshotJson = JsonUtils.getJson().toJson(snapshot);
+        String additionalJson = additional.isEmpty() ? null : JsonUtils.getJson().toJson(additional);
+        return new SocialUserProfileSnapshot(profileSchemaVersion, gender, location, snapshotJson, additionalJson);
     }
 
     private int profileSchemaVersion(Map<String, Object> attributes) {

@@ -1,8 +1,7 @@
 package com.github.sparkzxl.oauth.protection.infrastructure.adapter;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -32,6 +31,9 @@ import com.github.sparkzxl.protection.sdk.descriptor.ProtectionDescriptor;
  */
 public class ClassPathProtectionCatalogLoader {
 
+    /** 目录 JSON 解析专用（057 迁移自 fastjson）：目录文件为自产标准 JSON，tree 导航即可 */
+    private static final ObjectMapper CATALOG_MAPPER = new ObjectMapper();
+
     private final DataProtectionAdapterProperties properties;
 
     /**
@@ -51,7 +53,7 @@ public class ClassPathProtectionCatalogLoader {
     public ProtectedEntityCatalog load() {
         Map<String, EntityAccumulator> accumulators = new LinkedHashMap<>();
         for (String location : properties.getCatalogLocations()) {
-            for (JSONObject item : readItems(location)) {
+            for (JsonNode item : readItems(location)) {
                 ProtectionDescriptor descriptor = descriptor(item, location);
                 EntityAccumulator accumulator = accumulators.get(descriptor.getEntityName());
                 if (accumulator == null) {
@@ -71,23 +73,22 @@ public class ClassPathProtectionCatalogLoader {
         return new ProtectedEntityCatalog(descriptors);
     }
 
-    private List<JSONObject> readItems(String location) {
+    private List<JsonNode> readItems(String location) {
         String text = readResource(location);
         String trimmed = text.trim();
-        List<JSONObject> items = new ArrayList<>();
-        if (trimmed.startsWith("[")) {
-            JSONArray array = JSON.parseArray(trimmed);
-            for (int index = 0; index < array.size(); index++) {
-                items.add(array.getJSONObject(index));
-            }
-            return items;
+        List<JsonNode> items = new ArrayList<>();
+        final JsonNode root;
+        try {
+            root = CATALOG_MAPPER.readTree(trimmed);
+        } catch (IOException exception) {
+            throw new IllegalStateException("protection catalog resource is not valid JSON: " + location, exception);
         }
-        JSONArray array = JSON.parseObject(trimmed).getJSONArray("attributes");
-        if (array == null) {
+        JsonNode array = trimmed.startsWith("[") ? root : root.get("attributes");
+        if (array == null || !array.isArray()) {
             throw new IllegalStateException("protection catalog attributes are missing: " + location);
         }
         for (int index = 0; index < array.size(); index++) {
-            items.add(array.getJSONObject(index));
+            items.add(array.get(index));
         }
         return items;
     }
@@ -112,7 +113,7 @@ public class ClassPathProtectionCatalogLoader {
         return builder.toString();
     }
 
-    private ProtectionDescriptor descriptor(JSONObject item, String location) {
+    private ProtectionDescriptor descriptor(JsonNode item, String location) {
         String entityName = required(item, "entityName", location);
         String fieldName = required(item, "fieldName", location);
         String ownerType = required(item, "ownerType", location);
@@ -122,12 +123,13 @@ public class ClassPathProtectionCatalogLoader {
                 required(item, "maskRule", location), required(item, "indexType", location));
     }
 
-    private String required(JSONObject item, String key, String location) {
-        String value = item.getString(key);
-        if (value == null || value.trim().isEmpty()) {
+    private String required(JsonNode item, String key, String location) {
+        JsonNode value = item.get(key);
+        String text = value == null ? null : value.asText();
+        if (text == null || text.trim().isEmpty()) {
             throw new IllegalStateException("protection catalog field '" + key + "' is missing in " + location);
         }
-        return value.trim();
+        return text.trim();
     }
 
     /**

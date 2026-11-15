@@ -1,8 +1,9 @@
 package com.github.sparkzxl.oauth.administration.principal.application.service;
 
-import com.alibaba.fastjson.JSONObject;
 import com.google.common.collect.Lists;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import com.github.sparkzxl.oauth.administration.platform.domain.repository.TemplateFieldRepository;
 import com.github.sparkzxl.oauth.administration.platform.domain.repository.TemplateRepository;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.Template;
@@ -50,7 +51,7 @@ class ExtendedAttributeServiceImplTest {
                 .setDefaultValue(defaultValue);
     }
 
-    private CustomDTO<Object> customData(JSONObject json) {
+    private CustomDTO<Object> customData(Map<String, Object> json) {
         CustomDTO<Object> dto = new CustomDTO<>();
         dto.setCustomData(json);
         return dto;
@@ -65,7 +66,7 @@ class ExtendedAttributeServiceImplTest {
     @Test
     void saveRejectsBlankValueWhenFieldDoesNotAllowNull() {
         stubTemplate("user", Lists.newArrayList(field("dept", "部门", "TXT", false, null, null)));
-        assertThatThrownBy(() -> service.saveExtendedAttribute("user", 1L, customData(new JSONObject())))
+        assertThatThrownBy(() -> service.saveExtendedAttribute("user", 1L, customData(new LinkedHashMap<>())))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("扩展属性「部门」不允许为空");
         verify(handler, never()).saveAttribute(any());
@@ -74,7 +75,7 @@ class ExtendedAttributeServiceImplTest {
     @Test
     void saveAppliesDefaultValueForBlankValue() {
         stubTemplate("user", Lists.newArrayList(field("floor", "楼层", "NUM", true, null, "101")));
-        service.saveExtendedAttribute("user", 1L, customData(new JSONObject()));
+        service.saveExtendedAttribute("user", 1L, customData(new LinkedHashMap<>()));
         ArgumentCaptor<ExtendedAttribute> captor = ArgumentCaptor.forClass(ExtendedAttribute.class);
         verify(handler).saveAttribute(captor.capture());
         assertThat(captor.getValue().getFieldList()).singleElement().satisfies(item -> {
@@ -86,7 +87,7 @@ class ExtendedAttributeServiceImplTest {
     @Test
     void saveRejectsNonNumericValueOnNumericField() {
         stubTemplate("user", Lists.newArrayList(field("floor", "楼层", "NUM", true, null, null)));
-        JSONObject json = new JSONObject();
+        Map<String, Object> json = new LinkedHashMap<>();
         json.put("floor", "abc");
         assertThatThrownBy(() -> service.saveExtendedAttribute("user", 1L, customData(json)))
                 .isInstanceOf(RuntimeException.class)
@@ -96,7 +97,7 @@ class ExtendedAttributeServiceImplTest {
     @Test
     void saveRejectsValueMismatchingPatternRegexp() {
         stubTemplate("user", Lists.newArrayList(field("code", "编码", "TXT", true, "^[a-z]{3}$", null)));
-        JSONObject json = new JSONObject();
+        Map<String, Object> json = new LinkedHashMap<>();
         json.put("code", "ABC1");
         assertThatThrownBy(() -> service.saveExtendedAttribute("user", 1L, customData(json)))
                 .isInstanceOf(RuntimeException.class)
@@ -106,7 +107,7 @@ class ExtendedAttributeServiceImplTest {
     @Test
     void saveAcceptsValueMatchingPatternRegexp() {
         stubTemplate("user", Lists.newArrayList(field("code", "编码", "TXT", true, "^[a-z]{3}$", null)));
-        JSONObject json = new JSONObject();
+        Map<String, Object> json = new LinkedHashMap<>();
         json.put("code", "abc");
         service.saveExtendedAttribute("user", 1L, customData(json));
         verify(handler).saveAttribute(any());
@@ -115,7 +116,7 @@ class ExtendedAttributeServiceImplTest {
     @Test
     void updateSkipsEntirelyWhenCustomDataNotPassed() {
         service.updateExtendedAttribute("user", 1L, new CustomDTO<>());
-        service.updateExtendedAttribute("user", 1L, customData(new JSONObject()));
+        service.updateExtendedAttribute("user", 1L, customData(new LinkedHashMap<>()));
         service.updateExtendedAttribute("user", 1L, null);
         verifyNoInteractions(templateRepository, handler);
     }
@@ -125,7 +126,7 @@ class ExtendedAttributeServiceImplTest {
         stubTemplate("user", Lists.newArrayList(
                 field("dept", "部门", "TXT", true, null, null),
                 field("floor", "楼层", "NUM", true, null, null)));
-        JSONObject json = new JSONObject();
+        Map<String, Object> json = new LinkedHashMap<>();
         json.put("floor", "3");
         service.updateExtendedAttribute("user", 1L, customData(json));
         ArgumentCaptor<ExtendedAttribute> captor = ArgumentCaptor.forClass(ExtendedAttribute.class);
@@ -139,7 +140,7 @@ class ExtendedAttributeServiceImplTest {
     @Test
     void updateKeepsFieldWhenValueExplicitNull() {
         stubTemplate("user", Lists.newArrayList(field("floor", "楼层", "NUM", true, null, "101")));
-        JSONObject json = new JSONObject();
+        Map<String, Object> json = new LinkedHashMap<>();
         json.put("floor", null);
         service.updateExtendedAttribute("user", 1L, customData(json));
         verify(handler, never()).saveAttribute(any());
@@ -148,7 +149,7 @@ class ExtendedAttributeServiceImplTest {
     @Test
     void updateAppliesDefaultForPassedBlankValue() {
         stubTemplate("user", Lists.newArrayList(field("floor", "楼层", "NUM", true, null, "101")));
-        JSONObject json = new JSONObject();
+        Map<String, Object> json = new LinkedHashMap<>();
         json.put("floor", "");
         service.updateExtendedAttribute("user", 1L, customData(json));
         ArgumentCaptor<ExtendedAttribute> captor = ArgumentCaptor.forClass(ExtendedAttribute.class);
@@ -162,7 +163,7 @@ class ExtendedAttributeServiceImplTest {
     @Test
     void updateStillValidatesPassedValue() {
         stubTemplate("user", Lists.newArrayList(field("floor", "楼层", "NUM", true, null, null)));
-        JSONObject json = new JSONObject();
+        Map<String, Object> json = new LinkedHashMap<>();
         json.put("floor", "abc");
         assertThatThrownBy(() -> service.updateExtendedAttribute("user", 1L, customData(json)))
                 .isInstanceOf(RuntimeException.class)
@@ -173,7 +174,7 @@ class ExtendedAttributeServiceImplTest {
     @Test
     void updateIgnoresValuesOutsideTemplate() {
         stubTemplate("user", Lists.newArrayList(field("dept", "部门", "TXT", true, null, null)));
-        JSONObject json = new JSONObject();
+        Map<String, Object> json = new LinkedHashMap<>();
         json.put("unknownField", "1");
         service.updateExtendedAttribute("user", 1L, customData(json));
         verify(handler, never()).saveAttribute(any());

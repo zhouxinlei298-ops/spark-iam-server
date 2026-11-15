@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.administration.principal.infrastructure.adapter;
 
-import com.alibaba.fastjson.JSONObject;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -46,7 +45,7 @@ final class AuthenticatedIdentitySnapshotFactory {
      * 合并 sys_user_attribute（经 sys_template/sys_template_field 定义）转化后的 customData 到扩展属性。
      * 固定列（user_code / user_type 等）优先保留，customData 仅补充尚未存在的键。
      */
-    private static void mergeCustomAttributes(Map<String, String> attributes, JSONObject customData) {
+    private static void mergeCustomAttributes(Map<String, String> attributes, Map<String, Object> customData) {
         if (customData == null || customData.isEmpty()) {
             return;
         }

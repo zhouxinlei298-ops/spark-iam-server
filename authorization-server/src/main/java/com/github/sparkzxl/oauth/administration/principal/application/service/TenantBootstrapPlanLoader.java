@@ -1,7 +1,6 @@
 package com.github.sparkzxl.oauth.administration.principal.application.service;
 
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -47,9 +46,9 @@ public class TenantBootstrapPlanLoader {
         List<RoleGroup> roleGroups = Arrays.asList(parseArray("role-group.json", RoleGroup.class));
         List<StationGroup> stationGroups = Arrays.asList(parseArray("station-group.json", StationGroup.class));
         List<OrganizationGroup> organizationGroups = Arrays.asList(parseArray("organization-group.json", OrganizationGroup.class));
-        Role masterRole = JSONObject.parseObject(json("master-role.json"), Role.class);
+        Role masterRole = JsonUtils.getJson().toJavaObject(json("master-role.json"), Role.class);
         List<Role> roles = Arrays.asList(parseArray("role-init.json", Role.class));
-        UserSaveDTO admin = JSONObject.parseObject(json("user.json"), UserSaveDTO.class);
+        UserSaveDTO admin = JsonUtils.getJson().toJavaObject(json("user.json"), UserSaveDTO.class);
         List<ApplicationSaveDTO> applications = Arrays.asList(parseArray("application.json", ApplicationSaveDTO.class));
         List<TemplateProvisioningCommand> templates = Arrays.asList(parseArray("template.json", TemplateProvisioningCommand.class));
         List<TemplateFieldProvisioningCommand> templateFields = Arrays.asList(parseArray("template-field.json", TemplateFieldProvisioningCommand.class));
@@ -72,7 +71,8 @@ public class TenantBootstrapPlanLoader {
     }
 
     private <T> T[] parseArray(String name, Class<T> type) {
-        return JSONArray.parseArray(json(name), type).toArray((T[]) java.lang.reflect.Array.newInstance(type, 0));
+        return JsonUtils.getJson().toJavaList(json(name), type)
+                .toArray((T[]) java.lang.reflect.Array.newInstance(type, 0));
     }
 
     private String json(String name) {

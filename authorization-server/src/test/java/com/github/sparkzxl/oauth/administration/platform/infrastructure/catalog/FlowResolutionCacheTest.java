@@ -1,5 +1,6 @@
 package com.github.sparkzxl.oauth.administration.platform.infrastructure.catalog;
 
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.iam.flow.ExecutionRequirement;
 import com.github.sparkzxl.iam.flow.FlowDefinition;
 import com.github.sparkzxl.iam.flow.FlowExecution;
@@ -89,7 +90,7 @@ class FlowResolutionCacheTest {
         legacy.put("definition", definition);
 
         assertNull(FlowResolutionCache.deserializeResolved(
-                com.alibaba.fastjson.JSON.toJSONString(legacy)));
+                JsonUtils.getJson().toJson(legacy)));
     }
 
     @Test

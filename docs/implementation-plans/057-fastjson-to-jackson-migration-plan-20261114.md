@@ -2,7 +2,7 @@
 
 - 编号：**057**（2026-11-15 开工自 pending 0015 移入主目录；原计划重编号 056 已被 2026-11-15 改名专项占用，顺延为 057）
 - 日期：2026-11-14
-- 状态：**实施中（2026-11-15 开工；本地代码改造，Nexus 发布与 dev 真机演练待发版窗）**
+- 状态：**已实施（2026-11-15 本地全绿；Nexus 发布与 dev 真机演练待发版窗，见 §11.3/§11.4）**
 - 修订：2026-11-14 分析定稿（本文档即分析产物的计划化落位）；同日补充：**盘点扩四仓**（+apollo-data-protection，§1.2/M1b/§4/§7），**包名口径以 [056 改名计划](056-spark-layer-rename-plan-20261114.md) 落地后为准**（裁决点 D5）；2026-11-15 开工重编号 056→057、包名按 056 落地后的新根 `com.github.sparkzxl` 执行
 - 范围：spark-iam-server（宿主，主战场）、spark-iam（框架仓）、sparkzxl-framework（基座仓）、apollo-data-protection（2026-11-14 补盘，1 文件）；apollo-gateway-server 为旁支另行处理。
 
@@ -241,6 +241,44 @@ fastjson 经 JustAuth 传递进入 classpath，enforcer 会在依赖树层面误
 
 ## 11. 实施记录
 
+### 11.1 里程碑台账（2026-11-15 本地完成；Nexus 发布与 dev 真机演练待发版窗）
+
 | 日期 | 里程碑 | 提交/验证 | 备注 |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 2026-11-15 | 文档 | 3a33ba7：057 开工自 pending 0015 移入主目录重编号，双 README 索引与 056 交叉链接同步 | 056 编号已被改名专项占用，顺延为 057 |
+| 2026-11-15 | M0 server | 70d9ea0：`NoFastjsonDependencyArchitectureTest`（FreezingArchRule 冻结存量 + store 提交） | 执行偏差见 11.2-① |
+| 2026-11-15 | M0 framework | da33baa7：sparkzxl-core 守卫 + 首套测试基础设施（junit5/archunit/surefire）+ ExcelListener/ExcelUtils 两处提前清理 | 待删包豁免随 M3 移除 |
+| 2026-11-15 | M1 server | fb49e87：41 main + 12 test 全部替换 + 守卫终态（删冻结 store 转绝对） | 替换口径见 11.2-③④；全量 2329 绿 |
+| 2026-11-15 | M1b data-protection | bfe8d80：JsonProtectionDescriptorLoader → readTree | 非数组配置显式抛异常（原隐式失败） |
+| 2026-11-15 | M2 spark-iam | a6c8d860：justauth main 2 文件 Map 化 + 测试 4 文件反射桥接（JustAuthRawUserInfoBridge） | §6.3 API 边界处置见 11.2-⑤ |
+| 2026-11-15 | M3 framework | 2923efc0（与 M4 同批）：json/impl/fastjson 整包删除（-662 行）+ 散点 9 文件 + StrPool/EchoServiceImpl 收窄（D3）+ 守卫豁免移除 | 全量 mvn test 绿 |
+| 2026-11-15 | M4 收敛 | 2923efc0 内：sparkzxl-core/sms-starter pom 删直接声明，BOM 1.2.83 保留并注释「仅 JustAuth 传递所需」；server 侧删冻结 store + 守卫绝对化（justauth 包永久豁免）；下游 apollo-workflow `AbstractJsonListTypeHandler` 先行迁移（5439a1c，feat-middleware-upgrade 分支） | 下游硬前置已消解 |
+| 2026-11-15 | 验收 | §7：1 ✓（import 归零，口径见 11.3）· 2 ✓（server 2329 全绿含守卫；framework/spark-iam/data-protection 全量绿；apollo-workflow 编译绿）· 3/4/5/6 待 dev 真机（11.4） | 环境注记见 11.2-⑧ |
+
+### 11.2 执行决策与偏差记录
+
+1. **M0 server 守卫改用 FreezingArchRule**：计划「豁免：无」的绝对规则会让 M0 基线红（存量 41+12 + classpath 框架 jar 均违规）。freeze（`archunit_store/` 入库、`allowStoreCreation` 生成后关回 false 防误删静默失效、`writable=true` 随烧减自动裁剪）精确实现「禁止新增、先合入再动存量」的本意，M4 删 store 后转绝对。
+2. **M0 framework 守卫**：sparkzxl-core 首次引入测试基础设施；ExcelListener/ExcelUtils 两处属 2 行机械替换，随 M0 提前清理使守卫绿（仅保留待删包豁免）。
+3. **M1 替换工具口径**：主用 `JsonUtils.getJson()` SPI（运行时默认已是 JacksonImpl，§1.3；零构造器扰动——server 测试大量手动构造服务，注入 ObjectMapper 会破坏既有构造点）；写侧空 Map 差异逐点核实（outbox payload 非空守卫、flow config 空 Map→NULL 与读侧空守卫等价）；FlowContentHashCalculator 为唯一例外（独立静态 `ObjectMapper` + `ORDER_MAP_ENTRIES_BY_KEYS`，OssSnapshotCodec 先例，TreeMap 排序保留双保险）。
+4. **实体回显字段声明 `Map<String,Object>`**：echo 的 isBaseType 按 `field.getType().getName()` 精确匹配，`java.util.Map` 命中 MAP_TYPE_NAME（LinkedHashMap 实例不命中）；D3 收窄（OBJECT_TYPES = {MAP_TYPE_NAME}）同步落地，收窄前已核实 sparkzxl-mybatis 直接消费方（apollo-iam-server iam-business）无 fastjson 类型字段，apollo-auth 等走 phoenix-framework 镜像 echo 不受影响。快照深拷贝（Role/StationMembershipSnapshot 构造器+getter）用 Jackson `convertValue` 保嵌套隔离语义（MembershipQueryAdapterTest 断言锚定）。
+5. **JustAuth API 边界（§6.3 终态）**：`AuthUser.getRawUserInfo()` 返回类型与 builder `rawUserInfo(...)` 参数均为 fastjson JSONObject（钉死不可 exclude）。main 以 `Map<String,Object>` 接口接收实现 import 清零（依赖仅存于 API 边界）；测试经 `JustAuthRawUserInfoBridge` 反射 `setRawUserInfo` 回填，测试源码同样零 import。M4 守卫对 `com.github.sparkzxl.iam.social.justauth..` 永久豁免。
+6. **M4 下游**：apollo-workflow 写侧 `JSON.toJSONString` → JsonUtils（读侧原本已是 JsonUtils）；工作流仓其余 fastjson 用法（旧 apollo-gateway 8 文件等）不在范围。
+7. **验收 1 口径**：按 §2 目标 1 原文「import 清零」执行，四仓 `grep 'import com.alibaba.fastjson'` = 0；全量字面残留 6 处均非使用——两仓守卫规则字符串（4）、AdministrationApiPackageMigrationTest 禁用前缀列表（1，守卫配置）、JustAuthRawUserInfoBridge 反射类型字符串（1，API 隔离）。
+8. **环境注记**：本地仓库陈旧 SNAPSHOT jar 曾造成守卫误报与 `iam-redis-spring-boot-autoconfigure` POM invalid 链（M0 store 裁剪后被旧 jar 复活为「新增」）——重装 server/spark-iam/sparkzxl-framework/spark-data-protection 全量制品后消解；spark-iam Boot3 线模块测试需 JDK17（存量口径，与本迁移无关）；framework 子目录单独构建需 `-Dcheckstyle.skip`（suppressions 相对根仓）。
+
+### 11.3 dev 真机演练清单（发版窗执行，agent 已备好操作步骤）
+
+1. **flow content_hash 重算（§5.2，唯一非机械点配套）**：部署含 057 的 spark-iam-server 后——
+   - 调 `FlowContentHashRecalculationService` 重算入口以 `apply=true` 跑全量：首轮 mismatched = 更新数（预期等于全部已发布 flow 数，算法切换全量失配）；
+   - 二轮以 `apply=true` 再跑：mismatched=0 即收敛（CAS+审计内建，并发发布安全）；
+   - 观察运行期无 `definitionHashMismatch` 拒绝解析日志；发布一条新 flow 确认落库 hash 为新算法。
+2. **钉钉社交登录回归（验收 5）**：钉钉（新版 API DINGTALK_V2）登录 → 用户资料提取正常（openId 归一化、unionId 保留、手机号解析）。
+3. **SMS 回归（验收 6）**：发送验证码 + 检查记录 `template_param` 落库正常（AliYunSmsExecutor 响应序列化改 Jackson）。
+4. **管理台回归（验收 7）**：用户/组织/菜单/岗位/角色列表回显（customData 回显字段）正常；数据保护目录加载正常（protected-fields.json 解析）。
+5. **telemetry/outbox 回归（验收 8）**：审计 outbox 发布与投递正常（含存量行可读——存量 payload 均为标准 JSON，Jackson 反读无障碍）。
+
+### 11.4 生产发版单操作项
+
+- 部署后执行「flow content_hash 全量重算」（11.3-1，与 scope 缓存 DEL 清单同级别的发版配套）；
+- apollo-iam-server / apollo-platform 消费方无感（Dubbo API 零改动、wire 不变），无需锁步发版；可选重建冒烟；
+- JustAuth 传递 fastjson 由 BOM 钉版 1.2.83 兜底，无需动作。

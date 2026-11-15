@@ -4,7 +4,6 @@ import com.github.sparkzxl.oss.attachment.RefreshAttachmentUrls;
 import com.github.sparkzxl.core.entity.UploadFileModel;
 import java.util.List;
 
-import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
@@ -14,6 +13,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.Map;
 import lombok.Data;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.RBACData;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -108,7 +108,7 @@ public class UserDetailInfo implements Serializable {
     private LocalDateTime updatedAt;
 
     @ApiModelProperty(value = "customData", name = "扩展数据")
-    private JSONObject customData;
+    private Map<String, Object> customData;
 
     @ApiModelProperty("权限模型数据信息")
     private RBACData rbacData;

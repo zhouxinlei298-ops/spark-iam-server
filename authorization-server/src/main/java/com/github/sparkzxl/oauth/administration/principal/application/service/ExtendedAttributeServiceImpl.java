@@ -1,11 +1,11 @@
 package com.github.sparkzxl.oauth.administration.principal.application.service;
 
 
-import com.alibaba.fastjson.JSONObject;
 import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.google.common.collect.Lists;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import org.apache.commons.lang3.ObjectUtils;
@@ -59,7 +59,7 @@ public class ExtendedAttributeServiceImpl implements ExtendedAttributeService {
             return;
         }
         ArgumentAssert.notNull(ownerId, "所属对象ID不能为空");
-        JSONObject customData = t == null ? null : t.getCustomData();
+        Map<String, Object> customData = t == null ? null : t.getCustomData();
         List<ExtendedAttributeField> extendedAttributeFieldList = Lists.newArrayList();
         for (TemplateField templateField : templateFieldRepository.listByTemplateId(template.getTemplateId())) {
             extendedAttributeFieldList.add(buildAttributeField(customData, templateField));
@@ -80,7 +80,7 @@ public class ExtendedAttributeServiceImpl implements ExtendedAttributeService {
             return;
         }
         ArgumentAssert.notNull(ownerId, "所属对象ID不能为空");
-        JSONObject customData = t.getCustomData();
+        Map<String, Object> customData = t.getCustomData();
         List<ExtendedAttributeField> extendedAttributeFieldList = Lists.newArrayList();
         for (TemplateField templateField : templateFieldRepository.listByTemplateId(template.getTemplateId())) {
             if (isValueNotPassed(customData, templateField.getFieldCode())) {
@@ -103,7 +103,7 @@ public class ExtendedAttributeServiceImpl implements ExtendedAttributeService {
      * @author zhouxinlei
      * @since 2026-10-26
      */
-    private ExtendedAttributeField buildAttributeField(JSONObject customData, TemplateField templateField) {
+    private ExtendedAttributeField buildAttributeField(Map<String, Object> customData, TemplateField templateField) {
         ExtendedAttributeField extendedAttributeField = new ExtendedAttributeField();
         extendedAttributeField.setFieldType(templateField.getFieldType());
         extendedAttributeField.setFieldCode(templateField.getFieldCode());
@@ -126,7 +126,7 @@ public class ExtendedAttributeServiceImpl implements ExtendedAttributeService {
      * @author zhouxinlei
      * @since 2026-10-26
      */
-    private String extractFieldValue(JSONObject customData, TemplateField templateField) {
+    private String extractFieldValue(Map<String, Object> customData, TemplateField templateField) {
         if (ObjectUtils.isEmpty(customData)) {
             return null;
         }
@@ -139,7 +139,8 @@ public class ExtendedAttributeServiceImpl implements ExtendedAttributeService {
             }
             return JsonUtils.getJson().toJson(o);
         }
-        return customData.getString(fieldCode);
+        Object value = customData.get(fieldCode);
+        return value == null ? null : String.valueOf(value);
     }
 
     /**
@@ -151,7 +152,7 @@ public class ExtendedAttributeServiceImpl implements ExtendedAttributeService {
      * @author zhouxinlei
      * @since 2026-10-26
      */
-    private boolean isValueNotPassed(JSONObject customData, String fieldCode) {
+    private boolean isValueNotPassed(Map<String, Object> customData, String fieldCode) {
         return !customData.containsKey(fieldCode) || customData.get(fieldCode) == null;
     }
 

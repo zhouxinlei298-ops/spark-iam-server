@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.administration.platform.infrastructure.catalog;
 
-import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -150,7 +150,7 @@ public class FlowEventOutboxPoller {
         Map<String, Object> payload = null;
             if (event.getPayload() != null && !event.getPayload().isEmpty()) {
                 try {
-                    payload = JSON.parseObject(event.getPayload(), Map.class);
+                    payload = JsonUtils.getJson().toMap(event.getPayload());
                 } catch (Exception e) {
                     // 载荷损坏时退化为兜底失效；不记日志会让"缓存少删了 key"变成无迹可查的隐性错误。
                     log.warn("Outbox event payload parse failed: id={}, type={}",

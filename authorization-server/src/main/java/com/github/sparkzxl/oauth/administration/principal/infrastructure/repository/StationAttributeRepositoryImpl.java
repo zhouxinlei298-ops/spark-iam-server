@@ -1,12 +1,12 @@
 package com.github.sparkzxl.oauth.administration.principal.infrastructure.repository;
 
 import cn.hutool.core.convert.Convert;
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.sparkzxl.mybatis.echo.core.LoadService;
 import com.google.common.collect.Maps;
 import java.io.Serializable;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -106,7 +106,7 @@ public class StationAttributeRepositoryImpl extends ServiceImpl<StationAttribute
                 .groupingBy(StationAttribute::getStationId));
         for (Map.Entry<Long, List<StationAttribute>> entry : productFieldListMap.entrySet()) {
             List<StationAttribute> fieldList = entry.getValue();
-            JSONObject jsonObject = new JSONObject();
+            Map<String, Object> jsonObject = new LinkedHashMap<>();
             for (StationAttribute field : fieldList) {
                 jsonObject.put(field.getFieldCode(), field.getFieldValue());
             }

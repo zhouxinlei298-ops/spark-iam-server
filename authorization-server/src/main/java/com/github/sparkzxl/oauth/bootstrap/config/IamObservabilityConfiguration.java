@@ -1,6 +1,6 @@
 package com.github.sparkzxl.oauth.bootstrap.config;
 
-import com.alibaba.fastjson.JSON;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.iam.core.observability.IamEventCategory;
 import com.github.sparkzxl.iam.core.observability.IamObservabilityEvent;
 import com.github.sparkzxl.iam.core.observability.IamObservationDimension;
@@ -109,7 +109,7 @@ public class IamObservabilityConfiguration {
                 .setGrantType(attributes.get("grantType"))
                 .setFlowKey(attributes.get("flowKey"))
                 .setTaskId(attributes.get("taskId"))
-                .setAttributesJson(attributes.isEmpty() ? null : JSON.toJSONString(attributes));
+                .setAttributesJson(attributes.isEmpty() ? null : JsonUtils.getJson().toJson(attributes));
     }
 
     private Application resolveApplication(String clientId) {

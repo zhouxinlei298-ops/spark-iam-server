@@ -3,7 +3,6 @@ package com.github.sparkzxl.oauth.administration.principal.domain.model;
 import lombok.Value;
 import java.time.*;
 import java.math.BigDecimal;
-import com.alibaba.fastjson.JSONObject;
 
 /**
  * 关联查询的独立只读投影；不携带持久化行为或用户凭据。

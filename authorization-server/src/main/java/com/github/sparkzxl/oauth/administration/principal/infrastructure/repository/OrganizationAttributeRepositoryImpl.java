@@ -1,13 +1,13 @@
 package com.github.sparkzxl.oauth.administration.principal.infrastructure.repository;
 
 import cn.hutool.core.convert.Convert;
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.sparkzxl.mybatis.echo.core.LoadService;
 import com.google.common.collect.Maps;
 import java.io.Serializable;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -113,7 +113,7 @@ public class OrganizationAttributeRepositoryImpl extends ServiceImpl<Organizatio
             for (OrganizationAttribute field : fieldList) {
                 dataMap.put(field.getFieldCode(), field.getFieldValue());
             }
-            JSONObject jsonObject = new JSONObject(dataMap);
+            Map<String, Object> jsonObject = new LinkedHashMap<>(dataMap);
             fieldListMap.put(String.valueOf(entry.getKey()), jsonObject);
         }
         return fieldListMap;

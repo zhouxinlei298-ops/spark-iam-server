@@ -1,9 +1,9 @@
 package com.github.sparkzxl.oauth.administration.shared.domain.model.dto;
 
-import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.util.List;
+import java.util.Map;
 import lombok.Data;
 import com.github.sparkzxl.oauth.sharedkernel.common.AttributeCondition;
 
@@ -21,7 +21,7 @@ public class CustomDTO<T> {
     private T id;
 
     @ApiModelProperty(value = "customData", name = "扩展数据")
-    private JSONObject customData;
+    private Map<String, Object> customData;
 
     @ApiModelProperty(value = "conditionList", name = "属性查询条件")
     private List<AttributeCondition> conditionList;

@@ -1,6 +1,6 @@
 package com.github.sparkzxl.oauth.iam.authorization.infrastructure.security;
 
-import com.alibaba.fastjson.JSON;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.core.user.IdentityPrincipal;
 import java.time.Instant;
@@ -60,7 +60,7 @@ public final class AuthenticatedIdentitySnapshotMapper {
         char first = value.charAt(0);
         if (first == '{' || first == '[') {
             try {
-                return JSON.parse(value);
+                return JsonUtils.getJson().toJavaObject(value, Object.class);
             } catch (Exception ignored) {
                 return value;
             }

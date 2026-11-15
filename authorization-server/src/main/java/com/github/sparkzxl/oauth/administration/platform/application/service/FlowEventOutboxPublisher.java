@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.administration.platform.application.service;
 
-import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -45,7 +45,7 @@ public class FlowEventOutboxPublisher {
                 .setEventType(eventType.value())
                 .setTenantId(tenantId)
                 .setAggregateId(aggregateId)
-                .setPayload(payloadParts != null ? JSON.toJSONString(payloadParts) : null)
+                .setPayload(payloadParts != null ? JsonUtils.getJson().toJson(payloadParts) : null)
                 .setStatus("PENDING")
                 .setRetryCount(0)
                 .setCreatedAt(LocalDateTime.now());

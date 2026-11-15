@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.administration.platform.infrastructure.catalog;
 
-import com.alibaba.fastjson.JSON;
 import com.github.sparkzxl.cache.redis.RedisOps;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.iam.flow.ExecutionRequirement;
 import com.github.sparkzxl.iam.flow.FlowDefinition;
 import com.github.sparkzxl.iam.flow.FlowExecution;
@@ -155,13 +155,13 @@ public class FlowResolutionCache {
         map.put("version", r.version());
         map.put("definitionHash", r.definitionHash());
         map.put("definition", definitionToMap(r.definition()));
-        return JSON.toJSONString(map);
+        return JsonUtils.getJson().toJson(map);
     }
 
     @SuppressWarnings("unchecked")
     static FlowResolutionResult deserializeResolved(String json) {
         try {
-            Map<String, Object> map = JSON.parseObject(json, Map.class);
+            Map<String, Object> map = JsonUtils.getJson().toMap(json);
             Object schemaVersion = map.get("schemaVersion");
             if (!(schemaVersion instanceof Number)
                     || ((Number) schemaVersion).intValue() != CACHE_SCHEMA_VERSION) {

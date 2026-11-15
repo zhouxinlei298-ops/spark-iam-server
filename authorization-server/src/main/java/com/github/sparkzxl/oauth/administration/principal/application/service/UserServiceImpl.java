@@ -1,7 +1,6 @@
 package com.github.sparkzxl.oauth.administration.principal.application.service;
 
 import cn.hutool.core.util.IdUtil;
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -1066,9 +1065,9 @@ public class UserServiceImpl implements UserService {
         userDetailInfo.setCreatedAt(user.getCreatedAt());
         userDetailInfo.setUpdatedBy(user.getUpdatedBy());
         userDetailInfo.setUpdatedAt(user.getUpdatedAt());
-        JSONObject customData = user.getCustomData();
+        Map<String, Object> customData = user.getCustomData();
         if (customData != null) {
-            userDetailInfo.setCustomData(new JSONObject(customData));
+            userDetailInfo.setCustomData(new LinkedHashMap<>(customData));
         }
         String rbacModel = user.getRbacModel();
         RBACModelEnum rbacModelEnum = RBACModelEnum.getByCode(rbacModel);

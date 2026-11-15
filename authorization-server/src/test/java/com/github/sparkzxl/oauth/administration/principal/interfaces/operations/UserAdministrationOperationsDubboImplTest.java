@@ -1,11 +1,12 @@
 package com.github.sparkzxl.oauth.administration.principal.interfaces.operations;
 
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import com.github.sparkzxl.integration.admin.api.principal.user.query.OrganizationQuery;
 import com.github.sparkzxl.integration.admin.api.principal.user.query.RBAC0Query;
 import com.github.sparkzxl.integration.admin.api.principal.user.query.RBACDataQuery;
@@ -90,7 +91,7 @@ class UserAdministrationOperationsDubboImplTest {
     @Test
     void pageUsersMapsOrganizationCountCreatedAtAndOtherPageFields() {
         LocalDateTime createdAt = LocalDateTime.of(2026, 9, 3, 10, 20, 30);
-        JSONObject customData = new JSONObject();
+        Map<String, Object> customData = new LinkedHashMap<>();
         customData.put("department", "security");
         UserPageVO pageVo = new UserPageVO();
         pageVo.setId(201L);

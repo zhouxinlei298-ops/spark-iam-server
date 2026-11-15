@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.administration.principal.infrastructure.entity;
 
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.annotation.*;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -13,6 +12,7 @@ import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Map;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -125,7 +125,7 @@ public class Menu implements Serializable {
     @ApiModelProperty(value = "customData", name = "扩展数据")
     @TableField(exist = false)
     @EchoField(bindKey = "id", api = EchoConstant.MENU_ATTRIBUTE_BEAN_NAME)
-    private JSONObject customData;
+    private Map<String, Object> customData;
 
     @ApiModelProperty(value = "创建时间开始")
     @TableField(exist = false)

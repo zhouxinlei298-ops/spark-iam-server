@@ -1,6 +1,6 @@
 package com.github.sparkzxl.oauth.administration.principal.application.service.query;
 
-import com.alibaba.fastjson.JSONObject;
+import com.github.sparkzxl.core.json.JsonUtils;
 import java.util.Collections;
 import com.github.sparkzxl.oauth.administration.principal.domain.query.RbacOrganizationCriteria;
 import com.github.sparkzxl.oauth.administration.principal.domain.query.RbacOrganizationRoleCriteria;
@@ -68,7 +68,7 @@ class RBACDataQueryValidatorTest {
 
     @Test
     void allowsEmptyNonSelectedBranchFromJsonPayload() {
-        RbacDataCriteria query = JSONObject.parseObject(
+        RbacDataCriteria query = JsonUtils.getJson().toJavaObject(
                 "{\"rbacModel\":\"RBAC0\",\"rbac0\":{\"organization\":{\"organizationId\":1}},"
                         + "\"rbac1\":{},\"rbac2\":{}}",
                 RbacDataCriteria.class);

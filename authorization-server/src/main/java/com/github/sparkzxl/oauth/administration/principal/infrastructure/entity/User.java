@@ -1,12 +1,12 @@
 package com.github.sparkzxl.oauth.administration.principal.infrastructure.entity;
 
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.annotation.*;
 import com.github.sparkzxl.mybatis.echo.EchoField;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.Map;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -159,7 +159,7 @@ public class User implements Serializable {
     @ApiModelProperty(value = "customData", name = "扩展数据")
     @TableField(exist = false)
     @EchoField(bindKey = "id", api = EchoConstant.USER_ATTRIBUTE_BEAN_NAME)
-    private JSONObject customData;
+    private Map<String, Object> customData;
 
     /**
      * 获取RBAC模型名称。

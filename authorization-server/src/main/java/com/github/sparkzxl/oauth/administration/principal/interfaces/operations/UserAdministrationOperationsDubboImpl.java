@@ -53,6 +53,7 @@ import com.github.sparkzxl.oauth.administration.shared.domain.model.bo.StationIn
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -275,7 +276,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
         dto.setStatus(command.getStatus());
         dto.setRbacData(toRbacDto(command.getRbacData()));
         dto.setCustomData(command.getCustomData() == null
-                ? null : new com.alibaba.fastjson.JSONObject(command.getCustomData()));
+                ? null : new LinkedHashMap<>(command.getCustomData()));
         return dto;
     }
 
@@ -294,7 +295,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
         dto.setDescribe(command.getDescribe());
         dto.setCheckLabel(command.getCheckLabel());
         dto.setCustomData(command.getCustomData() == null
-                ? null : new com.alibaba.fastjson.JSONObject(command.getCustomData()));
+                ? null : new LinkedHashMap<>(command.getCustomData()));
         return dto;
     }
 
@@ -368,7 +369,7 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
         dto.setRbacData(toRbacDto(command.getRbacData()));
         // 扩展属性按键合并：updateExtendedAttribute 只覆盖传入的键，未传键保持原值。
         dto.setCustomData(command.getCustomData() == null
-                ? null : new com.alibaba.fastjson.JSONObject(command.getCustomData()));
+                ? null : new LinkedHashMap<>(command.getCustomData()));
         return dto;
     }
 

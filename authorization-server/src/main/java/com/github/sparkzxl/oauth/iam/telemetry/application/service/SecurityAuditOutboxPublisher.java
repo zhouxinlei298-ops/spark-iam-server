@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.iam.telemetry.application.service;
 
-import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.iam.core.audit.IamAuditAttribute;
 import com.github.sparkzxl.iam.core.audit.IamAuditEvent;
 import com.github.sparkzxl.iam.core.audit.IamAuditEventPublisher;
@@ -63,7 +63,7 @@ public class SecurityAuditOutboxPublisher implements IamAuditEventPublisher {
                 .setSchemaVersion(event.schemaVersion())
                 .setEventType(event.type().name())
                 .setResult(event.result().name())
-                .setPayloadJson(JSON.toJSONString(payload(event)))
+                .setPayloadJson(JsonUtils.getJson().toJson(payload(event)))
                 .setStatus(SecurityAuditOutboxStatus.PENDING.name())
                 .setRetryCount(0)
                 .setNextAttemptAt(LocalDateTime.now(STORAGE_ZONE))

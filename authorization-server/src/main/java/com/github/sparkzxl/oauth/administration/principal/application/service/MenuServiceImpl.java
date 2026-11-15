@@ -3,7 +3,6 @@ package com.github.sparkzxl.oauth.administration.principal.application.service;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.IdUtil;
-import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -486,7 +485,7 @@ public class MenuServiceImpl implements MenuService {
         String extension = FileUtil.extName(originalFilename);
         ArgumentAssert.isTrue("json".equals(extension), "导入文件不是json文件,校验失败");
         String menuJson = IoUtil.read(file.getInputStream(), StandardCharsets.UTF_8);
-        List<MenuInfoTree> menuInfoTreeList = JSONArray.parseArray(menuJson, MenuInfoTree.class);
+        List<MenuInfoTree> menuInfoTreeList = JsonUtils.getJson().toJavaList(menuJson, MenuInfoTree.class);
         List<Menu> menuList = Lists.newArrayList();
         List<Resource> resourceList = Lists.newArrayList();
         saveMenu(menuInfoTreeList, menuList, resourceList, 0L);

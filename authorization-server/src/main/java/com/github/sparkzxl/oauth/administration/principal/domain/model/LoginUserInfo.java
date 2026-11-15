@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.administration.principal.domain.model;
 
-import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
@@ -10,6 +9,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.Map;
 import lombok.Data;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.RBACData;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -107,7 +107,7 @@ public class LoginUserInfo implements Serializable {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
     @ApiModelProperty(value = "customData", name = "扩展数据")
-    private JSONObject customData;
+    private Map<String, Object> customData;
     @ApiModelProperty("权限模型数据信息")
     private RBACData rbacData;
 

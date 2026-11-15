@@ -244,19 +244,16 @@ public class OrganizationAdministrationOperationsDubboImpl implements Organizati
     }
 
     /**
-     * 转换为JsonObject。
+     * 转换为有序 Map（057 迁移自 fastjson JSONObject 包壳）。
      *
      * @param customData custom数据参数
      * @return 处理结果
      */
-    private static com.alibaba.fastjson.JSONObject toJsonObject(Map<String, Object> customData) {
+    private static Map<String, Object> toJsonObject(Map<String, Object> customData) {
         if (customData == null) {
             return null;
         }
-        if (customData instanceof com.alibaba.fastjson.JSONObject) {
-            return (com.alibaba.fastjson.JSONObject) customData;
-        }
-        return new com.alibaba.fastjson.JSONObject(customData);
+        return new java.util.LinkedHashMap<>(customData);
     }
 
     private static UserResult toUserResult(UserVO vo) {

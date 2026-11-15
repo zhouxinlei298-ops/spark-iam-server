@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.iam.telemetry.application.service;
 
-import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.iam.core.audit.IamAuditAttribute;
 import com.github.sparkzxl.iam.core.audit.IamAuditEvent;
 import com.github.sparkzxl.iam.core.audit.IamAuditEventResult;
@@ -56,7 +56,7 @@ class SecurityAuditOutboxPublisherTest {
         assertEquals(0, outbox.getRetryCount().intValue());
         assertTrue(outbox.getPayloadJson().contains("public-client-pkce"));
         assertTrue(outbox.getPayloadJson().contains("[REDACTED]"));
-        assertEquals("portal-client", JSON.parseObject(outbox.getPayloadJson()).getString("clientId"));
+        assertEquals("portal-client", (String) JsonUtils.getJson().toMap(outbox.getPayloadJson()).get("clientId"));
     }
 
     @Test

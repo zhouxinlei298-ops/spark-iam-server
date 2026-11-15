@@ -1,8 +1,9 @@
 package com.github.sparkzxl.oauth.administration.principal.interfaces.operations;
 
-import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import com.github.sparkzxl.integration.admin.api.principal.user.result.UserResult;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserVO;
 import com.github.sparkzxl.oauth.administration.principal.application.service.UserService;
@@ -19,7 +20,7 @@ import static org.mockito.Mockito.*;
 class AdministrationResourceReferenceTest {
     @Test
     void rbacReferencesContainIdentityAndDisplayButNeverAggregateExtras() throws Exception {
-        JSONObject extra = new JSONObject();
+        Map<String, Object> extra = new LinkedHashMap<>();
         extra.put("sensitive", "not-in-membership");
         OrganizationInfo organization = new OrganizationInfo().setId(2L).setLabel("org").setCustomData(extra);
         EnterpriseInfo enterprise = new EnterpriseInfo().setId(3L).setEnterpriseName("enterprise").setLegalPersonPhone("not-in-membership");

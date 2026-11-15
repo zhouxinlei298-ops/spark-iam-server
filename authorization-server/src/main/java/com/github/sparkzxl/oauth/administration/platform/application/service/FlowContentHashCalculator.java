@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.administration.platform.application.service;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.serializer.SerializerFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.github.sparkzxl.iam.core.util.DigestAlgorithm;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -18,11 +18,23 @@ import org.springframework.stereotype.Component;
  * <p>对 Flow 定义元数据和 Execution 列表做确定性排序后计算 SHA-256，
  * 用于版本追踪和快速差异判断。</p>
  *
+ * <p>config 序列化走 Jackson（057）：fastjson {@code MapSortField} 语义由
+ * {@code ORDER_MAP_ENTRIES_BY_KEYS} 等价替代（先 TreeMap 排序、再按键序输出，
+ * 双保险保证嵌套 Map 也有序）。切换算法会使所有存量 hash 失配，属预期内：
+ * 须与 {@code FlowContentHashRecalculationService} 的一次性全量重算同批执行。</p>
+ *
  * @author zhouxinlei
  * @since 2026-08-02
  */
 @Component
 public class FlowContentHashCalculator {
+
+    /**
+     * 专用于摘要输入串的 mapper：键序输出保证确定性；与 OssSnapshotCodec 同款先例。
+     */
+    private static final ObjectMapper CANONICAL_JSON =
+            new ObjectMapper().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
+
 
     /**
      * 计算定义 + Execution 列表的内容摘要。
@@ -162,7 +174,11 @@ public class FlowContentHashCalculator {
         if (config instanceof Map) {
             TreeMap<String, Object> sorted = new TreeMap<>();
             ((Map<?, ?>) config).forEach((k, v) -> sorted.put(String.valueOf(k), v));
-            return JSON.toJSONString(sorted, SerializerFeature.MapSortField);
+            try {
+                return CANONICAL_JSON.writeValueAsString(sorted);
+            } catch (Exception e) {
+                throw new IllegalStateException("flow config canonical serialization failed", e);
+            }
         }
         return String.valueOf(config);
     }

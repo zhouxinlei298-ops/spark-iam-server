@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.administration.platform.infrastructure.catalog;
 
-import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.cache.service.CacheService;
 import com.github.sparkzxl.iam.flow.ExecutionRequirement;
 import com.github.sparkzxl.iam.flow.FlowDefinition;
@@ -548,7 +548,7 @@ public class DatabaseVersionedFlowCatalog implements VersionedFlowLoader, FlowDe
         if (config == null || config.isEmpty()) {
             return null;
         }
-        Object parsed = JSON.parse(config);
+        Object parsed = JsonUtils.getJson().toJavaObject(config, Object.class);
         return parsed instanceof Map ? (Map<String, Object>) parsed : null;
     }
 

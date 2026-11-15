@@ -1,9 +1,8 @@
 package com.github.sparkzxl.oauth.iam.telemetry.application.service;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -88,11 +87,11 @@ public class SecurityAuditOutboxDeliveryService {
 
     @SuppressWarnings("unchecked")
     private SecurityAuditRecord toRecord(SecurityAuditOutbox outbox) {
-        JSONObject payload = JSON.parseObject(outbox.getPayloadJson());
+        Map<String, Object> payload = JsonUtils.getJson().toMap(outbox.getPayloadJson());
         Map<String, Object> attributes = payload == null
                 ? Collections.emptyMap()
-                : payload.getObject("attributes", Map.class);
-        String occurredAt = payload == null ? null : payload.getString("occurredAt");
+                : (Map<String, Object>) payload.getOrDefault("attributes", Collections.emptyMap());
+        String occurredAt = payload == null ? null : (String) payload.get("occurredAt");
         if (payload == null || occurredAt == null) {
             throw new IllegalArgumentException("security audit outbox payload is invalid");
         }
@@ -103,11 +102,11 @@ public class SecurityAuditOutboxDeliveryService {
                 .setResult(outbox.getResult())
                 .setOccurredAt(LocalDateTime.ofInstant(Instant.parse(occurredAt), STORAGE_ZONE))
                 .setRecordedAt(LocalDateTime.now(STORAGE_ZONE))
-                .setTenantId(payload.getString("tenantId"))
-                .setClientId(payload.getString("clientId"))
-                .setActorRef(payload.getString("actorRef"))
-                .setCorrelationId(payload.getString("correlationId"))
-                .setCausationId(payload.getString("causationId"))
-                .setAttributesJson(attributes.isEmpty() ? null : JSON.toJSONString(attributes));
+                .setTenantId((String) payload.get("tenantId"))
+                .setClientId((String) payload.get("clientId"))
+                .setActorRef((String) payload.get("actorRef"))
+                .setCorrelationId((String) payload.get("correlationId"))
+                .setCausationId((String) payload.get("causationId"))
+                .setAttributesJson(attributes.isEmpty() ? null : JsonUtils.getJson().toJson(attributes));
     }
 }

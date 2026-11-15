@@ -1,8 +1,8 @@
 package com.github.sparkzxl.oauth.iam.telemetry.application.service;
 
-import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.github.sparkzxl.core.json.JsonUtils;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import com.github.sparkzxl.oauth.iam.telemetry.domain.repository.SecurityAuditOutboxRepository;
@@ -51,7 +51,8 @@ class SecurityAuditOutboxDeliveryServiceTest {
         assertEquals("event-1", record.getEventId());
         assertEquals("tenant-a", record.getTenantId());
         assertEquals("portal-client", record.getClientId());
-        assertEquals("public-client-pkce", JSON.parseObject(record.getAttributesJson()).getString("policy_id"));
+        Map<String, Object> attributes = JsonUtils.getJson().toMap(record.getAttributesJson());
+        assertEquals("public-client-pkce", attributes == null ? null : attributes.get("policy_id"));
         verify(outboxRepository).update(any(UpdateWrapper.class));
     }
 
@@ -115,6 +116,6 @@ class SecurityAuditOutboxDeliveryServiceTest {
                 .setEventType("POLICY_DENIED")
                 .setResult("DENIED")
                 .setStatus("PROCESSING")
-                .setPayloadJson(JSON.toJSONString(payload));
+                .setPayloadJson(JsonUtils.getJson().toJson(payload));
     }
 }

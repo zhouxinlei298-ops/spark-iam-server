@@ -1,9 +1,8 @@
 package com.github.sparkzxl.oauth.iam.authorization.infrastructure.security;
 
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import com.github.sparkzxl.oauth.administration.shared.contract.identity.AuthenticatedIdentitySnapshot;
 import com.github.sparkzxl.oauth.sharedkernel.identity.SubjectId;
@@ -30,9 +29,9 @@ class AuthenticatedIdentitySnapshotMapperTest {
         Map<String, Object> principalAttributes = mapper.map(snapshot(attributes)).principal().attributes();
 
         Object value = principalAttributes.get("metadata");
-        assertInstanceOf(JSONObject.class, value, "JSON object string should be parsed into JSONObject");
-        assertEquals(5, ((JSONObject) value).get("level"));
-        assertEquals("admin", ((JSONObject) value).get("role"));
+        assertInstanceOf(Map.class, value, "JSON object string should be parsed into JSONObject");
+        assertEquals(5, ((Map<?, ?>) value).get("level"));
+        assertEquals("admin", ((Map<?, ?>) value).get("role"));
     }
 
     @Test
@@ -43,9 +42,9 @@ class AuthenticatedIdentitySnapshotMapperTest {
         Map<String, Object> principalAttributes = mapper.map(snapshot(attributes)).principal().attributes();
 
         Object value = principalAttributes.get("tags");
-        assertInstanceOf(JSONArray.class, value, "JSON array string should be parsed into JSONArray");
-        assertEquals(2, ((JSONArray) value).size());
-        assertEquals("alpha", ((JSONArray) value).get(0));
+        assertInstanceOf(List.class, value, "JSON array string should be parsed into JSONArray");
+        assertEquals(2, ((List<?>) value).size());
+        assertEquals("alpha", ((List<?>) value).get(0));
     }
 
     @Test

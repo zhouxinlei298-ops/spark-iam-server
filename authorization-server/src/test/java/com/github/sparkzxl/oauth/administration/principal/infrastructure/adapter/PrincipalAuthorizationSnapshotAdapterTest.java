@@ -3,6 +3,7 @@ package com.github.sparkzxl.oauth.administration.principal.infrastructure.adapte
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.oauth.administration.principal.application.convert.MenuSnapshotViewAssembler;
 import com.github.sparkzxl.oauth.administration.principal.application.model.MenuInfoTree;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.MenuSnapshot;
@@ -40,7 +41,9 @@ class PrincipalAuthorizationSnapshotAdapterTest {
         verify(menus).findMenuTreeList(filter.capture());
         assertThat(filter.getValue().getType()).isEqualTo("PC");
         MenuInfoTree view = MenuSnapshotViewAssembler.toViews(snapshots).get(0);
-        assertThat(com.alibaba.fastjson.JSON.toJSON(view)).isEqualTo(com.alibaba.fastjson.JSON.toJSON(menu));
+        Object viewJson = JsonUtils.getJson().toJavaObject(view, Object.class);
+        Object menuJson = JsonUtils.getJson().toJavaObject(menu, Object.class);
+        assertThat(viewJson).isEqualTo(menuJson);
         resource.setPath("/changed"); menu.setLabel("changed");
         assertThat(snapshots.get(0).getLabel()).isEqualTo("test");
         assertThat(snapshots.get(0).getApis().get(0).getPath()).isEqualTo("/test");

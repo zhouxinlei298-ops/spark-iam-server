@@ -1,8 +1,8 @@
 package com.github.sparkzxl.oauth.administration.authentication.application.service;
 
-import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.iam.flow.graph.FlowOutcome;
 import com.github.sparkzxl.iam.flow.graph.InteractionDefinition;
@@ -1013,7 +1013,7 @@ public class TenantFlowAdministrationService {
         String cond = asString(exec.get("conditionEvaluatorId"));
         entity.setConditionEvaluatorId(isBlank(cond) ? null : cond);
         Object config = exec.get("config");
-        entity.setConfig(config != null ? JSON.toJSONString(config) : null);
+        entity.setConfig(config != null ? JsonUtils.getJson().toJson(config) : null);
         // 草稿整体替换保留已有步骤 ID，才能让同次提交的结果边继续引用对应步骤。
         Long id = toLong(exec.get("id"));
         if (id != null) {
@@ -1112,7 +1112,7 @@ public class TenantFlowAdministrationService {
         if (config == null || config.isEmpty()) {
             return null;
         }
-        return JSON.parse(config);
+        return JsonUtils.getJson().toJavaObject(config, Object.class);
     }
 
     /**
