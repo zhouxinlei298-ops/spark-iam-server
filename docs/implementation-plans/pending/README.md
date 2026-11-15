@@ -6,9 +6,9 @@
 
 | 编号 | 原编号 | 文档 | 当前状态 | 前置 / 触发条件 | 涉及仓库 |
 | --- | --- | --- | --- | --- | --- |
-| 0001 | 020 | [审计留存周期实施计划](0001-audit-retention-implementation-plan.md) | 设计完成、待实施 | 优先级低于真机演练与开发/测试环境部署 | spark-iam-server |
-| 0002 | 023 | [审计归档与历史查询实施计划](0002-audit-archive-history-query-plan-20261006.md) | 后置待启动 | [021 OSS 闭环](../021-oss-storage-file-upload-plan-20261006.md)验收通过 | spark-iam-server |
-| 0003 | 052 | [平台级密钥管理（内部消费）设计方案](0003-platform-managed-key-plan-20261101.md)（重排前 0009） | 设计定稿待评审、未实施 | 用户裁决暂缓（当前改动过大） | spark-iam-server / spark-user-web |
+| 0001 | 020 | [审计留存周期实施计划](0001-audit-retention-implementation-plan.md) | 设计完成、待实施；2026-11-15 按最新实现校准（手动删入口已下线、补 sys_client_auth_attempt、与 0002 归档边界衔接） | 优先级低于真机演练与开发/测试环境部署 | spark-iam-server |
+| 0002 | 023 | [审计归档与历史查询实施计划](0002-audit-archive-history-query-plan-20261006.md) | 后置待启动；2026-11-15 校准（v2/0013 起编号、0041 契约引用失效、OSS 门禁口径） | [021 OSS 闭环](../021-oss-storage-file-upload-plan-20261006.md)验收通过 | spark-iam-server |
+| 0003 | 052 | [平台级密钥管理（内部消费）设计方案](0003-platform-managed-key-plan-20261101.md)（重排前 0009） | 设计定稿待评审、未实施；2026-11-15 校准（包根 com.github.sparkzxl、058 新增成对凭据实证、051 基数 27） | 用户裁决暂缓（当前改动过大） | spark-iam-server / spark-user-web |
 | 0004 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](0004-login-abuse-captcha-risk-stepup-plan-20261110.md)（重排前 0014） | 评审稿、未实施 | 阈值命中立即锁定；风险阈值采用规则行配置；单账号锁需补充 IP / 子网 / 全局防滥用；高风险 Step-up 按 Profile 分离，Apollo/G 端排除 TOTP 并优选 SMS OTP；CAPTCHA 评估复用 data-gateway 图形验证码模式；内网 / 隔离部署默认观察不阻断；2026-11-14 二轮影响分析固化 §18（无条件生效项、灰度前置核对、集群前提、异步化硬要求、独立分支开发） | spark-iam-server / spark-user-web |
 
 ## 里程碑组退役记录（2026-11-15）

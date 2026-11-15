@@ -7,8 +7,16 @@
 
 - 日期：2026-09-23
 - 状态：**设计完成、待实施**（优先级低于真机演练与开发/测试环境部署）
-- 覆盖仓库：`apollo-user-center`
+- 覆盖仓库：`spark-iam-server`（表、Job 与控制器均在本仓；Phase 2 手动入口治理与前端联动涉及 `spark-user-web`）〔2026-11-15 校准：原稿写 `apollo-user-center`，系产品化迁移前旧称〕
 - 前置核查：代码与迁移脚本静态核实，未连接数据库
+
+> **现状校准（2026-11-15，对照最新实现）**
+>
+> 1. **手动删除入口已部分下线**：`sys_login_log` 的 `DELETE /delete` + `/delete-batch`、`sys_platform_flow_resolution_audit` 的 `DELETE /delete` 已于 2026-10-31（051 评审修复批次）移除；§8 治理表已按当前源码重写，P2-2 由「移除手动删除」改为「移除 `save`/`update` 残余写入口」。
+> 2. **表清单补录**：`sys_client_auth_attempt`（凭据尝试防护记录，登录防护域高频写入）已存在但原稿 §1.2 未列——0014 方案还将 ALTER 该表，立项时必须补入留存范围。
+> 3. **058 A-11 交叉**：管理面已引入全局表写守卫（`GlobalTableWriteGuardInterceptor` + `GlobalTableRegistry`）；实施时核对审计表族在 registry 的纳管/豁免口径，§8 治理属纵深清理而非唯一防线。
+> 4. **归档边界**：本计划 Phase 1 归档落点=数据库归档表、Phase 2 P2-4 才切对象存储；对象存储归档的正式设计归 [0002 审计归档与历史查询](0002-audit-archive-history-query-plan-20261006.md)，实施时以 0002 为准，勿在此另造一套 OSS 归档。
+> 5. **管理端触发端点**（§6 `POST /admin/platform/audit-retention/trigger`）属破坏性动作：实施时按 051/A-07 登记 sensitive-operation 场景与写门禁（场景基数现行为 27）。
 
 ---
 
@@ -20,7 +28,7 @@
 
 - 数据库表无界增长，影响查询性能与备份窗口。
 - `sys_iam_audit_outbox` 的 `SENT` / `DEAD_LETTER` 行持续累积。
-- 部分审计表暴露手动修改/删除接口，削弱不可篡改语义。
+- 部分审计表仍暴露手动修改接口（删除入口已于 2026-10-31 部分下线，残余面见 §8 现状版）。
 
 ### 1.2 当前留存状态核查结论
 
@@ -36,6 +44,7 @@
 | `sys_platform_flow_resolution_audit` | Flow 解析审计 | **无清理**；有手动删除 | 180 天 | 90 天 | 365 天 |
 | `sys_platform_flow_event_outbox` `SENT` | Flow 配置事件投递完成态 | **无清理** | 14 天 | 3 天 | 30 天 |
 | `sys_platform_flow_event_outbox` `FAILED` | Flow 配置事件失败 | **无清理** | 90 天 | 30 天 | 180 天 |
+| `sys_client_auth_attempt` | 凭据尝试防护记录（滑动窗口 + 锁）〔2026-11-15 补录，原稿遗漏〕 | **无清理**；高频写入 | 90 天 | 30 天 | 180 天 |
 | `sys_iam_event` | IAM 可观测性事件 | **已有留存**（30 天） | 30 天（维持现状） | — | 90 天 |
 
 ### 1.3 已有留存模式参考
@@ -364,18 +373,19 @@ GET /admin/platform/audit-retention/runs/latest
 
 ---
 
-## 8. 手动删除入口治理
+## 8. 手动写入口治理（2026-11-15 按当前源码重写）
 
-| 表 | 当前接口 | 建议动作 |
+| 表 | 当前接口（实测） | 建议动作 |
 |---|---|---|
-| `sys_social_provider_secret_audit` | `DELETE /delete`、`POST /update` | 移除：审计记录不应手动修改/删除 |
-| `sys_platform_flow_resolution_audit` | `DELETE /delete` | 移除：由 retention job 统一清理 |
-| `sys_login_log` | `DELETE /delete`、`POST /delete-batch` | 移除：由 retention job 统一清理 |
-| `sys_operate_log` | 无删除接口 | 维持只写入、只查询 |
+| `sys_social_provider_secret_audit` | `POST /save`、`POST /update`、`DELETE /delete`（另有 import/export 脚手架） | 移除写/删入口：审计记录不应手动修改/删除 |
+| `sys_platform_flow_resolution_audit` | `POST /save`、`POST /update`（`DELETE /delete` 已于 2026-10-31 下线） | 移除 save/update：由 retention job 统一清理 |
+| `sys_login_log` | `POST /save`、`POST /update`（`DELETE /delete`、`/delete-batch` 已于 2026-10-31 下线） | 移除 save/update：由 retention job 统一清理 |
+| `sys_operate_log` | 无删除/修改接口 | 维持只写入、只查询 |
 | `sys_iam_audit_record` | 无修改/删除接口 | 维持只写入、只查询 |
 | `sys_iam_audit_outbox` | 只有只读 metrics | 维持只读 |
+| `sys_client_auth_attempt` | 防护域内部写入，无管理端 CRUD | 维持；由 retention job 清理 |
 
-Phase 1 不移除（避免影响现有前端功能），Phase 2 与前端联动移除。
+Phase 1 不移除（避免影响现有前端功能），Phase 2 与前端联动移除残余 `save`/`update`。
 
 ---
 
@@ -406,8 +416,8 @@ Phase 1 不移除（避免影响现有前端功能），Phase 2 与前端联动�
 
 | # | 动作 |
 |---|---|
-| P2-1 | `operate-log` / `login-log` / `flow-resolution-audit` 清理 |
-| P2-2 | 移除审计表手动删除/修改 API（与前端联动） |
+| P2-1 | `operate-log` / `login-log` / `flow-resolution-audit` / `client-auth-attempt` 清理 |
+| P2-2 | 移除审计表残余 `save`/`update` 写入口（删除类入口已于 2026-10-31 下线；与前端联动） |
 | P2-3 | `DEAD_LETTER` 加 `resolved_at` 字段，支持处置后删除 |
 | P2-4 | 对象存储归档（替代 Phase 1 的数据库归档表） |
 

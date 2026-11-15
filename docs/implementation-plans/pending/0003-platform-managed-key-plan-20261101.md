@@ -11,6 +11,14 @@
 - 跨仓库影响：`spark-iam-server`（领域、存储、API、运行期解析）、`spark-user-web`（平台管理端页面）；不改 `spark-iam` 框架
 - 明确排除：数据保护密钥、IAM/OAuth 签名密钥、租户级密钥、对外 API Key 发放（入站认证）
 
+> **现状校准（2026-11-15，对照最新实现）**
+>
+> 1. **包根**：056 改名后 §4.1 的 bounded context 包根为 `com.github.sparkzxl.oauth.keymanagement`（原稿 `org.apollo.oauth.keymanagement` 已同步替换）。
+> 2. **分裂清单新增实证（058 落地后）**：以下 2026-11-05 起存在的平台级成对内部凭据均散落 env/Nacos、无统一注册表——interaction-completion 共享 token（两侧 env 配对、缺失启动 fail-closed）、sensitive-operation `context-invalidations` subject token、certification-gate serviceToken 配对。实施冻结用途清单时纳入候选迁移盘点；不影响本方案「仅平台级、信封加密」的裁决。
+> 3. **051 场景基数**：A-07 后敏感操作注册表 21→27 场景，G5「新增 4 个场景」自 27 起编。
+> 4. **SQL 交付形态**：按现行 `scripts/sql/v2/{mysql,postgresql}` 双方言约定（增量已至 0012，本方案新表从 v2/0013 起）；Kingbase 走 PG 兼容线，§2 G6 三库兼容目标不变。
+> 5. **keyring 断言**：`SecurityKeyPurpose.values().length` 7→8 与 `security-materials-runbook.md`「七用途→八用途」的同步要求仍然有效（当前源码仍为 7 用途）。
+
 ---
 
 ## 1. 背景与动机
@@ -61,10 +69,10 @@
 
 ### 4.1 分层与包结构
 
-新增 bounded context `org.apollo.oauth.keymanagement`（位于 `authorization-server`，随主应用扫描），沿用本仓 DDD 三层约定：
+新增 bounded context `com.github.sparkzxl.oauth.keymanagement`（位于 `authorization-server`，随主应用扫描），沿用本仓 DDD 三层约定：
 
 ```text
-authorization-server/src/main/java/org/apollo/oauth/keymanagement/
+authorization-server/src/main/java/com/github/sparkzxl/oauth/keymanagement/
 ├── application/
 │   ├── model/        # 命令、视图、用途描述符、解析结果
 │   ├── port/         # ManagedKeyResolver（业务模块取用）、ManagedKeyDataCipher（对 keyring）
