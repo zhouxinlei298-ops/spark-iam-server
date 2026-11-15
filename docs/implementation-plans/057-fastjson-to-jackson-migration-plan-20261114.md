@@ -303,4 +303,4 @@ fastjson 经 JustAuth 传递进入 classpath，enforcer 会在依赖树层面误
 
 - 验收 1 口径改为三仓（spark-iam-server / spark-iam / spark-data-protection）import 清零；framework 仓 fastjson 存量（23 文件）为终态保留，grep 结果不再要求归零；
 - 发版窗不再包含 framework 发布（与 Nexus 既有版本一致），apollo-workflow 的分支锁步依赖随之消解；
-- work-apollo 全景 fastjson 专项若立项，届时以 phoenix-framework 链为主战场，sparkzxl-framework 侧维持本终态不再列入。
+- work-apollo 全景 fastjson 专项若立项，届时以 phoenix-framework 链为主战场，sparkzxl-framework 侧维持本终态不再列入。**2026-11-15 追加裁决：fastjson 非必要一定废弃，改造仅限 sparkzxl-framework 消费方——work-apollo 全景专项不立项（曾立项 pending 0017 当日取消），work-apollo 链 fastjson 钉 1.2.83 维持现状；本 057 即 fastjson 清理的终点。**
