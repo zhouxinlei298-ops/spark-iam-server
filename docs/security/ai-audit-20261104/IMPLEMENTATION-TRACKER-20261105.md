@@ -2,14 +2,14 @@
 
 - 日期：2026-11-05
 - 分支：`feat-security-remediation`（spark-iam-server）；`spark-user-web` 在 U4 时同建同名分支
-- 上游计划：`0011-security-remediation-plan-20261105.md`（修复项）+ `0012-path-migration-plan-20261105.md`（Path 改造）
+- 上游计划：`058-security-remediation-plan-20261105.md`（修复项）+ `059-path-migration-plan-20261105.md`（Path 改造）（原 pending 0011/0012，2026-11-15 实施完成后迁出重编号，正文旧编号字样已同步）
 - 用法：每个单元完成后勾选并填"实际偏差"；单元内文件级细节以上游计划为准，本文件只管顺序、门禁与结论。
 
 ## 状态总览
 
 | 单元 | 内容 | 依赖 | 状态 |
 |---|---|---|---|
-| U0 | 盘点与冻结 | 无 | ✅ 完成（2026-11-05，见 0012 Phase 0） |
+| U0 | 盘点与冻结 | 无 | ✅ 完成（2026-11-05，见 059 Phase 0） |
 | U1 | SDK 路径硬切 `/internal/api/v1/**` + SDK 拦截器 | U0 | ✅ 完成（2026-11-05，偏差见 U1 小节） |
 | U2 | B1 止血（裸前缀/租户头/BFF master 签名/nginx 头） | U0（可与 U1 并行） | ✅ 完成（2026-11-05，A-18 已随 U4 提交，偏差见 U2 小节） |
 | U3 | 自服务双前缀 `/me/**` + 自服务拦截器 | U0 | ✅ 完成（2026-11-05，偏差见 U3 小节） |
@@ -46,7 +46,7 @@
 
 ## U1 SDK 路径硬切（A-23 后端）— ✅ 完成（2026-11-05）
 
-**改动**（0012 §3.1，按 U0 结论去掉别名）：
+**改动**（059 §3.1，按 U0 结论去掉别名）：
 - [x] `integrations/administration-client-http/.../AdministrationPaths.java`：`ROOT = "/internal/api/v1"`
 - [x] 8 个 `*AdministrationOperationsHttpController`：`@RequestMapping("/internal/api/v1")`（单映射，无旧别名）
 - [x] 新增 `SdkApiBoundaryProperties`（`spark-iam.sdk.resource` 必填、`enabled`、read/write scope、`enforce-resource` 观察模式开关，默认 true）
@@ -78,7 +78,7 @@
 
 **实际偏差**：
 1. **A-02 采「删除」处置**（D1 建议：无调用方直接删）：工作区 grep 确认 `sendVerificationCode` 在 spark-user-web 仅定义无调用（死代码）；唯一其他引用在停更副本 `apollo-user-web`（指向老 `apollo-user-center` 非本服务）。删除 `SmsController`（`SmsApiService` 有 step-up/验证凭证/OTP 内部消费方，保留不动）；前端死函数随 spark-user-web 分支同批删除。
-2. **A-09 采「不签头」降级**（0011 允许「强制签 actorTenantId 或 403」两案中前者）：非 master 主体不签工作租户头 → admin 边界回落身份租户，语义等同 403 但不破坏既有会话流程；判定复用 shared-kernel `ManagementTenantAccessPolicy`（与 change-tenant 403 同源），零新增判定逻辑。
+2. **A-09 采「不签头」降级**（058 允许「强制签 actorTenantId 或 403」两案中前者）：非 master 主体不签工作租户头 → admin 边界回落身份租户，语义等同 403 但不破坏既有会话流程；判定复用 shared-kernel `ManagementTenantAccessPolicy`（与 change-tenant 403 同源），零新增判定逻辑。
 3. **`BffAuthenticationApplicationService` 未新增校验**：tracker 描述的「选租户校验 actor 归属」已由既有 `BffTenantSwitchPolicy.denialReason`（createSession 后的 changeTenant 403）承载；会话内默认 `selectedTenantId` 的风险由偏差 2 的签头前置判定闭环（非 master 用户即使默认 master 租户也签不出头）。
 4. **双租户库真实库负向测试未做**（无凭证 + `tenantId: victim` 直查裸前缀数据）：需要双租户数据库环境；ThreadLocal 清空矩阵 + 裸前缀 403 已覆盖应用层语义，真实库验证并入 U7 隔离环境 PoC 或真机回归一并执行。
 5. **`TenantContextTrustInterceptor` 登记入 `RequestContextIsolationTest` 白名单**（第 10 个，AGENTS.md 计数同步）：清空 ThreadLocal 正是该横切边界的职责，无法经端口表达；与 `ApolloOauthContextBinder` 同为合法写入点。
@@ -131,7 +131,7 @@
 - [x] 契约测试 `BffConsolePathAllowlistContractTest`（AS 侧）：扫描全部控制器类级 `/admin/**` 基路径断言「必须在 allowlist、忘登记即失败」（首跑即抓出 4 条 iam 包盲区：verification-policy/security-audit-outbox/sensitive-operation/social-user-bindings，已补登记）；SDK/自服务路径不在清单；U0 四类必含断言
 - [x] 删除 9 个自服务 Controller 旧 `/admin/personal` 别名；`IamAdminBearerInterceptor` 自服务分支删除（工作租户只来自 master 客户端签名头）；`SelfServiceTenantPolicy` 仅剩 `/me`
 - [x] 旧路径 404：`/admin/personal/info` 404（集成）、`/admin/api/v1/users:page` 404（U1 既有）、`/bff/admin/personal/**`、`/bff/admin/api/v1/**`、未登记前缀 404（allowlist 测试）
-- [x] 文档：AGENTS.md（`/admin/**` = console 唯一调用边界 + BFF allowlist 说明）、`02-authentication-and-bff-boundaries.md`（自服务面/allowlist 语义重写）、028 历史计划迁移标注、0012 状态改「已实施」；passkey 运行手册无现行旧路径引用（grep 证实，仅历史下线记录保留原貌）
+- [x] 文档：AGENTS.md（`/admin/**` = console 唯一调用边界 + BFF allowlist 说明）、`02-authentication-and-bff-boundaries.md`（自服务面/allowlist 语义重写）、028 历史计划迁移标注、059 状态改「已实施」；passkey 运行手册无现行旧路径引用（grep 证实，仅历史下线记录保留原貌）
 
 **门禁**：✅ `/admin/**` 只剩 console（`BffAdministrationPathContractTest` 断言旧别名集合为空 + 自服务完整在 `/me`）；`/bff/admin/**` 只放行 allowlist；旧路径 404；两模块全量绿（见测试数字）；前端已全切 `/me`（U4），无旧路径引用。
 
@@ -158,7 +158,7 @@
 
 **门禁**：✅ 非 master/无 resource/错误 scope/平台越租户全 403（集成矩阵 12 用例 + 拦截器单测 18 用例）；BFF 登录 resource 参数正负向 2 用例；切换租户/登出回归绿（既有测试全绿）。
 **实际偏差**：
-1. **三裸前缀随 console 边界同判**（0011 A-01 只述 `/admin/**`）：裸前缀挂同一拦截器实例，A-01 判定链对它们同样生效——遗留维护面统一收口，运维直连脚本需换 console 令牌。
+1. **三裸前缀随 console 边界同判**（058 A-01 只述 `/admin/**`）：裸前缀挂同一拦截器实例，A-01 判定链对它们同样生效——遗留维护面统一收口，运维直连脚本需换 console 令牌。
    **2026-11-05 裁决删除迁移例外**（用户：应一次性正确绑定，不留旧令牌通道）：`legacy-enabled`/`legacy-allowed-client-ids` 已从 Properties 与拦截器移除；集成测试改为「master + 正确 scopes 但无 resource 仍 403」。
 2. **部署前置现已有可执行制品**（`A-01-CONSOLE-BINDING-RUNBOOK.md`）：① SQL 0009 建 resource 目录/绑定/scope 目录/客户端允许集；② AS `spark-iam.admin-boundary.console-resource`、BFF `spark-iam.bff.console-resource` 与 SQL 值**三处同值**；③ `spark.iam.protocol-plane.issuer` 必须已配置（否则 audience policy pass-through）；④ 额外硬前提：`sys_application_protocol_profile` 必须有 master 的 `enabled=1` 行，否则绑定被整条忽略。**顺序：SQL+配置先行 → 代码发布 → 全员重登 → 观察 `ADMIN_BOUNDARY_REJECTED`**。回滚：**无开关**（例外已删），回滚=回旧镜像 + 执行 SQL 回滚块。
 3. **BFF createSession 非 master 负向用例未单独编写**：纵深第二道的拒绝路径由 callback 既有 catch（RuntimeException → AUTHENTICATION_FAILED + 丢弃半建会话）承载，mock 全链路成本高；AS 边界矩阵已全绿（第一道），BFF 负向并入真机回归清单。
@@ -177,12 +177,12 @@
 **门禁**：✅ SLEEP/危险模板词在执行前被 `PreQuerySqlValidator` 拒绝（单测 6）；私网/回环/元数据 400、CIDR 放行、databaseName 黑名单（单测 8）；默认 token 401 = 构造期校验（去默认后未设 env 启动失败，强于 401）；未 step-up 403 = 守卫 enforce-only（`@SensitiveOperationGuarded` + requireExecutionPermission 矩阵既有测试锁定）；隔离 PoC（真实库 SLEEP 不执行）见偏差 7。authorization-server 2258 + user-web-bff 184 全量基线一致。
 
 **实际偏差**：
-1. **A-11 守卫边界（用户评审修正，勿高估）**：`GlobalTableWriteGuardInterceptor` 只覆盖「本服务进程、HTTP 管理面」写入路径；**Dubbo SDK 消费方写管理数据**（→ A-12/U8 allowlist）、**其他服务进程共享库直写**（→ 部署契约约束，代码不可强制）、**本进程非 HTTP 入口**（Outbox/定时任务）都不经守卫。表级闭环（0011 原文「全局表 Repository 只能被 @PlatformAdmin 服务调用」的 Repository 级架构门禁）依赖 A-06/U8 角色清单，**登记 U8 落地**；javadoc/registry 已写明边界。
+1. **A-11 守卫边界（用户评审修正，勿高估）**：`GlobalTableWriteGuardInterceptor` 只覆盖「本服务进程、HTTP 管理面」写入路径；**Dubbo SDK 消费方写管理数据**（→ A-12/U8 allowlist）、**其他服务进程共享库直写**（→ 部署契约约束，代码不可强制）、**本进程非 HTTP 入口**（Outbox/定时任务）都不经守卫。表级闭环（058 原文「全局表 Repository 只能被 @PlatformAdmin 服务调用」的 Repository 级架构门禁）依赖 A-06/U8 角色清单，**登记 U8 落地**；javadoc/registry 已写明边界。
 2. **A-05 JSqlParser 不可得**：离线依赖仓库无构件，以保守词法校验器 `PreQuerySqlValidator` 替代（单语句/只读/黑名单/注释/字面量剥离，未登记动作 fail-closed）；引入依赖后可再强化解析级校验。
-3. **A-08 收敛**：`ServiceTokenProperties` 独立配置类未新建——两侧既有构造期校验（`InteractionCompletionQueryService`/`SensitiveOperationContextInvalidationService` ≥32 字节）已满足 fail-fast；`context-invalidations` subject 租户归属校验（0011「或」选项）**登记延后**；发布清单更新因三个残留文档冻结未动——**部署侧待办：dev/本地/生产必须显式设置两 env，`deploy-config` 与发布清单需同步**（随残留文档一并处理）。
+3. **A-08 收敛**：`ServiceTokenProperties` 独立配置类未新建——两侧既有构造期校验（`InteractionCompletionQueryService`/`SensitiveOperationContextInvalidationService` ≥32 字节）已满足 fail-fast；`context-invalidations` subject 租户归属校验（058「或」选项）**登记延后**；发布清单更新因三个残留文档冻结未动——**部署侧待办：dev/本地/生产必须显式设置两 env，`deploy-config` 与发布清单需同步**（随残留文档一并处理）。
 4. **A-04 step-up hashParams=code**：delete 端点以 id 字符串作 code 引用（已注释）；`/import` 端点未标注守卫，登记 U8 A-07 附录清单一并分级。
 5. **平台管理员判定为止血层**：master 租户 + `userType=master`（复用 reveal 审计拦截器形态）；A-06/U8 RBAC `PLATFORM_ADMIN` 权限点落地后接管。
-6. **守卫查询动作识别**（0011 教训复用）：POST 按路径末端动作前缀（get/list/query/find/search/page/tree/count/export/routers/by）判读放行；未登记动作按写 fail-closed；新增全局表写端点若用新读动词须同步前缀表。
+6. **守卫查询动作识别**（058 教训复用）：POST 按路径末端动作前缀（get/list/query/find/search/page/tree/count/export/routers/by）判读放行；未登记动作按写 fail-closed；新增全局表写端点若用新读动词须同步前缀表。
 7. **隔离 PoC 待真实环境**：SLEEP 模板不执行、私网数据源真实连接拒绝需目标库环境，与 U2 双租户库验证、U4 真机回归一并安排。
 8. **存量失败 3 项不变**（U1 起登记）。
 
@@ -191,15 +191,15 @@
 ## U8 B3 授权层（U6 之后）— ✅ 完成（2026-11-05）
 
 - [x] A-06：`@AdminPermission`（shared-kernel，`platform:admin` 权限点预留细分）+ `AdminPermissionInterceptor`（order -85，已标注端点执行平台管理员纵深校验，注册于 `/admin/**`）；反向架构门禁 `AdminPermissionCoverageArchTest`（写方法必须标注或豁免 tsv，豁免 190 条含理由 owner）；高危端点（已接 step-up 的 41 处）已标注双注解；TENANT_ADMIN/OPERATOR 随多租户管理面（DEFERRED）启用后按权限点值细分
-- [x] A-07：注册表 21→27 场景（+SOCIAL_PROVIDER_CONFIG_WRITE/OAUTH_SCOPE_WRITE/CLAIM_MAPPER_WRITE/TENANT_POLICY_WRITE/APPLICATION_CLIENT_WRITE/OSS_STORAGE_CONFIG_WRITE）；0011 附录 B 前 10 端点全部落地（9 Controller 14 端点经 `requireExecutionPermission`+`executeAndReport`；USER_UPDATE/ROLE_AUTHORITY_WRITE 场景不在 8 场景清单→豁免登记）；反向门禁 `SensitiveOperationReverseCoverageArchTest`（豁免 195 条）；正向「每场景至少一端点」门禁同步生效；前端场景常量同步（spark-user-web `5aaaab4`）
+- [x] A-07：注册表 21→27 场景（+SOCIAL_PROVIDER_CONFIG_WRITE/OAUTH_SCOPE_WRITE/CLAIM_MAPPER_WRITE/TENANT_POLICY_WRITE/APPLICATION_CLIENT_WRITE/OSS_STORAGE_CONFIG_WRITE）；058 附录 B 前 10 端点全部落地（9 Controller 14 端点经 `requireExecutionPermission`+`executeAndReport`；USER_UPDATE/ROLE_AUTHORITY_WRITE 场景不在 8 场景清单→豁免登记）；反向门禁 `SensitiveOperationReverseCoverageArchTest`（豁免 195 条）；正向「每场景至少一端点」门禁同步生效；前端场景常量同步（spark-user-web `5aaaab4`）
 - [x] A-12：`AdministrationDubboConsumerGuardPort`（application/port）+ `AdministrationDubboConsumerGuard`（实现，读 `apollo.administration.dubbo-consumer-allowlist`，缺省登记 `apollo-iam-server-dubbo`/`apollo-platform-server-dubbo`，enabled 默认开）；12 个 DubboImpl 共 50 个公共入口全部 `assertAllowed()` 前置；契约文档 §2.2 改写（消费方 allowlist 生效，跨租户信任边界维持消费方闸门声明）
 - [x] A-19：**登记待复验**（需隔离环境 + D9 裁决；代码不变更，见偏差 4）
 
 **门禁**：✅ 端点全分级（写方法 100% 落入「已标注/已豁免」两侧，架构门禁双向锁定）；auto_approve 结论待隔离复验（偏差 4）；架构测试绿（7 个架构测试全绿，含新增 2 道反向门禁）。
 **实际偏差**：
-1. **A-06 当前形态为「框架就位 + 反向门禁」**：权限模型仅启用 PLATFORM_ADMIN（与 U6 边界/全局表守卫同语义的纵深层），写端点 190 个进入豁免清单（理由=多租户管理面 DEFERRED、开放时逐端点标注），41 处高危端点已双标注——「551 端点全分级」以「标注或带理由豁免」达成，真正的权限点细分随 TENANT_ADMIN 开放推进；`AdminAuthorityResolver`/authorities 写入未实现（authorities 恒空仍在，当前判定用 userType=master 而非 RBAC 权限位——0011 步骤 2 的请求期 resolver 留待租户管理员开放）。
-2. **A-07 附录 B 的 USER_UPDATE/ROLE_AUTHORITY_WRITE 场景不在 0011 步骤 2 的 8 场景清单**：对应 4 端点（user/update、role_authority/batch、work-order/save）进豁免清单（同偏差 1 机制）。
-3. **A-12 未登记消费方拒绝以 `IllegalStateException` 返回**（经 Dubbo 异常过滤器折叠），非契约 `ADMN_403`——注册新 `AdministrationException` 子类成本较高，登记为契约改进待办；跨租户拒绝维持消费方闸门声明（0011 已明确不采用 Dubbo 带 Bearer 方案）。
+1. **A-06 当前形态为「框架就位 + 反向门禁」**：权限模型仅启用 PLATFORM_ADMIN（与 U6 边界/全局表守卫同语义的纵深层），写端点 190 个进入豁免清单（理由=多租户管理面 DEFERRED、开放时逐端点标注），41 处高危端点已双标注——「551 端点全分级」以「标注或带理由豁免」达成，真正的权限点细分随 TENANT_ADMIN 开放推进；`AdminAuthorityResolver`/authorities 写入未实现（authorities 恒空仍在，当前判定用 userType=master 而非 RBAC 权限位——058 步骤 2 的请求期 resolver 留待租户管理员开放）。
+2. **A-07 附录 B 的 USER_UPDATE/ROLE_AUTHORITY_WRITE 场景不在 058 步骤 2 的 8 场景清单**：对应 4 端点（user/update、role_authority/batch、work-order/save）进豁免清单（同偏差 1 机制）。
+3. **A-12 未登记消费方拒绝以 `IllegalStateException` 返回**（经 Dubbo 异常过滤器折叠），非契约 `ADMN_403`——注册新 `AdministrationException` 子类成本较高，登记为契约改进待办；跨租户拒绝维持消费方闸门声明（058 已明确不采用 Dubbo 带 Bearer 方案）。
 4. **A-19 auto_approve 未复验**：需隔离环境（第三方 client + auto_approve=true 的授权链路）与 D9 裁决；建议结论已录（禁止第三方 auto_approve），复验后按裁决实施。
 5. **存量失败 3 项不变**（U1 起登记）。
 
@@ -239,4 +239,4 @@ U0 ✅ ──┬──> U1(SDK硬切) ──────────────
 
 ## 交接提示词用法
 
-每个单元开工时，把 `0011`/`0012` 对应小节 + 本文件该单元清单交给执行代理，并附统一约束（上文"统一实施约束"）。完成一个单元：勾选、填偏差、commit、进入下一单元。
+每个单元开工时，把 `058`/`059` 对应小节 + 本文件该单元清单交给执行代理，并附统一约束（上文"统一实施约束"）。完成一个单元：勾选、填偏差、commit、进入下一单元。

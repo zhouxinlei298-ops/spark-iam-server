@@ -5,7 +5,7 @@
 - 适用仓库：`spark-iam-server`（提供方，`integrations` + `authorization-server`）。
 - 关联材料：[Administration SDK 标准收敛评估与设计](../implementation-plans/030-administration-sdk-standard-convergence-20261014.md) §5.2/§5.5/§5.6/§8.3、
   [ADR-0006](../knowledge-base/oauth-server-ddd/adr/0006-administration-multi-protocol-clients.md)、
-  [安全修复计划 A-23](../implementation-plans/pending/0011-security-remediation-plan-20261105.md)。
+  [安全修复计划 A-23](../implementation-plans/058-security-remediation-plan-20261105.md)。
 
 ## 1. 为什么需要这份契约
 

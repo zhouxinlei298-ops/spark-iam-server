@@ -8,9 +8,9 @@
 - 覆盖矩阵：`../../security/ai-audit-20261104/endpoint-stepup-matrix.csv`
 - 前端补充：`../../security/ai-audit-20261104/FRONTEND-REVIEW.md`（基线 `2c39bef`）
 - 请求模型边界：`../../security/ai-audit-20261104/REQUEST-MODEL-BOUNDARIES.md`
-- Path 改造实施计划：`0012-path-migration-plan-20261105.md`（A-23/A-24/A-25 的独立实施计划）
+- Path 改造实施计划：`059-path-migration-plan-20261105.md`（A-23/A-24/A-25 的独立实施计划）
 - 阶段/影响/目录编号分析：`../../security/ai-audit-20261104/PLAN-STRUCTURE-AND-IMPACT-20261105.md`
-- **状态：仅方案，未修改任何代码。** 代码变更需逐项批准后实施。
+- **状态：已实施（U0–U9 全部落地；feat-security-remediation 已合并 master，§9 验收清单 2026-11-10 全勾，多数项经用户确认随生产发布验证）。** 原 pending/0011，2026-11-15 实施完成后移回主目录重编号为 058。
 
 状态图例：
 
@@ -20,7 +20,7 @@
 - `OPEN`：前次审计遗留，本次未复验。
 - `NOT_APPLICABLE`：用户裁决不纳入修复范围。
 
-建议审阅顺序：§0 总览与批次 → §1 全局 resource 模型 → A-01（唯一 confirmed）→ A-02/A-03（裸前缀与租户头）→ A-04/A-05（数据源/工单）→ A-06/A-07（授权层）→ A-08–A-15 → §3A 前端与跨边界（A-16–A-22）→ §3B Path 改造（A-23/A-24/A-25，详见 0012）→ §8 待裁决（先看 D1/D2/D5/D8/D9）。
+建议审阅顺序：§0 总览与批次 → §1 全局 resource 模型 → A-01（唯一 confirmed）→ A-02/A-03（裸前缀与租户头）→ A-04/A-05（数据源/工单）→ A-06/A-07（授权层）→ A-08–A-15 → §3A 前端与跨边界（A-16–A-22）→ §3B Path 改造（A-23/A-24/A-25，详见 059）→ §8 待裁决（先看 D1/D2/D5/D8/D9）。
 
 ---
 
@@ -349,11 +349,11 @@ sdk resource:     https://<issuer>/internal/api/v1（A-23 迁移后的 SDK 面�
 
 ---
 
-## 3B. Path 改造项（详细实施见 `0012-path-migration-plan-20261105.md`）
+## 3B. Path 改造项（详细实施见 `059-path-migration-plan-20261105.md`）
 
 ### A-23 HTTP SDK 路径迁移到 `/internal/api/v1/**`（方案 B）
 
-> 独立实施计划：`0012-path-migration-plan-20261105.md`（分 Phase、文件级清单、过渡认证矩阵、回滚）。本节保留设计要点。
+> 独立实施计划：`059-path-migration-plan-20261105.md`（分 Phase、文件级清单、过渡认证矩阵、回滚）。本节保留设计要点。
 
 **状态**：设计定稿（2026-11-04 用户选择 B），未实施。
 
@@ -365,7 +365,7 @@ sdk resource:     https://<issuer>/internal/api/v1（A-23 迁移后的 SDK 面�
 
 ### A-24 自服务迁到 `/me/**`
 
-> 独立实施计划：`0012-path-migration-plan-20261105.md`。本节保留设计要点。
+> 独立实施计划：`059-path-migration-plan-20261105.md`。本节保留设计要点。
 
 **状态**：设计定稿（2026-11-04 裁决），未实施。
 
@@ -378,7 +378,7 @@ sdk resource:     https://<issuer>/internal/api/v1（A-23 迁移后的 SDK 面�
 
 ### A-25 BFF 管理代理收窄为 console 路径 allowlist
 
-> 独立实施计划：`0012-path-migration-plan-20261105.md`。本节保留设计要点。
+> 独立实施计划：`059-path-migration-plan-20261105.md`。本节保留设计要点。
 
 **状态**：HARDENING（2026-11-04 讨论新增），未实施。
 
@@ -541,7 +541,7 @@ mvn -o -Dmaven.repo.local=<local-maven-repo> \
 | A-20 | `default.conf.template:21-24` |
 | A-21 | `.npmrc:2`、`.npmrc.docker:2`、`.npmrc.example:6`、`Dockerfile`（`--mount=type=secret`） |
 | A-22 | `ApplicationVerificationPolicyAdministrationService.java:166-180`（`startsWith("/")` 放行 `//`）；`default.conf.template:18` |
-| A-23/A-24/A-25 | 见 `0012-path-migration-plan-20261105.md` §3 |
+| A-23/A-24/A-25 | 见 `059-path-migration-plan-20261105.md` §3 |
 
 ## 附录 B：首批 step-up 补齐候选（前 10）
 

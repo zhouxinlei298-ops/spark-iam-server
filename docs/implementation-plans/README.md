@@ -1,6 +1,6 @@
 # 有效实施计划：按开发顺序导航
 
-2026-11-08 更新：已删除旧计划、历史记录副本与修订前快照。主目录保留 **45 份有效/在办文档**（001–054 中除待进行项），**待进行计划统一移入 [pending/](pending/README.md)**，在 pending 内按 **0001 起**独立重新编号（原编号 020、023、041–046、052；0010 已执行并移入主目录 053；0011/0012 为 2026-11-05 新增的修复与 Path 计划，0014 为 2026-11-10 新增的登录防滥用方案）。主目录新增从 **058** 追加（056 已用于 2026-11-15 改名专项，057 已用于 fastjson → Jackson 迁移），pending 新增从 **0018** 追加（0013 闭环收敛已实施并移入主目录 055，0015 已开工移入主目录 057，0016 已被改名计划占用并移入主目录 056；0017 曾立项 work-apollo fastjson 清零专项、当日经用户裁决取消不复用——fastjson 清零仅限 sparkzxl-framework 消费方）。文档编号只表示开发与阅读顺序，不替代 Step、Phase、SQL、ADR 和验收项编号。
+2026-11-08 更新：已删除旧计划、历史记录副本与修订前快照。主目录保留 **51 份有效/在办文档**（001–059 中除待进行项与已废弃项），**待进行计划统一移入 [pending/](pending/README.md)**，在 pending 内按 **0001 起**独立重新编号（原编号 020、023、041–046、052；0010 已执行并移入主目录 053；0014 为 2026-11-10 新增的登录防滥用方案；0011/0012 安全修复与 Path 计划已实施，2026-11-15 移回主目录 058/059）。主目录新增从 **060** 追加（056 已用于 2026-11-15 改名专项，057 已用于 fastjson → Jackson 迁移，058 已用于安全修复总计划〔原 pending/0011〕，059 已用于 Path 改造〔原 pending/0012〕），pending 新增从 **0018** 追加（0013 闭环收敛已实施并移入主目录 055，0015 已开工移入主目录 057，0016 已被改名计划占用并移入主目录 056；0017 曾立项 work-apollo fastjson 清零专项、当日经用户裁决取消不复用——fastjson 清零仅限 sparkzxl-framework 消费方）。文档编号只表示开发与阅读顺序，不替代 Step、Phase、SQL、ADR 和验收项编号。
 
 - 待进行（pending/）：未开工、草案或设计待评审的计划；开工后移回主目录并更新本索引。
 - 主目录：已实施、在办、契约、runbook 与历史决策记录。
@@ -71,7 +71,7 @@
 | 039 | [SparkIAM 发布就绪清单：部署参数、影响评估与回滚（2026-10-16）](039-spark-iam-release-readiness-20261016.md) | 发布参数与影响清单，不是当前环境状态报告。 |
 | 040 | [DDD 领域、契约与边界治理实施计划](040-domain-package-consolidation-plan-20261018.md) | 保留架构与验证依据；相关源码已进入 HEAD，部署未核实。 |
 
-## 待进行（pending/，独立编号 0001 起；0010 已移主目录 053）
+## 待进行（pending/，独立编号 0001 起；0010→053、0011→058、0012→059、0013→055 已迁出主目录）
 
 未开工、草案或设计待评审的计划统一放在 [pending/](pending/README.md)；开工后移回主目录并更新本索引。
 
@@ -86,8 +86,6 @@
 | 0007 | 045 | [M2 身份与凭证生命周期实施计划](pending/0007-identity-credential-lifecycle-plan-20261019.md) | 草案；依赖 0004 M0。 |
 | 0008 | 046 | [M3 风险观察与自适应认证实施计划](pending/0008-risk-adaptive-authentication-plan-20261019.md) | 草案；依赖 0004 M0。 |
 | 0009 | 052 | [平台级密钥管理（内部消费）设计方案](pending/0009-platform-managed-key-plan-20261101.md) | 设计定稿待评审、未实施；用户裁决暂缓（改动过大）。 |
-| 0011 | — | [安全修复总计划](pending/0011-security-remediation-plan-20261105.md) | 设计稿待评审、未实施；基于主目录 053 审计产物，覆盖 A-01–A-25。 |
-| 0012 | — | [Path 改造实施计划](pending/0012-path-migration-plan-20261105.md) | 设计稿待评审、未实施；A-23/A-24/A-25 分阶段实施。 |
 | 0014 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](pending/0014-login-abuse-captcha-risk-stepup-plan-20261110.md) | 评审稿；覆盖阈值立即锁定、可配置风险规则、IP/子网/全局防滥用、CAPTCHA、用户安全事件时间线与 Apollo/G 端能力分离；G 端 Step-up 优选 SMS OTP，内网默认观察不阻断。 |
 
 ## 维护规则
@@ -116,7 +114,7 @@
 
 | 编号 | 文档 | 当前用途 / 限制 |
 | --- | --- | --- |
-| 053 | [AI 对抗式代码审计计划（已执行）](053-ai-adversarial-code-audit-20261104.md) | run-2 已执行；1 confirmed + 7 needs-validation + 3 rejected；产物见 [docs/security/ai-audit-20261104](../security/ai-audit-20261104/README.md)；修复与 Path 计划在 pending 0011/0012。 |
+| 053 | [AI 对抗式代码审计计划（已执行）](053-ai-adversarial-code-audit-20261104.md) | run-2 已执行；1 confirmed + 7 needs-validation + 3 rejected；产物见 [docs/security/ai-audit-20261104](../security/ai-audit-20261104/README.md)；修复与 Path 计划已实施并迁出为 058/059。 |
 
 ## 054：标准 OIDC 退出收敛
 
@@ -137,3 +135,5 @@
 | 编号 | 文档 | 当前用途 / 限制 |
 | --- | --- | --- |
 | 057 | [fastjson → Jackson 迁移方案](057-fastjson-to-jackson-migration-plan-20261114.md) | **已实施（2026-11-15 本地全绿，Nexus 发布与 dev 真机演练待发版窗）**：清零范围=spark-iam-server（bab1558）/ spark-iam（a6c8d860）/ spark-data-protection（bfe8d80）三仓第一方代码；**框架层（sparkzxl-framework）经用户裁决终态保留 fastjson 不宜动（下游引用面+信创），2923efc0 已 revert（255a97da/204ae1ef）**；下游 apollo-workflow 5439a1c 保留（锁步依赖消解）；server 全量 2329 绿、守卫主体收窄至本仓包根；flow content_hash 重算 dev 演练与发版配套见 057 §11.3–§11.5。 |
+| 058 | [spark-iam-server 审计修复清单与实现方案（原 pending 0011）](058-security-remediation-plan-20261105.md) | **已实施（U0–U9 全部落地，feat-security-remediation 已合并 master；2026-11-10 §9 验收清单全勾，多数项经用户确认随生产发布验证）**：A-01 console 授权判定链（resource/scope/userType）、A-02 四裸前缀 Bearer 收编、A-03 租户上下文信任、A-04/A-05 数据源 SSRF 与 preQuery 后置、A-06/A-07 写门禁与反向门禁、A-08 内部 token fail-closed、A-09 BFF 签头准入、A-11 全局表写守卫、A-12 Dubbo 消费方 allowlist、A-13 TOTP 重放防护、A-14 审计脱敏、A-17 iconfont 自托管、A-22 `//`/XFF 伪造拒绝、R-01/R-02/R-03；A-10/A-16 裁决不适用；配套 A-01 绑定 SQL 0009 双方言 + RUNBOOK；实施跟踪见 [IMPLEMENTATION-TRACKER](../security/ai-audit-20261104/IMPLEMENTATION-TRACKER-20261105.md)。 |
+| 059 | [Path 改造实施计划（原 pending 0012）](059-path-migration-plan-20261105.md) | **已实施（2026-11-05，随 U1/U3/U4/U5 落地）**：SDK 硬切 `/internal/api/v1/**`、`/me` 双前缀→U5 删别名、BFF allowlist 收窄、旧路径 404；Phase 4 文档同批完成；真机回归与旧路径流量观测待运维（tracker U5 偏差）。 |

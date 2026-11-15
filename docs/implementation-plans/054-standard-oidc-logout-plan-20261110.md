@@ -4,7 +4,7 @@
 > 取代：[`trusted-sso-logout-intent-plan-20261106.md`](trusted-sso-logout-intent-plan-20261106.md)（可信退出意图 / HMAC 票据方案，已删除）。
 > 关联：[026](026-oidc-rp-initiated-logout-plan-20261009.md)（退出事务与 `/signed-out` 落点）、
 > [027](027-oidc-rp-initiated-logout-contract-20261009.md)（BFF 退出 HTTP 契约）、
-> [0011 安全整改](../pending/0011-security-remediation-plan-20261105.md)。
+> [058 安全整改](058-security-remediation-plan-20261105.md)（原 pending/0011）。
 
 ## 1. 目标与裁决
 

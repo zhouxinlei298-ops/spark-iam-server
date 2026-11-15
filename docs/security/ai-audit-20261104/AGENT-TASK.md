@@ -17,8 +17,8 @@
 2. **动手前按序读**（冲突以更近的为准）：
    1. `AGENTS.md`（仓库根）
    2. `docs/security/ai-audit-20261104/IMPLEMENTATION-TRACKER-20261105.md` —— 主入口：U0 结论、统一约束、单元清单与门禁、依赖图
-   3. `docs/implementation-plans/pending/0012-path-migration-plan-20261105.md`（Path 文件级清单）
-   4. `docs/implementation-plans/pending/0011-security-remediation-plan-20261105.md`（A-01–A-25）
+   3. `docs/implementation-plans/059-path-migration-plan-20261105.md`（Path 文件级清单）
+   4. `docs/implementation-plans/058-security-remediation-plan-20261105.md`（A-01–A-25）
    5. `docs/security/ai-audit-20261104/REQUEST-MODEL-BOUNDARIES.md`（目标态边界）
    6. Java 编码按 AGENTS.md 加载 java-development-guide 规范技能
 3. **单元内容以 tracker 对应小节为准**（文件清单、勾选项、门禁），本文件不重复。

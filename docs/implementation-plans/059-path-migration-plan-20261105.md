@@ -1,8 +1,8 @@
 # Path 改造实施计划（/admin /me /internal/api/v1 /bff）
 
 - 版本：v1（2026-11-05）
-- 状态：**已实施（2026-11-05）**——Phase 0–3 随 U1/U3/U4/U5 落地（SDK 硬切、`/me` 双前缀→U5 删别名、BFF allowlist 收窄）；Phase 4 文档随各单元同批完成；真机回归与旧路径流量观测待运维（见 tracker U5 偏差）
-- 关联：`0011-security-remediation-plan-20261105.md` A-23（SDK 路径）、A-24（自服务 `/me`）、A-25（BFF 收窄）；A-01（console 授权）为后续独立项
+- 状态：**已实施（2026-11-05）**——Phase 0–3 随 U1/U3/U4/U5 落地（SDK 硬切、`/me` 双前缀→U5 删别名、BFF allowlist 收窄）；Phase 4 文档随各单元同批完成；真机回归与旧路径流量观测待运维（见 tracker U5 偏差）。原 pending/0012，2026-11-15 移回主目录重编号为 059
+- 关联：`058-security-remediation-plan-20261105.md`（原 0011）A-23（SDK 路径）、A-24（自服务 `/me`）、A-25（BFF 收窄）；A-01（console 授权）为后续独立项
 - 基线：spark-iam-server `2f6a05e`；spark-user-web `2c39bef`
 
 ---
@@ -153,7 +153,7 @@
 | 旧路径 | 代码调用方 | 文档引用 | 说明 |
 |---|---|---|---|
 | `/admin/api/v1/**` | **无** | `apollo-iam-server/docs/architecture/administration-consumption-and-integration-boundary.md:45、:348` | A-23 落地后同批同步该文档两处路径 |
-| `/admin/personal/**` | `spark-user-web`（唯一调用方；`http-client.ts:88-90` 经 `toManagementApiUrl` 将 `/admin/**` 改写 `/bff/admin/**`）：`user-settings.ts`、`verification-credentials.ts`、`passkeys.ts`、`login-log.ts`、`my-social-bindings.ts`、`security-sessions.ts`、`user.ts` + 对应 spec | `bff-session.ts:13` 注释 | 前端全部 `/admin/personal/**` 端点逐一核对，均命中 0012 §3.2 的 9 个 Controller（含 `UserSettingController` 的 basic-info/consents/authorizations/sso-sessions），无计划外端点 |
+| `/admin/personal/**` | `spark-user-web`（唯一调用方；`http-client.ts:88-90` 经 `toManagementApiUrl` 将 `/admin/**` 改写 `/bff/admin/**`）：`user-settings.ts`、`verification-credentials.ts`、`passkeys.ts`、`login-log.ts`、`my-social-bindings.ts`、`security-sessions.ts`、`user.ts` + 对应 spec | `bff-session.ts:13` 注释 | 前端全部 `/admin/personal/**` 端点逐一核对，均命中 059 §3.2 的 9 个 Controller（含 `UserSettingController` 的 basic-info/consents/authorizations/sso-sessions），无计划外端点 |
 | 误匹配（非本服务调用方） | `apollo-iam-server` 的 `/admin/personal-users`（`PersonalUserManagementController`）；`apollo-iam-server` / `apollo-user-center` 各自服务的 `/admin/**`（enterpriseAuth、user、tenant、file_chunk、platform/attachments 等） | - | 均为其他服务自身路由，不调用 spark-iam-server；服务不同进程，同名前缀不构成冲突 |
 | 运维脚本/外部工具直连 | 仓库内无确认调用方 | `REQUEST-MODEL-BOUNDARIES.md` | 待运维核实（P0-4） |
 

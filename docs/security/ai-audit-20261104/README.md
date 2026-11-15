@@ -25,8 +25,8 @@
 | [NEEDS-VALIDATION.md](NEEDS-VALIDATION.md) | 源码已定位、缺运行期/部署事实的条目 |
 | [FRONTEND-REVIEW.md](FRONTEND-REVIEW.md) | `spark-user-web` 攻击者视角复核与跨边界攻击链 |
 | [REQUEST-MODEL-BOUNDARIES.md](REQUEST-MODEL-BOUNDARIES.md) | 目标态请求模型边界（console/self-service/SDK/协议/BFF） |
-| [0011-security-remediation-plan-20261105.md](../../implementation-plans/pending/0011-security-remediation-plan-20261105.md) | 全部修复项 A-01–A-25、批次、测试矩阵、待裁决 |
-| [0012-path-migration-plan-20261105.md](../../implementation-plans/pending/0012-path-migration-plan-20261105.md) | A-23/A-24/A-25 的独立 path 改造实施计划 |
+| [058-security-remediation-plan-20261105.md](../../implementation-plans/058-security-remediation-plan-20261105.md)（原 pending 0011） | 全部修复项 A-01–A-25、批次、测试矩阵、待裁决；已实施 |
+| [059-path-migration-plan-20261105.md](../../implementation-plans/059-path-migration-plan-20261105.md)（原 pending 0012） | A-23/A-24/A-25 的独立 path 改造实施计划；已实施 |
 | [PLAN-STRUCTURE-AND-IMPACT-20261105.md](PLAN-STRUCTURE-AND-IMPACT-20261105.md) | 阶段拆分、项目影响、目录与计划编号建议 |
 | [IMPLEMENTATION-TRACKER-20261105.md](IMPLEMENTATION-TRACKER-20261105.md) | **实施跟踪（U0–U9）**：分支、统一约束、单元清单与门禁；分支 `feat-security-remediation` |
 | [REMEDIATION-CHECKLIST.csv](REMEDIATION-CHECKLIST.csv) | 修复项清单（便于排期/勾选） |
@@ -40,10 +40,10 @@
 
 1. `REPORT.md` §1–§4（结论与验证优先级）
 2. `REQUEST-MODEL-BOUNDARIES.md`（目标态前缀/认证/租户来源）
-3. `0011-security-remediation-plan-20261105.md` §0–§2（A-01/A-02/A-03）
-4. `0012-path-migration-plan-20261105.md`（A-23/A-24/A-25）
+3. `058-security-remediation-plan-20261105.md` §0–§2（A-01/A-02/A-03）
+4. `059-path-migration-plan-20261105.md`（A-23/A-24/A-25）
 5. `FRONTEND-REVIEW.md`（F-02/F-03/F-06）
-6. `0011-security-remediation-plan-20261105.md` §8 待裁决（D1/D2/D5/D8/D9/D12/D13）
+6. `058-security-remediation-plan-20261105.md` §8 待裁决（D1/D2/D5/D8/D9/D12/D13）
 
 ## 说明
 
