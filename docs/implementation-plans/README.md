@@ -1,6 +1,6 @@
 # 有效实施计划：按开发顺序导航
 
-2026-11-08 更新：已删除旧计划、历史记录副本与修订前快照。主目录保留 **45 份有效/在办文档**（001–054 中除待进行项），**待进行计划统一移入 [pending/](pending/README.md)**，在 pending 内按 **0001 起**独立重新编号（原编号 020、023、041–046、052；0010 已执行并移入主目录 053；0011/0012 为 2026-11-05 新增的修复与 Path 计划，0014 为 2026-11-10 新增的登录防滥用方案）。主目录新增从 **056** 追加，pending 新增从 **0016** 追加（0013 闭环收敛已实施并移入主目录 055）。文档编号只表示开发与阅读顺序，不替代 Step、Phase、SQL、ADR 和验收项编号。
+2026-11-08 更新：已删除旧计划、历史记录副本与修订前快照。主目录保留 **45 份有效/在办文档**（001–054 中除待进行项），**待进行计划统一移入 [pending/](pending/README.md)**，在 pending 内按 **0001 起**独立重新编号（原编号 020、023、041–046、052；0010 已执行并移入主目录 053；0011/0012 为 2026-11-05 新增的修复与 Path 计划，0014 为 2026-11-10 新增的登录防滥用方案）。主目录新增从 **057** 追加（056 已用于 2026-11-15 改名专项），pending 新增从 **0016** 追加（0013 闭环收敛已实施并移入主目录 055）。文档编号只表示开发与阅读顺序，不替代 Step、Phase、SQL、ADR 和验收项编号。
 
 - 待进行（pending/）：未开工、草案或设计待评审的计划；开工后移回主目录并更新本索引。
 - 主目录：已实施、在办、契约、runbook 与历史决策记录。
@@ -90,7 +90,6 @@
 | 0012 | — | [Path 改造实施计划](pending/0012-path-migration-plan-20261105.md) | 设计稿待评审、未实施；A-23/A-24/A-25 分阶段实施。 |
 | 0014 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](pending/0014-login-abuse-captcha-risk-stepup-plan-20261110.md) | 评审稿；覆盖阈值立即锁定、可配置风险规则、IP/子网/全局防滥用、CAPTCHA、用户安全事件时间线与 Apollo/G 端能力分离；G 端 Step-up 优选 SMS OTP，内网默认观察不阻断。 |
 | 0015 | — | [fastjson → Jackson 迁移方案](pending/0015-fastjson-to-jackson-migration-plan-20261114.md) | 设计定稿待评审、未实施；第一方四仓 import 清零 + BOM 钉版隔离 + flow content_hash 配套重算；2026-11-14 盘点扩四仓（+apollo-data-protection）；**以 pending 0016 改名计划为前置**。 |
-| 0016 | — | [spark 层面 org.apollo → spark 系改名方案](pending/0016-spark-layer-rename-plan-20261114.md) | 设计定稿待评审、未实施；apollo-data-protection 先行（生产方）+ spark-iam-server 主战场 + 两消费方（apollo-iam-server / apollo-platform）锁步；硬配套 = Redis `spark_authorization:` 清缓存 + Dubbo 同窗发版；外部 data-gateway-sdk（org.apollo.gateway/data）豁免。 |
 
 ## 维护规则
 
@@ -127,3 +126,9 @@
 | 054 | [标准 OIDC RP-Initiated Logout 收敛方案](054-standard-oidc-logout-plan-20261110.md) | **已实施（本地提交，未推送、未生产验收）**：确认策略收敛为 `CONFIRMATION_REQUIRED` / `CONFIRMATION_NOT_REQUIRED`；免确认由 `id_token_hint` 的 `sub`+`sid` 绑定当前 SSO 会话；删除 `logout_intent` 参数、HMAC 票据与 `/internal/logout-intents`；BFF 改为标准 RP 并在服务端会话保存 ID Token；迁移脚本 0012（MySQL/PostgreSQL）。 |
 | 055 | [敏感操作 MFA 闭环收敛与 Redis Cluster 跨槽修复方案](055-sensitive-operation-closure-plan-20261113.md) | **已实施（本地提交，未推送、真机验收待用户执行）**：非密码会话/会话过旧死路改挑战内密码再验证知识步（按验证方法判定）；总开关全链路关闭（DISABLED 热切换）；审计 reason 细分 + bypass 标记；Cluster P1 BFF 会话脚本拆单键（ef25289）+ P2 挑战族 hash tag/两段式 CAS（e7fca5c，重新启用 enabled 硬前置已具备）；修订 051 B2 死路与开关半残裁决（051 §18）。 |
 | — | [可信 SSO 退出与多实例确认方案（已废弃）](trusted-sso-logout-intent-plan-20261106.md) | 历史设计，被 054 取代；`logout_intent`/票据机制已从代码删除，仅保留共享确认存储、会话代际绑定与 BFF 退出事务等被 054 继承的内容。 |
+
+## 056：spark 层面 org.apollo → spark 改名
+
+| 编号 | 文档 | 当前用途 / 限制 |
+| --- | --- | --- |
+| 056 | [spark 层面 org.apollo → spark 系改名方案](056-spark-layer-rename-plan-20261114.md) | **已实施（2026-11-15，本地全绿；Nexus 发布 / Redis 清缓存 / dev 真机演练待发版窗）**：spark-data-protection 先行（d59b502）→ spark-iam-server 主改名（9a45d37，全量测试绿含 2328）→ 消费方锁步（platform 04241b4 / iam-server c758980）；目标根 com.github.sparkzxl；data-gateway-sdk 豁免；iam-business 5 处存量 test-compile 错误与改名无关（stash 实证）。 |

@@ -1,9 +1,9 @@
 # spark 层面 org.apollo → spark 系改名方案（apollo-data-protection + spark-iam-server 两仓联动）
 
-- 编号：pending **0016**（开工时移回主目录，按规则重编号；若 0015 仍未开工则本计划为 056）
+- 编号：**056**（2026-11-15 自 pending 0016 移入并当日实施；原 pending 编号 0016）
 - 日期：2026-11-14
-- 状态：**设计定稿待评审；已完成两仓全量盘点（2026-11-14 grep 实证），未启动代码改造**
-- 范围：`spark/apollo-data-protection`（先行，SDK 生产方）、`spark/spark-iam-server`（主战场）；外部消费方联动 = `work-apollo/apollo-iam-server`、`work-apollo/apollo-platform`（administration SDK 坐标与 import）；**[0015 fastjson 迁移](0015-fastjson-to-jackson-migration-plan-20261114.md) 以本计划为前置**
+- 状态：**已实施（2026-11-15，本地验证全绿；Nexus 发布 / Redis 清理 / dev 真机演练待发版窗口）**
+- 范围：`spark/apollo-data-protection`（先行，SDK 生产方）、`spark/spark-iam-server`（主战场）；外部消费方联动 = `work-apollo/apollo-iam-server`、`work-apollo/apollo-platform`（administration SDK 坐标与 import）；**[0015 fastjson 迁移](pending/0015-fastjson-to-jackson-migration-plan-20261114.md) 以本计划为前置**
 - 性质：纯机械改名，行为零变更；回归门 = 全量测试 + dev 真机演练
 
 > 核心结论：改名按「段精确映射」一条规则族即可完成，**禁止全仓 blanket sed `org.apollo`**（会误扫外部 data-gateway-sdk 的 `org.apollo.data.gateway.*` 6 处 import 与 `org.apollo.gateway` 坐标）。运行时含 FQN 的面只有两个：Redis 载荷（WRAPPER_ARRAY 默认类型化，内嵌 `org.apollo.oauth.*` 类名）与 Dubbo wire（服务 key + hessian2 DTO 类名）——前者按既有 runbook 清缓存，后者消费方同窗锁步。**发版窗口只有一条线**：apollo-data-protection 以 `embedded` 制品打进 spark-iam-server，无独立部署面（iam-deploy 无其物料）。
@@ -165,4 +165,8 @@
 
 | 日期 | 里程碑 | 提交/验证 | 备注 |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 2026-11-15 | 前置 | spark-iam-server `4f76572`（0015/0016 计划文档独立提交） | D1 按默认 `com.github.sparkzxl` 执行（裁决点未获用户显式确认，可整体再映射） |
+| 2026-11-15 | M1 | spark-data-protection `d59b502`（改名）+ `5a17e63`（AGENTS.md 叙事）；仓目录改名 `spark-data-protection/`；`mvn clean install` 8 模块全绿 | 新坐标已 install 本地仓库；Nexus deploy 待发版窗；AGENTS.md「无远端」记载过期（实有 `company/phoenix/quota`）已同步顶层 AGENTS.md |
+| 2026-11-15 | M2 | spark-iam-server `9a45d37`；全量 `mvn test` **BUILD SUCCESS**（含 authorization-server 2328） | ArchUnit 适配 5 类：双反斜杠转义形式、`boundary()` 段索引 +1、`Paths.get` 逐段构造、`DOMAIN_FRAMEWORK_IMPORT` 负向断言排除第一方根、FormatContract 10 行换行 + 9 个 import-only 文件进 Q02 基线 |
+| 2026-11-15 | M3 | apollo-platform `04241b4`（install 全绿）；apollo-iam-server `c758980`（主代码绿） | iam-business test-compile 存在 5 处**与改名无关**的存量构造器 arity 不匹配（stash pristine 实证同报错，feat-1.0-sign-fix 分支自身 main/test 不同步） |
+| 2026-11-15 | M4 | 顶层 AGENTS.md（基线表/冲突条款删除/命名/路径）+ 两仓 AGENTS.md 同步 | 待发版窗口：Nexus 发布（M1/M2 制品）、Redis `spark_authorization:` 清缓存、dev 真机演练、DB JSON 列兜底 grep |
