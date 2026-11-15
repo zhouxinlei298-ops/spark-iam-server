@@ -3,7 +3,7 @@
 > 文档有效性（2026-10-19）：有效专项 / 契约或操作参考；具体完成状态须结合本页较新记录与当前源码。旧轮次的提交、环境与测试状态保留为历史证据，不自动代表当前状态。
 > 当前事实见 [基线核对](../verification/current-document-baseline-20261019.md)，环境门禁见 [验收台账](../deploy/current-environment-acceptance-20261019.md)。
 
-日期：2026-10-16。决策来源：[总体方案 §10.1](036-spark-iam-overall-implementation-plan-20261015.md#101-r-07request_uri-与-recovery_token-共存)。
+日期：2026-10-16。决策来源：[总体方案 §2 当前有效决策（PAR 恢复原子提交行）](036-spark-iam-overall-implementation-plan-20261015.md#2-当前有效决策)（原 §10.1 小节已随 2026-11-08 文档清理并入决策表）。
 状态（2026-10-19 核对）：契约保留；相邻框架已有 bindRecoveryAndIssue 与 Redis 存储，本仓已有 PAR 存储装配及 BFF 投递。下文“草案/后续”描述属于契约设计措辞，不代表整条链路仍未实现；指定环境与跨仓恢复验收单独跟踪。
 本记录覆盖 PAR 路径；不重新解释已确认的 R-07、BFF 或资源受众决策。
 

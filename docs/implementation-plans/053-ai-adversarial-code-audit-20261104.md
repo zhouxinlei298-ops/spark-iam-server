@@ -66,11 +66,11 @@
 
 | 面 | 规模 / 入口 | 关键代码锚点 | 首要风险 |
 | --- | --- | --- | --- |
-| 管理面 | 96 个 Controller、约 556 个 `/admin/**` 处理方法 | [IamAdminBearerInterceptor.java](../../authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java)、[SpringWebConfiguration.java](../../authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java) | 令牌受众、功能级授权、租户上下文、步进覆盖 |
+| 管理面 | 96 个 Controller、约 556 个 `/admin/**` 处理方法 | [IamAdminBearerInterceptor.java](../../authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java)、[SpringWebConfiguration.java](../../authorization-server/src/main/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfiguration.java) | 令牌受众、功能级授权、租户上下文、步进覆盖 |
 | 协议面 | `/oauth/**`、`/.well-known/**` | `spark-iam` 协议内核 + 宿主装配 | redirect/PKCE/state/nonce/code 重放、client 认证 |
-| BFF 面 | `/bff/**` 5 个控制器 | [ApolloWebBffAuthenticationFilter.java](../../user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java)、[BffAdminApiController.java](../../user-web-bff/src/main/java/org/apollo/oauth/bff/interfaces/controller/BffAdminApiController.java) | CSRF、会话固定、开放重定向、代理边界 |
+| BFF 面 | `/bff/**` 5 个控制器 | [ApolloWebBffAuthenticationFilter.java](../../user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java)、[BffAdminApiController.java](../../user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/interfaces/controller/BffAdminApiController.java) | CSRF、会话固定、开放重定向、代理边界 |
 | 服务间面 | `/internal/interaction-completions`、`/internal/sensitive-operation/context-invalidations`、`/internal/security-audit/events` | 各 Controller + `*Service.authorize` | 默认凭据、常量时间比较、主体枚举、越权作废 |
-| 公开账号面 | `/{tenant}/registration/**` | [PublicAccountHttpFilter.java](../../authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/security/PublicAccountHttpFilter.java) | 来源校验、票据绑定、限流、枚举、密码重置 |
+| 公开账号面 | `/{tenant}/registration/**` | [PublicAccountHttpFilter.java](../../authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/infrastructure/security/PublicAccountHttpFilter.java) | 来源校验、票据绑定、限流、枚举、密码重置 |
 | 历史裸前缀 | `/password-security`、`/user-role-relation`、`/social-provider-secret-audit`、`/openapi/sms` | 4 个 Controller | **不在 `/admin/**` 拦截器内**；匿名可达性未知，短信接口可被滥用 |
 | 高危业务 | 工单 SQL、数据保护、签名密钥、OSS、社交登录、Flow | `WorkOrderSqlBuilder`、`WorkOrderServiceImpl`、`DataSourceManagerFactory` | 任意 SQL、SSRF、密钥外带、模板注入 |
 | 密码学 | keyring、AES-GCM、HMAC、BCrypt/PBKDF2 | `security-crypto`、`PasswordUtils` | IV/AAD、密钥轮换、弱哈希参数、时序 |

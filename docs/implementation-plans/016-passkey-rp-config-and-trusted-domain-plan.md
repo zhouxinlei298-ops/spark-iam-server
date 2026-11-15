@@ -35,7 +35,7 @@
 
 由此确认三个待解决问题：
 
-1. **白名单与库值冲突**：`ApolloClientSpecification.isAllowedRedirectUri` 对 http 只接受 loopback 或例外名单内主机（[`ApolloClientSpecification`](../../authorization-server/src/main/java/org/apollo/oauth/administration/shared/contract/application/ApolloClientSpecification.java)），而例外名单只有 `localhost`，库里 28 行是集群内 http 域名。这些 client 会在 `RegisteredClientSnapshotAssembler` 与 `ApolloRegisteredClientRepository` 装配阶段被整条拒绝，从而影响业务侧 `extension_password`/`extension_ca` 登录——与这些 client 是否使用浏览器回调无关。
+1. **白名单与库值冲突**：`ApolloClientSpecification.isAllowedRedirectUri` 对 http 只接受 loopback 或例外名单内主机（[`ApolloClientSpecification`](../../authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/contract/application/ApolloClientSpecification.java)），而例外名单只有 `localhost`，库里 28 行是集群内 http 域名。这些 client 会在 `RegisteredClientSnapshotAssembler` 与 `ApolloRegisteredClientRepository` 装配阶段被整条拒绝，从而影响业务侧 `extension_password`/`extension_ca` 登录——与这些 client 是否使用浏览器回调无关。
 2. **部署域多处声明且已漂移**：`web-issuer`、`apollo.authorization-server.issuer`、SparkIAM web issuer、`allowed-http-redirect-uri-hosts`、`spark-iam.passkey.clients[].rp-id/origins`、`sys_application_endpoint.issuer` 各自表达域，实测出现 `localhost:3000`、`*.svc.cluster.local`、`127.0.0.1:8701/8080/8081` 四类主机名。
 3. **`site_domain` 无消费方**：该列经 `RegisteredClientSnapshot` 透传到 `RegisteredClient.siteDomain`，但在本仓 `spark-iam` 源码中除字段、builder 与单测外无读取方，准入规格也不引用它。
 
