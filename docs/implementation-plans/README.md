@@ -80,7 +80,7 @@
 | 0001 | 020 | [审计留存周期实施计划](pending/0001-audit-retention-implementation-plan.md) | 设计完成、待实施；2026-11-15 按最新实现校准（§8 手动入口现状版、补 sys_client_auth_attempt）。 |
 | 0002 | 023 | [审计归档与历史查询实施计划](pending/0002-audit-archive-history-query-plan-20261006.md) | 后置待启动；前置 021 OSS 闭环验收；2026-11-15 校准（v2 编号、0041 引用失效）。 |
 | 0003 | 052 | [平台级密钥管理（内部消费）设计方案](pending/0003-platform-managed-key-plan-20261101.md)（重排前 0009） | 设计定稿待评审、未实施；用户裁决暂缓（改动过大）；2026-11-15 校准（包根、058 成对凭据实证）。 |
-| 0004 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](pending/0004-login-abuse-captcha-risk-stepup-plan-20261110.md)（重排前 0014） | 评审稿；覆盖阈值立即锁定、可配置风险规则、IP/子网/全局防滥用、CAPTCHA、用户安全事件时间线与 Apollo/G 端能力分离；G 端 Step-up 优选 SMS OTP，内网默认观察不阻断；**实施任务书已定稿**（[0004-AGENT-TASK](pending/0004-AGENT-TASK.md)，整体式 P0–P6）。 |
+| 0004 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](pending/0004-login-abuse-captcha-risk-stepup-plan-20261110.md)（重排前 0014） | 评审稿；覆盖阈值立即锁定、可配置风险规则、IP/子网/全局防滥用、CAPTCHA、用户安全事件时间线与 Apollo/G 端能力分离；G 端 Step-up 优选 SMS OTP，内网默认观察不阻断；**实施任务书已定稿**（[0004-AGENT-TASK](pending/0004-AGENT-TASK.md)，整体式 P0–P6）；实施时机=release-20261115 发生产后空闲。 |
 
 ## 维护规则
 
