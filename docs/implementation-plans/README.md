@@ -136,4 +136,4 @@
 
 | 编号 | 文档 | 当前用途 / 限制 |
 | --- | --- | --- |
-| 057 | [fastjson → Jackson 迁移方案](057-fastjson-to-jackson-migration-plan-20261114.md) | **已实施（2026-11-15 本地全绿，Nexus 发布与 dev 真机演练待发版窗）**：四仓 import 清零（server bab1558 / spark-iam a6c8d860 / framework 2923efc0 / data-protection bfe8d80 / 下游 workflow 5439a1c）；server 全量 2329 绿；守卫绝对化（justauth API 边界永久豁免）；flow content_hash 重算 dev 演练与发版配套见 057 §11.3/§11.4。 |
+| 057 | [fastjson → Jackson 迁移方案](057-fastjson-to-jackson-migration-plan-20261114.md) | **已实施（2026-11-15 本地全绿，Nexus 发布与 dev 真机演练待发版窗）**：清零范围=spark-iam-server（bab1558）/ spark-iam（a6c8d860）/ spark-data-protection（bfe8d80）三仓第一方代码；**框架层（sparkzxl-framework）经用户裁决终态保留 fastjson 不宜动（下游引用面+信创），2923efc0 已 revert（255a97da/204ae1ef）**；下游 apollo-workflow 5439a1c 保留（锁步依赖消解）；server 全量 2329 绿、守卫主体收窄至本仓包根；flow content_hash 重算 dev 演练与发版配套见 057 §11.3–§11.5。 |
