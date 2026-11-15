@@ -136,4 +136,4 @@
 
 | 编号 | 文档 | 当前用途 / 限制 |
 | --- | --- | --- |
-| 057 | [fastjson → Jackson 迁移方案](057-fastjson-to-jackson-migration-plan-20261114.md) | 实施中（2026-11-15 开工，自 pending 0015 移入）：第一方四仓（server / spark-iam / sparkzxl-framework / spark-data-protection）import 清零 + BOM 钉版隔离（仅 JustAuth 传递）+ flow content_hash 切换配套全量重算；M0 ArchUnit 守卫先行；M4 删 sparkzxl-core/sms-starter 直接声明前须先迁移 apollo-workflow `AbstractJsonListTypeHandler`（下游硬前置）；apollo-gateway-server 旁支另行小单。 |
+| 057 | [fastjson → Jackson 迁移方案](057-fastjson-to-jackson-migration-plan-20261114.md) | **已实施（2026-11-15 本地全绿，Nexus 发布与 dev 真机演练待发版窗）**：四仓 import 清零（server bab1558 / spark-iam a6c8d860 / framework 2923efc0 / data-protection bfe8d80 / 下游 workflow 5439a1c）；server 全量 2329 绿；守卫绝对化（justauth API 边界永久豁免）；flow content_hash 重算 dev 演练与发版配套见 057 §11.3/§11.4。 |
