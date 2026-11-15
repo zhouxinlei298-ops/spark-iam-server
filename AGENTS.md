@@ -160,7 +160,7 @@ OAuth 2.1 以项目锁定的正式规范版本为准；无论版本状态如何�
 
 | 模块 | 用途 |
 |--------|---------|
-| `authorization-server` | 统一业务模块（按 [ADR-0007](docs/knowledge-base/oauth-server-ddd/adr/0007-unified-authorization-server-module.md)）：承载 OAuth 2.0/2.1 授权服务器与 OIDC Provider、认证交互、SSO、MFA、身份联邦运行时，以及用户/组织/权限/应用/身份源/平台管理面；同时包含进程级装配与启动类 `org.apollo.oauth.bootstrap.IamServerApplication`。它由原 `oauth-server` 重命名，包名仍为 `org.apollo.oauth`，可执行 Jar 的 `finalName`/服务名为 `spark-iam-server` |
+| `authorization-server` | 统一业务模块（按 [ADR-0007](docs/knowledge-base/oauth-server-ddd/adr/0007-unified-authorization-server-module.md)）：承载 OAuth 2.0/2.1 授权服务器与 OIDC Provider、认证交互、SSO、MFA、身份联邦运行时，以及用户/组织/权限/应用/身份源/平台管理面；同时包含进程级装配与启动类 `com.github.sparkzxl.oauth.bootstrap.IamServerApplication`。它由原 `oauth-server` 重命名，包名仍为 `com.github.sparkzxl.oauth`，可执行 Jar 的 `finalName`/服务名为 `spark-iam-server` |
 | `user-web-bff` | 独立 Maven 模块，承载面向 `spark-user-web` 的 BFF 运行时（`__Host-apollo-bff` Cookie/Session、OIDC Client Flow、Bearer 转发），不依赖授权服务器/SSO 内部类型 |
 | `security-crypto` | 运行期用途化 AES/HMAC 基础设施技术库及独立本机 cleanup 命令；业务只依赖 api purpose 服务，不向业务暴露 SecretKey，不随应用启动连接清理数据库 |
 | `shared-kernel` | 跨模块稳定值对象与常量（`TenantId`/`SubjectId`/`ApplicationId` 及 SMS/MFA/OAuth 常量、`LoginStatus`、`SmsPlatformEnum`、`PhoneNumberUtil` 等）；禁止 Spring Bean、数据库 Entity 或工具类 |
@@ -172,7 +172,7 @@ OAuth 2.1 以项目锁定的正式规范版本为准；无论版本状态如何�
 authorization-server 模块遵循标准的 DDD 分层：
 
 ```
-authorization-server/src/main/java/org/apollo/oauth/
+authorization-server/src/main/java/com/github/sparkzxl/oauth/
 ├── administration/      # 管理面目标一级域：principal、oauth、authentication、platform、shared
 ├── iam/                 # 授权面目标一级域：authorization、telemetry、shared
 ├── bootstrap/           # 进程装配与 UserCenterApplication
@@ -226,7 +226,7 @@ iam 侧登记豁免 `SmsCodeServiceImpl`/`V2FlowSelectionResolver`、离线工�
 `AuthenticatedUserContext.requiredTenantId()`、`CurrentActorProvider.requiredActorSubjectId()`），不得把空租户静默
 传给仓储查询或缓存键；仅当该读点明确允许缺省（例如空租户返回空页）时才保留原值语义，并在代码中写明理由。
 
-`user-web-bff` 的源码根为 `user-web-bff/src/main/java/org/apollo/oauth/bff/`，它保持自身的 DDD 分层并只通过稳定契约或 HTTP
+`user-web-bff` 的源码根为 `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/`，它保持自身的 DDD 分层并只通过稳定契约或 HTTP
 调用与其他边界协作。
 
 ## 强制工程约束

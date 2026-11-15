@@ -4,7 +4,7 @@
 
 `spark-iam-server` 是独立部署的统一认证平台**后端**，对外提供 OAuth2/OIDC 认证、社交登录、MFA（基于 JAP），以及用户 / 角色 / 企业 / 系统管理等能力；同时通过 Dubbo 暴露 RPC 服务供内部微服务调用。配套前端管理后台为 [`spark-user-web`](../spark-user-web)（Vue 3 + Arco Design）。
 
-> 本项目从 `apollo-user-center` 拆分而来，现独立为 `spark-iam-server`（Maven groupId `org.apollo`）；更早的项目名为 `phoenix-user-center`。
+> 本项目从 `apollo-user-center` 拆分而来，现独立为 `spark-iam-server`（Maven groupId `com.github.sparkzxl`）；更早的项目名为 `phoenix-user-center`。
 
 ## 技术栈
 
@@ -53,7 +53,7 @@ cd authorization-server && mvn clean package -Plocalization
 
 ```
 
-- 入口类：`org.apollo.oauth.bootstrap.IamServerApplication`（位于 `authorization-server`）
+- 入口类：`com.github.sparkzxl.oauth.bootstrap.IamServerApplication`（位于 `authorization-server`）
 - 默认 HTTP 端口：**8701**（见 `authorization-server/src/main/resources/bootstrap.yml`）
 
 ## 架构（authorization-server，DDD 分层）
@@ -78,7 +78,7 @@ cd authorization-server && mvn clean package -Plocalization
 
 - **环境 Profile**：`dev` / `test` / `local` / `localization`（生产，TongWeb）
 - **配置加载顺序**：`bootstrap.yml` → `bootstrap-{profile}.yml` → Nacos 共享配置（`redis.yaml`、`resilience4j.yaml`、`common-alarm.yaml`、`api-docking-sdk.yaml`、`common-seata.yaml`、`sentinel-degrade-rule.yaml`）
-- **Dubbo**：协议 `dubbo`（端口从 20880 自增），注册中心与元数据中心均为 Nacos，服务扫描 `org.apollo.oauth.interfaces.dubbo`，按 `spring.profiles.active` 做 Tag 环境隔离。
+- **Dubbo**：协议 `dubbo`（端口从 20880 自增），注册中心与元数据中心均为 Nacos，服务扫描 `com.github.sparkzxl.oauth.interfaces.dubbo`，按 `spring.profiles.active` 做 Tag 环境隔离。
 
 - **Apollo 专属配置命名空间**：授权服务器、社交登录与 IAM 可观测性分别使用 `apollo.authorization-server.*`、`apollo.social-login.*`、`apollo.iam-observability.*`。旧 `oauth-server.*`、`social-login.*`、`iam-observability.*` 键不再兼容读取，必须在发布前通过 Nacos 一次性迁移并删除旧键。
 

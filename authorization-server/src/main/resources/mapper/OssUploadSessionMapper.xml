@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="org.apollo.oauth.administration.platform.infrastructure.mapper.OssUploadSessionMapper">
+<mapper namespace="com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssUploadSessionMapper">
     <update id="completeIncoming">
         UPDATE sys_oss_upload_session
         SET status=#{state.uploadStatusCompleted},
@@ -63,7 +63,7 @@
                 locked_until=NULL
             WHERE session_id=#{sessionId} AND lock_owner=#{lease} AND version=#{version}
     </update>
-    <select id="findExpiredForCleanup" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssUploadSession">
+    <select id="findExpiredForCleanup" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssUploadSession">
                     SELECT id,session_id,tenant_id,owner_subject_id,purpose,config_id,client_id,location_revision,
                    bucket_name,object_name,provider_upload_id,upload_mode,original_file_name,media_type,
                    md5_hint,expected_size_bytes,part_size_bytes,expected_part_count,parts_json,
@@ -123,7 +123,7 @@
                 locked_until=NULL
             WHERE session_id=#{sessionId} AND lock_owner=#{lease} AND version=#{version}
     </update>
-    <select id="findOwnedSession" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssUploadSession">
+    <select id="findOwnedSession" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssUploadSession">
                     SELECT id,session_id,tenant_id,owner_subject_id,purpose,config_id,client_id,location_revision,
                    bucket_name,object_name,provider_upload_id,upload_mode,original_file_name,media_type,
                    md5_hint,expected_size_bytes,part_size_bytes,expected_part_count,parts_json,

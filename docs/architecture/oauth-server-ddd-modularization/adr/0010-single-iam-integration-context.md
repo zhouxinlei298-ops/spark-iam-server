@@ -55,4 +55,4 @@ Apollo 的 SparkIAM 集成原先位于 `org.apollo.oauth.authorization`，但该
 ## References
 
 - `docs/knowledge-base/oauth-server-ddd/README.md`
-- `authorization-server/src/test/java/org/apollo/oauth/architecture/StageOneArchitectureGuardTest.java`
+- `authorization-server/src/test/java/com/github/sparkzxl/oauth/architecture/StageOneArchitectureGuardTest.java`

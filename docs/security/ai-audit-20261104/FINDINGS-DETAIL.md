@@ -11,18 +11,18 @@ authorization-server/src/main 与 user-web-bff/src/main 中 @PreAuthorize/@Secur
 
 **调用链（Trace）**
 
-- 入口 `authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/UserController.java:183` (authorization-server) — POST /admin/user/update 接收 UserUpdateDTO 并直接委托 userService。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/UserUpdateDTO.java:34` (authorization-server) — 请求体包含 userType，可提升目标用户类型。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/UserUpdateDTO.java:76` (authorization-server) — 请求体包含 rbacData，可覆盖角色/组织关系。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/service/UserServiceImpl.java:557` (authorization-server) — 条件满足时直接 saveRbacData 覆盖用户角色/岗位关系，无调用者权限比较。
-- 汇点 `authorization-server/src/main/java/org/apollo/oauth/administration/oauth/interfaces/ApplicationClientController.java:124` (authorization-server) — 客户端 update 可改 redirectUri/scopes/grantTypes，无角色检查。
+- 入口 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/UserController.java:183` (authorization-server) — POST /admin/user/update 接收 UserUpdateDTO 并直接委托 userService。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/model/UserUpdateDTO.java:34` (authorization-server) — 请求体包含 userType，可提升目标用户类型。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/model/UserUpdateDTO.java:76` (authorization-server) — 请求体包含 rbacData，可覆盖角色/组织关系。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/service/UserServiceImpl.java:557` (authorization-server) — 条件满足时直接 saveRbacData 覆盖用户角色/岗位关系，无调用者权限比较。
+- 汇点 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/oauth/interfaces/ApplicationClientController.java:124` (authorization-server) — 客户端 update 可改 redirectUri/scopes/grantTypes，无角色检查。
 
 **证据（Evidence）**
 
-- `authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java:43` — 仅注册认证拦截器，没有授权拦截器。
-- `authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/ProtectedFieldRevealAuditAdminAccessInterceptor.java:28` — 仅 reveal-audit 路径检查 userType=master，不是通用授权层。
-- `authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/service/UserServiceImpl.java:639` — updateCheck 只校验 id 非空，不校验调用者是否有权修改目标用户/字段。
-- `authorization-server/src/test/java/org/apollo/oauth/architecture/SensitiveOperationGuardArchTest.java:53` — 架构测试只保证“标注了注解的方法调用守卫”，不保证危险端点都标注。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfiguration.java:43` — 仅注册认证拦截器，没有授权拦截器。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/ProtectedFieldRevealAuditAdminAccessInterceptor.java:28` — 仅 reveal-audit 路径检查 userType=master，不是通用授权层。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/service/UserServiceImpl.java:639` — updateCheck 只校验 id 非空，不校验调用者是否有权修改目标用户/字段。
+- `authorization-server/src/test/java/com/github/sparkzxl/oauth/architecture/SensitiveOperationGuardArchTest.java:53` — 架构测试只保证“标注了注解的方法调用守卫”，不保证危险端点都标注。
 
 **阻断事实（Blockers）**
 
@@ -44,15 +44,15 @@ authorization-server/src/main 与 user-web-bff/src/main 中 @PreAuthorize/@Secur
 
 **调用链（Trace）**
 
-- 入口 `user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java:39` (user-web-bff) — 构造器检查 __Host- 前缀与 Secure 的关系。
-- 传递 `user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java:44` (user-web-bff) — 缺省策略使用 Secure、HttpOnly、SameSite=Lax。
-- 汇点 `user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java:123` (user-web-bff) — 非安全方法在受保护 BFF 路径上校验 CSRF。
+- 入口 `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/BffSessionCookieService.java:39` (user-web-bff) — 构造器检查 __Host- 前缀与 Secure 的关系。
+- 传递 `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/BffSessionCookieService.java:44` (user-web-bff) — 缺省策略使用 Secure、HttpOnly、SameSite=Lax。
+- 汇点 `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java:123` (user-web-bff) — 非安全方法在受保护 BFF 路径上校验 CSRF。
 
 **证据（Evidence）**
 
-- `user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java:40` — __Host- Cookie 在非 Secure 时直接拒绝启动。
-- `user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java:117` — 写入时沿用 secure/httpOnly/sameSite 策略。
-- `user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java:123` — CSRF 校验在转发前执行。
+- `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/BffSessionCookieService.java:40` — __Host- Cookie 在非 Secure 时直接拒绝启动。
+- `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/BffSessionCookieService.java:117` — 写入时沿用 secure/httpOnly/sameSite 策略。
+- `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java:123` — CSRF 校验在转发前执行。
 
 **反驳理由**: 源码已强制 __Host- 前缀对应 Secure，并设置 HttpOnly 与 SameSite=Lax；受保护 BFF 管理路径的非安全方法要求 X-CSRF-Token。未发现所声称的缺失。与 run-1 源码一致（HEAD 未变）。
 
@@ -65,15 +65,15 @@ authorization-server/src/main 与 user-web-bff/src/main 中 @PreAuthorize/@Secur
 
 **调用链（Trace）**
 
-- 入口 `user-web-bff/src/main/java/org/apollo/oauth/bff/interfaces/controller/BffController.java:47` (user-web-bff) — /bff/login 接收 return_path。
-- 传递 `user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java:132` (user-web-bff) — normalizeReturnTo 规范化 return_path。
-- 汇点 `user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java:123` (user-web-bff) — 最终位置解析到部署 browserOrigin。
+- 入口 `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/interfaces/controller/BffController.java:47` (user-web-bff) — /bff/login 接收 return_path。
+- 传递 `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/application/service/BffResponseAssembler.java:132` (user-web-bff) — normalizeReturnTo 规范化 return_path。
+- 汇点 `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/application/service/BffResponseAssembler.java:123` (user-web-bff) — 最终位置解析到部署 browserOrigin。
 
 **证据（Evidence）**
 
-- `user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java:141` — 拒绝绝对 URI、authority 和非 / 开头路径。
-- `user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java:143` — 拒绝 /oauth/、/api/、/bff/ 前缀。
-- `user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java:123` — browserOrigin.resolve 限制最终跳转域。
+- `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/application/service/BffResponseAssembler.java:141` — 拒绝绝对 URI、authority 和非 / 开头路径。
+- `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/application/service/BffResponseAssembler.java:143` — 拒绝 /oauth/、/api/、/bff/ 前缀。
+- `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/application/service/BffResponseAssembler.java:123` — browserOrigin.resolve 限制最终跳转域。
 
 **反驳理由**: return_path 经过绝对 URI/authority/前缀拒绝，并相对部署 browserOrigin 解析；未发现可绕过到外部域名的路径。与 run-1 源码一致（HEAD 未变）。
 
@@ -86,18 +86,18 @@ authorization-server/src/main 与 user-web-bff/src/main 中 @PreAuthorize/@Secur
 
 **调用链（Trace）**
 
-- 入口 `authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/DatasourceConfigController.java:95` (authorization-server) — POST /admin/datasource-config/save 无 @SensitiveOperationGuarded。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/DatasourceConfigServiceImpl.java:276` (authorization-server) — 校验仅 dbType/host/port，无 allowlist 与 URL 语义检查。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java:122` (authorization-server) — setJdbcUrl(dbType.buildUrl(host, port, databaseName)) 原样拼接。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java:129` (authorization-server) — new HikariDataSource(config) 在构造期创建连接池并尝试连接。
-- 汇点 `authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java:386` (authorization-server) — 工单 save 的 QUERY_DRIVEN 前置查询调用 getOrCreate + executePreQuery。
+- 入口 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/DatasourceConfigController.java:95` (authorization-server) — POST /admin/datasource-config/save 无 @SensitiveOperationGuarded。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/DatasourceConfigServiceImpl.java:276` (authorization-server) — 校验仅 dbType/host/port，无 allowlist 与 URL 语义检查。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java:122` (authorization-server) — setJdbcUrl(dbType.buildUrl(host, port, databaseName)) 原样拼接。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java:129` (authorization-server) — new HikariDataSource(config) 在构造期创建连接池并尝试连接。
+- 汇点 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderServiceImpl.java:386` (authorization-server) — 工单 save 的 QUERY_DRIVEN 前置查询调用 getOrCreate + executePreQuery。
 
 **证据（Evidence）**
 
-- `authorization-server/src/main/java/org/apollo/oauth/administration/platform/domain/model/DatabaseType.java:77` — urlTemplate.replace(...) 直接替换 host/port/db，无编码/转义。
-- `authorization-server/src/main/java/org/apollo/oauth/administration/platform/infrastructure/entity/DatasourceConfig.java:65` — password 字段明文映射，无加密注解。
-- `authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/DatasourceConfigController.java:108` — update 同样无守卫。
-- `authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java:331` — 模板只校验非空与 {{pre. 占位符，未限制 SQL 语句类型。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/domain/model/DatabaseType.java:77` — urlTemplate.replace(...) 直接替换 host/port/db，无编码/转义。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/infrastructure/entity/DatasourceConfig.java:65` — password 字段明文映射，无加密注解。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/DatasourceConfigController.java:108` — update 同样无守卫。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java:331` — 模板只校验非空与 {{pre. 占位符，未限制 SQL 语句类型。
 
 **阻断事实（Blockers）**
 
@@ -119,18 +119,18 @@ bootstrap.yml 为 interaction-completion 与 sensitive-operation context-invalid
 
 **调用链（Trace）**
 
-- 入口 `authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/InteractionCompletionController.java:30` (authorization-server) — GET /internal/interaction-completions/{id} 先 authorize 再返回 subject/tenantId/clientId。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/SensitiveOperationContextInvalidationController.java:31` (authorization-server) — POST /internal/sensitive-operation/context-invalidations 接收任意 subject。
+- 入口 `authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/interfaces/InteractionCompletionController.java:30` (authorization-server) — GET /internal/interaction-completions/{id} 先 authorize 再返回 subject/tenantId/clientId。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/interfaces/SensitiveOperationContextInvalidationController.java:31` (authorization-server) — POST /internal/sensitive-operation/context-invalidations 接收任意 subject。
 - 传递 `authorization-server/src/main/resources/bootstrap.yml:136` (authorization-server) — INTERACTION_COMPLETION_SERVICE_TOKEN 默认字面量。
 - 传递 `authorization-server/src/main/resources/bootstrap.yml:144` (authorization-server) — SENSITIVE_OPERATION_CONTEXT_INVALIDATION_TOKEN 同一默认字面量。
-- 汇点 `authorization-server/src/main/java/org/apollo/oauth/iam/authorization/application/service/InteractionCompletionQueryService.java:52` (authorization-server) — MessageDigest.isEqual 常量时间比较；默认值可通过。
+- 汇点 `authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/application/service/InteractionCompletionQueryService.java:52` (authorization-server) — MessageDigest.isEqual 常量时间比较；默认值可通过。
 
 **证据（Evidence）**
 
 - `authorization-server/src/main/resources/bootstrap.yml:154` — BFF 出站 client 也使用同一默认值（第三处引用）。
 - `docs/deploy/sensitive-operation-stepup-release-checklist-20261031.md:60` — 生产必须 env 覆盖 context-invalidation token。
 - `docs/deploy/sensitive-operation-stepup-release-checklist-20261031.md:160` — dev Nacos 未覆盖，取两侧 bootstrap 默认值。
-- `authorization-server/src/main/java/org/apollo/oauth/iam/authorization/application/service/SensitiveOperationContextInvalidationService.java:52` — 常量时间比较；无主体归属校验，可作废任意 subject 的挑战。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/application/service/SensitiveOperationContextInvalidationService.java:52` — 常量时间比较；无主体归属校验，可作废任意 subject 的挑战。
 
 **阻断事实（Blockers）**
 
@@ -154,19 +154,19 @@ bootstrap.yml 为 interaction-completion 与 sensitive-operation context-invalid
 
 **调用链（Trace）**
 
-- 入口 `authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java:83` (authorization-server) — preHandle 读取 Authorization: Bearer。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java:91` (authorization-server) — 按 ACCESS_TOKEN 取值查找授权聚合，只校验 accessToken().isActive()。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java:99` (authorization-server) — 仅拒绝 CLIENT_CREDENTIALS；authorization_code / password / CA / social-ticket 等人令牌全部放行。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java:109` (authorization-server) — 读取 registeredClientId 但只用于 BFF 租户签名分支，从不校验其是否为管理客户端。
-- 汇点 `authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java:131` (authorization-server) — 以该令牌的身份与租户绑定 OauthContext，后续所有 /admin/** 业务在管理上下文中执行。
+- 入口 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java:83` (authorization-server) — preHandle 读取 Authorization: Bearer。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java:91` (authorization-server) — 按 ACCESS_TOKEN 取值查找授权聚合，只校验 accessToken().isActive()。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java:99` (authorization-server) — 仅拒绝 CLIENT_CREDENTIALS；authorization_code / password / CA / social-ticket 等人令牌全部放行。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java:109` (authorization-server) — 读取 registeredClientId 但只用于 BFF 租户签名分支，从不校验其是否为管理客户端。
+- 汇点 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java:131` (authorization-server) — 以该令牌的身份与租户绑定 OauthContext，后续所有 /admin/** 业务在管理上下文中执行。
 
 **证据（Evidence）**
 
-- `authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java:43` — IamAdminBearerInterceptor 只注册到 /admin/**，没有其他授权拦截器。
-- `authorization-server/src/main/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java:49` — 协议 SecurityFilterChain 仅 requestMatcher(protocolRequestMatcher)，不匹配 /admin/**。
-- `user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java:594` — BFF SecurityFilterChain 仅匹配 /bff/**。
-- `authorization-server/src/test/java/org/apollo/oauth/bootstrap/config/SpringWebConfigurationIntegrationTest.java:97` — enabledFlagAllowsHumanTokenFromNonMasterClient：registeredClientId=app-a 的人令牌访问 /admin/probe 期望 200 OK。
-- `authorization-server/src/test/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java:79` — assertPassesThrough(filterChain, "/admin/users")：/admin/users 不经过任何 SecurityFilterChain。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfiguration.java:43` — IamAdminBearerInterceptor 只注册到 /admin/**，没有其他授权拦截器。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java:49` — 协议 SecurityFilterChain 仅 requestMatcher(protocolRequestMatcher)，不匹配 /admin/**。
+- `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java:594` — BFF SecurityFilterChain 仅匹配 /bff/**。
+- `authorization-server/src/test/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfigurationIntegrationTest.java:97` — enabledFlagAllowsHumanTokenFromNonMasterClient：registeredClientId=app-a 的人令牌访问 /admin/probe 期望 200 OK。
+- `authorization-server/src/test/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java:79` — assertPassesThrough(filterChain, "/admin/users")：/admin/users 不经过任何 SecurityFilterChain。
 - `AGENTS.md:61` — 项目自述 /admin/** 属于 Resource Server，应校验 iss/aud/有效期/Scope 并执行领域权限判断；实现未做到。
 
 **执行与观察结果**
@@ -184,18 +184,18 @@ bootstrap.yml 为 interaction-completion 与 sensitive-operation context-invalid
 
 **调用链（Trace）**
 
-- 入口 `authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/PasswordSecurityController.java:34` (authorization-server) — @RequestMapping("/password-security")，含 save/update/delete/import/export。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/UserRoleRelationController.java:34` (authorization-server) — @RequestMapping("/user-role-relation")，可读写用户-角色关系。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderSecretAuditController.java:34` (authorization-server) — @RequestMapping("/social-provider-secret-audit")，可读写/删除密钥审计记录。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/SmsController.java:26` (authorization-server) — @RequestMapping("/openapi/sms")，GET /sendVerificationCode 直接发送短信。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java:43` (authorization-server) — Bearer 边界只覆盖 /admin/**，四个前缀无对应注册。
-- 汇点 `authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/SmsApiServiceImpl.java:57` (authorization-server) — 无调用者身份校验，直接生成验证码、调用短信策略并落库。
+- 入口 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/PasswordSecurityController.java:34` (authorization-server) — @RequestMapping("/password-security")，含 save/update/delete/import/export。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/UserRoleRelationController.java:34` (authorization-server) — @RequestMapping("/user-role-relation")，可读写用户-角色关系。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderSecretAuditController.java:34` (authorization-server) — @RequestMapping("/social-provider-secret-audit")，可读写/删除密钥审计记录。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/SmsController.java:26` (authorization-server) — @RequestMapping("/openapi/sms")，GET /sendVerificationCode 直接发送短信。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfiguration.java:43` (authorization-server) — Bearer 边界只覆盖 /admin/**，四个前缀无对应注册。
+- 汇点 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/SmsApiServiceImpl.java:57` (authorization-server) — 无调用者身份校验，直接生成验证码、调用短信策略并落库。
 
 **证据（Evidence）**
 
-- `authorization-server/src/test/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java:68` — assertFalse(matcher.matches(request("/password-security")))：协议链明确不匹配该前缀。
-- `authorization-server/src/test/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java:79` — assertPassesThrough(filterChain, "/admin/users")：非协议路径被 FilterChainProxy 直接放行。
-- `authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/service/PasswordSecurityServiceImpl.java:62` — page/list 直接走 MyBatis-Plus 仓储，无租户/身份断言。
+- `authorization-server/src/test/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java:68` — assertFalse(matcher.matches(request("/password-security")))：协议链明确不匹配该前缀。
+- `authorization-server/src/test/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java:79` — assertPassesThrough(filterChain, "/admin/users")：非协议路径被 FilterChainProxy 直接放行。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/service/PasswordSecurityServiceImpl.java:62` — page/list 直接走 MyBatis-Plus 仓储，无租户/身份断言。
 
 **阻断事实（Blockers）**
 
@@ -221,14 +221,14 @@ sparkzxl-boot-starter 的 BootContextFilter 在 /* 上以最高优先级把 HTTP
 - 传递 `authorization-server/src/main/resources/config/bootstrap-mybatis.yaml:10` (authorization-server) — enable-tenant: true；tenant 列默认 tenant_id / loadKey tenantId。
 - 传递 `sparkzxl-mybatis-starter/com/github/sparkzxl/mybatis/plugins/GlobalLineHandlerInterceptor.java:28` (sparkzxl-mybatis-starter) — getTenantId() 返回 new StringValue(RequestLocalContextHolder.get("tenantId"))，直接进入 SQL 谓词。
 - 传递 `sparkzxl-mybatis-starter/com/github/sparkzxl/mybatis/mybatis/hander/MetaDataHandler.java:47` (sparkzxl-mybatis-starter) — insertFill 用同一 header 值填充 tenant_id。
-- 汇点 `authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java:168` (authorization-server) — /admin/** 会用身份租户或 BFF 签名覆写该值；裸前缀没有对应逻辑。
+- 汇点 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java:168` (authorization-server) — /admin/** 会用身份租户或 BFF 签名覆写该值；裸前缀没有对应逻辑。
 
 **证据（Evidence）**
 
 - `sparkzxl-core/com/github/sparkzxl/core/constant/BaseContextConstants.java:58` — TENANT_ID = "tenantId"，即攻击者可控的请求头名。
-- `authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/PasswordSecurity.java:35` — sys_password_security 有 tenant_id 字段，且不在 ignore-table 列表。
-- `authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/UserRoleRelation.java:50` — sys_user_role_relation 有 tenant_id，且不在 ignore-table 列表。
-- `authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/SocialProviderSecretAudit.java:42` — sys_social_provider_secret_audit 有 tenant_id，且不在 ignore-table 列表。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/PasswordSecurity.java:35` — sys_password_security 有 tenant_id 字段，且不在 ignore-table 列表。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/UserRoleRelation.java:50` — sys_user_role_relation 有 tenant_id，且不在 ignore-table 列表。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/SocialProviderSecretAudit.java:42` — sys_social_provider_secret_audit 有 tenant_id，且不在 ignore-table 列表。
 
 **阻断事实（Blockers）**
 
@@ -250,15 +250,15 @@ sparkzxl-boot-starter 的 BootContextFilter 在 /* 上以最高优先级把 HTTP
 
 **调用链（Trace）**
 
-- 入口 `authorization-server/src/test/java/org/apollo/oauth/architecture/SensitiveOperationGuardArchTest.java:53` (authorization-server) — 仅校验标注方法调用 requireExecutionPermission。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuarded.java:25` (authorization-server) — 注解本身不做运行时拦截，只是声明 + 架构测试标记。
-- 汇点 `authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderController.java:147` (authorization-server) — 21 个受守卫端点之一；同类写端点 save/update 未标注。
+- 入口 `authorization-server/src/test/java/com/github/sparkzxl/oauth/architecture/SensitiveOperationGuardArchTest.java:53` (authorization-server) — 仅校验标注方法调用 requireExecutionPermission。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/application/port/SensitiveOperationGuarded.java:25` (authorization-server) — 注解本身不做运行时拦截，只是声明 + 架构测试标记。
+- 汇点 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/WorkOrderController.java:147` (authorization-server) — 21 个受守卫端点之一；同类写端点 save/update 未标注。
 
 **证据（Evidence）**
 
 - `authorization-server/src/main/java:1` — 统计：572 个 /admin 处理方法、21 个 @SensitiveOperationGuarded、551 个未覆盖。
-- `authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuardPort.java:25` — 21 个场景常量集中在删除/密钥/发布/密码重置等破坏性操作，未覆盖数据源、社交 provider、scope/claim、SSO/登录策略等配置写入。
-- `authorization-server/src/test/java/org/apollo/oauth/architecture/SensitiveOperationGuardArchTest.java:84` — 仅保证“注册场景至少有一个端点”，不保证端点覆盖。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/application/port/SensitiveOperationGuardPort.java:25` — 21 个场景常量集中在删除/密钥/发布/密码重置等破坏性操作，未覆盖数据源、社交 provider、scope/claim、SSO/登录策略等配置写入。
+- `authorization-server/src/test/java/com/github/sparkzxl/oauth/architecture/SensitiveOperationGuardArchTest.java:84` — 仅保证“注册场景至少有一个端点”，不保证端点覆盖。
 
 **阻断事实（Blockers）**
 
@@ -279,14 +279,14 @@ sparkzxl-boot-starter 的 BootContextFilter 在 /* 上以最高优先级把 HTTP
 
 **调用链（Trace）**
 
-- 入口 `authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderConfigController.java:96` (authorization-server) — save 端点带 @HttpRequestLog。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/SocialProviderConfigSaveDTO.java:56` (authorization-server) — save DTO 只有 configCode/displayName/clientId/allowedScopes/adapterSettings 等，无 clientSecret。
-- 汇点 `authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderConfigController.java:126` (authorization-server) — 真正的密钥写入端点 /{id}/secret 没有 @HttpRequestLog。
+- 入口 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderConfigController.java:96` (authorization-server) — save 端点带 @HttpRequestLog。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/model/SocialProviderConfigSaveDTO.java:56` (authorization-server) — save DTO 只有 configCode/displayName/clientId/allowedScopes/adapterSettings 等，无 clientSecret。
+- 汇点 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderConfigController.java:126` (authorization-server) — 真正的密钥写入端点 /{id}/secret 没有 @HttpRequestLog。
 
 **证据（Evidence）**
 
-- `authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/SocialProviderConfigSecretWriteDTO.java:29` — clientSecret 只在独立 SecretWriteDTO 中。
-- `authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderConfigController.java:125` — 密钥写入端点未标注 @HttpRequestLog，不会走请求日志切面。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/model/SocialProviderConfigSecretWriteDTO.java:29` — clientSecret 只在独立 SecretWriteDTO 中。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderConfigController.java:125` — 密钥写入端点未标注 @HttpRequestLog，不会走请求日志切面。
 
 **反驳理由**: 可达的 save/update DTO 不含密钥；含密钥的 /{id}/secret 端点没有 @HttpRequestLog。未发现该泄露路径。
 
@@ -299,17 +299,17 @@ sparkzxl-boot-starter 的 BootContextFilter 在 /* 上以最高优先级把 HTTP
 
 **调用链（Trace）**
 
-- 入口 `authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderTemplateController.java:95` (authorization-server) — 模板 save/update 无守卫、无权限检查。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java:331` (authorization-server) — validateQueryDrivenTemplate 只查非空与 {{pre.，无 SQL 解析/allowlist。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java:379` (authorization-server) — saveCheck 生成 preQuerySql 后立即 getOrCreate + executePreQuery。
-- 传递 `authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java:636` (authorization-server) — JdbcTemplate.query(preQuerySql) 执行模板 SQL。
-- 汇点 `authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java:578` (authorization-server) — executePrepared 用 ScriptUtils 执行多语句，但该路径有 step-up 守卫。
+- 入口 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/WorkOrderTemplateController.java:95` (authorization-server) — 模板 save/update 无守卫、无权限检查。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java:331` (authorization-server) — validateQueryDrivenTemplate 只查非空与 {{pre.，无 SQL 解析/allowlist。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderServiceImpl.java:379` (authorization-server) — saveCheck 生成 preQuerySql 后立即 getOrCreate + executePreQuery。
+- 传递 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderServiceImpl.java:636` (authorization-server) — JdbcTemplate.query(preQuerySql) 执行模板 SQL。
+- 汇点 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderServiceImpl.java:578` (authorization-server) — executePrepared 用 ScriptUtils 执行多语句，但该路径有 step-up 守卫。
 
 **证据（Evidence）**
 
-- `authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderController.java:103` — 工单 save 无 @SensitiveOperationGuarded。
-- `authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderController.java:147` — 只有 executeSQLById 标注 SQL_WORK_ORDER_EXECUTE。
-- `authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderSqlBuilder.java:126` — buildPreQuerySql 只判断非空，不判断 sqlMode。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/WorkOrderController.java:103` — 工单 save 无 @SensitiveOperationGuarded。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/WorkOrderController.java:147` — 只有 executeSQLById 标注 SQL_WORK_ORDER_EXECUTE。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderSqlBuilder.java:126` — buildPreQuerySql 只判断非空，不判断 sqlMode。
 - `authorization-server/src/main/resources/config/bootstrap-mybatis.yaml:29` — sys_work_order_template / field 在 ignore-table，全局可见。
 
 **阻断事实（Blockers）**

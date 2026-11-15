@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="org.apollo.oauth.administration.platform.infrastructure.mapper.OssStorageConfigMapper">
+<mapper namespace="com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssStorageConfigMapper">
     <sql id="StorageConfigColumns">
         id,client_id,name,purpose,client_type,endpoint,region,domain,bucket_name,object_prefix,
         secret_ref,revision,location_revision,write_enabled,read_enabled,retired,version,
         created_at,created_by,updated_at,updated_by,file_format
     </sql>
-    <select id="findManagementPage" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageConfig">
+    <select id="findManagementPage" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageConfig">
         SELECT <include refid="StorageConfigColumns"/>
         FROM sys_oss_storage_config
         <where>
@@ -25,7 +25,7 @@
         </where>
         ORDER BY id
     </select>
-    <select id="findManagementById" useCache="false" flushCache="true" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageConfig">
+    <select id="findManagementById" useCache="false" flushCache="true" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageConfig">
         SELECT <include refid="StorageConfigColumns"/>
         FROM sys_oss_storage_config
         WHERE id=#{configId}

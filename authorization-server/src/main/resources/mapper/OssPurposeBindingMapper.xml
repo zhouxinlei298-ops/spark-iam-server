@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="org.apollo.oauth.administration.platform.infrastructure.mapper.OssPurposeBindingMapper">
-    <select id="findManagementBindings" resultType="org.apollo.oauth.administration.platform.application.model.OssPurposeBindingCommand">
+<mapper namespace="com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssPurposeBindingMapper">
+    <select id="findManagementBindings" resultType="com.github.sparkzxl.oauth.administration.platform.application.model.OssPurposeBindingCommand">
         SELECT id,service_code,scope_type,scope_id,purpose,config_id,enabled,version
         FROM sys_oss_purpose_binding
         ORDER BY id
     </select>
-    <select id="findEnabledScopeBindings" resultType="org.apollo.oauth.administration.platform.application.model.OssPurposeBindingCommand">
+    <select id="findEnabledScopeBindings" resultType="com.github.sparkzxl.oauth.administration.platform.application.model.OssPurposeBindingCommand">
         SELECT id,service_code,scope_type,scope_id,purpose,config_id,enabled,version
         FROM sys_oss_purpose_binding
         WHERE scope_type=#{scopeType} AND enabled=#{enabled}
@@ -18,7 +18,7 @@
         WHERE service_code=#{serviceCode} AND scope_type=#{scopeType}
           AND scope_id=#{scopeId} AND purpose=#{purpose}
     </select>
-    <select id="findTenantBindings" resultType="org.apollo.oauth.administration.platform.application.model.OssPurposeBindingCommand">
+    <select id="findTenantBindings" resultType="com.github.sparkzxl.oauth.administration.platform.application.model.OssPurposeBindingCommand">
         SELECT id,service_code,scope_type,scope_id,purpose,config_id,enabled,version
         FROM sys_oss_purpose_binding
         WHERE scope_type=#{scopeType} AND scope_id=#{scopeId}
@@ -28,7 +28,7 @@
         DELETE FROM sys_oss_purpose_binding
         WHERE scope_type=#{scopeType} AND scope_id=#{scopeId}
     </delete>
-    <select id="findManagementBinding" resultType="org.apollo.oauth.administration.platform.application.model.OssPurposeBindingCommand">
+    <select id="findManagementBinding" resultType="com.github.sparkzxl.oauth.administration.platform.application.model.OssPurposeBindingCommand">
         SELECT id,service_code,scope_type,scope_id,purpose,config_id,enabled,version
         FROM sys_oss_purpose_binding
         WHERE id=#{id}

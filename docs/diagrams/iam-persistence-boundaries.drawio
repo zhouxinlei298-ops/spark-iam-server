@@ -8,7 +8,7 @@
     <mxCell id="title" value="IAM 与平台 Flow 持久化边界" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontStyle=1;fontSize=32;fontColor=#1F1F1C;" vertex="1" parent="1">
       <mxGeometry x="80" y="40" width="1494" height="50" as="geometry" />
     </mxCell>
-    <mxCell id="iamPanel" value="IAM 运行时：org.apollo.oauth.iam" style="swimlane;startSize=50;horizontal=0;rounded=1;arcSize=20;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
+    <mxCell id="iamPanel" value="IAM 运行时：com.github.sparkzxl.oauth.iam" style="swimlane;startSize=50;horizontal=0;rounded=1;arcSize=20;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
       <mxGeometry x="80" y="120" width="720" height="740" as="geometry" />
     </mxCell>
     <mxCell id="iamRuntime" value="IAM 运行时组件&#10;protocol / interaction / authentication&#10;federation / context" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="iamPanel">
@@ -29,7 +29,7 @@
     <mxCell id="signKey" value="sys_iam_sign_key&#10;协议签名密钥元数据" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#EAF4FB;strokeColor=#6FA8D6;strokeWidth=1.8;fontColor=#2D2B28;fontSize=16;" vertex="1" parent="iamPanel">
       <mxGeometry x="90" y="620" width="230" height="100" as="geometry" />
     </mxCell>
-    <mxCell id="platformPanel" value="Administration 平台 Flow：org.apollo.oauth.administration.platform" style="swimlane;startSize=50;horizontal=0;rounded=1;arcSize=20;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
+    <mxCell id="platformPanel" value="Administration 平台 Flow：com.github.sparkzxl.oauth.administration.platform" style="swimlane;startSize=50;horizontal=0;rounded=1;arcSize=20;fillColor=#FAF8F4;strokeColor=#8C867F;strokeWidth=2;fontSize=18;fontStyle=1;fontColor=#5F5A54;" vertex="1" parent="1">
       <mxGeometry x="860" y="120" width="810" height="390" as="geometry" />
     </mxCell>
     <mxCell id="flowConfig" value="平台 / 租户 Flow&#10;定义、绑定与发布" style="rounded=1;whiteSpace=wrap;arcSize=10;fillColor=#E6E2DA;strokeColor=#8C867F;strokeWidth=1.8;fontColor=#2D2B28;fontSize=18;" vertex="1" parent="platformPanel">

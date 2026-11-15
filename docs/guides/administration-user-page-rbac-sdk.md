@@ -448,9 +448,9 @@ public class UserPageRbacExample {
 
 ## 10. 相关源码
 
-- [`UserAdministrationOperations`](../../integrations/administration-api/src/main/java/org/apollo/integration/admin/api/principal/user/UserAdministrationOperations.java)
-- [`UserPageQuery`](../../integrations/administration-api/src/main/java/org/apollo/integration/admin/api/principal/user/query/UserPageQuery.java)
-- [`RBACDataQuery`](../../integrations/administration-api/src/main/java/org/apollo/integration/admin/api/principal/user/query/RBACDataQuery.java)
-- [`UserResult`](../../integrations/administration-api/src/main/java/org/apollo/integration/admin/api/principal/user/result/UserResult.java)
-- [`RBACRef`](../../integrations/administration-api/src/main/java/org/apollo/integration/admin/api/principal/access/ref/RBACRef.java)
+- [`UserAdministrationOperations`](../../integrations/administration-api/src/main/java/com/github/sparkzxl/integration/admin/api/principal/user/UserAdministrationOperations.java)
+- [`UserPageQuery`](../../integrations/administration-api/src/main/java/com/github/sparkzxl/integration/admin/api/principal/user/query/UserPageQuery.java)
+- [`RBACDataQuery`](../../integrations/administration-api/src/main/java/com/github/sparkzxl/integration/admin/api/principal/user/query/RBACDataQuery.java)
+- [`UserResult`](../../integrations/administration-api/src/main/java/com/github/sparkzxl/integration/admin/api/principal/user/result/UserResult.java)
+- [`RBACRef`](../../integrations/administration-api/src/main/java/com/github/sparkzxl/integration/admin/api/principal/access/ref/RBACRef.java)
 

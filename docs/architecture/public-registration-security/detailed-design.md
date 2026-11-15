@@ -28,7 +28,7 @@
 | security-crypto 既有 api 与 registry | 用途化密钥与密码原语 | 扩展用途登记和受控 API，不引入用户/租户/流程模型 |
 | spark-user-web 的 register、forgot-password 页面，api/public-auth.ts、components/http-client.ts | 公开流程/请求 | 专属匿名请求契约，不复用管理 BFF CSRF 或改写其规则 |
 
-上述 principal 均指 `authorization-server/src/main/java/org/apollo/oauth/administration/principal`。无新增子领域、顶层业务包、Maven 模块；不修改 issuer、OAuth/OIDC、BFF、Apollo SDK 或 spark-signature。前端文件仅列计划，不在本轮修改。
+上述 principal 均指 `authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal`。无新增子领域、顶层业务包、Maven 模块；不修改 issuer、OAuth/OIDC、BFF、Apollo SDK 或 spark-signature。前端文件仅列计划，不在本轮修改。
 
 输入可信度：浏览器字段、Origin 和转发头均不作为身份；路径租户须解析为启用租户，并与流程比较。接口层建立/清理现有 RequestContextScope，异常/线程复用测试覆盖清理；禁止只在 happy path 清理。未知/禁用租户策略统一最小响应，policy 也限流且不泄露内部角色与供应商材料。
 

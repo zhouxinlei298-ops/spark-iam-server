@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="org.apollo.oauth.administration.platform.infrastructure.mapper.OssStorageCheckTaskMapper">
+<mapper namespace="com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssStorageCheckTaskMapper">
     <insert id="insertCheckTask">
         INSERT INTO sys_oss_storage_check_task
             (id,operation_id,config_id,config_revision,operation_type,status,capability,fencing_token,created_at,created_by)
@@ -9,7 +9,7 @@
              #{state.capabilityUnknown},#{initialFencingToken},#{createdAt},#{actor})
     </insert>
 
-    <select id="findLatestCheck" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask">
+    <select id="findLatestCheck" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask">
         SELECT id,
                operation_id,
                config_id,
@@ -34,7 +34,7 @@
         ORDER BY id DESC LIMIT 1
     </select>
 
-    <select id="findLatestBucketCheck" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask">
+    <select id="findLatestBucketCheck" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask">
         SELECT id,operation_id,config_id,config_revision,operation_type,status,result_json
         FROM sys_oss_storage_check_task
         WHERE config_id=#{configId} AND config_revision=#{revision}
@@ -46,7 +46,7 @@
         LIMIT 1
     </select>
 
-    <select id="findNextCheck" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask">
+    <select id="findNextCheck" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask">
         SELECT t.id,t.operation_id,t.config_id,t.config_revision,t.operation_type,t.status,t.capability,
                t.result_json,t.cleanup_object_key,t.error_code,t.started_at,t.finished_at,t.lock_owner,
                t.locked_until,t.fencing_token,t.created_at,t.created_by,t.updated_at,t.updated_by

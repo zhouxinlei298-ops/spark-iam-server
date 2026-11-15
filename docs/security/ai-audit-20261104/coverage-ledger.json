@@ -13,8 +13,8 @@
     "attack_class": "Credential management",
     "starting_paths": [
       "authorization-server/src/main/resources/bootstrap.yml",
-      "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/InteractionCompletionController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/SensitiveOperationContextInvalidationController.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/interfaces/InteractionCompletionController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/interfaces/SensitiveOperationContextInvalidationController.java"
     ],
     "ordinary_attack_class_block": "Credential management",
     "selected_companion_blocks": [],
@@ -26,16 +26,16 @@
     "agent_id": "verifier-workorder",
     "reviewed_paths": [
       "authorization-server/src/main/resources/bootstrap.yml",
-      "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/InteractionCompletionController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/SensitiveOperationContextInvalidationController.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/interfaces/InteractionCompletionController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/interfaces/SensitiveOperationContextInvalidationController.java"
     ],
     "local_checks": [
       {
         "agent_id": "verifier-workorder",
         "reviewed_paths": [
           "authorization-server/src/main/resources/bootstrap.yml",
-          "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/InteractionCompletionController.java",
-          "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/SensitiveOperationContextInvalidationController.java"
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/interfaces/InteractionCompletionController.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/interfaces/SensitiveOperationContextInvalidationController.java"
         ],
         "invariant": "服务间凭据不得有仓库内公开默认值",
         "method": "source",
@@ -61,10 +61,10 @@
     "subsystem": "administration/principal + administration/platform",
     "attack_class": "Access control",
     "starting_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/PasswordSecurityController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/UserRoleRelationController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderSecretAuditController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/SmsController.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/PasswordSecurityController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/UserRoleRelationController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderSecretAuditController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/SmsController.java"
     ],
     "ordinary_attack_class_block": "Access control",
     "selected_companion_blocks": [],
@@ -75,21 +75,21 @@
     "status": "candidate",
     "agent_id": "verifier-prefix",
     "reviewed_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/PasswordSecurityController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/UserRoleRelationController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderSecretAuditController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/SmsController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/PasswordSecurityController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/UserRoleRelationController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderSecretAuditController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/SmsController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfiguration.java"
     ],
     "local_checks": [
       {
         "agent_id": "verifier-prefix",
         "reviewed_paths": [
-          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/PasswordSecurityController.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/UserRoleRelationController.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderSecretAuditController.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/SmsController.java",
-          "authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java"
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/PasswordSecurityController.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/UserRoleRelationController.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderSecretAuditController.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/SmsController.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfiguration.java"
         ],
         "invariant": "管理级 CRUD 与短信发送必须经过认证与授权",
         "method": "source",
@@ -115,8 +115,8 @@
     "subsystem": "administration/platform",
     "attack_class": "Injection",
     "starting_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderTemplateController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/WorkOrderTemplateController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderServiceImpl.java"
     ],
     "ordinary_attack_class_block": "Injection",
     "selected_companion_blocks": [],
@@ -127,21 +127,21 @@
     "status": "candidate",
     "agent_id": "verifier-workorder",
     "reviewed_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderTemplateController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderSqlBuilder.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/WorkOrderTemplateController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/WorkOrderController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderSqlBuilder.java"
     ],
     "local_checks": [
       {
         "agent_id": "verifier-workorder",
         "reviewed_paths": [
-          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderTemplateController.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderController.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderSqlBuilder.java"
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/WorkOrderTemplateController.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/WorkOrderController.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderSqlBuilder.java"
         ],
         "invariant": "模板 SQL 不得在未授权/未 step-up 的保存路径执行",
         "method": "source",
@@ -167,8 +167,8 @@
     "subsystem": "administration/shared/application/port + controllers",
     "attack_class": "Access control",
     "starting_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuarded.java",
-      "authorization-server/src/test/java/org/apollo/oauth/architecture/SensitiveOperationGuardArchTest.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/application/port/SensitiveOperationGuarded.java",
+      "authorization-server/src/test/java/com/github/sparkzxl/oauth/architecture/SensitiveOperationGuardArchTest.java"
     ],
     "ordinary_attack_class_block": "Access control",
     "selected_companion_blocks": [],
@@ -179,17 +179,17 @@
     "status": "candidate",
     "agent_id": "verifier-workorder",
     "reviewed_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuarded.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuardPort.java",
-      "authorization-server/src/test/java/org/apollo/oauth/architecture/SensitiveOperationGuardArchTest.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/application/port/SensitiveOperationGuarded.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/application/port/SensitiveOperationGuardPort.java",
+      "authorization-server/src/test/java/com/github/sparkzxl/oauth/architecture/SensitiveOperationGuardArchTest.java"
     ],
     "local_checks": [
       {
         "agent_id": "verifier-workorder",
         "reviewed_paths": [
-          "authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuarded.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuardPort.java",
-          "authorization-server/src/test/java/org/apollo/oauth/architecture/SensitiveOperationGuardArchTest.java"
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/application/port/SensitiveOperationGuarded.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/application/port/SensitiveOperationGuardPort.java",
+          "authorization-server/src/test/java/com/github/sparkzxl/oauth/architecture/SensitiveOperationGuardArchTest.java"
         ],
         "invariant": "高价值写端点必须默认要求 step-up，且有反向覆盖门禁",
         "method": "source",
@@ -215,8 +215,8 @@
     "subsystem": "administration/platform",
     "attack_class": "SSRF and secrets",
     "starting_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/DatasourceConfigController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/DatasourceConfigController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java"
     ],
     "ordinary_attack_class_block": "SSRF and secrets",
     "selected_companion_blocks": [],
@@ -227,19 +227,19 @@
     "status": "candidate",
     "agent_id": "verifier-prefix",
     "reviewed_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/DatasourceConfigController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/domain/model/DatabaseType.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/model/DatasourceConfigSaveDTO.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/DatasourceConfigController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/domain/model/DatabaseType.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/model/DatasourceConfigSaveDTO.java"
     ],
     "local_checks": [
       {
         "agent_id": "verifier-prefix",
         "reviewed_paths": [
-          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/DatasourceConfigController.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/domain/model/DatabaseType.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/model/DatasourceConfigSaveDTO.java"
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/DatasourceConfigController.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/domain/model/DatabaseType.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/model/DatasourceConfigSaveDTO.java"
         ],
         "invariant": "数据源配置必须限制目标网络与 URL 语义；连接不得由低权限写操作触发",
         "method": "source",
@@ -265,8 +265,8 @@
     "subsystem": "administration/shared/infrastructure/security",
     "attack_class": "Access control",
     "starting_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
-      "authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfiguration.java"
     ],
     "ordinary_attack_class_block": "Access control",
     "selected_companion_blocks": [
@@ -279,15 +279,15 @@
     "status": "candidate",
     "agent_id": "verifier-authz",
     "reviewed_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
-      "authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfiguration.java"
     ],
     "local_checks": [
       {
         "agent_id": "verifier-authz",
         "reviewed_paths": [
-          "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
-          "authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java"
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfiguration.java"
         ],
         "invariant": "令牌被接受后必须绑定管理客户端与管理员权限，否则拒绝",
         "method": "source",
@@ -315,7 +315,7 @@
     "attack_class": "Data isolation",
     "starting_paths": [
       "authorization-server/src/main/resources/config/bootstrap-mybatis.yaml",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/PasswordSecurity.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/PasswordSecurity.java"
     ],
     "ordinary_attack_class_block": "Data isolation",
     "selected_companion_blocks": [
@@ -329,16 +329,16 @@
     "agent_id": "verifier-prefix",
     "reviewed_paths": [
       "authorization-server/src/main/resources/config/bootstrap-mybatis.yaml",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/PasswordSecurity.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/UserRoleRelation.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/PasswordSecurity.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/UserRoleRelation.java"
     ],
     "local_checks": [
       {
         "agent_id": "verifier-prefix",
         "reviewed_paths": [
           "authorization-server/src/main/resources/config/bootstrap-mybatis.yaml",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/PasswordSecurity.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/UserRoleRelation.java"
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/PasswordSecurity.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/UserRoleRelation.java"
         ],
         "invariant": "租户必须来自可信身份上下文，不可来自未认证请求头",
         "method": "source",
@@ -364,7 +364,7 @@
     "subsystem": "administration/principal",
     "attack_class": "Information disclosure",
     "starting_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderConfigController.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderConfigController.java"
     ],
     "ordinary_attack_class_block": "Information disclosure",
     "selected_companion_blocks": [],
@@ -375,17 +375,17 @@
     "status": "candidate",
     "agent_id": "parent-recon",
     "reviewed_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderConfigController.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/SocialProviderConfigSaveDTO.java",
-      "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/SocialProviderConfigSecretWriteDTO.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderConfigController.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/model/SocialProviderConfigSaveDTO.java",
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/model/SocialProviderConfigSecretWriteDTO.java"
     ],
     "local_checks": [
       {
         "agent_id": "parent-recon",
         "reviewed_paths": [
-          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderConfigController.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/SocialProviderConfigSaveDTO.java",
-          "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/SocialProviderConfigSecretWriteDTO.java"
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderConfigController.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/model/SocialProviderConfigSaveDTO.java",
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/model/SocialProviderConfigSecretWriteDTO.java"
         ],
         "invariant": "日志不得序列化 clientSecret 等凭据字段",
         "method": "source",
@@ -441,7 +441,7 @@
     "subsystem": "administration/platform + administration/oauth",
     "attack_class": "Business logic",
     "starting_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/OssStorageManagementController.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/OssStorageManagementController.java"
     ],
     "ordinary_attack_class_block": "Business logic",
     "selected_companion_blocks": [],
@@ -471,8 +471,8 @@
     "subsystem": "user-web-bff",
     "attack_class": "Session management",
     "starting_paths": [
-      "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java",
-      "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java"
+      "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/BffSessionCookieService.java",
+      "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java"
     ],
     "ordinary_attack_class_block": "Session management",
     "selected_companion_blocks": [],
@@ -483,15 +483,15 @@
     "status": "candidate",
     "agent_id": "parent-recon",
     "reviewed_paths": [
-      "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java",
-      "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java"
+      "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/BffSessionCookieService.java",
+      "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java"
     ],
     "local_checks": [
       {
         "agent_id": "parent-recon",
         "reviewed_paths": [
-          "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java",
-          "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java"
+          "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/BffSessionCookieService.java",
+          "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java"
         ],
         "invariant": "会话 Cookie 必须 Secure/HttpOnly/SameSite；写请求必须校验 CSRF",
         "method": "source",
@@ -517,7 +517,7 @@
     "subsystem": "user-web-bff",
     "attack_class": "Open redirect",
     "starting_paths": [
-      "user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java"
+      "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/application/service/BffResponseAssembler.java"
     ],
     "ordinary_attack_class_block": "Open redirect",
     "selected_companion_blocks": [],
@@ -528,15 +528,15 @@
     "status": "candidate",
     "agent_id": "parent-recon",
     "reviewed_paths": [
-      "user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java",
-      "user-web-bff/src/main/java/org/apollo/oauth/bff/interfaces/controller/BffController.java"
+      "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/application/service/BffResponseAssembler.java",
+      "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/interfaces/controller/BffController.java"
     ],
     "local_checks": [
       {
         "agent_id": "parent-recon",
         "reviewed_paths": [
-          "user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java",
-          "user-web-bff/src/main/java/org/apollo/oauth/bff/interfaces/controller/BffController.java"
+          "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/application/service/BffResponseAssembler.java",
+          "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/interfaces/controller/BffController.java"
         ],
         "invariant": "return_path 不得解析到部署外源",
         "method": "source",
@@ -592,8 +592,8 @@
     "subsystem": "bootstrap/config + iam/authorization/infrastructure/config + user-web-bff",
     "attack_class": "Access control",
     "starting_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java",
-      "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java",
+      "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java"
     ],
     "ordinary_attack_class_block": "Access control",
     "selected_companion_blocks": [],
@@ -604,17 +604,17 @@
     "status": "candidate",
     "agent_id": "verifier-authz",
     "reviewed_paths": [
-      "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java",
-      "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java",
-      "authorization-server/src/test/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java"
+      "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java",
+      "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java",
+      "authorization-server/src/test/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java"
     ],
     "local_checks": [
       {
         "agent_id": "verifier-authz",
         "reviewed_paths": [
-          "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java",
-          "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java",
-          "authorization-server/src/test/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java"
+          "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java",
+          "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java",
+          "authorization-server/src/test/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java"
         ],
         "invariant": "每个受保护写入面必须有匹配的安全链或等价认证控制",
         "method": "source",

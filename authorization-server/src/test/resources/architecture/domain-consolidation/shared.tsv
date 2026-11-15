@@ -1,2 +1,2 @@
 # Phase 7A 2026-10-18: lowered after removal of dead application slices.
-1	org.apollo.oauth.administration.shared.application.service.ApplicationCacheService	legacy-shared-service; remove after owner extraction or cross-cutting proof
+1	com.github.sparkzxl.oauth.administration.shared.application.service.ApplicationCacheService	legacy-shared-service; remove after owner extraction or cross-cutting proof

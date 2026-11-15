@@ -120,7 +120,7 @@ mvn -o test -pl authorization-server,user-web-bff -am
 mvn -o test -pl authorization-server -am -Dtest=OssRegisterNoneContractTest
 ```
 
-新增宿主边界测试 `authorization-server/src/test/java/org/apollo/oauth/architecture/OssRegisterNoneContractTest.java`：
+新增宿主边界测试 `authorization-server/src/test/java/com/github/sparkzxl/oauth/architecture/OssRegisterNoneContractTest.java`：
 
 - 断言框架快照确实提供 `RegisterMode.NONE` 与 `RejectingOssConfigProvider`（防止“先改配置后升 jar”的顺序错误）；
 - 断言宿主 `org.apollo.oauth` 下没有任何 `@Bean` 方法返回 `OssExecutorFactoryContext`（防止悄悄复制方案 B）。

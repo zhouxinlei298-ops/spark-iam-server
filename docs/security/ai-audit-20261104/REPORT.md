@@ -61,11 +61,11 @@
 
 **关键证据**
 
-- `authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java:43` — IamAdminBearerInterceptor 只注册到 /admin/**，没有其他授权拦截器。
-- `authorization-server/src/main/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java:49` — 协议 SecurityFilterChain 仅 requestMatcher(protocolRequestMatcher)，不匹配 /admin/**。
-- `user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java:594` — BFF SecurityFilterChain 仅匹配 /bff/**。
-- `authorization-server/src/test/java/org/apollo/oauth/bootstrap/config/SpringWebConfigurationIntegrationTest.java:97` — enabledFlagAllowsHumanTokenFromNonMasterClient：registeredClientId=app-a 的人令牌访问 /admin/probe 期望 200 OK。
-- `authorization-server/src/test/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java:79` — assertPassesThrough(filterChain, "/admin/users")：/admin/users 不经过任何 SecurityFilterChain。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfiguration.java:43` — IamAdminBearerInterceptor 只注册到 /admin/**，没有其他授权拦截器。
+- `authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java:49` — 协议 SecurityFilterChain 仅 requestMatcher(protocolRequestMatcher)，不匹配 /admin/**。
+- `user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java:594` — BFF SecurityFilterChain 仅匹配 /bff/**。
+- `authorization-server/src/test/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfigurationIntegrationTest.java:97` — enabledFlagAllowsHumanTokenFromNonMasterClient：registeredClientId=app-a 的人令牌访问 /admin/probe 期望 200 OK。
+- `authorization-server/src/test/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java:79` — assertPassesThrough(filterChain, "/admin/users")：/admin/users 不经过任何 SecurityFilterChain。
 - `AGENTS.md:61` — 项目自述 /admin/** 属于 Resource Server，应校验 iss/aud/有效期/Scope 并执行领域权限判断；实现未做到。
 
 **观察结果**

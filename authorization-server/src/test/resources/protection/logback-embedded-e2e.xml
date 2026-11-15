@@ -10,8 +10,8 @@
     <root level="WARN">
         <appender-ref ref="CONSOLE"/>
     </root>
-    <logger name="org.apollo.oauth.administration" level="INFO"/>
-    <logger name="org.apollo.oauth.administration.principal.infrastructure.mapper" level="WARN"/>
-    <logger name="org.apollo.oauth.administration.platform.infrastructure.mapper" level="WARN"/>
-    <logger name="org.apollo.protection" level="INFO"/>
+    <logger name="com.github.sparkzxl.oauth.administration" level="INFO"/>
+    <logger name="com.github.sparkzxl.oauth.administration.principal.infrastructure.mapper" level="WARN"/>
+    <logger name="com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper" level="WARN"/>
+    <logger name="com.github.sparkzxl.protection" level="INFO"/>
 </configuration>

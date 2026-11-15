@@ -1,17 +1,17 @@
 knife4j:
   enable: true
-  description: Oauth接口在线文档
-  base-package: org.apollo.oauth.interfaces.controller
-  group: Oauth应用
-  title: Oauth接口在线文档
+  description: IAM应用接口在线文档
+  base-package: com.github.sparkzxl.oauth.interfaces.controller
+  group: IAM应用
+  title: IAM应用接口在线文档
   terms-of-service-url: https://www.cngongbao.com/
   version: 1.0
-  license: Powered By cngb
-  license-url: https://gbgit.cngongbao.com/phoenix/quota/apollo-user-center
+  license: Powered By Sparkzxl
+  license-url: https://gitee.com/sparkzxl/spark-iam-server
   contact:
     name: zhouxinlei
-    email: zhouxinlei@cngongbao.com
-    url: https://gbgit.cngongbao.com/phoenix/quota/apollo-user-center.git
+    email: zhouxinlei298@163.com
+    url: https://gitee.com/sparkzxl/spark-iam-server.git
   global-operation-parameters:
     - name: Authorization
       description: 认证信息
@@ -25,4 +25,4 @@ knife4j:
     enableDynamicParameter: true
     enableFooter: false
     enableFooterCustom: true
-    footerCustomContent: Apache License 2.0 | Copyright  2025
+    footerCustomContent: Apache License 2.0 | Copyright  2026

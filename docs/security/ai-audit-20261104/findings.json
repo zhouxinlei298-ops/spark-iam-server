@@ -8,35 +8,35 @@
     "trace": [
       {
         "kind": "entrypoint",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/UserController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/UserController.java",
         "line": 183,
         "scope": "authorization-server",
         "description": "POST /admin/user/update 接收 UserUpdateDTO 并直接委托 userService。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/UserUpdateDTO.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/model/UserUpdateDTO.java",
         "line": 34,
         "scope": "authorization-server",
         "description": "请求体包含 userType，可提升目标用户类型。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/UserUpdateDTO.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/model/UserUpdateDTO.java",
         "line": 76,
         "scope": "authorization-server",
         "description": "请求体包含 rbacData，可覆盖角色/组织关系。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/service/UserServiceImpl.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/service/UserServiceImpl.java",
         "line": 557,
         "scope": "authorization-server",
         "description": "条件满足时直接 saveRbacData 覆盖用户角色/岗位关系，无调用者权限比较。"
       },
       {
         "kind": "sink",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/oauth/interfaces/ApplicationClientController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/oauth/interfaces/ApplicationClientController.java",
         "line": 124,
         "scope": "authorization-server",
         "description": "客户端 update 可改 redirectUri/scopes/grantTypes，无角色检查。"
@@ -44,22 +44,22 @@
     ],
     "evidence": [
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfiguration.java",
         "line": 43,
         "description": "仅注册认证拦截器，没有授权拦截器。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/ProtectedFieldRevealAuditAdminAccessInterceptor.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/ProtectedFieldRevealAuditAdminAccessInterceptor.java",
         "line": 28,
         "description": "仅 reveal-audit 路径检查 userType=master，不是通用授权层。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/service/UserServiceImpl.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/service/UserServiceImpl.java",
         "line": 639,
         "description": "updateCheck 只校验 id 非空，不校验调用者是否有权修改目标用户/字段。"
       },
       {
-        "file": "authorization-server/src/test/java/org/apollo/oauth/architecture/SensitiveOperationGuardArchTest.java",
+        "file": "authorization-server/src/test/java/com/github/sparkzxl/oauth/architecture/SensitiveOperationGuardArchTest.java",
         "line": 53,
         "description": "架构测试只保证“标注了注解的方法调用守卫”，不保证危险端点都标注。"
       }
@@ -83,21 +83,21 @@
     "trace": [
       {
         "kind": "entrypoint",
-        "file": "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java",
+        "file": "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/BffSessionCookieService.java",
         "line": 39,
         "scope": "user-web-bff",
         "description": "构造器检查 __Host- 前缀与 Secure 的关系。"
       },
       {
         "kind": "propagation",
-        "file": "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java",
+        "file": "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/BffSessionCookieService.java",
         "line": 44,
         "scope": "user-web-bff",
         "description": "缺省策略使用 Secure、HttpOnly、SameSite=Lax。"
       },
       {
         "kind": "sink",
-        "file": "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java",
+        "file": "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java",
         "line": 123,
         "scope": "user-web-bff",
         "description": "非安全方法在受保护 BFF 路径上校验 CSRF。"
@@ -105,17 +105,17 @@
     ],
     "evidence": [
       {
-        "file": "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java",
+        "file": "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/BffSessionCookieService.java",
         "line": 40,
         "description": "__Host- Cookie 在非 Secure 时直接拒绝启动。"
       },
       {
-        "file": "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/BffSessionCookieService.java",
+        "file": "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/BffSessionCookieService.java",
         "line": 117,
         "description": "写入时沿用 secure/httpOnly/sameSite 策略。"
       },
       {
-        "file": "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java",
+        "file": "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/security/ApolloWebBffAuthenticationFilter.java",
         "line": 123,
         "description": "CSRF 校验在转发前执行。"
       }
@@ -131,21 +131,21 @@
     "trace": [
       {
         "kind": "entrypoint",
-        "file": "user-web-bff/src/main/java/org/apollo/oauth/bff/interfaces/controller/BffController.java",
+        "file": "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/interfaces/controller/BffController.java",
         "line": 47,
         "scope": "user-web-bff",
         "description": "/bff/login 接收 return_path。"
       },
       {
         "kind": "propagation",
-        "file": "user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java",
+        "file": "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/application/service/BffResponseAssembler.java",
         "line": 132,
         "scope": "user-web-bff",
         "description": "normalizeReturnTo 规范化 return_path。"
       },
       {
         "kind": "sink",
-        "file": "user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java",
+        "file": "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/application/service/BffResponseAssembler.java",
         "line": 123,
         "scope": "user-web-bff",
         "description": "最终位置解析到部署 browserOrigin。"
@@ -153,17 +153,17 @@
     ],
     "evidence": [
       {
-        "file": "user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java",
+        "file": "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/application/service/BffResponseAssembler.java",
         "line": 141,
         "description": "拒绝绝对 URI、authority 和非 / 开头路径。"
       },
       {
-        "file": "user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java",
+        "file": "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/application/service/BffResponseAssembler.java",
         "line": 143,
         "description": "拒绝 /oauth/、/api/、/bff/ 前缀。"
       },
       {
-        "file": "user-web-bff/src/main/java/org/apollo/oauth/bff/application/service/BffResponseAssembler.java",
+        "file": "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/application/service/BffResponseAssembler.java",
         "line": 123,
         "description": "browserOrigin.resolve 限制最终跳转域。"
       }
@@ -179,35 +179,35 @@
     "trace": [
       {
         "kind": "entrypoint",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/DatasourceConfigController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/DatasourceConfigController.java",
         "line": 95,
         "scope": "authorization-server",
         "description": "POST /admin/datasource-config/save 无 @SensitiveOperationGuarded。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/DatasourceConfigServiceImpl.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/DatasourceConfigServiceImpl.java",
         "line": 276,
         "scope": "authorization-server",
         "description": "校验仅 dbType/host/port，无 allowlist 与 URL 语义检查。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java",
         "line": 122,
         "scope": "authorization-server",
         "description": "setJdbcUrl(dbType.buildUrl(host, port, databaseName)) 原样拼接。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/infrastructure/datasource/DataSourceManagerFactory.java",
         "line": 129,
         "scope": "authorization-server",
         "description": "new HikariDataSource(config) 在构造期创建连接池并尝试连接。"
       },
       {
         "kind": "sink",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
         "line": 386,
         "scope": "authorization-server",
         "description": "工单 save 的 QUERY_DRIVEN 前置查询调用 getOrCreate + executePreQuery。"
@@ -215,22 +215,22 @@
     ],
     "evidence": [
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/domain/model/DatabaseType.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/domain/model/DatabaseType.java",
         "line": 77,
         "description": "urlTemplate.replace(...) 直接替换 host/port/db，无编码/转义。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/infrastructure/entity/DatasourceConfig.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/infrastructure/entity/DatasourceConfig.java",
         "line": 65,
         "description": "password 字段明文映射，无加密注解。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/DatasourceConfigController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/DatasourceConfigController.java",
         "line": 108,
         "description": "update 同样无守卫。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java",
         "line": 331,
         "description": "模板只校验非空与 {{pre. 占位符，未限制 SQL 语句类型。"
       }
@@ -254,14 +254,14 @@
     "trace": [
       {
         "kind": "entrypoint",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/InteractionCompletionController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/interfaces/InteractionCompletionController.java",
         "line": 30,
         "scope": "authorization-server",
         "description": "GET /internal/interaction-completions/{id} 先 authorize 再返回 subject/tenantId/clientId。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/interfaces/SensitiveOperationContextInvalidationController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/interfaces/SensitiveOperationContextInvalidationController.java",
         "line": 31,
         "scope": "authorization-server",
         "description": "POST /internal/sensitive-operation/context-invalidations 接收任意 subject。"
@@ -282,7 +282,7 @@
       },
       {
         "kind": "sink",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/application/service/InteractionCompletionQueryService.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/application/service/InteractionCompletionQueryService.java",
         "line": 52,
         "scope": "authorization-server",
         "description": "MessageDigest.isEqual 常量时间比较；默认值可通过。"
@@ -305,7 +305,7 @@
         "description": "dev Nacos 未覆盖，取两侧 bootstrap 默认值。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/application/service/SensitiveOperationContextInvalidationService.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/application/service/SensitiveOperationContextInvalidationService.java",
         "line": 52,
         "description": "常量时间比较；无主体归属校验，可作废任意 subject 的挑战。"
       }
@@ -330,35 +330,35 @@
     "trace": [
       {
         "kind": "entrypoint",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
         "line": 83,
         "scope": "authorization-server",
         "description": "preHandle 读取 Authorization: Bearer。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
         "line": 91,
         "scope": "authorization-server",
         "description": "按 ACCESS_TOKEN 取值查找授权聚合，只校验 accessToken().isActive()。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
         "line": 99,
         "scope": "authorization-server",
         "description": "仅拒绝 CLIENT_CREDENTIALS；authorization_code / password / CA / social-ticket 等人令牌全部放行。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
         "line": 109,
         "scope": "authorization-server",
         "description": "读取 registeredClientId 但只用于 BFF 租户签名分支，从不校验其是否为管理客户端。"
       },
       {
         "kind": "sink",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
         "line": 131,
         "scope": "authorization-server",
         "description": "以该令牌的身份与租户绑定 OauthContext，后续所有 /admin/** 业务在管理上下文中执行。"
@@ -366,27 +366,27 @@
     ],
     "evidence": [
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfiguration.java",
         "line": 43,
         "description": "IamAdminBearerInterceptor 只注册到 /admin/**，没有其他授权拦截器。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfiguration.java",
         "line": 49,
         "description": "协议 SecurityFilterChain 仅 requestMatcher(protocolRequestMatcher)，不匹配 /admin/**。"
       },
       {
-        "file": "user-web-bff/src/main/java/org/apollo/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java",
+        "file": "user-web-bff/src/main/java/com/github/sparkzxl/oauth/bff/infrastructure/config/BffRuntimeConfiguration.java",
         "line": 594,
         "description": "BFF SecurityFilterChain 仅匹配 /bff/**。"
       },
       {
-        "file": "authorization-server/src/test/java/org/apollo/oauth/bootstrap/config/SpringWebConfigurationIntegrationTest.java",
+        "file": "authorization-server/src/test/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfigurationIntegrationTest.java",
         "line": 97,
         "description": "enabledFlagAllowsHumanTokenFromNonMasterClient：registeredClientId=app-a 的人令牌访问 /admin/probe 期望 200 OK。"
       },
       {
-        "file": "authorization-server/src/test/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java",
+        "file": "authorization-server/src/test/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java",
         "line": 79,
         "description": "assertPassesThrough(filterChain, \"/admin/users\")：/admin/users 不经过任何 SecurityFilterChain。"
       },
@@ -428,7 +428,7 @@
       "strategy": "在 IamAdminBearerInterceptor 绑定上下文之前增加两道判定：(1) registeredClientId 必须属于显式配置的管理客户端允许清单（例如 master / 管理控制台 client）；(2) 主体必须具有管理 authority 或管理 scope（来自授权聚合的 authorizedScopes 或身份 authorities）。不满足返回 403。自服务路径（SelfServiceTenantPolicy 白名单）保持现有例外。同时把“管理客户端清单”做成 @ConfigurationProperties，禁止散落字面量；补充负向测试：非管理 client 令牌 403、无管理 authority 的用户 403、管理 client + 管理角色 200。",
       "code_changes": [
         {
-          "file_name": "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
+          "file_name": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
           "fixed_code": "// after identity/tenant checks, before effectiveTenantId/binding\nif (!managementClientPolicy.isManagementClient(registeredClientId)\n        || !identity.authorities().contains(ManagementAuthorities.ADMIN)) {\n    response.sendError(HttpServletResponse.SC_FORBIDDEN);\n    return false;\n}\n"
         }
       ]
@@ -458,42 +458,42 @@
     "trace": [
       {
         "kind": "entrypoint",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/PasswordSecurityController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/PasswordSecurityController.java",
         "line": 34,
         "scope": "authorization-server",
         "description": "@RequestMapping(\"/password-security\")，含 save/update/delete/import/export。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/UserRoleRelationController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/UserRoleRelationController.java",
         "line": 34,
         "scope": "authorization-server",
         "description": "@RequestMapping(\"/user-role-relation\")，可读写用户-角色关系。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderSecretAuditController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderSecretAuditController.java",
         "line": 34,
         "scope": "authorization-server",
         "description": "@RequestMapping(\"/social-provider-secret-audit\")，可读写/删除密钥审计记录。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/SmsController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/SmsController.java",
         "line": 26,
         "scope": "authorization-server",
         "description": "@RequestMapping(\"/openapi/sms\")，GET /sendVerificationCode 直接发送短信。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/bootstrap/config/SpringWebConfiguration.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/bootstrap/config/SpringWebConfiguration.java",
         "line": 43,
         "scope": "authorization-server",
         "description": "Bearer 边界只覆盖 /admin/**，四个前缀无对应注册。"
       },
       {
         "kind": "sink",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/SmsApiServiceImpl.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/SmsApiServiceImpl.java",
         "line": 57,
         "scope": "authorization-server",
         "description": "无调用者身份校验，直接生成验证码、调用短信策略并落库。"
@@ -501,17 +501,17 @@
     ],
     "evidence": [
       {
-        "file": "authorization-server/src/test/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java",
+        "file": "authorization-server/src/test/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java",
         "line": 68,
         "description": "assertFalse(matcher.matches(request(\"/password-security\")))：协议链明确不匹配该前缀。"
       },
       {
-        "file": "authorization-server/src/test/java/org/apollo/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java",
+        "file": "authorization-server/src/test/java/com/github/sparkzxl/oauth/iam/authorization/infrastructure/config/ApolloProtocolSecurityConfigurationTest.java",
         "line": 79,
         "description": "assertPassesThrough(filterChain, \"/admin/users\")：非协议路径被 FilterChainProxy 直接放行。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/service/PasswordSecurityServiceImpl.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/service/PasswordSecurityServiceImpl.java",
         "line": 62,
         "description": "page/list 直接走 MyBatis-Plus 仓储，无租户/身份断言。"
       }
@@ -563,7 +563,7 @@
       },
       {
         "kind": "sink",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/infrastructure/security/IamAdminBearerInterceptor.java",
         "line": 168,
         "scope": "authorization-server",
         "description": "/admin/** 会用身份租户或 BFF 签名覆写该值；裸前缀没有对应逻辑。"
@@ -576,17 +576,17 @@
         "description": "TENANT_ID = \"tenantId\"，即攻击者可控的请求头名。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/PasswordSecurity.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/PasswordSecurity.java",
         "line": 35,
         "description": "sys_password_security 有 tenant_id 字段，且不在 ignore-table 列表。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/UserRoleRelation.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/UserRoleRelation.java",
         "line": 50,
         "description": "sys_user_role_relation 有 tenant_id，且不在 ignore-table 列表。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/infrastructure/entity/SocialProviderSecretAudit.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/SocialProviderSecretAudit.java",
         "line": 42,
         "description": "sys_social_provider_secret_audit 有 tenant_id，且不在 ignore-table 列表。"
       }
@@ -610,21 +610,21 @@
     "trace": [
       {
         "kind": "entrypoint",
-        "file": "authorization-server/src/test/java/org/apollo/oauth/architecture/SensitiveOperationGuardArchTest.java",
+        "file": "authorization-server/src/test/java/com/github/sparkzxl/oauth/architecture/SensitiveOperationGuardArchTest.java",
         "line": 53,
         "scope": "authorization-server",
         "description": "仅校验标注方法调用 requireExecutionPermission。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuarded.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/application/port/SensitiveOperationGuarded.java",
         "line": 25,
         "scope": "authorization-server",
         "description": "注解本身不做运行时拦截，只是声明 + 架构测试标记。"
       },
       {
         "kind": "sink",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/WorkOrderController.java",
         "line": 147,
         "scope": "authorization-server",
         "description": "21 个受守卫端点之一；同类写端点 save/update 未标注。"
@@ -637,12 +637,12 @@
         "description": "统计：572 个 /admin 处理方法、21 个 @SensitiveOperationGuarded、551 个未覆盖。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/shared/application/port/SensitiveOperationGuardPort.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/shared/application/port/SensitiveOperationGuardPort.java",
         "line": 25,
         "description": "21 个场景常量集中在删除/密钥/发布/密码重置等破坏性操作，未覆盖数据源、社交 provider、scope/claim、SSO/登录策略等配置写入。"
       },
       {
-        "file": "authorization-server/src/test/java/org/apollo/oauth/architecture/SensitiveOperationGuardArchTest.java",
+        "file": "authorization-server/src/test/java/com/github/sparkzxl/oauth/architecture/SensitiveOperationGuardArchTest.java",
         "line": 84,
         "description": "仅保证“注册场景至少有一个端点”，不保证端点覆盖。"
       }
@@ -665,21 +665,21 @@
     "trace": [
       {
         "kind": "entrypoint",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderConfigController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderConfigController.java",
         "line": 96,
         "scope": "authorization-server",
         "description": "save 端点带 @HttpRequestLog。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/SocialProviderConfigSaveDTO.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/model/SocialProviderConfigSaveDTO.java",
         "line": 56,
         "scope": "authorization-server",
         "description": "save DTO 只有 configCode/displayName/clientId/allowedScopes/adapterSettings 等，无 clientSecret。"
       },
       {
         "kind": "sink",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderConfigController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderConfigController.java",
         "line": 126,
         "scope": "authorization-server",
         "description": "真正的密钥写入端点 /{id}/secret 没有 @HttpRequestLog。"
@@ -687,12 +687,12 @@
     ],
     "evidence": [
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/application/model/SocialProviderConfigSecretWriteDTO.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/application/model/SocialProviderConfigSecretWriteDTO.java",
         "line": 29,
         "description": "clientSecret 只在独立 SecretWriteDTO 中。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/principal/interfaces/SocialProviderConfigController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/principal/interfaces/SocialProviderConfigController.java",
         "line": 125,
         "description": "密钥写入端点未标注 @HttpRequestLog，不会走请求日志切面。"
       }
@@ -708,35 +708,35 @@
     "trace": [
       {
         "kind": "entrypoint",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderTemplateController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/WorkOrderTemplateController.java",
         "line": 95,
         "scope": "authorization-server",
         "description": "模板 save/update 无守卫、无权限检查。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderTemplateServiceImpl.java",
         "line": 331,
         "scope": "authorization-server",
         "description": "validateQueryDrivenTemplate 只查非空与 {{pre.，无 SQL 解析/allowlist。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
         "line": 379,
         "scope": "authorization-server",
         "description": "saveCheck 生成 preQuerySql 后立即 getOrCreate + executePreQuery。"
       },
       {
         "kind": "propagation",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
         "line": 636,
         "scope": "authorization-server",
         "description": "JdbcTemplate.query(preQuerySql) 执行模板 SQL。"
       },
       {
         "kind": "sink",
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderServiceImpl.java",
         "line": 578,
         "scope": "authorization-server",
         "description": "executePrepared 用 ScriptUtils 执行多语句，但该路径有 step-up 守卫。"
@@ -744,17 +744,17 @@
     ],
     "evidence": [
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/WorkOrderController.java",
         "line": 103,
         "description": "工单 save 无 @SensitiveOperationGuarded。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/interfaces/WorkOrderController.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/interfaces/WorkOrderController.java",
         "line": 147,
         "description": "只有 executeSQLById 标注 SQL_WORK_ORDER_EXECUTE。"
       },
       {
-        "file": "authorization-server/src/main/java/org/apollo/oauth/administration/platform/application/service/WorkOrderSqlBuilder.java",
+        "file": "authorization-server/src/main/java/com/github/sparkzxl/oauth/administration/platform/application/service/WorkOrderSqlBuilder.java",
         "line": 126,
         "description": "buildPreQuerySql 只判断非空，不判断 sqlMode。"
       },

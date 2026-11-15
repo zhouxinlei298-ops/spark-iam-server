@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="org.apollo.oauth.administration.principal.infrastructure.mapper.PublicAccountOperationMapper">
+<mapper namespace="com.github.sparkzxl.oauth.administration.principal.infrastructure.mapper.PublicAccountOperationMapper">
     <sql id="commandKey">
         tenant_id = #{command.tenant} AND purpose = #{command.purpose} AND flow_id = #{command.flowId}
     </sql>
@@ -19,7 +19,7 @@
     </insert>
 
     <!-- 读取不可变请求证明；后续 advance 通过执行版本与状态条件仲裁业务执行权。 -->
-    <select id="findOperation" useCache="false" flushCache="true" resultType="org.apollo.oauth.administration.principal.infrastructure.entity.PublicAccountOperation">
+    <select id="findOperation" useCache="false" flushCache="true" resultType="com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.PublicAccountOperation">
         SELECT tenant_id, purpose, flow_id, status, execution_version, verifier_version, verifier_salt,
                request_verifier, subject_id, result_code, created_at, updated_at, hard_expires_at
         FROM sys_public_account_operation
@@ -41,7 +41,7 @@
           AND execution_version = #{version} AND status = 'PENDING'
     </update>
     <!-- 完整联合键及硬截止约束；只返回浏览器恢复需要的最小结果。 -->
-    <select id="selectCompleted" useCache="false" flushCache="true" resultType="org.apollo.oauth.administration.principal.infrastructure.entity.PublicAccountOperation">
+    <select id="selectCompleted" useCache="false" flushCache="true" resultType="com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.PublicAccountOperation">
         SELECT subject_id, result_code FROM sys_public_account_operation
         WHERE tenant_id=#{tenant} AND purpose=#{purpose} AND flow_id=#{flowId}
           AND status='COMPLETED' AND hard_expires_at &gt; #{now}

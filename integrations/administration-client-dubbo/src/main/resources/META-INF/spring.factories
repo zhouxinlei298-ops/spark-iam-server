@@ -1,2 +1,2 @@
 org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
-org.apollo.integration.admin.dubbo.AdministrationDubboClientAutoConfiguration
+com.github.sparkzxl.integration.admin.dubbo.AdministrationDubboClientAutoConfiguration

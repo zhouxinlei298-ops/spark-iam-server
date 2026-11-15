@@ -70,14 +70,14 @@ spring:
         refresh-enabled: true
 logging:
   level:
-    org.apollo.oauth.administration: debug
-    org.apollo.oauth.administration.platform.infrastructure.mapper.FlowEventOutboxMapper: info
+    com.github.sparkzxl.oauth.administration: debug
+    com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.FlowEventOutboxMapper: info
     com.github.sparkzxl.log: debug
     com.alibaba.druid.pool.DruidAbstractDataSource: error
     org.springframework.context.support.PostProcessorRegistrationDelegate: warn
     org.apache.dubbo.metadata.store.nacos.NacosMetadataReport: warn
     org.apache.dubbo.config.ServiceConfig: warn
-    org.apollo.oauth.administration.platform.infrastructure.mapper: info
+    com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper: info
 dubbo:
   # 注册中心配置
   registry:
@@ -119,4 +119,4 @@ dubbo:
     tag: ${loadbalancer.zone}
   scan:
     # 接口实现类扫描
-    base-packages: org.apollo.oauth.administration
+    base-packages: com.github.sparkzxl.oauth.administration

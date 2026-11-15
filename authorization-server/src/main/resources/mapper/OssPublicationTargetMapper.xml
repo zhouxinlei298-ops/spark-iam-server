@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="org.apollo.oauth.administration.platform.infrastructure.mapper.OssPublicationTargetMapper">
+<mapper namespace="com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssPublicationTargetMapper">
     <sql id="TargetColumns">
         id,namespace_id,group_name,data_id,service_code,name,tenant_scope,enabled,revision,version,
         last_allocated_version,last_verified_version,last_verified_digest,fencing_token,
         lock_owner,locked_until,created_at,created_by,updated_at,updated_by
     </sql>
 
-    <select id="findAllTargets" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+    <select id="findAllTargets" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
         SELECT
         <include refid="TargetColumns"/>
         FROM sys_oss_publication_target ORDER BY id
@@ -39,7 +39,7 @@
                 #{initialFencingToken}, #{createdAt},
                 #{actor});
     </insert>
-    <select id="findManagedTarget" useCache="false" flushCache="true" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+    <select id="findManagedTarget" useCache="false" flushCache="true" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
         SELECT <include refid="TargetColumns"/>
         FROM sys_oss_publication_target
         WHERE id=#{targetId}
@@ -63,20 +63,20 @@
         WHERE id=#{targetId}
           AND version=#{version} + 1
     </update>
-    <select id="findEnabledTargets" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+    <select id="findEnabledTargets" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
         SELECT <include refid="TargetColumns"/>
         FROM sys_oss_publication_target
         WHERE enabled=#{enabled}
         ORDER BY id
     </select>
-    <select id="findDispatchableTargets" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+    <select id="findDispatchableTargets" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
         SELECT <include refid="TargetColumns"/>
         FROM sys_oss_publication_target
         WHERE (enabled=#{enabled} OR last_allocated_version&gt;last_verified_version)
           AND service_code IS NOT NULL
         ORDER BY id
     </select>
-    <select id="findEnabledTargetsByIds" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+    <select id="findEnabledTargetsByIds" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
         SELECT <include refid="TargetColumns"/>
         FROM sys_oss_publication_target
         WHERE enabled=#{enabled}
@@ -84,7 +84,7 @@
         <foreach collection="targetIds" item="targetId" open="(" separator="," close=")">#{targetId}</foreach>
         ORDER BY id
     </select>
-    <select id="findTargetByIdentity" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+    <select id="findTargetByIdentity" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
         SELECT
         <include refid="TargetColumns"/>
         FROM sys_oss_publication_target
@@ -93,7 +93,7 @@
         AND data_id=#{dataId}
         ORDER BY id
     </select>
-    <select id="findTargetsForService" resultType="org.apollo.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
+    <select id="findTargetsForService" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssPublicationTarget">
         SELECT <include refid="TargetColumns"/>
         FROM sys_oss_publication_target
         WHERE enabled=#{enabled} AND service_code=#{serviceCode}
