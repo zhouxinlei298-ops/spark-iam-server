@@ -6,6 +6,7 @@
 - 状态：实施计划草案，待 M0 基线复核后细化；任务状态不代表当前功能不存在。
 - 对应总计划：[下阶段里程碑计划](0003-next-stage-milestones-20261019.md)。
 - 前置：M0 完成；依赖公共安全事件契约，不依赖分析看板。
+- **交叉说明（2026-11-15）**：本计划大面已被主目录新计划交叉实施——I-03（Passkey、MFA、敏感操作再验证）已由 [014/015/017 Passkey 系列](../014-passkey-2fa-mfa-implementation-plan.md)与 [051/055 敏感操作 MFA 闭环](../051-sensitive-operation-stepup-plan-20261031.md)实施并验收（enforce-only 已固化）；I-04（恢复方式、一次性恢复凭证）已由 [047 公开注册/密码重置](../047-public-registration-security-plan-20261019.md)与 recovery_token 设计覆盖；I-02（会话/Refresh Token 撤销）语义已由 [054 标准 OIDC 退出收敛](../054-standard-oidc-logout-plan-20261110.md)落地。**冲突时一律以上述新计划为准**；本计划剩余独特面仅 I-01 失效矩阵复核与 I-05 长期未登录/无主应用只读治理查询。
 
 ## 1. 目标与责任
 

@@ -79,12 +79,12 @@
 | --- | --- | --- | --- |
 | 0001 | 020 | [审计留存周期实施计划](pending/0001-audit-retention-implementation-plan.md) | 设计完成、待实施；优先级低于真机演练与环境部署。 |
 | 0002 | 023 | [审计归档与历史查询实施计划](pending/0002-audit-archive-history-query-plan-20261006.md) | 后置待启动；前置 021 OSS 闭环验收。 |
-| 0003 | 041 | [SparkIAM Server 下阶段里程碑计划](pending/0003-next-stage-milestones-20261019.md) | 建议基线、未开工；0003–0008 总入口。 |
-| 0004 | 042 | [M0 基线复核与公共契约实施计划](pending/0004-stage-baseline-contract-plan-20261019.md) | 草案待细化；依赖 0003 启动。 |
-| 0005 | 043 | [M1A 应用接入与诊断实施计划](pending/0005-application-onboarding-diagnostics-plan-20261019.md) | 草案；依赖 0004 M0。 |
-| 0006 | 044 | [M1B 用户登录行为分析实施计划](pending/0006-login-behavior-analytics-plan-20261019.md) | 草案；依赖 0004 M0。 |
-| 0007 | 045 | [M2 身份与凭证生命周期实施计划](pending/0007-identity-credential-lifecycle-plan-20261019.md) | 草案；依赖 0004 M0。 |
-| 0008 | 046 | [M3 风险观察与自适应认证实施计划](pending/0008-risk-adaptive-authentication-plan-20261019.md) | 草案；依赖 0004 M0。 |
+| 0003 | 041 | [SparkIAM Server 下阶段里程碑计划](pending/0003-next-stage-milestones-20261019.md) | 建议基线、未开工；0003–0008 总入口；2026-11-15 交叉说明：M2/M3 大面已由主目录新计划实施或收编（裁决以新的为准）。 |
+| 0004 | 042 | [M0 基线复核与公共契约实施计划](pending/0004-stage-baseline-contract-plan-20261019.md) | 草案待细化；事件/原因码契约勿与 051/058 已冻结成果重复定义，B-04 归 0001。 |
+| 0005 | 043 | [M1A 应用接入与诊断实施计划](pending/0005-application-onboarding-diagnostics-plan-20261019.md) | 草案；A-04 密钥面已被既有轮换实现覆盖（缺口归 0009）；剩余=预检/诊断/向导。 |
+| 0006 | 044 | [M1B 用户登录行为分析实施计划](pending/0006-login-behavior-analytics-plan-20261019.md) | 草案；事件底座已由 004/051/058 落地，事件模型以 0014 为准；剩余=聚合指标与看板。 |
+| 0007 | 045 | [M2 身份与凭证生命周期实施计划](pending/0007-identity-credential-lifecycle-plan-20261019.md) | 草案；I-02–I-04 已由 014–017/047/051/054/055 交叉实施（以新的为准）；剩余=I-01/I-05。 |
+| 0008 | 046 | [M3 风险观察与自适应认证实施计划](pending/0008-risk-adaptive-authentication-plan-20261019.md) | 草案；近期落地面已由 0014 收编并以其为权威（以新的为准）；仅保留长期自适应认证远景。 |
 | 0009 | 052 | [平台级密钥管理（内部消费）设计方案](pending/0009-platform-managed-key-plan-20261101.md) | 设计定稿待评审、未实施；用户裁决暂缓（改动过大）。 |
 | 0014 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](pending/0014-login-abuse-captcha-risk-stepup-plan-20261110.md) | 评审稿；覆盖阈值立即锁定、可配置风险规则、IP/子网/全局防滥用、CAPTCHA、用户安全事件时间线与 Apollo/G 端能力分离；G 端 Step-up 优选 SMS OTP，内网默认观察不阻断。 |
 

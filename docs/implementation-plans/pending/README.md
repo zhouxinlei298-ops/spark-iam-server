@@ -8,12 +8,12 @@
 | --- | --- | --- | --- | --- | --- |
 | 0001 | 020 | [审计留存周期实施计划](0001-audit-retention-implementation-plan.md) | 设计完成、待实施 | 优先级低于真机演练与开发/测试环境部署 | spark-iam-server |
 | 0002 | 023 | [审计归档与历史查询实施计划](0002-audit-archive-history-query-plan-20261006.md) | 后置待启动 | [021 OSS 闭环](../021-oss-storage-file-upload-plan-20261006.md)验收通过 | spark-iam-server |
-| 0003 | 041 | [SparkIAM Server 下阶段里程碑计划](0003-next-stage-milestones-20261019.md) | 建议基线、未开工 | 无（0003–0008 总入口） | spark-iam-server / spark-user-web |
-| 0004 | 042 | [M0 基线复核与公共契约实施计划](0004-stage-baseline-contract-plan-20261019.md) | 草案待细化 | 0003 启动 | spark-iam-server |
-| 0005 | 043 | [M1A 应用接入与诊断实施计划](0005-application-onboarding-diagnostics-plan-20261019.md) | 草案 | 0004 M0 复核 | spark-iam-server / spark-user-web |
-| 0006 | 044 | [M1B 用户登录行为分析实施计划](0006-login-behavior-analytics-plan-20261019.md) | 草案 | 0004 M0 复核 | spark-iam-server / spark-user-web |
-| 0007 | 045 | [M2 身份与凭证生命周期实施计划](0007-identity-credential-lifecycle-plan-20261019.md) | 草案 | 0004 M0 复核 | spark-iam-server / spark-user-web |
-| 0008 | 046 | [M3 风险观察与自适应认证实施计划](0008-risk-adaptive-authentication-plan-20261019.md) | 草案 | 0004 M0 复核 | spark-iam-server / spark-user-web |
+| 0003 | 041 | [SparkIAM Server 下阶段里程碑计划](0003-next-stage-milestones-20261019.md) | 建议基线、未开工；0003–0008 总入口；2026-11-15 交叉说明：M2/M3 大面已由主目录新计划实施或收编（裁决以新的为准，见各子计划交叉说明） | 无 | spark-iam-server / spark-user-web |
+| 0004 | 042 | [M0 基线复核与公共契约实施计划](0004-stage-baseline-contract-plan-20261019.md) | 草案待细化；事件/原因码契约勿与 051/058 已冻结成果重复定义，B-04 归 0001 审计留存 | 0003 启动 | spark-iam-server |
+| 0005 | 043 | [M1A 应用接入与诊断实施计划](0005-application-onboarding-diagnostics-plan-20261019.md) | 草案；A-04 密钥面已被既有轮换实现覆盖（内部消费密钥缺口归 0009）；剩余=预检/诊断/向导 | 0004 M0 复核 | spark-iam-server / spark-user-web |
+| 0006 | 044 | [M1B 用户登录行为分析实施计划](0006-login-behavior-analytics-plan-20261019.md) | 草案；事件底座已由 004/051/058 落地，事件模型以 0014 为准；剩余=聚合指标与看板 | 0004 M0 复核 | spark-iam-server / spark-user-web |
+| 0007 | 045 | [M2 身份与凭证生命周期实施计划](0007-identity-credential-lifecycle-plan-20261019.md) | 草案；I-02–I-04 已由 014–017/047/051/054/055 交叉实施（裁决以新的为准）；剩余=I-01/I-05 治理查询 | 0004 M0 复核 | spark-iam-server / spark-user-web |
+| 0008 | 046 | [M3 风险观察与自适应认证实施计划](0008-risk-adaptive-authentication-plan-20261019.md) | 草案；近期落地面已由 0014 收编并以其为权威（用户裁决以新的为准）；仅保留长期自适应认证远景 | 0004 M0 复核 | spark-iam-server / spark-user-web |
 | 0009 | 052 | [平台级密钥管理（内部消费）设计方案](0009-platform-managed-key-plan-20261101.md) | 设计定稿待评审、未实施 | 用户裁决暂缓（当前改动过大） | spark-iam-server / spark-user-web |
 | 0014 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](0014-login-abuse-captcha-risk-stepup-plan-20261110.md) | 评审稿、未实施 | 阈值命中立即锁定；风险阈值采用规则行配置；单账号锁需补充 IP / 子网 / 全局防滥用；高风险 Step-up 按 Profile 分离，Apollo/G 端排除 TOTP 并优选 SMS OTP；CAPTCHA 评估复用 data-gateway 图形验证码模式；内网 / 隔离部署默认观察不阻断；2026-11-14 二轮影响分析固化 §18（无条件生效项、灰度前置核对、集群前提、异步化硬要求、独立分支开发） | spark-iam-server / spark-user-web |
 
