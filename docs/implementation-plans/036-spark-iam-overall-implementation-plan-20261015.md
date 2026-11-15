@@ -44,7 +44,7 @@
 | PAR/受众/内省契约 | [037 恢复契约](037-par-recovery-r07-contract-step4-20261016.md)、[038 协议面](038-spark-iam-step10-protocol-plane-20261016.md)、[033 内省](033-par-trusted-introspection-plan-20261014.md) | 已实现路径不重复开发，补当前环境负向矩阵 |
 | OSS 快照闭环 | [021 OSS](021-oss-storage-file-upload-plan-20261006.md)、[035 托管模式](035-oss-register-none-managed-only-handoff-20261015.md) | 验证快照发布、订阅、有效期和上传 |
 | 留存与归档 | [0001 留存（原 020）](pending/0001-audit-retention-implementation-plan.md)、[0002 归档（原 023）](pending/0002-audit-archive-history-query-plan-20261006.md) | 按前置实施，与登录分析保留策略协调 |
-| 本次下一阶段 | [0003–0008 总入口（原 041–046）](pending/0003-next-stage-milestones-20261019.md) | M0 仅补剩余基线/契约缺口，不重复本次已核实项 |
+| 本次下一阶段 | ~~0003–0008 里程碑组（原 041–046）~~ 已于 2026-11-15 整体退役（见 [pending/README 退役记录](pending/README.md)） | 剩余需求点在退役记录登记，未来立项从残留点起步 |
 | 环境门禁 | [发布就绪](039-spark-iam-release-readiness-20261016.md)、[验收台账](../deploy/current-environment-acceptance-20261019.md) | 按指定制品和环境逐项验收 |
 
 ## 4. 完成定义
