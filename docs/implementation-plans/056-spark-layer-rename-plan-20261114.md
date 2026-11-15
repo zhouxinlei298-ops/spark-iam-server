@@ -3,7 +3,7 @@
 - 编号：**056**（2026-11-15 自 pending 0016 移入并当日实施；原 pending 编号 0016）
 - 日期：2026-11-14
 - 状态：**已实施（2026-11-15，本地验证全绿；Nexus 发布 / Redis 清理 / dev 真机演练待发版窗口）**
-- 范围：`spark/apollo-data-protection`（先行，SDK 生产方）、`spark/spark-iam-server`（主战场）；外部消费方联动 = `work-apollo/apollo-iam-server`、`work-apollo/apollo-platform`（administration SDK 坐标与 import）；**[0015 fastjson 迁移](pending/0015-fastjson-to-jackson-migration-plan-20261114.md) 以本计划为前置**
+- 范围：`spark/apollo-data-protection`（先行，SDK 生产方）、`spark/spark-iam-server`（主战场）；外部消费方联动 = `work-apollo/apollo-iam-server`、`work-apollo/apollo-platform`（administration SDK 坐标与 import）；**[0015 fastjson 迁移](057-fastjson-to-jackson-migration-plan-20261114.md)（已开工重编号 057）以本计划为前置**
 - 性质：纯机械改名，行为零变更；回归门 = 全量测试 + dev 真机演练
 
 > 核心结论：改名按「段精确映射」一条规则族即可完成，**禁止全仓 blanket sed `org.apollo`**（会误扫外部 data-gateway-sdk 的 `org.apollo.data.gateway.*` 6 处 import 与 `org.apollo.gateway` 坐标）。运行时含 FQN 的面只有两个：Redis 载荷（WRAPPER_ARRAY 默认类型化，内嵌 `org.apollo.oauth.*` 类名）与 Dubbo wire（服务 key + hessian2 DTO 类名）——前者按既有 runbook 清缓存，后者消费方同窗锁步。**发版窗口只有一条线**：apollo-data-protection 以 `embedded` 制品打进 spark-iam-server，无独立部署面（iam-deploy 无其物料）。

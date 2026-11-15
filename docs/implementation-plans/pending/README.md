@@ -2,7 +2,7 @@
 
 本目录收纳**未开工、草案或设计待评审**的实施计划。目录内使用独立编号 **0001 起连续编号**；原计划编号保留在「原编号」列，便于与历史文档、提交记录对照。
 
-## 当前清单（13 份）
+## 当前清单（12 份）
 
 | 编号 | 原编号 | 文档 | 当前状态 | 前置 / 触发条件 | 涉及仓库 |
 | --- | --- | --- | --- | --- | --- |
@@ -18,11 +18,10 @@
 | 0011 | — | [安全修复总计划](0011-security-remediation-plan-20261105.md) | 设计稿待评审、未实施 | 主目录 053 审计产物；先做 P0 盘点 | spark-iam-server / spark-user-web |
 | 0012 | — | [Path 改造实施计划](0012-path-migration-plan-20261105.md) | 设计稿待评审、未实施 | 0011；A-23/A-24/A-25 | spark-iam-server / spark-user-web |
 | 0014 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](0014-login-abuse-captcha-risk-stepup-plan-20261110.md) | 评审稿、未实施 | 阈值命中立即锁定；风险阈值采用规则行配置；单账号锁需补充 IP / 子网 / 全局防滥用；高风险 Step-up 按 Profile 分离，Apollo/G 端排除 TOTP 并优选 SMS OTP；CAPTCHA 评估复用 data-gateway 图形验证码模式；内网 / 隔离部署默认观察不阻断；2026-11-14 二轮影响分析固化 §18（无条件生效项、灰度前置核对、集群前提、异步化硬要求、独立分支开发） | spark-iam-server / spark-user-web |
-| 0015 | — | [fastjson → Jackson 迁移方案](0015-fastjson-to-jackson-migration-plan-20261114.md) | 设计定稿待评审、未实施 | 四仓盘点已定稿（2026-11-14 扩仓 +apollo-data-protection 1 文件）：运行时默认 JSON 引擎早已是 Jackson（JsonUtils fallback / RedisObjectSerializer / HTTP / Dubbo 均非 fastjson）；硬点=flow content_hash 算法切换需 recalculation apply 全量重算（工具已有）+ JustAuth 传递依赖只能钉版隔离；里程碑 M0 守卫 → M1 server(41+12 文件) → M1b data-protection(1) → M2 spark-iam(6) → M3 framework(23) → M4 依赖收敛，约 2.5~4 人日；Dubbo 消费方与前端零影响；M4 有下游联动警告（apollo-workflow 未声明 fastjson 靠传递，删声明前须先迁移，§8.4），work-apollo 全景 ~260 文件属独立专项；**以 0016 改名计划为前置，包名口径随其落地** | spark-iam-server / spark-iam / sparkzxl-framework / apollo-data-protection |
 
 ## 规则
 
-1. 本目录独立编号：新增从当前最大编号 +1 追加（当前 0015 → 下一份 0016），不复用主目录编号；0010 已执行并移入主目录 053、0013 已实施并移入主目录 055（2026-11-13），编号不再复用。
+1. 本目录独立编号：新增从当前最大编号 +1 追加（当前 0014 → 下一份 **0017**），不复用主目录编号；0010 已执行并移入主目录 053、0013 已实施并移入主目录 055（2026-11-13）、0015 已开工移入主目录 057（2026-11-15），编号不再复用；0016 已被改名计划占用并移入主目录 056，同样不复用。
 2. 文档正文保留原编号与历史上下文；与本目录文件对照时以「原编号」列和文件名中的 pending 编号 0001 起为准（0010 已移主目录 053）。
 3. 开工时：移回 `docs/implementation-plans/`，按主目录规则重新分配编号（当前最大编号 +1，如 0013 → 055），同步修正文档状态行、主索引与所有跨文档链接。
 4. **已实施但仍有环境门禁的计划不放入本目录**：留在主目录，环境验收见 [逐环境验收台账](../../deploy/current-environment-acceptance-20261019.md)。

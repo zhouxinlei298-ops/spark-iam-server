@@ -1,9 +1,9 @@
 # fastjson → Jackson 迁移方案（第一方代码清零 + 依赖隔离 + 哈希配套重算）
 
-- 编号：pending **0015**（开工时移回主目录，按规则重编号 056）
+- 编号：**057**（2026-11-15 开工自 pending 0015 移入主目录；原计划重编号 056 已被 2026-11-15 改名专项占用，顺延为 057）
 - 日期：2026-11-14
-- 状态：**设计定稿待评审；已完成四仓盘点分析，未启动代码改造**
-- 修订：2026-11-14 分析定稿（本文档即分析产物的计划化落位）；同日补充：**盘点扩四仓**（+apollo-data-protection，§1.2/M1b/§4/§7），**包名口径以 [056 改名计划](../056-spark-layer-rename-plan-20261114.md) 落地后为准**（裁决点 D5）
+- 状态：**实施中（2026-11-15 开工；本地代码改造，Nexus 发布与 dev 真机演练待发版窗）**
+- 修订：2026-11-14 分析定稿（本文档即分析产物的计划化落位）；同日补充：**盘点扩四仓**（+apollo-data-protection，§1.2/M1b/§4/§7），**包名口径以 [056 改名计划](056-spark-layer-rename-plan-20261114.md) 落地后为准**（裁决点 D5）；2026-11-15 开工重编号 056→057、包名按 056 落地后的新根 `com.github.sparkzxl` 执行
 - 范围：spark-iam-server（宿主，主战场）、spark-iam（框架仓）、sparkzxl-framework（基座仓）、apollo-data-protection（2026-11-14 补盘，1 文件）；apollo-gateway-server 为旁支另行处理。
 
 > 核心结论：**运行时默认 JSON 引擎早已是 Jackson**（`JsonUtils` fallback Jackson→fastjson→gson、`RedisObjectSerializer` 已是 Jackson、HTTP=Spring MVC Jackson、Dubbo=hessian2），fastjson 仅剩代码内直接工具调用；迁移性质是「清尾 + 防回流」，不是「换引擎」。真正的硬点只有两个：① flow content_hash 算法变更需配套重算（§5）；② JustAuth 传递依赖无法移除、只能钉版隔离（§6.3）。
@@ -29,7 +29,7 @@ JustAuth 1.16.7 (spark-iam/pom.xml:55)  →  传递依赖 fastjson 1.x（硬依�
 | spark-iam-server | 41 / 12 | 65 | 实体回显字段、快照模型、Dubbo 实现内部包壳、flow 哈希、目录/沙盒加载、可观测性、telemetry outbox |
 | sparkzxl-framework | 23 / 0 | 57 | `json/impl/fastjson` 整个实现包 + 日期序列化器族、Excel、SMS、log、feign、gateway-plugin 散点 |
 | spark-iam | 2 / 4 | 7 | 仅 justauth 模块：解析 JustAuth source 响应 |
-| apollo-data-protection | 1 / 0 | 1 | sdk 的 `JsonProtectionDescriptorLoader`（descriptor 配置加载）；若 [056 改名](../056-spark-layer-rename-plan-20261114.md) 先行，该文件已在新包根 |
+| apollo-data-protection | 1 / 0 | 1 | sdk 的 `JsonProtectionDescriptorLoader`（descriptor 配置加载）；[056 改名](056-spark-layer-rename-plan-20261114.md) 已先行，该文件已在新包根 |
 | apollo-gateway-server（旁支） | 11 / — | 16 | 独立仓、自声明版本，不在本计划范围 |
 | spark-workflow / spark-config-refresh / spark-signature | 0 | 0 | 干净 |
 
@@ -84,7 +84,7 @@ fastjson API 形态分布（三仓合计）：`JSONObject` 41 + `JSON` 38 + `JSO
 
 两仓各加一条架构测试，禁止新增 fastjson import（先加守卫再动存量，防止并行开发回灌）：
 
-- spark-iam-server：`org.apollo.oauth.architecture` 新增 `NoFastjsonDependencyArchitectureTest`，规则 = `noClasses().that().resideInAPackage("org.apollo..").should().dependOnClassesThat().resideInAPackage("com.alibaba.fastjson..")`（豁免：无；**若 056 改名先行，守卫所在包与规则包名按新根书写**）。
+- spark-iam-server：`com.github.sparkzxl.oauth.architecture` 新增 `NoFastjsonDependencyArchitectureTest`，规则 = `noClasses().that().resideInAPackage("com.github.sparkzxl..").should().dependOnClassesThat().resideInAPackage("com.alibaba.fastjson..")`（豁免：无；056 改名已先行，守卫所在包与规则包名按新根书写）。
 - sparkzxl-framework：`com.github.sparkzxl..` 同规则；M3 完成前对 `com.github.sparkzxl.core.json.impl.fastjson..` 内部豁免（整包待删，删完移除豁免）。
 
 ### M1 spark-iam-server（41 main + 12 test，主战场）
@@ -121,7 +121,7 @@ test 代码（12 文件）随主代码同批迁移；4 个缓存载荷契约测�
 ### M1b apollo-data-protection（1 文件，2026-11-14 补盘）
 
 - `apollo-data-protection-sdk/.../descriptor/config/JsonProtectionDescriptorLoader.java`：机械替换（descriptor 配置 JSON 解析）。
-- 若 [056 改名](../056-spark-layer-rename-plan-20261114.md) 先行，该文件包根已是新根，随本里程碑直接替换；守卫可选（量级 1 文件，随 056 落地后统一加）。
+- [056 改名](056-spark-layer-rename-plan-20261114.md) 已先行，该文件包根已是新根，随本里程碑直接替换；守卫可选（量级 1 文件，随 056 落地后统一加）。
 
 ### M2 spark-iam（6 文件）
 
@@ -170,7 +170,7 @@ test 代码（12 文件）随主代码同批迁移；4 个缓存载荷契约测�
 
 ### 6.1 ArchUnit 规则（见 M0）
 
-server 侧放 `org.apollo.oauth.architecture`（现有 60+ 架构测试同包，命名对齐 `*ArchitectureTest`）。
+server 侧放 `com.github.sparkzxl.oauth.architecture`（现有 60+ 架构测试同包，命名对齐 `*ArchitectureTest`）。
 
 ### 6.2 为什么不用 maven-enforcer bannedDependencies
 

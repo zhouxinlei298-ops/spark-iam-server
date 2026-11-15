@@ -1,6 +1,6 @@
 # 有效实施计划：按开发顺序导航
 
-2026-11-08 更新：已删除旧计划、历史记录副本与修订前快照。主目录保留 **45 份有效/在办文档**（001–054 中除待进行项），**待进行计划统一移入 [pending/](pending/README.md)**，在 pending 内按 **0001 起**独立重新编号（原编号 020、023、041–046、052；0010 已执行并移入主目录 053；0011/0012 为 2026-11-05 新增的修复与 Path 计划，0014 为 2026-11-10 新增的登录防滥用方案）。主目录新增从 **057** 追加（056 已用于 2026-11-15 改名专项），pending 新增从 **0016** 追加（0013 闭环收敛已实施并移入主目录 055）。文档编号只表示开发与阅读顺序，不替代 Step、Phase、SQL、ADR 和验收项编号。
+2026-11-08 更新：已删除旧计划、历史记录副本与修订前快照。主目录保留 **45 份有效/在办文档**（001–054 中除待进行项），**待进行计划统一移入 [pending/](pending/README.md)**，在 pending 内按 **0001 起**独立重新编号（原编号 020、023、041–046、052；0010 已执行并移入主目录 053；0011/0012 为 2026-11-05 新增的修复与 Path 计划，0014 为 2026-11-10 新增的登录防滥用方案）。主目录新增从 **058** 追加（056 已用于 2026-11-15 改名专项，057 已用于 fastjson → Jackson 迁移），pending 新增从 **0017** 追加（0013 闭环收敛已实施并移入主目录 055，0015 已开工移入主目录 057，0016 已被改名计划占用并移入主目录 056）。文档编号只表示开发与阅读顺序，不替代 Step、Phase、SQL、ADR 和验收项编号。
 
 - 待进行（pending/）：未开工、草案或设计待评审的计划；开工后移回主目录并更新本索引。
 - 主目录：已实施、在办、契约、runbook 与历史决策记录。
@@ -89,7 +89,6 @@
 | 0011 | — | [安全修复总计划](pending/0011-security-remediation-plan-20261105.md) | 设计稿待评审、未实施；基于主目录 053 审计产物，覆盖 A-01–A-25。 |
 | 0012 | — | [Path 改造实施计划](pending/0012-path-migration-plan-20261105.md) | 设计稿待评审、未实施；A-23/A-24/A-25 分阶段实施。 |
 | 0014 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](pending/0014-login-abuse-captcha-risk-stepup-plan-20261110.md) | 评审稿；覆盖阈值立即锁定、可配置风险规则、IP/子网/全局防滥用、CAPTCHA、用户安全事件时间线与 Apollo/G 端能力分离；G 端 Step-up 优选 SMS OTP，内网默认观察不阻断。 |
-| 0015 | — | [fastjson → Jackson 迁移方案](pending/0015-fastjson-to-jackson-migration-plan-20261114.md) | 设计定稿待评审、未实施；第一方四仓 import 清零 + BOM 钉版隔离 + flow content_hash 配套重算；2026-11-14 盘点扩四仓（+apollo-data-protection）；**以 pending 0016 改名计划为前置**。 |
 
 ## 维护规则
 
@@ -132,3 +131,9 @@
 | 编号 | 文档 | 当前用途 / 限制 |
 | --- | --- | --- |
 | 056 | [spark 层面 org.apollo → spark 系改名方案](056-spark-layer-rename-plan-20261114.md) | **已实施（2026-11-15，本地全绿；Nexus 发布 / Redis 清缓存 / dev 真机演练待发版窗）**：spark-data-protection 先行（d59b502）→ spark-iam-server 主改名（9a45d37，全量测试绿含 2328）→ 消费方锁步（platform 04241b4 / iam-server c758980）；目标根 com.github.sparkzxl；data-gateway-sdk 豁免；iam-business 5 处存量 test-compile 错误与改名无关（stash 实证）。 |
+
+## 057：fastjson → Jackson 迁移
+
+| 编号 | 文档 | 当前用途 / 限制 |
+| --- | --- | --- |
+| 057 | [fastjson → Jackson 迁移方案](057-fastjson-to-jackson-migration-plan-20261114.md) | 实施中（2026-11-15 开工，自 pending 0015 移入）：第一方四仓（server / spark-iam / sparkzxl-framework / spark-data-protection）import 清零 + BOM 钉版隔离（仅 JustAuth 传递）+ flow content_hash 切换配套全量重算；M0 ArchUnit 守卫先行；M4 删 sparkzxl-core/sms-starter 直接声明前须先迁移 apollo-workflow `AbstractJsonListTypeHandler`（下游硬前置）；apollo-gateway-server 旁支另行小单。 |
