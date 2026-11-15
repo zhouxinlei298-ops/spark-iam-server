@@ -1,0 +1,3 @@
+#
+#Sun Nov 15 09:07:12 CST 2026
+no\ classes\ that\ reside\ in\ a\ package\ 'com.github.sparkzxl..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ 'com.alibaba.fastjson..',\ because\ fastjson\ \u4EC5\u5141\u8BB8\u7ECF\ JustAuth\ \u4F20\u9012\u4F9D\u8D56\u5B58\u5728\uFF08057\ \u4F9D\u8D56\u9694\u79BB\uFF09\uFF1B\u7B2C\u4E00\u65B9\u4EE3\u7801\u4E00\u5F8B\u4F7F\u7528\ Jackson\uFF0C\u9632\u6B62\ 1.x\ \u505C\u66F4\u5F15\u64CE\u56DE\u6D41=a58ec578-1f9e-4cab-adf5-9a029f050ed3
