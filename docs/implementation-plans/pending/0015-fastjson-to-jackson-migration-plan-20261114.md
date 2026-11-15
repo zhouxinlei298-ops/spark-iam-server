@@ -1,0 +1,246 @@
+# fastjson → Jackson 迁移方案（第一方代码清零 + 依赖隔离 + 哈希配套重算）
+
+- 编号：pending **0015**（开工时移回主目录，按规则重编号 056）
+- 日期：2026-11-14
+- 状态：**设计定稿待评审；已完成四仓盘点分析，未启动代码改造**
+- 修订：2026-11-14 分析定稿（本文档即分析产物的计划化落位）；同日补充：**盘点扩四仓**（+apollo-data-protection，§1.2/M1b/§4/§7），**包名口径以 [0016 改名计划](0016-spark-layer-rename-plan-20261114.md) 落地后为准**（裁决点 D5）
+- 范围：spark-iam-server（宿主，主战场）、spark-iam（框架仓）、sparkzxl-framework（基座仓）、apollo-data-protection（2026-11-14 补盘，1 文件）；apollo-gateway-server 为旁支另行处理。
+
+> 核心结论：**运行时默认 JSON 引擎早已是 Jackson**（`JsonUtils` fallback Jackson→fastjson→gson、`RedisObjectSerializer` 已是 Jackson、HTTP=Spring MVC Jackson、Dubbo=hessian2），fastjson 仅剩代码内直接工具调用；迁移性质是「清尾 + 防回流」，不是「换引擎」。真正的硬点只有两个：① flow content_hash 算法变更需配套重算（§5）；② JustAuth 传递依赖无法移除、只能钉版隔离（§6.3）。
+
+## 1. 背景与实证
+
+### 1.1 依赖来源链（fastjson 为什么在 classpath 上）
+
+```
+sparkzxl-dependencies (BOM, pom.xml:65)  →  fastjson.version = 1.2.83
+  ├── sparkzxl-core (pom.xml:59 直接声明)          ← 第一方主要来源
+  ├── sparkzxl-sms-starter (pom.xml:45 直接声明)
+  └── apollo-gateway-server (自声明 1.2.83，旁支)
+JustAuth 1.16.7 (spark-iam/pom.xml:55)  →  传递依赖 fastjson 1.x（硬依赖，不可 exclude）
+```
+
+1.2.83 是 1.x 最后一版（已修 CVE-2022-25845 autoType 绕过）；1.x 已停更，后继为 fastjson2。第一方全面依赖 Jackson 后，fastjson 的终态定位 = **仅供 JustAuth 的被隔离传递依赖 + BOM 钉版**。
+
+### 1.2 使用面盘点（2026-11-14 grep 全量核对）
+
+| 仓库 | main / test 文件数 | import 计数 | 性质 |
+| --- | --- | --- | --- |
+| spark-iam-server | 41 / 12 | 65 | 实体回显字段、快照模型、Dubbo 实现内部包壳、flow 哈希、目录/沙盒加载、可观测性、telemetry outbox |
+| sparkzxl-framework | 23 / 0 | 57 | `json/impl/fastjson` 整个实现包 + 日期序列化器族、Excel、SMS、log、feign、gateway-plugin 散点 |
+| spark-iam | 2 / 4 | 7 | 仅 justauth 模块：解析 JustAuth source 响应 |
+| apollo-data-protection | 1 / 0 | 1 | sdk 的 `JsonProtectionDescriptorLoader`（descriptor 配置加载）；若 [0016 改名](0016-spark-layer-rename-plan-20261114.md) 先行，该文件已在新包根 |
+| apollo-gateway-server（旁支） | 11 / — | 16 | 独立仓、自声明版本，不在本计划范围 |
+| spark-workflow / spark-config-refresh / spark-signature | 0 | 0 | 干净 |
+
+fastjson API 形态分布（三仓合计）：`JSONObject` 41 + `JSON` 38 + `JSONArray` 10 —— 全部是简单工具调用；`ObjectDeserializer` 10 + `ObjectSerializer` 9 + `SerializeWriter/JSONSerializer/DefaultJSONParser` 各 4 —— **全部位于 sparkzxl-core `json/impl/fastjson` 包内**（随整包删除，§4 M3）；`TypeReference` 2、`SerializerFeature.MapSortField` 1（content_hash，§5）、`ParserConfig` 1（同包内）。`@JSONField` 注解全工作区 **零使用**。
+
+### 1.3 已是 Jackson 的路径（最大风险区实为空）
+
+| 路径 | 证据 |
+| --- | --- |
+| `JsonUtils.getJson()` JSON SPI | fallback 顺序 Jackson→fastjson→gson（`sparkzxl-core/json/JsonUtils.java:53-62`）；`spring.json-framework.prefer` 全工作区未设置 → 运行时已走 `JacksonImpl`；`impl/jackson/JacksonImpl` 与 fastjson 实现同接口并存 |
+| Redis 序列化 | `RedisObjectSerializer` 已是 Jackson（`Jackson2JsonRedisSerializer` + WRAPPER_ARRAY typing）；4 个缓存载荷契约测试（`FlowGraphCachePayloadTest` 等）全部围绕 Jackson |
+| HTTP 线上契约 | Spring MVC Jackson，与 fastjson 无关 |
+| Dubbo wire | hessian2，与 JSON 库无关 |
+
+### 1.4 API 面零污染证据
+
+- 实体 `User/Organization/Menu/Station/Role` 的 `customData` 全部是 `@TableField(exist = false)` 回显字段（非 JSON 列映射，仅 `new JSONObject(dataMap)` 内存包壳）。
+- Dubbo API 签名（`integrations` 模块）**零 fastjson 类型**：`UserAdministrationOperationsDubboImpl:278/297/371` 只是把 `Map` 包成 JSONObject 填实体，消费方无感。
+- MyBatis 回显 `EchoServiceImpl.OBJECT_TYPES` 同时含 fastjson 类型名与 `MAP_TYPE_NAME` → 实体字段换成 `Map` 后回显不受影响。
+
+## 2. 目标与非目标
+
+**目标**
+
+1. 第一方三仓（server / spark-iam / sparkzxl-framework）源码 `com.alibaba.fastjson` import 清零。
+2. BOM 收敛：fastjson 从直接声明降级为仅 JustAuth 传递，版本钉死 1.2.83。
+3. content_hash 算法切换的配套重算闭环（dev 演练 → 发版单动作）。
+4. ArchUnit 守卫防回流（server + sparkzxl-framework 两仓）。
+
+**非目标**
+
+- 不迁移 JustAuth 内部 fastjson（第三方库，fork 不划算）。
+- 不升级 fastjson2（JustAuth 1.x 绑定 fastjson 1.x，升级即断）。
+- 不动 `impl/gson`（GsonImpl 保留为 SPI 备胎，见裁决点 D2）。
+- 不改任何 HTTP/Dubbo 线上契约（迁移前后 wire 输出不变）。
+
+## 3. 行为差异与回归清单（替换调用点时逐条过）
+
+| # | 差异 | 影响面 | 处置 |
+| --- | --- | --- | --- |
+| 1 | fastjson 默认不输出 null 字段，Jackson 默认输出 | 持久化 JSON 文本（SMS template_param、catalog 沙盒 JSON、outbox 载荷）与日志；HTTP 无影响（早已 Jackson） | 逐点确认；如需对齐可对目标 mapper 配 NON_NULL，但默认建议接受 Jackson 语义（显式比隐式好） |
+| 2 | 日期格式：fastjson `yyyy-MM-dd HH:mm:ss` 风格 vs 框架 Jackson profile（ISO，已禁 WRITE_DATES_AS_TIMESTAMPS） | 含日期对象的 toJSONString 点（outbox 载荷、日志） | 接受 ISO；存量文本仍可被 Jackson 解析 |
+| 3 | 循环引用：fastjson 有 `$ref`，Jackson 直接抛异常 | 迁移前确认无循环引用对象进 toJSONString | 存量调用点均为 Map/DTO，未发现循环引用；替换时留意 |
+| 4 | 注解完备性：此前由 fastjson 序列化的类换 Jackson 前需审计注解 | immutable 载荷类尤甚（`CompletionPayload` 只写 `@JsonCreator` 漏 `@JsonProperty` 静默写 `{}` 的前科） | 每个替换点列出实际类型清单，逐类确认 Jackson 注解；回归用生产同款 mapper |
+| 5 | 解析严格性：Jackson 比 fastjson 严格 | parse 点输入均为自产 JSON 或标准第三方响应（钉钉） | 风险可忽略；钉钉 source 响应为标准 JSON |
+
+存量数据兼容：DB 中 fastjson 写入的 JSON 文本（flow 配置、outbox 载荷、沙盒）均为标准 JSON，Jackson 反向读取无障碍；写入侧切换后新旧格式共存无害。
+
+## 4. 实施顺序与里程碑
+
+### M0 守卫先行（冻结存量）
+
+两仓各加一条架构测试，禁止新增 fastjson import（先加守卫再动存量，防止并行开发回灌）：
+
+- spark-iam-server：`org.apollo.oauth.architecture` 新增 `NoFastjsonDependencyArchitectureTest`，规则 = `noClasses().that().resideInAPackage("org.apollo..").should().dependOnClassesThat().resideInAPackage("com.alibaba.fastjson..")`（豁免：无；**若 0016 改名先行，守卫所在包与规则包名按新根书写**）。
+- sparkzxl-framework：`com.github.sparkzxl..` 同规则；M3 完成前对 `com.github.sparkzxl.core.json.impl.fastjson..` 内部豁免（整包待删，删完移除豁免）。
+
+### M1 spark-iam-server（41 main + 12 test，主战场）
+
+通用替换映射：
+
+| fastjson | Jackson 替代 |
+| --- | --- |
+| `JSON.toJSONString(x)` | `objectMapper.writeValueAsString` / `JsonUtils.getJson().toJson` |
+| `JSON.parseObject(s, T.class)` | `objectMapper.readValue` |
+| `JSON.parseObject(s)` 动态导航 | `objectMapper.readTree` → `JsonNode` |
+| `JSONObject` 字段（实体/VO/DTO/快照模型） | `LinkedHashMap<String,Object>` 或 `JsonNode` |
+| `JSON.parseArray(s, T.class)` / `JSONArray` | `objectMapper.readValue(s, new TypeReference<List<T>>(){})` |
+
+main 代码落点（按包分组，ref 数为 grep 计数）：
+
+| 包/文件 | refs | 变更要点 |
+| --- | --- | --- |
+| `principal/infrastructure/entity/`（User/Organization/Menu/Station/Role） | 各 2 | `customData` 字段 `JSONObject` → `LinkedHashMap<String,Object>`（回显字段，`exist=false`） |
+| `principal/infrastructure/repository/*AttributeRepositoryImpl`（5 个） | 各 2 | `new JSONObject(dataMap)` → 直接 `new LinkedHashMap<>(dataMap)` |
+| `principal/domain/model/`（LoginUserInfo、MemberSnapshot、Role/Station/EnterpriseMembershipSnapshot） | 1~5 | 同上类型替换；这些模型走 RedisObjectSerializer(Jackson) 与 Dubbo，wire 不变 |
+| `principal/application/model/UserDetailInfo`、`application/service/`（ExtendedAttribute/User/Menu/SocialUserProfileSnapshotFactory/TenantBootstrapPlanLoader） | 2~6 | `JsonUtils.getJson()` 或注入 mapper；TenantBootstrapPlanLoader 为 readTree 点 |
+| `principal/interfaces/operations/UserAdministrationOperationsDubboImpl`、`OrganizationAdministrationOperationsDubboImpl` | 3~4 | `new JSONObject(command.getCustomData())` → `new LinkedHashMap<>(…)`；Dubbo API 模块零改动 |
+| `shared/domain/model/{vo,dto,bo}/`（CustomVO/CustomDTO/RoleInfo/OrganizationInfo/StationInfo） | 各 2 | 字段类型替换；HTTP( Jackson)/Dubbo(hessian) 输出不变 |
+| `platform/application/service/FlowContentHashCalculator` | 1 | **唯一非机械点**：`SerializerFeature.MapSortField` → `ORDER_MAP_ENTRIES_BY_KEYS`，§5 配套重算 |
+| `platform/{application,infrastructure}/…`（PlatformFlowAdministrationService、FlowEventOutboxPublisher/Poller、DatabaseVersionedFlowCatalog、FlowResolutionCache） | 1~2 | 机械替换；DB 存量 flow 配置 JSON 可被 Jackson 读取 |
+| `iam/telemetry/application/service/SecurityAuditOutbox{Publisher,DeliveryService}` | 1~3 | 机械替换；outbox 存量载荷可读取 |
+| `iam/authorization/infrastructure/security/AuthenticatedIdentitySnapshotMapper` | 1 | 机械替换 |
+| `bootstrap/config/IamObservabilityConfiguration` | 1 | 机械替换（事件载荷日志） |
+| `data-protection-adapter/…/ClassPathProtectionCatalogLoader` | 3 | classpath 沙盒目录 JSON 解析 → readTree |
+
+test 代码（12 文件）随主代码同批迁移；4 个缓存载荷契约测试本身围绕 Jackson、不动。
+
+### M1b apollo-data-protection（1 文件，2026-11-14 补盘）
+
+- `apollo-data-protection-sdk/.../descriptor/config/JsonProtectionDescriptorLoader.java`：机械替换（descriptor 配置 JSON 解析）。
+- 若 [0016 改名](0016-spark-layer-rename-plan-20261114.md) 先行，该文件包根已是新根，随本里程碑直接替换；守卫可选（量级 1 文件，随 0016 落地后统一加）。
+
+### M2 spark-iam（6 文件）
+
+- `DefaultJustAuthUserProfileExtractor` / `DingTalkUserProfileExtractor`（main）：fastjson 解析 JustAuth source 响应 → `objectMapper.readTree`。钉钉响应为标准 JSON（§3-5）。
+- 4 个测试文件同批迁移。
+- JustAuth 1.16.7 自身传递依赖不动（§6.3）。
+
+### M3 sparkzxl-framework（23 文件）
+
+| 落点 | 处置 |
+| --- | --- |
+| `sparkzxl-core/json/impl/fastjson/`（FastJsonImpl、FastJsonSerializer、日期 serializer 族 4 + codec 族 4） | **整包删除**——`impl/jackson/JacksonImpl` 已覆盖同一 `JSON` 接口且是运行时默认；`JsonUtils` 移除 fastjson 分支 |
+| `sparkzxl-core/util/ExcelUtils.java:109` | 单点 toJSONString（错误输出）→ Jackson |
+| `sparkzxl-core/service/ExcelListener.java` | 机械替换 |
+| `sparkzxl-core/util/StrPool.java:116-117` fastjson 类型名常量 + `sparkzxl-mybatis-starter/echo/core/EchoServiceImpl.OBJECT_TYPES` | 常量清理，OBJECT_TYPES 保留 `MAP_TYPE_NAME`（裁决点 D3） |
+| `sparkzxl-sms-starter/AliYunSmsExecutor.java:49` | 机械替换；sparkzxl-sms-starter pom 删除直接声明 |
+| `sparkzxl-log-starter/DefaultOptLogVariablesHandler`、`sparkzxl-rpc/sparkzxl-feign-core/FeignAlarmFallbackAspect` | 机械替换 |
+| `sparkzxl-gateway-plugin-core`（7 文件） | 机械替换；apollo-gateway-server 旁支联动见 §8.3 |
+| `sparkzxl-cache-starter` | **零改动**——RedisObjectSerializer 已是 Jackson（§1.3） |
+
+### M4 依赖收敛与 BOM 终态
+
+1. `sparkzxl-core`、`sparkzxl-sms-starter`、`apollo-gateway-server` pom 删除 fastjson 直接声明。
+2. `sparkzxl-dependencies` BOM 保留 `fastjson.version=1.2.83` dependencyManagement（钉死 JustAuth 传递版本，防上游漂移），注释注明「仅 JustAuth 传递所需，禁止第一方使用」。
+3. M0 的 framework 仓豁免移除；全工作区 `grep -r "com.alibaba.fastjson" --include="*.java"`（第一方四仓：server / spark-iam / sparkzxl-framework / apollo-data-protection）应归零（JustAuth jar 内部除外）。
+4. **下游联动警告**：work-apollo 存在「用 fastjson 但 pom 未声明、靠 sparkzxl-core 传递」的仓（已证实 apollo-workflow `AbstractJsonListTypeHandler`，§8.4）；执行本项前必须先迁移该文件（15 分钟级，Jackson 读存量 JSON 列无障碍）或由该仓自行补声明，否则下游编译失败。phoenix-framework 链（phoenix-core 声明 fastjson）不受本项影响。
+
+## 5. content_hash 迁移设计（唯一非机械点）
+
+### 5.1 影响链
+
+`FlowContentHashCalculator:165`（`JSON.toJSONString(sorted, MapSortField)`）→ 发布时落库 `content_hash`（`PlatformFlowAdministrationService:593-599`）→ outbox 事件携带 → `FlowContentHashRecalculationService` 重算-比对（`:175/:207/:259/:276`）。
+
+### 5.2 方案（默认 D1-A）
+
+1. 计算改 Jackson：`TreeMap` 排序保留 + `objectMapper.copy().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)` 序列化（同仓先例 `OssSnapshotCodec:83`）。
+2. 切换后所有存量 hash 与新算法不一致——这是**预期内**的，不逐条修补，而是用现成 `FlowContentHashRecalculationService` 以 `apply=true` 跑一次全量重算（CAS 条件更新 + 审计 entries 已内建，并发发布安全）。
+3. 时机：dev 真机先演练（切换 → recalculation apply → 结果 mismatched=更新数、二次跑 mismatched=0 收敛验证）→ 生产发版单加一条「部署后执行 flow content_hash 重算」操作项（与 scope 缓存 DEL 清单同级别的发版配套）。
+4. 下游：outbox 事件消费方若按 hash 判变更加上重算后基线一致；平台/租户 flow 定义在切换与重算之间不跨发布窗口。
+
+### 5.3 备选方案（D1-B，默认否决）
+
+哈希计算点单独保留 fastjson 隔离为「协议性序列化」。代价：fastjson 永久第一方残留、M0 守卫需永久豁免、双引擎心智负担。否决理由：重算工具已存在且经过设计（CAS+审计），迁移成本一次性且可控。
+
+## 6. 守卫与依赖设计
+
+### 6.1 ArchUnit 规则（见 M0）
+
+server 侧放 `org.apollo.oauth.architecture`（现有 60+ 架构测试同包，命名对齐 `*ArchitectureTest`）。
+
+### 6.2 为什么不用 maven-enforcer bannedDependencies
+
+fastjson 经 JustAuth 传递进入 classpath，enforcer 会在依赖树层面误伤（除非精确豁免 JustAuth 路径，规则脆）；ArchUnit 语义是「第一方代码不得依赖」，与目标精确对齐。M4 后可叠加 enforcer 禁止**直接声明** fastjson 坐标（裁决点 D4）。
+
+### 6.3 JustAuth 传递依赖终态
+
+- JustAuth 1.16.7 硬依赖 fastjson 1.x：不可 exclude、不可升级 fastjson2。
+- BOM `dependencyManagement` 钉 1.2.83 是唯一防线（JustAuth 声明的旧版本会被 BOM 强制对齐）。
+- 残余暴露面 = JustAuth 内部对钉钉/微信等第三方响应的解析（其自身代码），与本迁移无关；autoType 在 1.2.83 默认安全模式 + 未开启 autoTypeSupport，无可达利用面。
+
+## 7. 验收标准
+
+| # | 验收项 | 判据 |
+| --- | --- | --- |
+| 1 | 第一方 import 清零 | 四仓 `grep -r "com\.alibaba\.fastjson" --include="*.java"` = 0 |
+| 2 | server 全量测试 | `mvn test` 全绿（现基线 2328+，含新增守卫测试） |
+| 3 | framework 全量测试 | spark-iam 仓 + sparkzxl-framework 全量绿 |
+| 4 | flow 哈希重算演练（dev 真机） | recalculation apply 首轮 mismatched=更新数，二轮 mismatched=0；发布/执行链回归正常 |
+| 5 | 社交登录回归 | 钉钉（新版 API）登录 → 用户资料提取正常 |
+| 6 | SMS 回归 | 发送 + 记录 template_param 落库正常 |
+| 7 | 管理台回归 | 用户/组织/菜单/岗位/角色列表回显（customData 回显字段）正常；数据保护目录加载正常 |
+| 8 | telemetry/outbox 回归 | 审计 outbox 发布与投递正常（含存量行可读） |
+
+## 8. 影响面盘点（已核对）
+
+### 8.1 Dubbo 消费方（work-apollo apollo-iam-server 等）
+
+**零影响**：Dubbo API 签名（integrations 模块）零 fastjson 类型；wire = hessian2；实现侧的 `new JSONObject(map)` 仅内部包壳。消费方无感知、无发版联动。
+
+### 8.2 spark-user-web
+
+**零影响**：HTTP 契约由 Spring MVC Jackson 产生，迁移前后 wire 输出不变（`customData` 字段从 fastjson JSONObject 换成 LinkedHashMap，JSON 输出同构）。
+
+### 8.3 apollo-gateway-server（旁支）
+
+同 BOM 生态、11 文件自声明 fastjson。不阻塞本计划；建议随本计划完成后另行小单迁移（sparkzxl-gateway-plugin-core 的 7 文件在 M3 已顺手处理，宿主侧 4 文件遗留）。
+
+### 8.4 work-apollo 侧（不在范围，2026-11-14 补充盘点）
+
+| 仓 | 文件数 | 用法 | 与本计划关系 |
+| --- | --- | --- | --- |
+| apollo-workflow | 1 | `AbstractJsonListTypeHandler`（MyBatis JSON 列 TypeHandler，`JSON.parseArray`，另 import sparkzxl-core `JsonUtils`） | **M4 联动（§6 M4 警告）**：依赖 sparkzxl starter 链且 pom 未声明 fastjson，sparkzxl-core 删直接声明后该文件编译失败 |
+| apollo-gateway（旧网关，冻结） | 8 | 全部 `JSON.toJSONString` 错误响应渲染（exception/strategy 七件套 + ReactorHttpHelper，与 sparkzxl-gateway-plugin-core 同构）+ SwaggerResourceConfig | 不在范围：仓已冻结新能力，不立项；替换属半小时级机械活，随统一收尾顺手处理 |
+| work-apollo 全景 | ~260（dataflow/report 各 65、expert 42、user-center 39、auth 19、quota 16、purchase 14…） | phoenix-framework 18 文件，结构与 sparkzxl-core 镜像（同样的 `impl/fastjson` 包 + 日期 serializer/codec 族） | 独立专项（量级与 spark 侧相当），不混入本计划；届时可复用 §4 替换映射表与 M0 守卫规则 |
+
+## 9. 裁决点（默认已定，均可翻转）
+
+| # | 裁决点 | 默认 | 备选 |
+| --- | --- | --- | --- |
+| D1 | content_hash 算法切换 | **A：切换 + recalculation apply 全量重算**（§5.2） | B：哈希点保留 fastjson 隔离（§5.3，否决理由已述） |
+| D2 | `impl/gson` GsonImpl 去留 | 保留（SPI 备胎，零维护成本） | 一并删除（三选一变单选，更彻底） |
+| D3 | `StrPool` fastjson 类型名常量 | 清理 + `EchoServiceImpl.OBJECT_TYPES` 收窄为 `MAP_TYPE_NAME` | 保留死常量（无风险但留噪音） |
+| D4 | enforcer 是否叠加 | M4 后叠加「禁止直接声明 fastjson 坐标」 | 仅 ArchUnit + grep |
+| D5 | `JacksonImpl.objectMapper` 包私有字段暴露（RedisObjectSerializer 构造器依赖） | 保持现状（既有设计，不在本计划范围） | 收敛为工厂方法（另案） |
+
+## 10. 工作量估计
+
+| 里程碑 | 文件数 | 估时 |
+| --- | --- | --- |
+| M0 守卫 | 2 测试类 | 0.5 人日 |
+| M1 server | 41 main + 12 test + 哈希配套 | 1~1.5 人日（绝大多数机械替换；哈希切换 + dev 演练占 0.5） |
+| M1b apollo-data-protection | 1 | 随 M1 同批（机械替换） |
+| M2 spark-iam | 6 | 0.5 人日（含社交登录真机回归） |
+| M3 framework | 23（含整包删除） | 0.5~1 人日 |
+| M4 收敛 | pom/README | 0.25 人日 |
+| **合计** | ~81 文件 | **2.5~4 人日**（不含发版窗口与生产重算执行） |
+
+## 11. 实施记录
+
+| 日期 | 里程碑 | 提交/验证 | 备注 |
+| --- | --- | --- | --- |
+| — | — | — | — |

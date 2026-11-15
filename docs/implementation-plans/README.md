@@ -1,6 +1,6 @@
 # 有效实施计划：按开发顺序导航
 
-2026-11-08 更新：已删除旧计划、历史记录副本与修订前快照。主目录保留 **45 份有效/在办文档**（001–054 中除待进行项），**待进行计划统一移入 [pending/](pending/README.md)**，在 pending 内按 **0001 起**独立重新编号（原编号 020、023、041–046、052；0010 已执行并移入主目录 053；0011/0012 为 2026-11-05 新增的修复与 Path 计划，0014 为 2026-11-10 新增的登录防滥用方案）。主目录新增从 **056** 追加，pending 新增从 **0015** 追加（0013 闭环收敛已实施并移入主目录 055）。文档编号只表示开发与阅读顺序，不替代 Step、Phase、SQL、ADR 和验收项编号。
+2026-11-08 更新：已删除旧计划、历史记录副本与修订前快照。主目录保留 **45 份有效/在办文档**（001–054 中除待进行项），**待进行计划统一移入 [pending/](pending/README.md)**，在 pending 内按 **0001 起**独立重新编号（原编号 020、023、041–046、052；0010 已执行并移入主目录 053；0011/0012 为 2026-11-05 新增的修复与 Path 计划，0014 为 2026-11-10 新增的登录防滥用方案）。主目录新增从 **056** 追加，pending 新增从 **0016** 追加（0013 闭环收敛已实施并移入主目录 055）。文档编号只表示开发与阅读顺序，不替代 Step、Phase、SQL、ADR 和验收项编号。
 
 - 待进行（pending/）：未开工、草案或设计待评审的计划；开工后移回主目录并更新本索引。
 - 主目录：已实施、在办、契约、runbook 与历史决策记录。
@@ -89,6 +89,8 @@
 | 0011 | — | [安全修复总计划](pending/0011-security-remediation-plan-20261105.md) | 设计稿待评审、未实施；基于主目录 053 审计产物，覆盖 A-01–A-25。 |
 | 0012 | — | [Path 改造实施计划](pending/0012-path-migration-plan-20261105.md) | 设计稿待评审、未实施；A-23/A-24/A-25 分阶段实施。 |
 | 0014 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](pending/0014-login-abuse-captcha-risk-stepup-plan-20261110.md) | 评审稿；覆盖阈值立即锁定、可配置风险规则、IP/子网/全局防滥用、CAPTCHA、用户安全事件时间线与 Apollo/G 端能力分离；G 端 Step-up 优选 SMS OTP，内网默认观察不阻断。 |
+| 0015 | — | [fastjson → Jackson 迁移方案](pending/0015-fastjson-to-jackson-migration-plan-20261114.md) | 设计定稿待评审、未实施；第一方四仓 import 清零 + BOM 钉版隔离 + flow content_hash 配套重算；2026-11-14 盘点扩四仓（+apollo-data-protection）；**以 pending 0016 改名计划为前置**。 |
+| 0016 | — | [spark 层面 org.apollo → spark 系改名方案](pending/0016-spark-layer-rename-plan-20261114.md) | 设计定稿待评审、未实施；apollo-data-protection 先行（生产方）+ spark-iam-server 主战场 + 两消费方（apollo-iam-server / apollo-platform）锁步；硬配套 = Redis `spark_authorization:` 清缓存 + Dubbo 同窗发版；外部 data-gateway-sdk（org.apollo.gateway/data）豁免。 |
 
 ## 维护规则
 
