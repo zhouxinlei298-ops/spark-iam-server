@@ -32,17 +32,17 @@ public class UserResult implements Serializable {
     private String username;
     private String name;
     private String nickname;
-    private String email;
     /**
-     * 邮箱掩码值；仅用于普通安全读取。
+     * 邮箱掩码值；普通安全读取恒为掩码（无投影主体为 null），明文仅经
+     * {@code ProtectedFieldRevealAdministrationOperations} 揭示门获取并留审计。
      */
     private String emailMasked;
     private Boolean emailVerified;
     private String birthdate;
     private String gender;
-    private String phoneNumber;
     /**
-     * 手机号掩码值；仅用于普通安全读取。
+     * 手机号掩码值；普通安全读取恒为掩码（无投影主体为 null），明文仅经
+     * {@code ProtectedFieldRevealAdministrationOperations} 揭示门获取并留审计。
      */
     private String phoneNumberMasked;
     private Boolean phoneNumberVerified;
