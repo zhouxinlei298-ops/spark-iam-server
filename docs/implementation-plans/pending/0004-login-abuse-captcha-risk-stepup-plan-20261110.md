@@ -5,6 +5,7 @@
 - 状态：**评审稿；只做方案，不启动代码、数据库、配置或前端改造**
 - 修订：2026-11-11 完成第一轮代码事实核对评审修订（见 §17）
 - 修订：2026-11-14 完成第二轮实施影响分析修订（集群缓解、异步化硬要求、发版清单固化，见 §18）
+- 修订：2026-11-16 增补 §5.1 接入设计模式（单门面两挂点、决策/执行分离、骨架渐进注册，P0 骨架依据）
 - 实施任务书（2026-11-15 定稿，整体式 P0–P6 全量实施）：[0004-AGENT-TASK](0004-AGENT-TASK.md)
 - 裁决：2026-11-12 D1–D29 已裁决（见 §13.1）
 - 关联计划：
@@ -244,6 +245,75 @@ Layer 5  Admin Control Plane
 ```
 
 管理面不能直接改写 `sys_users.status` 来表达临时锁；管理员禁用仍走既有用户生命周期。
+
+### 5.1 接入设计模式（2026-11-16 增补，P0 实施骨架依据）
+
+设计原则一句话：**单门面、两挂点、决策/执行分离、动作策略化；Phase 1–5 是同一骨架的增量注册，任何 Phase 不回头重构已合入的层**（§18.5 master 保持可发布的架构兑现）。
+
+**1) 门面门与挂点**
+
+- 认证链路只依赖 `LoginRiskGate` 两个显式挂点：`evaluatePrePassword(ctx)` / `evaluatePostPasswordSuccess(ctx)`，返回统一 `RiskDecision`——对应本节决策顺序 1 与 4；
+- 认证器/Flow 内不出现任何规则 if；门内为有序 `List<RuleEvaluator>`（静态名单 → 规则行 → CAPTCHA），短路顺序用排序表达，不写嵌套 if；
+- **不用 Servlet Filter 承载规则判定**：POST_PASSWORD 拿不到凭据校验结果，PRE_PASSWORD 的 CAPTCHA 需绑 interaction，Filter 层两者皆不可得（可信 IP 解析是 resolver，不是判定）。
+
+**2) 决策/执行分离**
+
+- `RiskDecision`（verdict + ruleCode + reason + metadata）与 `ActionHandler`（CAPTCHA/DELAY/STEP_UP/LOCK/DENY/OBSERVE）分离，动作按 verdict 分派；
+- `observation_mode` 零旁路：决策路径照跑，enforcement 处按模式丢弃阻断动作、仅落审计；上线节奏 = 全规则 `OBSERVE` → 调阈值 → 逐条切 `ENFORCE`，纯配置变更；
+- `dependency_failure_action`（D20）由 `ResilientCounter` 装饰器按规则行执行 fail→`OBSERVE` 降级或 fail-closed，故障策略是规则数据不是代码分支。
+
+**3) 规则即数据 + 双注册表**
+
+- `RiskDimensionResolver`（USER/IP/IP_USER/SUBNET/APP/TENANT 键提取）与 `CounterTypeStrategy`（TOTAL/FAILED 直计；DISTINCT→capped set/HLL）注册表化，新增维度零引擎改动（G10/D18 的架构兑现）；
+- 引擎唯一职责：取键 → `{tenantId:appId}` hash tag 单 Lua 多键原子判定（§18.4 红线）→ 产出 Decision。
+
+**4) Layer 1 表驱动映射**
+
+- `FailureOutcome` 枚举（§6.2 已定稿）+ 认证器 4 失败分支的「failure kind → 审计 reason + 对外码」**映射表**；映射表即测试矩阵；`ALREADY_LOCKED` 竞态在 Lua 内原子化。
+
+**5) CAPTCHA SPI 与能力投影收敛**
+
+- `CaptchaChallengeProvider`（issue / GETDEL verify）多实现（IMAGE / ALTCHA / none），按 provider + Profile 选择；
+- Layer 3 方法过滤（Apollo/G 端排除 TOTP）复用 `@IamFeatureEnabled` 门控先例（feature-gating 同构，单一声明源）；
+- `maskedTargets` 缺陷（§8.7）治本：收敛为单一 `StepUpCapabilityProjector`（Profile 过滤 → 应用策略 → 因子可用性），一处产出投影。
+
+**6) 缓存与一次性凭据**
+
+- `LoginPolicyCache`：Cache-Aside + Redis pub/sub 失效广播 + 短 TTL 兜底（D28 闭环，版本号比对双保险），收口在单组件；
+- `OneTimeTokenStore`（GETDEL 原子消费）：CAPTCHA 挑战核销与 D8 重登许可共用同一模式，写一次用两处。
+
+**7) 落点结构**
+
+```text
+com.github.sparkzxl.oauth.loginprotection/
+├── application/     LoginRiskGate（两阶段门面）、decision/（RiskDecision + ActionHandler SPI）
+│                    event/LoginSecurityEvent → @Async 监听 / SecurityAuditOutboxPoller 认领管道
+├── domain/          RiskRule 规则行模型、RuleEvaluator
+└── infrastructure/  resolver/（维度解析器注册表，含可信 IP 解析）、counter/（单 Lua 多键 + ResilientCounter）
+                      captcha/、policy/（LoginPolicyCache）、audit/（异步监听 + outbox）
+```
+
+管理端不另起一套：写端点走 051 守卫端口 + 场景注册表（27 起编）+ 反向 ArchUnit 覆盖门，基路径走 `BffConsolePathPolicy` 登记。
+
+**8) 反模式清单**
+
+| # | 禁止 | 替代 |
+| --- | --- | --- |
+| 1 | 规则评估写成认证器内嵌 if 链 | `LoginRiskGate` 统一裁决 |
+| 2 | 观察模式复制旁路链路 | 单路径 + enforcement 门 |
+| 3 | Servlet Filter 承载规则判定 | 两挂点（interaction 上下文可达） |
+| 4 | 管理面写 `sys_users.status` 表达临时锁 | Redis 状态 + 审计投影（本节上文已禁） |
+| 5 | 每维度独立 Redis 往返 | hash tag 单 Lua 多键（§18.4 红线） |
+
+**9) 与分阶段的对应（骨架渐进注册）**
+
+| Phase | 往骨架注册什么 |
+| --- | --- |
+| P1 | Layer 1：`FailureOutcome` + 映射表 + 锁定审计事件 |
+| P2 | `LoginRiskGate` + 规则引擎 + 维度/计数注册表 + 暴露形态默认策略 |
+| P3 | captcha provider（IMAGE 优先）+ challenge 绑定 |
+| P4 | 管理面（051 守卫端口 / `BffConsolePathPolicy`）+ `LoginPolicyCache` 广播失效 |
+| P5 | STEP_UP ActionHandler + `StepUpCapabilityProjector`（maskedTargets 修复）+ D8 `OneTimeTokenStore` 许可 |
 
 ---
 
