@@ -278,6 +278,13 @@ fastjson 经 JustAuth 传递进入 classpath，enforcer 会在依赖树层面误
    - ① 停旧版本 spark-iam-server；
    - ② 新构建以 `-Dapollo.flow.content-hash.tool=report` 启动：只读预演，输出全量 mismatched 报告后自动退出（预期 mismatched = 平台默认 + 各租户已发布 flow 总数）；
    - ③ 新构建以 `-Dapollo.flow.content-hash.tool=apply` 启动：全量重算落库（CAS 条件更新 + 审计内建）后自动退出；
+   - ③′ **一次性失效 flow 旧缓存**（apply 退出后、④ 正常启动前）：重算只改 DB 的 content_hash 列，Redis 里的 flow 缓存仍持有旧 definitionHash——版本缓存 TTL 30 分钟（窗口内 fail-closed 拒解析）、行缓存 TTL 60 秒，必须显式清理（SCAN+批量 DEL，勿用 KEYS）：
+     ```bash
+     # 先发现实际键前缀（spark-iam:flow:pointer: / neg: / version: 三族 + 行缓存键）
+     redis-cli -h <dev-redis> SCAN 0 MATCH '*flow*' COUNT 200
+     # 按发现的前缀批量 DEL（示例）
+     redis-cli -h <dev-redis> --scan --pattern 'spark-iam:flow:*' | xargs -L 100 redis-cli -h <dev-redis> DEL
+     ```
    - ④ 新构建**正常启动**（无 tool 属性）：`validateAll()` 真正执行，通过即上线；
    - ⑤ 收敛验证：再以 `tool=report` 跑一次，mismatched=0；发布一条新 flow 确认落库 hash 为新算法；
    - ⑥ 运行期观察无 `definitionHashMismatch` 拒绝解析日志。
