@@ -1,4 +1,4 @@
-package com.github.sparkzxl.oauth.administration.oauth.application.service;
+package com.github.sparkzxl.oauth.administration.platform.application.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.cache.redis.RedisOps;
@@ -8,8 +8,8 @@ import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationCacheVO;
-import com.github.sparkzxl.oauth.administration.shared.application.service.ApplicationCacheService;
+import com.github.sparkzxl.oauth.administration.platform.application.model.PlatformCacheVO;
+import com.github.sparkzxl.oauth.administration.platform.application.service.PlatformCacheService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.connection.DataType;
 import org.springframework.data.redis.core.Cursor;
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
  */
 @Slf4j
 @Service
-public class ApplicationCacheServiceImpl implements ApplicationCacheService {
+public class PlatformCacheServiceImpl implements PlatformCacheService {
 
     @Autowired
     private RedisOps redisOps;
@@ -37,8 +37,8 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
      * {@inheritDoc}
      */
     @Override
-    public Page<ApplicationCacheVO> findKeyPage(Integer current, Integer size, String key, String type) {
-        Page<ApplicationCacheVO> page = new Page<>(current, size);
+    public Page<PlatformCacheVO> findKeyPage(Integer current, Integer size, String key, String type) {
+        Page<PlatformCacheVO> page = new Page<>(current, size);
 
         // 参数校验
         if (ObjectUtils.isEmpty(current) || current < 1) {
@@ -160,8 +160,8 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
      * @param keys 缓存键集合
      * @return List<CacheExpireKey>
      */
-    private List<ApplicationCacheVO> fetchCacheExpireKeys(List<String> keys) {
-        List<ApplicationCacheVO> result = new ArrayList<>();
+    private List<PlatformCacheVO> fetchCacheExpireKeys(List<String> keys) {
+        List<PlatformCacheVO> result = new ArrayList<>();
 
         // 批量处理，减少网络开销
         for (String key : keys) {
@@ -171,7 +171,7 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
                 if (ObjectUtils.isEmpty(type)) {
                     type = DataType.NONE;
                 }
-                result.add(new ApplicationCacheVO(key, type.code(), expire, sizeOf(key, type)));
+                result.add(new PlatformCacheVO(key, type.code(), expire, sizeOf(key, type)));
             } catch (Exception e) {
                 log.warn("获取Redis键信息失败, key: {}", key, e);
                 // 单个键获取失败不影响整体结果

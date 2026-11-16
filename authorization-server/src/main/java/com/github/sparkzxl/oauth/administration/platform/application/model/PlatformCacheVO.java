@@ -1,4 +1,4 @@
-package com.github.sparkzxl.oauth.administration.oauth.application.model;
+package com.github.sparkzxl.oauth.administration.platform.application.model;
 
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -24,8 +24,8 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "ApplicationCacheVO", description = "应用缓存 VO")
-public class ApplicationCacheVO implements Serializable {
+@ApiModel(value = "PlatformCacheVO", description = "应用缓存 VO")
+public class PlatformCacheVO implements Serializable {
 
     private static final long serialVersionUID = 1L;
 

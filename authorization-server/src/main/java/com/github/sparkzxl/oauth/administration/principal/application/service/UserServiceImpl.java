@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
+import com.github.sparkzxl.oauth.sharedkernel.common.PhoneNumberUtil;
 import com.github.sparkzxl.oauth.administration.principal.application.model.RBAC0DTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.RBACDTO;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.executor.IRBACExecutor;
@@ -501,6 +502,7 @@ public class UserServiceImpl implements UserService {
         ArgumentAssert.isFalse(count > 0, "用户已存在");
         // 密码策略（泄露黑名单 + 强度，租户策略优先）统一由 PasswordPolicyValidator 校验
         passwordPolicyValidator.checkForUserSave(userSaveDto.getPassword());
+        assertPlainPhoneNumberFormat(userSaveDto.getPhoneNumber());
     }
 
     /**
@@ -625,7 +627,24 @@ public class UserServiceImpl implements UserService {
         if (plan.shouldClear(ProtectedFieldCode.USER_PHONE)) {
             contactUpdates.put(ProtectedFieldCode.USER_PHONE, null);
         }
+        markPhoneUnverifiedOnContactChange(user, plan.shouldWrite(ProtectedFieldCode.USER_PHONE)
+                || plan.shouldClear(ProtectedFieldCode.USER_PHONE));
         return userRepository.updateProfile(user, contactUpdates);
+    }
+
+    /**
+     * 管理端补录/更换/清空手机号后，验证标志不再可信，统一置为未验证。
+     *
+     * <p>verified 语义是「用户本人验证过该号码」；管理员填写的号码未经本人验证，
+     * 沿用旧标志会失真。掩码回传（未变更）不触发。</p>
+     *
+     * @param user 待更新的用户模型
+     * @param phoneContactChanged 本次是否写入或清空了手机号
+     */
+    private void markPhoneUnverifiedOnContactChange(User user, boolean phoneContactChanged) {
+        if (phoneContactChanged) {
+            user.setPhoneNumberVerified(Boolean.FALSE);
+        }
     }
 
     /**
@@ -637,6 +656,22 @@ public class UserServiceImpl implements UserService {
      */
     private void updateCheck(UserUpdateDTO userUpdateDto) {
         ArgumentAssert.notNull(userUpdateDto.getId(), "用户ID不能为空");
+        assertPlainPhoneNumberFormat(userUpdateDto.getPhoneNumber());
+    }
+
+    /**
+     * 校验管理端提交的手机号为明文大陆手机号。
+     *
+     * <p>空值表示不提供/随清空指令删除；含星号视为掩码回传，交由保护写入计划的保留协议判定，
+     * 此处不做格式约束。仅拦截确认为明文但格式非法的值，作为前端校验之后的服务端兜底。</p>
+     *
+     * @param phoneNumber 提交的手机号
+     */
+    private void assertPlainPhoneNumberFormat(String phoneNumber) {
+        if (StringUtils.isBlank(phoneNumber) || phoneNumber.indexOf('*') >= 0) {
+            return;
+        }
+        ArgumentAssert.isTrue(PhoneNumberUtil.isValidMobile(phoneNumber), "手机号格式不正确");
     }
 
     /**
@@ -877,12 +912,15 @@ public class UserServiceImpl implements UserService {
         if (clearFieldCodes.contains(ProtectedFieldCode.USER_EMAIL)) {
             contactUpdates.put(ProtectedFieldCode.USER_EMAIL, null);
         }
+        boolean phoneContactChanged = StringUtils.isNotBlank(user.getPhoneNumber())
+                || clearFieldCodes.contains(ProtectedFieldCode.USER_PHONE);
         if (StringUtils.isNotBlank(user.getPhoneNumber())) {
             contactUpdates.put(ProtectedFieldCode.USER_PHONE, user.getPhoneNumber());
         }
         if (clearFieldCodes.contains(ProtectedFieldCode.USER_PHONE)) {
             contactUpdates.put(ProtectedFieldCode.USER_PHONE, null);
         }
+        markPhoneUnverifiedOnContactChange(user, phoneContactChanged);
         return userRepository.updateProfile(user, contactUpdates);
     }
 

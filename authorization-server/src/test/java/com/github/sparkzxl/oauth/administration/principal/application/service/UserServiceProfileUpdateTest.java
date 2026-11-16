@@ -8,6 +8,7 @@ import java.util.Map;
 import com.github.sparkzxl.oauth.administration.principal.application.service.ExtendedAttributeService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.executor.IRBACExecutor;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.executor.RBACExecutorFactory;
+import com.github.sparkzxl.oauth.administration.principal.application.model.UserSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.PasswordBlockRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.UserRepository;
@@ -15,6 +16,7 @@ import com.github.sparkzxl.oauth.administration.principal.domain.repository.User
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.User;
 import com.github.sparkzxl.oauth.administration.platform.application.service.UserProtectionService;
 import com.github.sparkzxl.oauth.administration.platform.domain.model.ProtectedFieldCode;
+import com.github.sparkzxl.oauth.administration.shared.application.port.CurrentTenantProvider;
 import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
@@ -35,6 +37,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -119,6 +122,108 @@ class UserServiceProfileUpdateTest {
                 .hasMessage("用户信息并发更新失败");
         verifyNoInteractions(attributes, executors);
         verify(repository).getById(42L);
+    }
+
+    @Test
+    void plaintextPhoneWriteMarksContactUnverified() {
+        UserUpdateDTO dto = query();
+        dto.setPhoneNumber("13812345678");
+        when(projections.findFieldCodes("tenant-a", "USER", 42L)).thenReturn(
+                new HashSet<>(Arrays.asList(ProtectedFieldCode.USER_EMAIL, ProtectedFieldCode.USER_PHONE)));
+        ProtectionWritePlan plan = mock(ProtectionWritePlan.class);
+        when(plan.shouldWrite(ProtectedFieldCode.USER_PHONE)).thenReturn(true);
+        when(repository.updateProfile(any(User.class), anyMap())).thenAnswer(invocation -> {
+            User user = invocation.getArgument(0);
+            Map<String, String> contacts = invocation.getArgument(1);
+            // 管理端补录/换号后验证标志不可信：写入明文时必须同时置为未验证
+            assertThat(user.getPhoneNumberVerified()).isFalse();
+            assertThat(contacts).containsEntry(ProtectedFieldCode.USER_PHONE, "13812345678");
+            return true;
+        });
+        stubUpdate(plan);
+
+        assertThat(service.updateById(dto)).isEqualTo(42L);
+    }
+
+    @Test
+    void unchangedMaskedPhoneKeepsVerifiedUntouched() {
+        UserUpdateDTO dto = query();
+        dto.setPhoneNumber("188****0664");
+        when(projections.findFieldCodes("tenant-a", "USER", 42L)).thenReturn(
+                new HashSet<>(Arrays.asList(ProtectedFieldCode.USER_EMAIL, ProtectedFieldCode.USER_PHONE)));
+        ProtectionWritePlan plan = mock(ProtectionWritePlan.class);
+        when(repository.updateProfile(any(User.class), anyMap())).thenAnswer(invocation -> {
+            User user = invocation.getArgument(0);
+            // 掩码回传=未变更，验证标志保持原值（null 不落 SET）
+            assertThat(user.getPhoneNumberVerified()).isNull();
+            return true;
+        });
+        stubUpdate(plan);
+
+        assertThat(service.updateById(dto)).isEqualTo(42L);
+    }
+
+    @Test
+    void bootstrapNewPhoneMarksContactUnverified() {
+        UserUpdateDTO dto = query();
+        dto.setEmail(null);
+        dto.setPhoneNumber("13998887766");
+        dto.setProtectedClearFieldCodes(Collections.emptyList());
+        when(projections.findFieldCodes("tenant-a", "USER", 42L)).thenReturn(Collections.emptySet());
+        when(repository.updateProfile(any(User.class), anyMap())).thenAnswer(invocation -> {
+            User user = invocation.getArgument(0);
+            Map<String, String> contacts = invocation.getArgument(1);
+            assertThat(user.getPhoneNumberVerified()).isFalse();
+            assertThat(contacts).containsEntry(ProtectedFieldCode.USER_PHONE, "13998887766");
+            return true;
+        });
+        when(protection.save(any(User.class), eq("tenant-a"), eq(42L), any())).thenAnswer(invocation -> {
+            ProtectionBusinessMutation<ProtectionSaveCommand, Boolean> mutation = invocation.getArgument(3);
+            return new UserCenterWriteOutcome<>(mutation.execute(mock(ProtectionSaveCommand.class)), Collections.emptyMap());
+        });
+
+        assertThat(service.updateById(dto)).isEqualTo(42L);
+    }
+
+    @Test
+    void updateRejectsMalformedPlaintextPhoneBeforeAnyRead() {
+        UserUpdateDTO dto = query();
+        dto.setPhoneNumber("123456");
+
+        assertThatThrownBy(() -> service.updateById(dto)).hasMessageContaining("手机号格式不正确");
+        verifyNoInteractions(protection);
+        verify(repository, never()).getById(any());
+    }
+
+    @Test
+    void updateAcceptsMaskedAndBlankPhoneShapes() {
+        UserUpdateDTO masked = query();
+        masked.setPhoneNumber("188****0664");
+        when(projections.findFieldCodes("tenant-a", "USER", 42L)).thenReturn(
+                new HashSet<>(Arrays.asList(ProtectedFieldCode.USER_EMAIL, ProtectedFieldCode.USER_PHONE)));
+        when(repository.updateProfile(any(User.class), anyMap())).thenReturn(true);
+        stubUpdate(mock(ProtectionWritePlan.class));
+
+        assertThat(service.updateById(masked)).isEqualTo(42L);
+
+        UserUpdateDTO blank = query();
+        blank.setPhoneNumber(" ");
+        blank.setEmail(null);
+        assertThat(service.updateById(blank)).isEqualTo(42L);
+    }
+
+    @Test
+    void saveRejectsMalformedPlaintextPhone() {
+        CurrentTenantProvider tenants = mock(CurrentTenantProvider.class);
+        when(tenants.currentTenantId()).thenReturn("tenant-a");
+        UserServiceImpl saveService = UserServiceTestSupport.newUserService(repository, attributes,
+                mock(UserRoleRelationRepository.class), mock(PasswordBlockRepository.class),
+                executors, protection, mock(UserProtectionService.class),
+                criteria, tenants, projections);
+        UserSaveDTO dto = new UserSaveDTO().setUsername("new-user").setPhoneNumber("12ab");
+        when(repository.countByTenantIdAndUsername("tenant-a", "new-user")).thenReturn(0L);
+
+        assertThatThrownBy(() -> saveService.save(dto)).hasMessageContaining("手机号格式不正确");
     }
 
     private UserUpdateDTO query() {

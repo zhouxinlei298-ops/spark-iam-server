@@ -39,7 +39,6 @@ public class FlowContentHashToolRunner implements ApplicationRunner {
 
     private final FlowContentHashRecalculationService recalculationService;
     private final TenantInfoRepository tenantInfoRepository;
-    private final com.github.sparkzxl.cache.redis.RedisOps redisOps;
     private final String mode;
     private final String tenants;
 
@@ -53,11 +52,9 @@ public class FlowContentHashToolRunner implements ApplicationRunner {
      */
     public FlowContentHashToolRunner(FlowContentHashRecalculationService recalculationService,
                                      TenantInfoRepository tenantInfoRepository,
-                                     com.github.sparkzxl.cache.redis.RedisOps redisOps,
                                      @Value("${" + FlowContentHashTool.TOOL_PROPERTY + ":report}") String mode,
                                      @Value("${" + FlowContentHashTool.TENANTS_PROPERTY + ":}") String tenants) {
         this.recalculationService = recalculationService;
-        this.redisOps = redisOps;
         this.tenantInfoRepository = tenantInfoRepository;
         this.mode = mode;
         this.tenants = tenants;
@@ -68,7 +65,7 @@ public class FlowContentHashToolRunner implements ApplicationRunner {
      */
     @Override
     public void run(ApplicationArguments args) {
-        new FlowContentHashTool(recalculationService, tenantInfoRepository, redisOps, System.out, System::exit)
+        new FlowContentHashTool(recalculationService, tenantInfoRepository, System.out, System::exit)
                 .run(mode, splitTenants(tenants));
     }
 

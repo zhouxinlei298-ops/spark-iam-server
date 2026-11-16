@@ -277,18 +277,30 @@ fastjson 经 JustAuth 传递进入 classpath，enforcer 会在依赖树层面误
    `flowConfigurationValidator` 在 Bean 创建阶段解析默认 Flow，存量 hash 全量失配时**新版本无法直接启动**（006 退役 action 列时的同款鸡生蛋问题）。正确顺序为「停旧服 → 工具重算 → 启新版」，工具为 `bootstrap/flowhash/FlowContentHashTool`（CommandLineRunner，`-Dapollo.flow.content-hash.tool=report|apply` 激活，激活时 `FlowStartupValidationSkipPostProcessor` 自动跳过启动期校验，跑完自动退出）：
    - ① 停旧版本 spark-iam-server；
    - ② 新构建以 `-Dapollo.flow.content-hash.tool=report` 启动：只读预演，输出全量 mismatched 报告后自动退出（预期 mismatched = 平台默认 + 各租户已发布 flow 总数）；
-   - ③ 新构建以 `-Dapollo.flow.content-hash.tool=apply` 启动：全量重算落库（CAS 条件更新 + 审计内建），**完成自动失效全部旧缓存**（apply 收尾经 `RedisOps.scanUnlink` 清 `spark_authorization:*` 与 `spark-iam:flow:*` 两族——flow 旧 definitionHash 缓存 + 0016 旧包名 Jackson typing 序列化值；集群 SCAN 路由由 Spring 模板处理，无需运维执行 Redis 命令）后自动退出；清缓存失败时退出码 EXIT_INCOMPLETE 提示运维介入；
-   - ④ 新构建**正常启动**（无 tool 属性）：`validateAll()` 真正执行，通过即上线；
+   - ③ 新构建以 `-Dapollo.flow.content-hash.tool=apply` 启动：全量重算落库（CAS 条件更新 + 审计内建）后自动退出；
+   - ③′ **purge 轮**：新构建以 `-Dspark.iam.cache.purge-all=true` 启动——`StaleCachePurgeRunner`（复用 `/admin/application-cache` 对应的 `PlatformCacheService.clearByKey` SCAN+UNLINK 能力，集群路由由 Spring 模板处理，**无需运维执行 Redis 命令**）按配置声明的模式清单一次性失效全部旧缓存后退出。**失效范围由配置声明**（Nacos `redis.yaml` 或启动参数，一处声明、新增缓存族零代码变更）：
+     ```yaml
+     spark:
+       iam:
+         cache:
+           purge-all: true                # 发版窗临时开启，验证通过后移除
+           purge-patterns:                # 需要清理的缓存模式清单
+             - spark_authorization:*      # 0016 旧包名 Jackson typing 序列化值 + 管理面缓存全族
+             - spark-iam:flow:*           # 旧 definitionHash 指针/负/版本/图行缓存
+     ```
+     purge 轮同时跳过启动期校验（`FlowStartupValidationSkipPostProcessor` 的 Tool/Purge 双条件）；patterns 未配置时输出 WARN 直接退出（防误清）；
+   - ④ 新构建**正常启动**（无任何工具属性）：`validateAll()` 真正执行，通过即上线；
+   - ④ 新构建**正常启动**（无任何工具属性）：`validateAll()` 真正执行，通过即上线；
    - ⑤ 收敛验证：再以 `tool=report` 跑一次，mismatched=0；发布一条新 flow 确认落库 hash 为新算法；
    - ⑥ 运行期观察无 `definitionHashMismatch` 拒绝解析日志。
 2. **钉钉社交登录回归（验收 5）**：钉钉（新版 API DINGTALK_V2）登录 → 用户资料提取正常（openId 归一化、unionId 保留、手机号解析）。
 3. **SMS 回归（验收 6）**：发送验证码 + 检查记录 `template_param` 落库正常（server 侧 IamObservabilityConfiguration 等写侧已切 JsonUtils/Jackson；AliYunSmsExecutor 属框架层，回退后维持原样）。
-4. **管理台回归（验收 7）**：用户/组织/菜单/岗位/角色列表回显（customData 回显字段）正常；数据保护目录加载正常（protected-fields.json 解析）。
+4. **管理台回归（验收 7）**：用户/组织/菜单/岗位/角色列表回显（customData 回显字段）正常；数据保护目录加载正常（protected-fields.json 解析）；**缓存管理页（/admin/application-cache，前端 api/cache.ts）分页/删键/模糊清理正常**（后端类已迁 platform 领域、路由未动）。
 5. **telemetry/outbox 回归（验收 8）**：审计 outbox 发布与投递正常（含存量行可读——存量 payload 均为标准 JSON，Jackson 反读无障碍）。
 
 ### 11.4 生产发版单操作项
 
-- **flow content_hash 重算按 11.3-1 停服维护窗口模式执行**（停旧服 → tool=report → tool=apply（收尾自动失效全部旧缓存，含 0016 旧包名序列化值）→ 正常启动 → report 收敛验证）——不能「部署后在线调 apply」（鸡生蛋：validator 启动即炸）；**无需运维执行任何 Redis 命令**（集群 SCAN/UNLINK 由 apply 轮经 Spring 模板自动完成）；
+- **flow content_hash 重算按 11.3-1 停服维护窗口模式执行**（停旧服 → tool=report → tool=apply 纯重算 → **purge 轮失效全部旧缓存** → 正常启动 → report 收敛验证）——不能「部署后在线调 apply」（鸡生蛋：validator 启动即炸）；**缓存失效由 purge 轮经 Spring 模板集群路由完成，无需运维执行任何 Redis 命令**；
 - apollo-iam-server / apollo-platform 消费方无感（Dubbo API 零改动、wire 不变），无需锁步发版；可选重建冒烟；
 - JustAuth 传递 fastjson 由 BOM 钉版 1.2.83 兜底，无需动作；
 - **框架层无变更无需发布**（11.5 回退后 sparkzxl-framework 与 Nexus 既有版本一致），发布物仅 spark-iam（justauth）、spark-data-protection（SDK）、spark-iam-server。
@@ -308,3 +320,15 @@ fastjson 经 JustAuth 传递进入 classpath，enforcer 会在依赖树层面误
 - 验收 1 口径改为三仓（spark-iam-server / spark-iam / spark-data-protection）import 清零；framework 仓 fastjson 存量（23 文件）为终态保留，grep 结果不再要求归零；
 - 发版窗不再包含 framework 发布（与 Nexus 既有版本一致），apollo-workflow 的分支锁步依赖随之消解；
 - work-apollo 全景 fastjson 专项若立项，届时以 phoenix-framework 链为主战场，sparkzxl-framework 侧维持本终态不再列入。**2026-11-15 追加裁决：fastjson 非必要一定废弃，改造仅限 sparkzxl-framework 消费方——work-apollo 全景专项不立项（曾立项 pending 0017 当日取消），work-apollo 链 fastjson 钉 1.2.83 维持现状；本 057 即 fastjson 清理的终点。**
+
+### 11.6 缓存失效入口独立化 + ApplicationCache 家族迁 platform 领域（2026-11-16 用户裁决）
+
+**裁决**：缓存失效是 **0016 包名迁移引发的全局动作**（旧类名 Jackson typing 序列化值遍布 `spark_authorization:*` 全前缀），不属于 flow 重算工具职责——从 FlowContentHashTool 中移除 purge 逻辑（恢复纯重算职责），改为独立的发版窗 purge 启动入口，并复用缓存管理接口能力。
+
+**执行**：
+
+- **ApplicationCache 家族迁移**：`ApplicationCacheController/Service/ServiceImpl/DTO/VO` 从 oauth 领域（`administration/oauth/interfaces|application` + shared 接口）迁至 **platform 领域**（`administration/platform/interfaces|application`），类前缀改为 **`PlatformCache*`**（PlatformCacheController/PlatformCacheService/PlatformCacheServiceImpl/PlatformCacheDTO/PlatformCacheVO，shared 接口定义随之迁出）；**路由保持 `/admin/application-cache` 不变**（spark-user-web `src/api/cache.ts` 在用，前端契约零改动）。
+- **StaleCachePurgeRunner**（platform/application/service）：`ApplicationRunner`，`@ConditionalOnProperty spark.iam.cache.purge-all=true` 激活；复用 `PlatformCacheService.clearByKey`（SCAN+UNLINK，集群路由由 Spring 模板处理）失效 `spark_authorization:*` 与 `spark-iam:flow:*` 两族后 `System.exit(0)`——**无需运维在集群节点执行 Redis 命令**。
+- **FlowStartupValidationSkipPostProcessor 双条件**：`AnyNestedCondition`（`apollo.flow.content-hash.tool` 存在 **或** `spark.iam.cache.purge-all=true`）——purge 轮启动时旧缓存尚在（flow 旧 hash 不匹配会让 validator 启动失败），purge 属性同样跳过启动期校验。
+- **发版流程六步**（§11.3）：停旧服 → tool=report → tool=apply（纯重算）→ **purge 轮** → 正常启动 → report 收敛。
+- **API 坑**：`ConfigurationPhase` 是 `ConfigurationCondition` 的嵌套枚举（Spring 5.3.31 实证 jar 内无顶层类）——`AnyNestedCondition` 构造器参数须写 `ConfigurationCondition.ConfigurationPhase.REGISTER_BEAN`。

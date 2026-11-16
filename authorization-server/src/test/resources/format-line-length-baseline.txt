@@ -94,7 +94,6 @@ authorization-server/com/github/sparkzxl/oauth/administration/oauth/infrastructu
 authorization-server/com/github/sparkzxl/oauth/administration/oauth/infrastructure/repository/ApplicationTokenPolicyRepositoryImpl.java
 authorization-server/com/github/sparkzxl/oauth/administration/oauth/infrastructure/repository/OauthScopeRepositoryImpl.java
 authorization-server/com/github/sparkzxl/oauth/administration/oauth/infrastructure/repository/ScopeClaimMapperRepositoryImpl.java
-authorization-server/com/github/sparkzxl/oauth/administration/oauth/interfaces/ApplicationCacheController.java
 authorization-server/com/github/sparkzxl/oauth/administration/oauth/interfaces/ApplicationClientController.java
 authorization-server/com/github/sparkzxl/oauth/administration/oauth/interfaces/ApplicationClientFlowBindingController.java
 authorization-server/com/github/sparkzxl/oauth/administration/oauth/interfaces/ApplicationClientPolicyController.java

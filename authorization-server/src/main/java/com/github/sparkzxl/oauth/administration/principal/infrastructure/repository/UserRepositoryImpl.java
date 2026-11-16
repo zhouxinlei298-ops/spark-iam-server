@@ -95,6 +95,8 @@ public class UserRepositoryImpl extends SuperCacheServiceImpl<UserMapper, User> 
         update.set(User::getOrganizationId, user.getOrganizationId());
         update.set(User::getVersion, user.getVersion() + 1);
         update.set(user.getPositionStatus() != null, User::getPositionStatus, user.getPositionStatus());
+        // 手机验证标志只在管理端显式变更联系方式时由应用层置定值（false）；平时为 null 不落 SET，维持原值。
+        update.set(user.getPhoneNumberVerified() != null, User::getPhoneNumberVerified, user.getPhoneNumberVerified());
         return update(update);
     }
 

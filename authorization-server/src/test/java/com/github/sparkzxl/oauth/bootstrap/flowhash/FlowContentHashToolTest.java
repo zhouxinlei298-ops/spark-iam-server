@@ -41,10 +41,8 @@ class FlowContentHashToolTest {
     private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
     private final List<Integer> exitCodes = new ArrayList<>();
 
-    private final com.github.sparkzxl.cache.redis.RedisOps redisOps = mock(com.github.sparkzxl.cache.redis.RedisOps.class);
-
     private FlowContentHashTool tool() {
-        return new FlowContentHashTool(recalculationService, tenantInfoRepository, redisOps,
+        return new FlowContentHashTool(recalculationService, tenantInfoRepository,
                 printStream(buffer), exitCodes::add);
     }
 
