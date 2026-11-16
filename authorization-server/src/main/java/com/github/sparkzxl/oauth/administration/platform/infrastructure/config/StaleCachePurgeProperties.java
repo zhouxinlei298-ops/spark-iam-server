@@ -1,5 +1,6 @@
 package com.github.sparkzxl.oauth.administration.platform.infrastructure.config;
 
+import org.springframework.stereotype.Component;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -27,6 +28,7 @@ import java.util.List;
  */
 @Getter
 @Setter
+@Component
 @ConfigurationProperties(prefix = "spark.iam.cache")
 public class StaleCachePurgeProperties {
 
