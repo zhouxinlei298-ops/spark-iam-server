@@ -1,5 +1,6 @@
 package com.github.sparkzxl.oauth.bootstrap.flowhash;
 
+import com.github.sparkzxl.cache.redis.RedisOps;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -56,6 +57,7 @@ public final class FlowContentHashTool {
 
     private final FlowContentHashRecalculationService recalculationService;
     private final TenantInfoRepository tenantInfoRepository;
+    private final RedisOps redisOps;
     private final PrintStream out;
     private final IntConsumer exitHook;
 
@@ -64,15 +66,18 @@ public final class FlowContentHashTool {
      *
      * @param recalculationService 摘要重算服务（与运行期门禁同源）
      * @param tenantInfoRepository 租户仓储，用于枚举全部租户
+     * @param redisOps             Redis 操作封装：apply 完成后一次性失效全部旧缓存（集群 SCAN 路由由模板处理）
      * @param out                  报告输出流
      * @param exitHook             进程退出钩子（测试中可替换）
      */
     public FlowContentHashTool(FlowContentHashRecalculationService recalculationService,
                                TenantInfoRepository tenantInfoRepository,
+                               RedisOps redisOps,
                                PrintStream out,
                                IntConsumer exitHook) {
         this.recalculationService = recalculationService;
         this.tenantInfoRepository = tenantInfoRepository;
+        this.redisOps = redisOps;
         this.out = out;
         this.exitHook = exitHook;
     }
@@ -129,6 +134,10 @@ public final class FlowContentHashTool {
                 out.println("dry run: nothing was written; re-run with mode=" + MODE_APPLY + " to apply");
             }
 
+            if (apply) {
+                purgeStaleCaches();
+            }
+
             int exitCode = apply && remaining > 0 ? EXIT_INCOMPLETE : EXIT_OK;
             exitHook.accept(exitCode);
             return exitCode;
@@ -138,6 +147,24 @@ public final class FlowContentHashTool {
             exitHook.accept(EXIT_INCOMPLETE);
             return EXIT_INCOMPLETE;
         }
+    }
+
+    /**
+     * apply 落库成功后一次性失效全部旧缓存（057）。
+     *
+     * <p>覆盖三类旧缓存：重算只更新 DB 的 content_hash 列，Redis 里的 flow 缓存
+     * （指针 30s / 负 15s / 版本 30min / 图行 60s）仍持旧 definitionHash——版本缓存窗口内
+     * fail-closed 拒解析、图行缓存会让紧随的正常启动校验失败；0016 包根迁移前的
+     * Jackson typing 序列化值（spark_authorization: 全前缀）在新代码下反序列化不可用。</p>
+     *
+     * <p>集群安全：{@code scanUnlink} 经 Spring 模板按节点聚合 SCAN 并异步 UNLINK，
+     * 不需要运维在集群各节点执行 Redis 命令。</p>
+     */
+    private void purgeStaleCaches() {
+        out.println("=== purging stale caches (old package roots + old flow hashes) ===");
+        redisOps.scanUnlink("spark_authorization:*");
+        redisOps.scanUnlink("spark-iam:flow:*");
+        out.println("purge done: spark_authorization:* and spark-iam:flow:* removed");
     }
 
     private void printSummary(String scope, FlowContentHashRecalculationResult result) {

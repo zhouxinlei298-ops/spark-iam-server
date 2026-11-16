@@ -277,14 +277,7 @@ fastjson 经 JustAuth 传递进入 classpath，enforcer 会在依赖树层面误
    `flowConfigurationValidator` 在 Bean 创建阶段解析默认 Flow，存量 hash 全量失配时**新版本无法直接启动**（006 退役 action 列时的同款鸡生蛋问题）。正确顺序为「停旧服 → 工具重算 → 启新版」，工具为 `bootstrap/flowhash/FlowContentHashTool`（CommandLineRunner，`-Dapollo.flow.content-hash.tool=report|apply` 激活，激活时 `FlowStartupValidationSkipPostProcessor` 自动跳过启动期校验，跑完自动退出）：
    - ① 停旧版本 spark-iam-server；
    - ② 新构建以 `-Dapollo.flow.content-hash.tool=report` 启动：只读预演，输出全量 mismatched 报告后自动退出（预期 mismatched = 平台默认 + 各租户已发布 flow 总数）；
-   - ③ 新构建以 `-Dapollo.flow.content-hash.tool=apply` 启动：全量重算落库（CAS 条件更新 + 审计内建）后自动退出；
-   - ③′ **一次性失效 flow 旧缓存**（apply 退出后、④ 正常启动前）：重算只改 DB 的 content_hash 列，Redis 里的 flow 缓存仍持有旧 definitionHash——版本缓存 TTL 30 分钟（窗口内 fail-closed 拒解析）、行缓存 TTL 60 秒，必须显式清理（SCAN+批量 DEL，勿用 KEYS）：
-     ```bash
-     # 先发现实际键前缀（spark-iam:flow:pointer: / neg: / version: 三族 + 行缓存键）
-     redis-cli -h <dev-redis> SCAN 0 MATCH '*flow*' COUNT 200
-     # 按发现的前缀批量 DEL（示例）
-     redis-cli -h <dev-redis> --scan --pattern 'spark-iam:flow:*' | xargs -L 100 redis-cli -h <dev-redis> DEL
-     ```
+   - ③ 新构建以 `-Dapollo.flow.content-hash.tool=apply` 启动：全量重算落库（CAS 条件更新 + 审计内建），**完成自动失效全部旧缓存**（apply 收尾经 `RedisOps.scanUnlink` 清 `spark_authorization:*` 与 `spark-iam:flow:*` 两族——flow 旧 definitionHash 缓存 + 0016 旧包名 Jackson typing 序列化值；集群 SCAN 路由由 Spring 模板处理，无需运维执行 Redis 命令）后自动退出；清缓存失败时退出码 EXIT_INCOMPLETE 提示运维介入；
    - ④ 新构建**正常启动**（无 tool 属性）：`validateAll()` 真正执行，通过即上线；
    - ⑤ 收敛验证：再以 `tool=report` 跑一次，mismatched=0；发布一条新 flow 确认落库 hash 为新算法；
    - ⑥ 运行期观察无 `definitionHashMismatch` 拒绝解析日志。
@@ -295,7 +288,7 @@ fastjson 经 JustAuth 传递进入 classpath，enforcer 会在依赖树层面误
 
 ### 11.4 生产发版单操作项
 
-- **flow content_hash 重算按 11.3-1 停服维护窗口模式执行**（停旧服 → tool=report → tool=apply → 正常启动 → report 收敛验证）——不能「部署后在线调 apply」（鸡生蛋：validator 启动即炸）；
+- **flow content_hash 重算按 11.3-1 停服维护窗口模式执行**（停旧服 → tool=report → tool=apply（收尾自动失效全部旧缓存，含 0016 旧包名序列化值）→ 正常启动 → report 收敛验证）——不能「部署后在线调 apply」（鸡生蛋：validator 启动即炸）；**无需运维执行任何 Redis 命令**（集群 SCAN/UNLINK 由 apply 轮经 Spring 模板自动完成）；
 - apollo-iam-server / apollo-platform 消费方无感（Dubbo API 零改动、wire 不变），无需锁步发版；可选重建冒烟；
 - JustAuth 传递 fastjson 由 BOM 钉版 1.2.83 兜底，无需动作；
 - **框架层无变更无需发布**（11.5 回退后 sparkzxl-framework 与 Nexus 既有版本一致），发布物仅 spark-iam（justauth）、spark-data-protection（SDK）、spark-iam-server。
