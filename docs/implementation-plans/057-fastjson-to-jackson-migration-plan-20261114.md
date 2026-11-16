@@ -271,12 +271,16 @@ fastjson 经 JustAuth 传递进入 classpath，enforcer 会在依赖树层面误
 7. **验收 1 口径**：按 §2 目标 1 原文「import 清零」执行；~~四仓~~ **三仓（11.5 收窄后）** `grep 'import com.alibaba.fastjson'` = 0；全量字面残留均非使用——两仓守卫规则字符串、AdministrationApiPackageMigrationTest 禁用前缀列表（1，守卫配置）、JustAuthRawUserInfoBridge 反射类型字符串（1，API 隔离）。
 8. **环境注记**：本地仓库陈旧 SNAPSHOT jar 曾造成守卫误报与 `iam-redis-spring-boot-autoconfigure` POM invalid 链（M0 store 裁剪后被旧 jar 复活为「新增」）——重装 server/spark-iam/sparkzxl-framework/spark-data-protection 全量制品后消解；spark-iam Boot3 线模块测试需 JDK17（存量口径，与本迁移无关）；framework 子目录单独构建需 `-Dcheckstyle.skip`（suppressions 相对根仓）。
 
-### 11.3 dev 真机演练清单（发版窗执行，agent 已备好操作步骤）
+### 11.3 dev 真机演练清单（发版窗执行；11.3-1 于 2026-11-16 按工具实际机制修正——「部署后调 apply」不可行，见下）
 
-1. **flow content_hash 重算（§5.2，唯一非机械点配套）**：部署含 057 的 spark-iam-server 后——
-   - 调 `FlowContentHashRecalculationService` 重算入口以 `apply=true` 跑全量：首轮 mismatched = 更新数（预期等于全部已发布 flow 数，算法切换全量失配）；
-   - 二轮以 `apply=true` 再跑：mismatched=0 即收敛（CAS+审计内建，并发发布安全）；
-   - 观察运行期无 `definitionHashMismatch` 拒绝解析日志；发布一条新 flow 确认落库 hash 为新算法。
+1. **flow content_hash 重算（§5.2，唯一非机械点配套）——停服维护窗口模式**：
+   `flowConfigurationValidator` 在 Bean 创建阶段解析默认 Flow，存量 hash 全量失配时**新版本无法直接启动**（006 退役 action 列时的同款鸡生蛋问题）。正确顺序为「停旧服 → 工具重算 → 启新版」，工具为 `bootstrap/flowhash/FlowContentHashTool`（CommandLineRunner，`-Dapollo.flow.content-hash.tool=report|apply` 激活，激活时 `FlowStartupValidationSkipPostProcessor` 自动跳过启动期校验，跑完自动退出）：
+   - ① 停旧版本 spark-iam-server；
+   - ② 新构建以 `-Dapollo.flow.content-hash.tool=report` 启动：只读预演，输出全量 mismatched 报告后自动退出（预期 mismatched = 平台默认 + 各租户已发布 flow 总数）；
+   - ③ 新构建以 `-Dapollo.flow.content-hash.tool=apply` 启动：全量重算落库（CAS 条件更新 + 审计内建）后自动退出；
+   - ④ 新构建**正常启动**（无 tool 属性）：`validateAll()` 真正执行，通过即上线；
+   - ⑤ 收敛验证：再以 `tool=report` 跑一次，mismatched=0；发布一条新 flow 确认落库 hash 为新算法；
+   - ⑥ 运行期观察无 `definitionHashMismatch` 拒绝解析日志。
 2. **钉钉社交登录回归（验收 5）**：钉钉（新版 API DINGTALK_V2）登录 → 用户资料提取正常（openId 归一化、unionId 保留、手机号解析）。
 3. **SMS 回归（验收 6）**：发送验证码 + 检查记录 `template_param` 落库正常（server 侧 IamObservabilityConfiguration 等写侧已切 JsonUtils/Jackson；AliYunSmsExecutor 属框架层，回退后维持原样）。
 4. **管理台回归（验收 7）**：用户/组织/菜单/岗位/角色列表回显（customData 回显字段）正常；数据保护目录加载正常（protected-fields.json 解析）。
@@ -284,7 +288,7 @@ fastjson 经 JustAuth 传递进入 classpath，enforcer 会在依赖树层面误
 
 ### 11.4 生产发版单操作项
 
-- 部署后执行「flow content_hash 全量重算」（11.3-1，与 scope 缓存 DEL 清单同级别的发版配套）；
+- **flow content_hash 重算按 11.3-1 停服维护窗口模式执行**（停旧服 → tool=report → tool=apply → 正常启动 → report 收敛验证）——不能「部署后在线调 apply」（鸡生蛋：validator 启动即炸）；
 - apollo-iam-server / apollo-platform 消费方无感（Dubbo API 零改动、wire 不变），无需锁步发版；可选重建冒烟；
 - JustAuth 传递 fastjson 由 BOM 钉版 1.2.83 兜底，无需动作；
 - **框架层无变更无需发布**（11.5 回退后 sparkzxl-framework 与 Nexus 既有版本一致），发布物仅 spark-iam（justauth）、spark-data-protection（SDK）、spark-iam-server。
