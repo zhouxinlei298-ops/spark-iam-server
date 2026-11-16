@@ -52,6 +52,7 @@ import com.github.sparkzxl.oauth.administration.shared.domain.model.bo.RoleInfo;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.bo.StationInfo;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -370,6 +371,9 @@ public class UserAdministrationOperationsDubboImpl implements UserAdministration
         // 扩展属性按键合并：updateExtendedAttribute 只覆盖传入的键，未传键保持原值。
         dto.setCustomData(command.getCustomData() == null
                 ? null : new LinkedHashMap<>(command.getCustomData()));
+        // 显式清空指令透传：与对应命令字段传空配对生效（清列 + 删保护投影）。
+        dto.setProtectedClearFieldCodes(command.getProtectedClearFieldCodes() == null
+                ? null : new ArrayList<>(command.getProtectedClearFieldCodes()));
         return dto;
     }
 

@@ -76,9 +76,8 @@ class UserAdministrationOperationsDubboImplTest {
         List<UserResult> results = operations.listUsers(query);
 
         assertEquals(2, results.size());
-        assertEquals("138****0001", results.get(0).getPhoneNumber());
+        // 契约只保留显式掩码字段：明文命名字段已删除，掩码值只出现在 Masked 字段上。
         assertEquals("138****0001", results.get(0).getPhoneNumberMasked());
-        assertEquals("a***@example.com", results.get(0).getEmail());
         assertEquals("a***@example.com", results.get(0).getEmailMasked());
         ArgumentCaptor<UserDTO> captor = ArgumentCaptor.forClass(UserDTO.class);
         verify(userService, times(1)).list(captor.capture());
