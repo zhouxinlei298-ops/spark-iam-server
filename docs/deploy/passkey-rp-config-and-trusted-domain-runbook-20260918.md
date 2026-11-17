@@ -12,13 +12,13 @@
 | 落地提交 | `apollo-user-center` `feat-passkey` @ 后端提交「部署可信域统一与 Passkey RP 配置落库」；`spark-user-web` `feat-passkey` @ 前端提交「新增 Passkey RP 配置与配置漂移体检入口」 |
 | 适用项目 | `apollo-user-center`、`spark-user-web`（`spark-iam` 只读核对） |
 
-> **2026-10-10 契约更新**：部署地址与可信域现由 `apollo.deployment.browser-origin`、
-> `apollo.deployment.issuer`、`apollo.deployment.internal-base-uri` 和 `DeploymentContract` 统一约束；
+> **2026-10-10 契约更新**：部署地址与可信域现由 `spark.iam.deployment.browser-origin`、
+> `spark.iam.deployment.issuer`、`spark.iam.deployment.internal-base-uri` 和 `DeploymentContract` 统一约束；
 > 启动校验恒为 fail-closed，不再提供 `enforce-at-startup` 降级。下文 §2.1、§6.1 是 2026-09-18 的历史执行记录，
 > 其中出现的旧配置键仅用于追溯，不得作为当前变更模板。当前发布复核和启动观察按本更新口径执行。
 
 本文档只描述可执行步骤与判定标准。执行环境即本项目当前环境：数据库 `apollo_admin`、Nacos namespace
-`998b79c4-8597-47ac-851b-b459f2428ad6`、部署主域 `http://localhost:3000`（`apollo.deployment.browser-origin`）。
+`998b79c4-8597-47ac-851b-b459f2428ad6`、部署主域 `http://localhost:3000`（`spark.iam.deployment.browser-origin`）。
 未在该环境执行前，不得声称迁移、灰度、回滚或真实设备验收已完成；每一步的预检/后验与执行记录都必须归档到发布单。
 若后续出现独立环境（另一套库/Nacos/域名），必须逐环境各跑一遍本 Runbook 并各自归档，结论不跨环境套用。
 
@@ -46,7 +46,7 @@
 | --- | --- | --- |
 | 线上 `grant_types` 分布与 `redirect_uri` 取值 | `SELECT tenant_id, app_id, grant_types, redirect_uri, logout_redirect_uri FROM sys_application_client WHERE is_delete = 0 ORDER BY tenant_id, app_id;` | 明确区分「含 `authorization_code`」与「仅扩展 Grant」；后者即使回调仍是集群内 http 域名也不参与准入校验 |
 | 执行环境 `spark-iam` 版本中 `RegisteredClient.siteDomain` 无消费方 | 只读核对该环境依赖的 `iam-spring-web` / `iam-server` 包与源码（本仓过滤器/端点/策略均不读该属性） | 除字段、builder 与单测外无读取方；否则不得执行 0035 |
-| 执行环境 issuer 实值 | 读 Nacos：`apollo.deployment.browser-origin`、`apollo.deployment.issuer`、`apollo.deployment.internal-base-uri`、`spark-iam.authorization-server.issuer` | `issuer = ${browser-origin}/api`、internal URI 为回环地址、Spark issuer 与 Apollo issuer 逐字相等；不存在旧部署键；不一致先在 Nacos 修正，应用不得带错启动 |
+| 执行环境 issuer 实值 | 读 Nacos：`spark.iam.deployment.browser-origin`、`spark.iam.deployment.issuer`、`spark.iam.deployment.internal-base-uri`、`spark-iam.authorization-server.issuer` | `issuer = ${browser-origin}/api`、internal URI 为回环地址、Spark issuer 与 Apollo issuer 逐字相等；不存在旧部署键；不一致先在 Nacos 修正，应用不得带错启动 |
 
 ### 2.1 本机环境复核记录（2026-09-18，只读）
 
@@ -352,4 +352,4 @@ ORDER BY i.tenant_id;
 
 ## 11. 不在本 Runbook 范围
 
-以下项计划已明确「另立」，执行前需单独评审：https `redirect_uri` 收紧与存量回调字段清理；`spark-iam.oauth2.clients` key 语义化（需改 spark-iam 两套 autoconfigure 并保留旧前缀兼容）。部署内部地址与 BFF 管理地址已于 2026-10-10 收敛为 `apollo.deployment` 契约，不再是本 Runbook 的待另立项。
+以下项计划已明确「另立」，执行前需单独评审：https `redirect_uri` 收紧与存量回调字段清理；`spark-iam.oauth2.clients` key 语义化（需改 spark-iam 两套 autoconfigure 并保留旧前缀兼容）。部署内部地址与 BFF 管理地址已于 2026-10-10 收敛为 `spark.iam.deployment` 契约，不再是本 Runbook 的待另立项。

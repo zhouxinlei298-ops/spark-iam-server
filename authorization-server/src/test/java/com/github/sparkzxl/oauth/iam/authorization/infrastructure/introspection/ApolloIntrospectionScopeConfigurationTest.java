@@ -33,7 +33,7 @@ class ApolloIntrospectionScopeConfigurationTest {
     void registersTenantScopePolicyWhenEnabled() {
         runner()
                 .withPropertyValues(
-                        "iam.introspection.scope.enabled=true")
+                        "spark.iam.introspection.scope.enabled=true")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     assertThat(context).hasSingleBean(TokenIntrospectionScopePolicy.class);

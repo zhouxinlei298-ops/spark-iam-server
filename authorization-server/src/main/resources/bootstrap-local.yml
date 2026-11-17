@@ -7,22 +7,23 @@ nacos:
 loadbalancer:
   zone: local
 # OSS凭据由页面录入并加密入库；根密钥来源由Nacos配置提供。
-apollo:
-  oss:
-    bucket-check:
-      enabled: true
-      poll-interval-ms: 5000
-    publication:
-      enabled: true
-      poll-interval-ms: 5000
-    upload-cleanup:
-      interval-ms: 60000
-    runtime:
-      enabled: true
-      # 与 Nacos spark-user-iam.yaml 的 apollo.oss.runtime.environment 保持一致；
-      # Nacos bootstrap 属性优先级高于本文件，声明 local 不会生效。
-      environment: dev
-      data-id: spark-oss-config.yaml
+spark:
+  iam:
+    oss:
+      bucket-check:
+        enabled: true
+        poll-interval-ms: 5000
+      publication:
+        enabled: true
+        poll-interval-ms: 5000
+      upload-cleanup:
+        interval-ms: 60000
+      runtime:
+        enabled: true
+        # 与 Nacos spark-user-iam.yaml 的 spark.iam.oss.runtime.environment 保持一致；
+        # Nacos bootstrap 属性优先级高于本文件，声明 local 不会生效。
+        environment: dev
+        data-id: spark-oss-config.yaml
 logging:
   file:
     enabled: true

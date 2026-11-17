@@ -48,7 +48,7 @@ SELECT scope_code FROM sys_oauth_scope WHERE scope_code LIKE 'iam.admin%';
 > 2026-11-10 起 `spark-iam.logout-intent.*` 与 `spark-iam.bff.logout-intent-service-token` 已删除：
 > 退出改为标准 OIDC RP-Initiated Logout，Nacos 中残留键不再读取，可在下次发布时清理（见 054 计划）。
 
-另外 `apollo.administration.dubbo-consumer-allowlist`（`enabled` + `allowed-consumers`）已在配置中显式声明（默认 `apollo-iam-server-dubbo`、`apollo-platform-server-dubbo`）；dev 消费方名称不同时按实际调整，漏配会回落到代码默认值。
+另外 `spark.iam.administration.dubbo-consumer-allowlist`（`enabled` + `allowed-consumers`）已在配置中显式声明（默认 `apollo-iam-server-dubbo`、`apollo-platform-server-dubbo`）；dev 消费方名称不同时按实际调整，漏配会回落到代码默认值。
 
 ### 2.4 构建（dev 从源码构建；spark-iam 无 deploy 远端）
 

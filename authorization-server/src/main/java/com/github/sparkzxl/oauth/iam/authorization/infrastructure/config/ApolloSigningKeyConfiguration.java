@@ -21,7 +21,7 @@ import org.springframework.context.annotation.Configuration;
  *
  * <p>两条互斥分支：</p>
  * <ul>
- *   <li>{@code apollo.authorization-server.signing-key.managed.enabled=false}：文件托管的
+ *   <li>{@code spark.iam.authorization-server.signing-key.managed.enabled=false}：文件托管的
  *       {@link ManagedAuthorizationServerJwkProvider} 与 {@link AuthorizationServerJwkSource}；</li>
  *   <li>{@code ...managed.enabled=true}：数据库托管密钥（{@link DatabaseManagedSigningKeyProvider}）与
  *       {@link AuthorizationServerJwkSource}。</li>
@@ -46,9 +46,9 @@ public class ApolloSigningKeyConfiguration {
      * @return 文件托管 JWK 提供器
      */
     @Bean
-    @ConditionalOnExpression("'${spark-iam.authorization-server.key-mode:}'.equals('provided') && !${apollo.authorization-server.signing-key.managed.enabled:false}")
+    @ConditionalOnExpression("'${spark-iam.authorization-server.key-mode:}'.equals('provided') && !${spark.iam.authorization-server.signing-key.managed.enabled:false}")
     public ManagedAuthorizationServerJwkProvider managedAuthorizationServerJwkProvider(
-            @Value("${apollo.authorization-server.signing-key.jwk-set-file}") String jwkSetFile) {
+            @Value("${spark.iam.authorization-server.signing-key.jwk-set-file}") String jwkSetFile) {
         return new FileManagedAuthorizationServerJwkProvider(jwkSetFile);
     }
 
@@ -59,7 +59,7 @@ public class ApolloSigningKeyConfiguration {
      * @return 授权服务器 JWK 源
      */
     @Bean
-    @ConditionalOnExpression("'${spark-iam.authorization-server.key-mode:}'.equals('provided') && !${apollo.authorization-server.signing-key.managed.enabled:false}")
+    @ConditionalOnExpression("'${spark-iam.authorization-server.key-mode:}'.equals('provided') && !${spark.iam.authorization-server.signing-key.managed.enabled:false}")
     public AuthorizationServerJwkSource authorizationServerJwkSource(
             ManagedAuthorizationServerJwkProvider managedAuthorizationServerJwkProvider) {
         return new ManagedAuthorizationServerJwkSource(managedAuthorizationServerJwkProvider);
@@ -74,7 +74,7 @@ public class ApolloSigningKeyConfiguration {
      * @return 数据库托管签名密钥提供器
      */
     @Bean
-    @ConditionalOnExpression("'${spark-iam.authorization-server.key-mode:}'.equals('provided') && ${apollo.authorization-server.signing-key.managed.enabled:false}")
+    @ConditionalOnExpression("'${spark-iam.authorization-server.key-mode:}'.equals('provided') && ${spark.iam.authorization-server.signing-key.managed.enabled:false}")
     public DatabaseManagedSigningKeyProvider databaseManagedSigningKeyProvider(IamSignKeyRepository repository,
                                                                                ManagedSigningKeyProperties properties,
                                                                                IamAuthorizationServerProperties serverProperties) {
@@ -89,7 +89,7 @@ public class ApolloSigningKeyConfiguration {
      * @return 授权服务器 JWK 源
      */
     @Bean
-    @ConditionalOnExpression("'${spark-iam.authorization-server.key-mode:}'.equals('provided') && ${apollo.authorization-server.signing-key.managed.enabled:false}")
+    @ConditionalOnExpression("'${spark-iam.authorization-server.key-mode:}'.equals('provided') && ${spark.iam.authorization-server.signing-key.managed.enabled:false}")
     public AuthorizationServerJwkSource managedDatabaseAuthorizationServerJwkSource(
             DatabaseManagedSigningKeyProvider provider) {
         return new ManagedAuthorizationServerJwkSource(provider);

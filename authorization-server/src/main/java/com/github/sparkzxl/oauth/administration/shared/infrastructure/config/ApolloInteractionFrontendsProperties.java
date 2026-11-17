@@ -18,12 +18,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @Getter
 @Setter
-@ConfigurationProperties(prefix = "apollo.interaction-frontends")
+@ConfigurationProperties(prefix = "spark.iam.interaction-frontends")
 public class ApolloInteractionFrontendsProperties {
 
     /**
      * 未绑定租户或绑定项不可用时使用的默认前端 app-id；必须指向 ACTIVE 登记项，
-     * 且其 origin 通常应等于 {@code apollo.deployment.browser-origin}。
+     * 且其 origin 通常应等于 {@code spark.iam.deployment.browser-origin}。
      */
     private String defaultAppId;
 

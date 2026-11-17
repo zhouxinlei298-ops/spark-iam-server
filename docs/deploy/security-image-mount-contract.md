@@ -73,7 +73,7 @@ protection:
         private-key-file: file:${APOLLO_SECURITY_KEY_DIR}/protection/apollo-protection-signing.key
 ```
 
-容器与 K8s 环境建议启用 `apollo.security.keyring.validate-on-startup: true`：启动期急切加载全部材料并 fail-fast，配合 2026-10-30 起的细分原因码，挂载问题在发布门禁阶段暴露而不是首次业务调用时。
+容器与 K8s 环境建议启用 `spark.iam.security.keyring.validate-on-startup: true`：启动期急切加载全部材料并 fail-fast，配合 2026-10-30 起的细分原因码，挂载问题在发布门禁阶段暴露而不是首次业务调用时。
 
 ## 6. 失败原因对照表（2026-10-30 细分原因码）
 
@@ -93,5 +93,5 @@ protection:
 ## 7. 验收清单
 
 镜像侧：§2 三条验收命令通过。
-部署侧：pod 内 `ls -la /run/apollo-security/keyring` 八个材料齐全、无软链（`find /run/apollo-security -type l` 为空）、属主为应用 UID；以 `--apollo.security.keyring.validate-on-startup=true` 启动成功且日志无 `Security key material source rejected`。
+部署侧：pod 内 `ls -la /run/apollo-security/keyring` 八个材料齐全、无软链（`find /run/apollo-security -type l` 为空）、属主为应用 UID；以 `--spark.iam.security.keyring.validate-on-startup=true` 启动成功且日志无 `Security key material source rejected`。
 材料侧：交付前在源目录跑 `python3 scripts/security/security-materials.py validate --root <受控目录>`。

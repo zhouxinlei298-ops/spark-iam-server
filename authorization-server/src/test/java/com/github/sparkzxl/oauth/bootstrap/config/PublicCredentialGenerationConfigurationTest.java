@@ -22,11 +22,11 @@ class PublicCredentialGenerationConfigurationTest {
 
     @Test
     void enabledRequiresAuthorityAndMalformedSettingFailsStartup() {
-        runner.withPropertyValues("public-account.credential-generation.enabled=true")
+        runner.withPropertyValues("spark.iam.public-account.credential-generation.enabled=true")
                 .run(context -> assertThat(context).hasFailed());
-        runner.withPropertyValues("public-account.credential-generation.enabled=invalid")
+        runner.withPropertyValues("spark.iam.public-account.credential-generation.enabled=invalid")
                 .run(context -> assertThat(context).hasFailed());
-        runner.withPropertyValues("public-account.credential-generation.enabled=true")
+        runner.withPropertyValues("spark.iam.public-account.credential-generation.enabled=true")
                 .withBean(CredentialGenerationLookup.class, () -> (tenant, subject) -> 52L)
                 .run(context -> assertThat(context).hasNotFailed().hasSingleBean(CredentialGenerationValidator.class));
     }

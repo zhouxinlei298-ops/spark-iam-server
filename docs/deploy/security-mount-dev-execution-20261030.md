@@ -75,8 +75,8 @@ volumes:
 
 | 配置项 | 切换后值 | 说明 |
 | --- | --- | --- |
-| `apollo.security.keyring.keys.*.material-ref`（7 项） | `file:${APOLLO_SECURITY_KEY_DIR}/keyring/<purpose>-v1.key` | purpose 与文件名对照见 rollout 文档「统一密钥根目录变量」；**先在 Deployment env / Nacos 删除七个 `APOLLO_*_KEY` 明文变量注入**，避免双源 |
-| `apollo.security.keyring.validate-on-startup` | `true` | 容器环境建议开启；启动期急切加载，**改动需重启生效** |
+| `spark.iam.security.keyring.keys.*.material-ref`（7 项） | `file:${APOLLO_SECURITY_KEY_DIR}/keyring/<purpose>-v1.key` | purpose 与文件名对照见 rollout 文档「统一密钥根目录变量」；**先在 Deployment env / Nacos 删除七个 `APOLLO_*_KEY` 明文变量注入**，避免双源 |
+| `spark.iam.security.keyring.validate-on-startup` | `true` | 容器环境建议开启；启动期急切加载，**改动需重启生效** |
 | `protection.nacos-key-provider.unwrapping-key-file` | `file:${APOLLO_SECURITY_KEY_DIR}/protection/unwrapping-key-v1.bin` | bin 名按 dev 材料实际（历史为 `unwrapping-key-v1-dev.bin`，交付时归一） |
 | `protection.sdk.application.signing.private-key-file` | `file:${APOLLO_SECURITY_KEY_DIR}/protection/apollo-protection-signing.key` | 与现有值仅路径部分变化，key-id 不动 |
 

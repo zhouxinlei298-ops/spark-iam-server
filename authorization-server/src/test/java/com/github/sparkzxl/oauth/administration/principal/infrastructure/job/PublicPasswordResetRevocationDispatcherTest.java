@@ -39,15 +39,15 @@ class PublicPasswordResetRevocationDispatcherTest {
     @Test
     void configurationBindsAndInvalidLimitsCannotConstructDispatcher() {
         Map<String, Object> values = new LinkedHashMap<>();
-        values.put("public-account.revocation.enabled", true);
-        values.put("public-account.revocation.batch-size", 7);
-        values.put("public-account.revocation.poll-delay-millis", 2000);
-        values.put("public-account.revocation.max-attempts", 3);
-        values.put("public-account.revocation.lease-seconds", 30);
-        values.put("public-account.revocation.retry-delay-seconds", 10);
-        values.put("public-account.revocation.transaction-timeout-seconds", 5);
+        values.put("spark.iam.public-account.revocation.enabled", true);
+        values.put("spark.iam.public-account.revocation.batch-size", 7);
+        values.put("spark.iam.public-account.revocation.poll-delay-millis", 2000);
+        values.put("spark.iam.public-account.revocation.max-attempts", 3);
+        values.put("spark.iam.public-account.revocation.lease-seconds", 30);
+        values.put("spark.iam.public-account.revocation.retry-delay-seconds", 10);
+        values.put("spark.iam.public-account.revocation.transaction-timeout-seconds", 5);
         PublicPasswordResetRevocationProperties policy = new Binder(new MapConfigurationPropertySource(values))
-                .bind("public-account.revocation", Bindable.of(PublicPasswordResetRevocationProperties.class)).get();
+                .bind("spark.iam.public-account.revocation", Bindable.of(PublicPasswordResetRevocationProperties.class)).get();
         assertThat(policy.isEnabled()).isTrue();
         assertThat(policy.getBatchSize()).isEqualTo(7);
         assertThat(policy.getPollDelayMillis()).isEqualTo(2000);

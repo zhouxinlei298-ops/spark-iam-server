@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * <p>
- * 内省范围策略装配：默认不生效，{@code iam.introspection.scope.enabled=true} 时才注册策略 Bean。
+ * 内省范围策略装配：默认不生效，{@code spark.iam.introspection.scope.enabled=true} 时才注册策略 Bean。
  * </p>
  *
  * <p>框架自动配置以 {@code ObjectProvider<TokenIntrospectionScopePolicy>} 注入本 Bean；没有它时
@@ -36,7 +36,7 @@ public class ApolloIntrospectionScopeConfiguration {
      * @return 跨客户端内省限流器
      */
     @Bean
-    @ConditionalOnProperty(prefix = "iam.introspection.scope", name = "enabled", havingValue = "true")
+    @ConditionalOnProperty(prefix = "spark.iam.introspection.scope", name = "enabled", havingValue = "true")
     public ApolloIntrospectionRateLimiter apolloIntrospectionRateLimiter(
             RedisOps redisOps, ApolloIntrospectionScopeProperties properties) {
         return new RedisApolloIntrospectionRateLimiter(redisOps, properties);
@@ -52,7 +52,7 @@ public class ApolloIntrospectionScopeConfiguration {
      * @return 宿主范围化内省策略
      */
     @Bean
-    @ConditionalOnProperty(prefix = "iam.introspection.scope", name = "enabled", havingValue = "true")
+    @ConditionalOnProperty(prefix = "spark.iam.introspection.scope", name = "enabled", havingValue = "true")
     public TokenIntrospectionScopePolicy apolloTenantIntrospectionScopePolicy(
             RegisteredClientRepository registeredClientRepository,
             ApolloIntrospectionScopeProperties properties,
@@ -72,7 +72,7 @@ public class ApolloIntrospectionScopeConfiguration {
      * @return 内省扩展字段贡献实现
      */
     @Bean
-    @ConditionalOnProperty(prefix = "iam.introspection.scope", name = "enabled", havingValue = "true")
+    @ConditionalOnProperty(prefix = "spark.iam.introspection.scope", name = "enabled", havingValue = "true")
     public TokenIntrospectionFieldContributor apolloIntrospectionFieldContributor(
             RegisteredClientRepository registeredClientRepository,
             ApolloIntrospectionScopeProperties properties,

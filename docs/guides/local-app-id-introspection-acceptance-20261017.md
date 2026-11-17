@@ -14,7 +14,7 @@
 
 ## 本地 Nacos 变更
 
-- `spark-iam-server.yaml` 新增 `iam.introspection.scope`：
+- `spark-iam-server.yaml` 新增 `spark.iam.introspection.scope`：
 
 ```yaml
 iam:

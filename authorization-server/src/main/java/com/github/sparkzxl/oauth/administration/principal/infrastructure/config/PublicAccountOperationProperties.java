@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  */
 @Data
 @Component
-@ConfigurationProperties(prefix = "public-account.operation")
+@ConfigurationProperties(prefix = "spark.iam.public-account.operation")
 public class PublicAccountOperationProperties {
     /** 独立预留与业务事务均使用此超时；允许范围 1–60 秒。 */
     private int transactionTimeoutSeconds = 15;

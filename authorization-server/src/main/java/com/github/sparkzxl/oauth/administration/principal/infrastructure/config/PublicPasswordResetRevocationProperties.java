@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  */
 @Data
 @Component
-@ConfigurationProperties(prefix = "public-account.revocation")
+@ConfigurationProperties(prefix = "spark.iam.public-account.revocation")
 public class PublicPasswordResetRevocationProperties {
     private boolean enabled;
     private int maxAttempts = 5;

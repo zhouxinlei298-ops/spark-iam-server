@@ -157,7 +157,7 @@ public class NacosSocialLoginSecretStore implements SocialLoginSecretStore {
         String prefix = properties.getDataIdPrefix();
         if (prefix == null || prefix.isEmpty()) {
             throw new IllegalStateException(
-                    "apollo.social-login.secret-store.nacos.data-id-prefix must not be empty");
+                    "spark.iam.social-login.secret-store.nacos.data-id-prefix must not be empty");
         }
         return prefix.endsWith("-") ? prefix : prefix + "-";
     }

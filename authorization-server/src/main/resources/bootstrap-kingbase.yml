@@ -17,17 +17,18 @@ spring:
       config:
         prefix: spark-iam-server-kingbase
 # OSS凭据由页面录入并加密入库；根密钥来源由Nacos配置提供。
-apollo:
-  oss:
-    bucket-check:
-      enabled: true
-      poll-interval-ms: 5000
-    publication:
-      enabled: true
-      poll-interval-ms: 5000
-    upload-cleanup:
-      interval-ms: 60000
-    runtime:
+spark:
+  iam:
+    oss:
+      bucket-check:
+        enabled: true
+        poll-interval-ms: 5000
+      publication:
+        enabled: true
+        poll-interval-ms: 5000
+      upload-cleanup:
+        interval-ms: 60000
+      runtime:
       # 演练期关闭 OSS 运行时：快照凭据在金仓上的读取失败被安全口径吞掉（仅 CREDENTIAL_DATABASE_READ_FAILED），
       # 根因待专项排查；文件操作在演练环境不可用，业务库链路不受影响。
       enabled: false

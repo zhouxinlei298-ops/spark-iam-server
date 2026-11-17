@@ -91,7 +91,7 @@ JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home \
 ## 密码重置撤销执行内核（2026-10-19）
 
 - 新增单条待办执行内核：短事务 CAS 认领，事务外调用撤销端口，再以认领版本及有效租约确认；支持失败退避、过期认领恢复及次数耗尽后 FAILED。数据库认领版本只保护待办状态，不能替代外部凭据隔离。
-- `public-account.revocation` 集中绑定配置，默认关闭；唯一生产撤销适配仍不可用。关闭或适配不可用时不访问待办数据库、不消耗尝试次数。尚无自动扫描、调度或 FAILED 重放入口，未接入公开 resetComplete。
+- `spark.iam.public-account.revocation` 集中绑定配置，默认关闭；唯一生产撤销适配仍不可用。关闭或适配不可用时不访问待办数据库、不消耗尝试次数。尚无自动扫描、调度或 FAILED 重放入口，未接入公开 resetComplete。
 - 新增 v2 双方言 0003 增量脚本，保留既有 0002；真实 MySQL 8.4.11、PostgreSQL 17.6 验证表注释及 13/13 字段注释完整。共享故障矩阵覆盖退避耗尽、并发竞争、过期执行者隔离、最后一次执行崩溃和迟到返回；撤销端口调用位于数据库事务外。
 - 合并检查 **133 项，0 failure/error/skip**，日志 `/tmp/public-account-revocation-dispatch-final.log`，包含真实 Redis、双库事务/并发、注册流程与架构检查。随后补充“撤销成功但数据库确认丢失”的双库检查 **2 项，0 failure/error/skip**，日志 `/tmp/public-account-revocation-ack-loss.log`：过期后重试使用稳定操作键，受控幂等替身仅产生一次效果。两次检查分别报告，不累计为单次测试结果；替身不能证明实际 SSO/Token 撤销已具备幂等或版本隔离。
 - 真正版本感知撤销适配、凭据覆盖范围及最长延迟仍未完成；超时约束由后续真实适配兑现，内核不通过取消线程假定外部副作用已停止。真实投递保持关闭，未提交、推送、部署或执行目标环境迁移。
@@ -206,14 +206,14 @@ JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home \
 
 - 用户确认本次实际资源服务器覆盖范围仅为 `spark-iam-server`。宿主原始密码验证从同一 `User` 读取密码哈希和独立世代，受保护资料投影晚于重置提交时不能把旧证明升级为新世代；CA assurance 复制和 `AuthenticatedIdentitySnapshotMapper` 保留 typed 世代，旧快照缺失世代保持 NULL，不从自定义属性或资料行版本推导。
 - 管理面新增稳定 `CredentialGenerationQuery` 与显式租户/主体、停用/删除排除的专用 Mapper 投影。查询关闭 MyBatis 二级缓存并刷新一级缓存，Spring `NOT_SUPPORTED` 挂起外层事务，隔离双库验证外层 REPEATABLE READ 仍见 51 时能在重置提交后在线读到 52。数据源主库可见性、连接/语句超时和目标部署拓扑仍需运行时验收。
-- 框架 `UserInfoService` 在资料转换前执行可选在线校验，Boot2/Boot3 默认装配注入 Validator；宿主 `/admin/**` Bearer 在绑定管理上下文前执行同一校验。宿主 `public-account.credential-generation.enabled` 默认关闭，显式开启才注册严格 Validator，缺少权威 Lookup 或配置非法均启动失败。测试覆盖同一条仍 active 的 Access Token 在世代递增后 403、旧/缺失/未来世代拒绝、存储异常传播且不绑定上下文。
+- 框架 `UserInfoService` 在资料转换前执行可选在线校验，Boot2/Boot3 默认装配注入 Validator；宿主 `/admin/**` Bearer 在绑定管理上下文前执行同一校验。宿主 `spark.iam.public-account.credential-generation.enabled` 默认关闭，显式开启才注册严格 Validator，缺少权威 Lookup 或配置非法均启动失败。测试覆盖同一条仍 active 的 Access Token 在世代递增后 403、旧/缺失/未来世代拒绝、存储异常传播且不绑定上下文。
 - 源码联动验证 **213 项、0 失败、0 错误、0 跳过**（`/tmp/public-generation-online-verified.log`），其中宿主 165 项、框架 48 项，包含 Boot2 自动装配、双库操作矩阵、CA、快照、架构与迁移清单。随后真实重置提交专项 **113 项、0 失败、0 错误、0 跳过**（`/tmp/public-generation-immediate-final.log`）：提交前世代 51 在线通过，提交后同一身份立即失败；MySQL/PostgreSQL 各 28 项操作矩阵。Boot3 专项 **34 项、0 失败、0 错误、0 跳过**（`/tmp/public-generation-userinfo-boot3-final.log`）。重叠用例不累计作为总覆盖结论。
 - 宿主新增默认不激活的 `local-framework-source` Maven profile；`scripts/security/verify-credential-generation-source.sh` 通过该 profile 同时解析两个仓库源码，不安装、发布框架，不改变默认依赖解析。单独旧缓存构建不能替代该源码联动验证，profile 编译已通过（`/tmp/public-generation-profile-verify.log`）。新增宿主配置类进入 configuration 基线，未放宽架构阈值。JDK 8 AST 针对新增宿主生产方法检查 `CHECKED=35 INVALID=0`；框架自动配置类存在既有 Javadoc 债务，本次只补齐触及的 UserInfo 和装配方法说明。
 - 本检查点仍未修改目标配置、执行 0004 迁移或启用真实投递/撤销。公开恢复响应仍为 `PASSWORD_RESET_PENDING / WAIT_FOR_REVOCATION`，不能报告全量撤销完成；替代 SSO、令牌服务、UserInfo Bean、资源入口及部署拓扑须逐一确认。未提交、推送、部署或操作远程数据库。
 
 ## 在线世代撤销完成与公开终态（2026-10-20）
 
-- 新增 `@Primary` 的在线世代撤销适配：只有严格 Validator Bean 已装配时 `available()` 才为 true。执行时在线读取权威世代，确认其已达到原待办固定目标；存储故障、主体缺失或世代未达到目标均异常重试，不删除下游状态或宣称完成。默认仍为不可用，`public-account.revocation.enabled` 也需单独显式开启。
+- 新增 `@Primary` 的在线世代撤销适配：只有严格 Validator Bean 已装配时 `available()` 才为 true。执行时在线读取权威世代，确认其已达到原待办固定目标；存储故障、主体缺失或世代未达到目标均异常重试，不删除下游状态或宣称完成。默认仍为不可用，`spark.iam.public-account.revocation.enabled` 也需单独显式开启。
 - 撤销待办新增最小状态投影；浏览器恢复仅在操作结果已提交且待办为 PENDING/RETRY/PROCESSING 时返回 `PASSWORD_RESET_PENDING / WAIT_FOR_REVOCATION`，仅在 COMPLETED 时返回 `PASSWORD_RESET_COMPLETED / LOGIN`。FAILED、历史空世代或记录缺失统一 503，不暴露内部分类；完成响应不发放新的写入许可，LOGIN 仅表示可重新认证。
 - 真实双库专项 **81 项、0 失败、0 错误、0 跳过**（`/tmp/public-generation-completion-final.log`）。矩阵覆盖重置提交前世代 51 在线通过、提交后旧身份立即拒绝；在线适配确认世代 52 后待办转 COMPLETED；恢复入口 PENDING、COMPLETED、FAILED 与存储故障语义；MySQL/PostgreSQL 各 28 项操作矩阵。未执行目标迁移或修改运行时开关。控制器、架构与生产装配专项 **57 项、0 失败、0 错误、0 跳过**（`/tmp/public-generation-completion-contracts.log`），未放宽债务阈值。新增终态生产方法 JDK 8 AST 检查 `CHECKED=13 INVALID=0`（`/tmp/public-generation-final-javadoc.log`）。
 
@@ -228,14 +228,14 @@ JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home \
 - 在 `feat/public-registration-security@7940abd` 的大未提交工作区上继续验证；开始时 133 个变更/未跟踪项保留，未 reset/clean/stash。local Profile 经本机 Nacos `127.0.0.1:8848` 的 `spark-iam-server.yaml` 解析为 MySQL `127.0.0.1:3306/apollo_dev_iam`；共享 Redis 为 `127.0.0.1:6379` database `4`。三个 local 配置 dataId 均无 `public-account` 键，凭据未回显。
 - 该本地库此前未建 `sys_public_account_operation` / `sys_public_password_reset_revocation`，也无 generation 列。已按顺序执行 MySQL `v2/0001–0004`。执行后确认：操作表 InnoDB 且 13/13 列有中文注释；撤销表 InnoDB 且 14/14 列有中文注释；用户列为 `BIGINT NOT NULL DEFAULT 1` 并约束 `> 0`；待办列为 `BIGINT NULL DEFAULT NULL` 并约束 `IS NULL OR > 0`；2 个用户世代均为 1，撤销待办为 0 行，历史空世代未被回填。非法世代 `0` 被 MySQL check 拒绝，探针未保留数据。
 - 复用现有隔离双库矩阵：MySQL/PostgreSQL 共 **70 项、0 失败、0 错误、0 跳过**（`/tmp/spark-public-local-current-matrix.log`），覆盖 0001–0004 语义、版本 3→4、世代 51→52、旧身份立即拒绝、`PENDING → COMPLETED`、失败关闭与事务回滚。在线世代/JWT 消费专项框架与宿主共 **48 项、0 失败、0 错误、0 跳过**（`/tmp/spark-public-local-current-online.log`），覆盖默认不装配、显式开启必须有权威 Lookup、权威读取不缓存/不降级和 Token/UserInfo/Introspection/SSO 消费。
-- JDK 8 `local-framework-source` 源码联动 package 成功（58.428 秒）；未安装或发布框架 SNAPSHOT。local 进程固定 `APOLLO_SECURITY_KEY_DIR=/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark-iam-server/security`。默认 local 启动约 55 秒，Tomcat 8701 可用并完成本机 Nacos 注册/停止反注册；`/master/registration/policy` HTTP 200 且 `deliveryAvailable=false`。另用命令行临时覆盖 `public-account.credential-generation.enabled=true`、`public-account.revocation.enabled=false` 验证 local 启动，不修改 Nacos 或文件配置。
+- JDK 8 `local-framework-source` 源码联动 package 成功（58.428 秒）；未安装或发布框架 SNAPSHOT。local 进程固定 `APOLLO_SECURITY_KEY_DIR=/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark-iam-server/security`。默认 local 启动约 55 秒，Tomcat 8701 可用并完成本机 Nacos 注册/停止反注册；`/master/registration/policy` HTTP 200 且 `deliveryAvailable=false`。另用命令行临时覆盖 `spark.iam.public-account.credential-generation.enabled=true`、`spark.iam.public-account.revocation.enabled=false` 验证 local 启动，不修改 Nacos 或文件配置。
 - 管理面新增 MVC handler 链路回归：同一 active bearer 在权威世代 51 时进入 controller 并返回 200；权威读取变为 52 后，同一 token 立即返回 403，controller 仍只执行一次，OAuth 上下文未绑定。`IamAdminBearerInterceptorTest` 当前 **34 项、0 失败、0 错误、0 跳过**（`/tmp/spark-iam-admin-generation-http.log`）。该测试覆盖 MVC handler/interceptor 顺序，尚不替代真实端口、代理、完整 OAuth 签发或浏览器端到端。
 - 本节仅代表本地库、local 进程和本地测试；不是目标环境迁移、启动、配置或安全验收。真实投递、真实撤销执行、公开浏览器端到端、真实端口 JWT 请求复核、容量和下游资源服务器接入仍未验收。
 
 ## 真实端口 JWT 世代拒绝探针（2026-10-20）
 
 - 在前节同一 `7940abd` 本地工作区继续，仅新增临时探针并探针后删除。临时探针首次误用框架默认 Redis key prefix，导致真实应用读取不到授权；已确认 local 配置的 `spark-iam.redis.key-prefix` 后改用应用同前缀，并先清理默认前缀探针数据。涉及 `local-framework-source` 的编译与 seed/cleanup 探针均成功；未安装或发布框架 SNAPSHOT。
-- 用命令行临时开启 `public-account.credential-generation.enabled=true`、关闭 `public-account.revocation.enabled=false` 启动 local 进程，真实 Tomcat `127.0.0.1:8701` 接受 `/admin/personal/info` 请求。选择一个本地启用用户生成一次性 Redis 授权；世代原始值 1 时首次真实 Bearer 请求返回 HTTP 200。
+- 用命令行临时开启 `spark.iam.public-account.credential-generation.enabled=true`、关闭 `spark.iam.public-account.revocation.enabled=false` 启动 local 进程，真实 Tomcat `127.0.0.1:8701` 接受 `/admin/personal/info` 请求。选择一个本地启用用户生成一次性 Redis 授权；世代原始值 1 时首次真实 Bearer 请求返回 HTTP 200。
 - 通过本地 MySQL 将该用户权威世代从 1 临时更新为 2，更新行数为 1；同一 bearer 在真实端口立即返回 HTTP 403。随后无条件恢复权威世代为 1，恢复校验为 true，同一 bearer 再次返回 HTTP 200。验证证据不含数据库/Redis 凭据或 bearer token；但一次诊断开启 DEBUG 时终端回显了本地探针内部主体与显示名，应用日志缓冲已清空。未删除用户或业务数据。
 - 正确前缀 seed 与 cleanup 临时测试各 **1 项、0 失败、0 错误、0 跳过**（`/tmp/spark-public-realport-http.log`）。探针完成后删除一次性 Redis 授权、token 文件、临时 Nacos/Sentinel/user-home 日志和临时 Java 文件；local 进程已停止，`git status --porcelain | wc -l` 回到 133，`git diff --check` 通过。
 - 本节仍是本地现场证据：只复核真实端口上的 MVC 前置 JWT/世代拒绝与恢复，不表示完整 OAuth 签发、浏览器密码重置、真实撤销执行、代理链路或目标环境验收。
@@ -324,7 +324,7 @@ JDK 8、离线 `local-framework-source`，显式开启 E2E 后 **2 项、0 失�
 本检查点只覆盖本机 local 运行与页面回归；不扩展实现范围，不代表生产、HTTPS/反向代理、多实例或目标环境验收。本轮没有修改 Nacos、没有提交、推送、发布或操作开发/生产环境；也不回显密码、token、Cookie 或密钥。
 
 - 环境与启动：`authorization-server` 使用 Zulu JDK 8、`local` profile、本机 Nacos namespace `998b79c4-8597-47ac-851b-b459f2428ad6` / `DEFAULT_GROUP`，启动目录显式注入 `APOLLO_SECURITY_KEY_DIR=/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark-iam-server/security`。进程于 09:05:57 在 8701 就绪；DB、Redis、Nacos discovery/config 健康。
-- 配置加载证据：`/master/registration/policy` 返回 HTTP 200 且 `deliveryAvailable=false`；`POST /master/registration/start` 携带 `Origin: http://localhost:3000` 时通过公开 HTTP 过滤器进入业务校验并返回 HTTP 400，改用 `http://localhost:5174` 时在过滤器边界返回 HTTP 403。该差异证明本机配置中的 `public-account.http.allowed-origins` 已被当前进程实际加载并参与精确 Origin 判定。
+- 配置加载证据：`/master/registration/policy` 返回 HTTP 200 且 `deliveryAvailable=false`；`POST /master/registration/start` 携带 `Origin: http://localhost:3000` 时通过公开 HTTP 过滤器进入业务校验并返回 HTTP 400，改用 `http://localhost:5174` 时在过滤器边界返回 HTTP 403。该差异证明本机配置中的 `spark.iam.public-account.http.allowed-origins` 已被当前进程实际加载并参与精确 Origin 判定。
 - 后端定向回归：`PublicAccountBrowserAccessTest`、`PublicAccountHttpFilterTest`、`PublicRegistrationControllerTest`、`PublicRegistrationControllerLayeringTest` 共 42 项，0 失败、0 错误、0 跳过。SparkIAM framework 的页面解析/Flow redirect 新增回归共 5 项通过，修复后的 `iam-web-core` SNAPSHOT 已安装到本机 Maven 仓库供宿主启动使用。
 - 前端回归：`oauth-interaction.spec.ts` 20 项通过；`vue-tsc` 通过；生产构建成功并重建本机 Nginx 绑定的 `spark-user-web/dist`。本机 3000 Nginx 继续通过 `/api` 代理到 8701。
 - 浏览器页面回归：`http://localhost:3000/tenant/master/auth/register` 正常渲染注册策略、密码满足状态与条款控件；在两次密码不一致时展示“两次输入的密码不一致”，未产生后端注册写入。以 `master` 客户端和 S256 PKCE 发起本机 `/api/oauth/authorize` 后，受控 303 进入 `/tenant/master/auth/login`，登录页账号/密码输入与注册入口均可见。
@@ -366,7 +366,7 @@ JDK 8、离线 `local-framework-source`，显式开启 E2E 后定向新用例 **
 
 ## 基础密码注册闭环检查（2026-10-20）
 
-按用户确认的简化边界接入 `tenant_login_policy` 中的密码注册：policy 不再隐藏 password；start 仅接受策略内且运行时可用的 password/email；password 流程初始动作固定 COMPLETE。状态存储新增密码专用 PROCESSING CAS，不读取验证码键；发码入口只允许 EMAIL。注册重名返回明确 `USERNAME_EXISTS/用户名已存在`；同流程已提交结果先读操作记录，不因账号已存在改写历史。匿名 Cookie 按 `apollo.deployment.browser-origin` 的 HTTPS scheme 派生：HTTPS 继续使用 `__Host-public-account` + Secure，HTTP 内网使用 `public-account` 且不带 Secure。未新增邮件、图形验证码、外部挑战、新中间件或新配置模型；密码重置仍不启用。
+按用户确认的简化边界接入 `tenant_login_policy` 中的密码注册：policy 不再隐藏 password；start 仅接受策略内且运行时可用的 password/email；password 流程初始动作固定 COMPLETE。状态存储新增密码专用 PROCESSING CAS，不读取验证码键；发码入口只允许 EMAIL。注册重名返回明确 `USERNAME_EXISTS/用户名已存在`；同流程已提交结果先读操作记录，不因账号已存在改写历史。匿名 Cookie 按 `spark.iam.deployment.browser-origin` 的 HTTPS scheme 派生：HTTPS 继续使用 `__Host-public-account` + Secure，HTTP 内网使用 `public-account` 且不带 Secure。未新增邮件、图形验证码、外部挑战、新中间件或新配置模型；密码重置仍不启用。
 
 第一轮定向回归 57 项通过（13 项显式门控 Redis 跳过）；公开账号相关回归 157 项通过（89 项显式门控 Redis/MySQL/PostgreSQL 跳过）。随后使用本机一次性隔离 Redis 8.6.1（loopback 随机端口、禁用持久化、验证后停止移除）执行真实 Redis 状态矩阵 **17 项、0 失败、0 错误、0 跳过，BUILD SUCCESS**，日志 `/tmp/public-registration-password-redis.log`。真实 Redis 覆盖密码流程初始 COMPLETE、错误标识拒绝、发码方式限定 EMAIL、一次进入 PROCESSING、改请求拒绝和同请求重放保留。该证据不宣称浏览器、HTTPS/NGINX、Redis Cluster、目标数据库、生产部署或目标环境验收。
 
@@ -389,7 +389,7 @@ JDK 8、离线 `local-framework-source`，显式开启 E2E 后定向新用例 **
 ## OAuth 授权过期恢复页面重定向本地验证（2026-10-20）
 
 - 本项验证限定本机 Chrome、本机 NGINX、本机 MySQL/Redis/Nacos 和本机 SparkIAM Server，不属于目标环境或生产验收。修复涉及 `spark-iam/iam-web-core` 的 Flow 页面解析与 REDIRECT 渲染，以及宿主 `TenantInteractionPageUrlResolver` 将 `authentication` 扩展挑战映射到租户登录页；相关 Java 定向回归和 BFF 回归已在当日完成。
-- 本地服务使用 `authorization-server/target/spark-iam-server.jar`（22:44 构建）和 `mybatis,knife4j,local` profile。公开注册入口初始因 `public-account.http.allowed-origins` 为空拒绝 `http://localhost:3000`；本次只在本地启动参数补充 `--public-account.http.allowed-origins=http://localhost:3000`，没有改 Nacos、共享配置或代码绕过安全检查。健康检查仍因本地 OSS runtime 缺快照为 `OUT_OF_SERVICE`，DB/Redis/Nacos 为 `UP`。
+- 本地服务使用 `authorization-server/target/spark-iam-server.jar`（22:44 构建）和 `mybatis,knife4j,local` profile。公开注册入口初始因 `spark.iam.public-account.http.allowed-origins` 为空拒绝 `http://localhost:3000`；本次只在本地启动参数补充 `--spark.iam.public-account.http.allowed-origins=http://localhost:3000`，没有改 Nacos、共享配置或代码绕过安全检查。健康检查仍因本地 OSS runtime 缺快照为 `OUT_OF_SERVICE`，DB/Redis/Nacos 为 `UP`。
 - 通过真实 Chrome 从 `/api/bff/login` 进入新的授权请求，在注册页创建一次性本地账号 `browser_fix_recovery_20261020_421a0a`，返回登录后完成密码登录并到达 consent。凭据只保存在 `/tmp` 下 mode 600 文件，未回显密码。
 - consent 页等待超过页面提示的 120 秒后提交。后端记录旧 `_HWmuth...` interaction 的 resume 返回 `400/not_found`，BFF callback 识别 `authentication_unavailable` 后重启授权并重新推送 PAR。NGINX 随后在 15:05:28 对顶层 `/api/oauth/authorize` 返回 `302`；浏览器实际到达新 `1B47or...` interaction 的 `登录 - Authora` 页面，没有再收到原始 `type=authentication` Flow JSON。
 - 恢复后的新 interaction 完成密码登录并展示 consent；提交授权后 `/api/bff/callback` 返回 `303`，Chrome 最终进入 `首页 - Authora` 并展示该临时账号的工作台，证明恢复后的登录、授权、回调和 BFF 会话链路可用。
@@ -400,15 +400,15 @@ JDK 8、离线 `local-framework-source`，显式开启 E2E 后定向新用例 **
 - 本地 `spark-iam` 框架 master 工作区干净（HEAD `ea31af26`），以 JDK 21 `mvn clean install -DskipTests` 全部 64 模块 BUILD SUCCESS，本地仓库 `0.1.0-SNAPSHOT` 刷新到框架 HEAD，关闭此前「宿主解析依赖尚未升级到框架本地新代码」检查点。
 - 宿主以 JDK 8 执行 `mvn -pl authorization-server -am clean package`：编译通过，共 **1974 项测试、6 失败、0 错误、108 跳过**。凭据世代相关定向测试全部通过：`AdministrationCredentialGenerationQueryTest`、`OnlineGenerationPublicPasswordResetCredentialRevokerTest`、`PublicCredentialGenerationConfigurationTest`、`PublicPasswordResetCommitServiceTest` 均为 0 失败。
 - 同轮复核确认 2026-10-20「下一检查点」所列代码缺口已全部闭环：`selectCredentialVerificationSubject` 投影为 `select("*")`，原始密码验证经 `AuthenticatedIdentitySnapshotFactory`/`AuthenticatedIdentitySnapshotMapper` 携带 `credentialGeneration`；遗留扩展密码 Grant 与 CA Grant 重建身份均透传原世代（`withCaAssurance` 显式传递）；在线权威读取与在线世代撤销适配已有；改密提交按 `generation <= 1` 拒绝历史空世代完成记录。用户表 `credential_generation` 保持 `NEVER` 插入/更新策略。
-- 全量测试暴露 **6 项架构基线漂移，均为 2026-10-19 之后已提交功能未回填基线的存量问题，与本次框架刷新无关**（基线上次更新为 2026-10-18 `b0b5196`）：`PhaseZero` 缺 `sys_public_account_operation`、`sys_public_password_reset_revocation` 两表；`ConfigurationBinding` 新增 `apollo.data-sms` 配置类、移除 `StartConfig`、`ApolloOssProperties` 字段变化；`ControllerRouteBaseline` 的 `UserController` 新增 `/page/management` 与 `/page/rbac`；`CrossDomainPersistence` 新增 OSS 删除 Provisioner 1 条跨域依赖；`DomainLayerDependency` 净增约 27 条边（端口化与 SMS/RBAC 重排）；`RuntimeAdministrationSnapshot` 新增 9 条 SMS OTP 到 platform 的依赖。基线回填需逐条裁决合法性与待还债属性，不在本次范围内。
+- 全量测试暴露 **6 项架构基线漂移，均为 2026-10-19 之后已提交功能未回填基线的存量问题，与本次框架刷新无关**（基线上次更新为 2026-10-18 `b0b5196`）：`PhaseZero` 缺 `sys_public_account_operation`、`sys_public_password_reset_revocation` 两表；`ConfigurationBinding` 新增 `spark.iam.data-sms` 配置类、移除 `StartConfig`、`ApolloOssProperties` 字段变化；`ControllerRouteBaseline` 的 `UserController` 新增 `/page/management` 与 `/page/rbac`；`CrossDomainPersistence` 新增 OSS 删除 Provisioner 1 条跨域依赖；`DomainLayerDependency` 净增约 27 条边（端口化与 SMS/RBAC 重排）；`RuntimeAdministrationSnapshot` 新增 9 条 SMS OTP 到 platform 的依赖。基线回填需逐条裁决合法性与待还债属性，不在本次范围内。
 - 本轮未修改任何源码，未提交、推送、部署或操作远程环境；本地构建证据不构成目标环境验收。
 
 ## ALTCHA 挑战适配器后端实施（2026-10-23）
 
 - 按用户 2026-10-23 选型决定实施 [ALTCHA 适配器设计](altcha-challenge-adapter-design.md) 的后端部分：端口新增 `issue(...)` 签发侧与 `PublicAccountChallengeVO`；`AltchaChallengeProtocol` 在宿主内自实现 ALTCHA v2 语义（HMAC-SHA256 规范化签名覆盖算法/挑战/盐/过期/租户/用途/流程/动作，服务端 Clock 判过期，绑定逐项比对，`hex(SHA-256(salt+":"+number))` 求解核验，报文 4096 字符上限与 maxnumber 10^9 上限）；`AltchaPublicAccountChallengeVerifier` 以 Redis `SET NX EX` 做一次性消费，重放、依赖故障、空结果与任何校验失败一律拒绝并记分类日志；`start`/`resetStart` 响应内联 `challenge` 与 `challengeRequired`，不新增公共路由。
-- 装配遵循显式门控：`public-account.challenge.altcha.enabled=true` 且密钥不少于 32 字节才注册主实现；默认保持 `UnavailablePublicAccountChallengeVerifier` 拒绝装配，显式启用但缺密钥或参数非法时启动失败。HMAC 密钥经部署配置下发（既有七类 SecurityKeyPurpose 冻结不新增，无「挑战签名」语义用途可用）。
+- 装配遵循显式门控：`spark.iam.public-account.challenge.altcha.enabled=true` 且密钥不少于 32 字节才注册主实现；默认保持 `UnavailablePublicAccountChallengeVerifier` 拒绝装配，显式启用但缺密钥或参数非法时启动失败。HMAC 密钥经部署配置下发（既有七类 SecurityKeyPurpose 冻结不新增，无「挑战签名」语义用途可用）。
 - 定向测试 **23 项、0 失败**：协议向量 9（往返、双实例无状态、字段篡改、权威绑定不符、过期、错解/缺解、畸形与算法不符、构造非法、盐唯一与绑定回读）、适配器 7（首验通过、重放拒绝、绑定前置拒绝、Redis 故障 fail-closed、Redis 空结果 fail-closed、畸形、签发）、装配 3（默认不可用、缺密钥启动失败、启用后 @Primary 主实现）、service 内联 4（注册/重置内联、未启用仅标注、签发异常不阻塞流程创建）。既有 `PublicPasswordResetLocalE2ETest` 的挑战端口 lambda 随函数式接口移除改为匿名实现，行为不变。
-- 未完成：前端轻量 PoW 求解器与页面联动（外部仓库）、真实 Redis/浏览器门控 E2E、成本基准实测、目标环境验收；`public-account.challenge.altcha.enabled` 与真实投递默认保持关闭。本轮改动未提交、未部署、未操作远程环境。
+- 未完成：前端轻量 PoW 求解器与页面联动（外部仓库）、真实 Redis/浏览器门控 E2E、成本基准实测、目标环境验收；`spark.iam.public-account.challenge.altcha.enabled` 与真实投递默认保持关闭。本轮改动未提交、未部署、未操作远程环境。
 
 ## ALTCHA 前端求解器与门控 E2E 落地（2026-10-24）
 
@@ -419,15 +419,15 @@ JDK 8、离线 `local-framework-source`，显式开启 E2E 后定向新用例 **
 
 ## ALTCHA 本地环境演练（2026-10-24）
 
-- 环境与配置：本机 Docker `mysql_web`(MySQL 8.4.11:3306/apollo_dev_iam)、`redis_web`(Redis 8.6.1:6379/db4)、`nacos_standalone`(8848) 全部就绪；服务以 `local` profile 启动（bootstrap-local.yml 已确认加载：nacos.url=127.0.0.1:8848、namespace 998b79c4、9 个 dataId 拉取），`APOLLO_SECURITY_KEY_DIR` 指向仓库 `security/`（keyring/protection 就位），命令行显式开启 `public-account.challenge.altcha.enabled=true`（密钥/难度仅演练值）。
+- 环境与配置：本机 Docker `mysql_web`(MySQL 8.4.11:3306/apollo_dev_iam)、`redis_web`(Redis 8.6.1:6379/db4)、`nacos_standalone`(8848) 全部就绪；服务以 `local` profile 启动（bootstrap-local.yml 已确认加载：nacos.url=127.0.0.1:8848、namespace 998b79c4、9 个 dataId 拉取），`APOLLO_SECURITY_KEY_DIR` 指向仓库 `security/`（keyring/protection 就位），命令行显式开启 `spark.iam.public-account.challenge.altcha.enabled=true`（密钥/难度仅演练值）。
 - **真实服务 curl 级演练**（python urllib + CookieJar）：start 返回 `challengeRequired=true` 与完整挑战 payload（算法/哈希/maxnumber=10^6/盐/过期/绑定四元组/HMAC 签名）；正确求解后发码 202 且 Redis 消费键 `spark_authorization:public-account:challenge-consume:<challengeHex>` 出现（一次性消费实证）；错解→服务端日志 `WRONG_SOLUTION`；跨流程重放→`BINDING_MISMATCH`；篡改 challenge 字段→`BAD_SIGNATURE`；对外响应统一 202 模糊文案（反枚举），内部分类精确。恢复渠道端口为生产默认拒绝装配，故真实投递与 CODE_REQUESTED 审计按设计不发生（真实投递保持关闭）。
-- **演练定位并修复两个 E2E 过期根因**（2026-10-20 后门禁 E2E 全部 403 的原因）：① Nacos `spark-user-iam.yaml` 将 `public-account.http.allowed-origins` 绑定为 `${apollo.deployment.browser-origin}`=http://localhost:3000，bootstrap 属性源优先级高于命令行与测试内联属性，测试与演练必须使用该 origin；② 本地 HTTP 部署下浏览器 Cookie 名回退为 `public-account`（非 `__Host-` 前缀），E2E 回发必须沿用签发时的名字（cookiePair 原样回发）。
+- **演练定位并修复两个 E2E 过期根因**（2026-10-20 后门禁 E2E 全部 403 的原因）：① Nacos `spark-user-iam.yaml` 将 `spark.iam.public-account.http.allowed-origins` 绑定为 `${spark.iam.deployment.browser-origin}`=http://localhost:3000，bootstrap 属性源优先级高于命令行与测试内联属性，测试与演练必须使用该 origin；② 本地 HTTP 部署下浏览器 Cookie 名回退为 `public-account`（非 `__Host-` 前缀），E2E 回发必须沿用签发时的名字（cookiePair 原样回发）。
 - **E2E 修复后全绿**：`PublicAccountAltchaLocalE2ETest`（真实生产装配 ALTCHA+Redis，三账号独立流程覆盖：正确求解发码×2、错解拒绝、跨流程重放拒绝、篡改签名拒绝；单次发码语义下负例各用独立流程并分摊账号避免限流短路）；`PublicPasswordResetLocalE2ETest` 3 项恢复绿色。修复含 LOCAL_ORIGIN 对齐 3000、Cookie 名兼容、挑战 payload 直接 JSON 解析（应答才 Base64）、start/send 失败时携带响应体断言。演练期临时插桩（claimBrowser 分支日志、测试内 dump）已全部还原，`authorization-server` 全量回归 1999 项 0 失败。
 - 演练操作痕迹已清理：演练用户×2 已删、tenant_login_policy.password_reset_enabled 恢复 0、Redis 测试键已清、策略投影缓存已逐出；演练服务进程已停止。生产挑战开关与真实投递保持默认关闭。
 
 ## ALTCHA 真机浏览器演练（2026-10-24）
 
-- 环境与启动：`authorization-server/target/spark-iam-server.jar`（local profile + `APOLLO_SECURITY_KEY_DIR` + `public-account.challenge.altcha.enabled=true`，密钥/难度为演练值）监听 8701；spark-user-web 以 vite dev server 起在 http://localhost:3000（/api 代理 8701，Nacos `browser-origin` 同值）；master 租户临时开启 `password_reset_enabled=1`（用后恢复）并建一次性账号 `realbrowser-2026@example-invalid.test`。
+- 环境与启动：`authorization-server/target/spark-iam-server.jar`（local profile + `APOLLO_SECURITY_KEY_DIR` + `spark.iam.public-account.challenge.altcha.enabled=true`，密钥/难度为演练值）监听 8701；spark-user-web 以 vite dev server 起在 http://localhost:3000（/api 代理 8701，Nacos `browser-origin` 同值）；master 租户临时开启 `password_reset_enabled=1`（用后恢复）并建一次性账号 `realbrowser-2026@example-invalid.test`。
 - **忘记密码页（真实 Chrome，ZCode 内置浏览器）**：填写账号点击「发送验证码」→ 页面 `PublicAccountFlow.sendCode` 自动 start → 前端 WebCrypto 求解器对默认难度 `maxnumber=1000000` 的挑战自动求解（秒级完成，无感知）→ 应答随 verification-code 提交 → 202 统一模糊文案 + 60 秒倒计时启动。服务端证据：**0 条挑战拒绝日志**、消费键 `challenge-consume:c21bb311…` 出现（验签/绑定/过期/一次性消费全部通过）、流程状态 `sendCount=1`、`ticketAction=COMPLETE`、`subjectId` 已绑定。投递未发生属预期（生产恢复渠道默认拒绝装配，真实投递保持关闭）。
 - **注册页**：真实 Chrome 填写账号 `realbrowser-reg-2026` + 密码 + 勾选条款提交 → `REGISTRATION COMPLETE / 账号创建完成` 成功面板（登录账号/注册方式「账号密码」/状态「正常」），DB 落库 `status=1`。密码注册不走发码门槛，同时验证了 `challengeRequired=true` 内联字段对既有页面零破坏。
 - **前端 lint 收敛**：真机联调暴露三处 ESLint 拦截（`class-methods-use-this`、`no-use-before-define`、`no-plusplus`/`no-await-in-loop`），已修正：`stashChallenge` 上提为模块级函数、循环改 `i += 1`、分块串行等待以行内豁免注明「PoW 搜索内在形态」理由；vitest 19 项与 `vue-tsc` 复验通过。
@@ -459,7 +459,7 @@ JDK 8、离线 `local-framework-source`，显式开启 E2E 后定向新用例 **
 
 - 服务端（JDK 8，本机，200 次均值）：**issue ≈ 79µs / verify ≈ 81µs**，远低于 50ms 预算（`AltchaChallengeProtocolTest` 输出 `[ALTCHA-BENCH]`）。
 - 浏览器端（同引擎 V8+BoringSSL 持续实测）：吞吐约 8 万 digest/s（持续）/ 18-28 万/s（突发）；**1e6 全空间最坏 ≈ 8.0s、期望 ≈ 4s（桌面）**——违反设计 §5「低端设备 ≤3s」预算；1e7 全空间最坏 ≈ 80s。
-- **校准决定：`public-account.challenge.altcha.maxnumber` 默认 1000000 → 200000**（桌面最坏 ≈1.6s、期望 ≈0.8s；低端设备期望 ≈3-5s）。1e6/1e7 保留为高威胁场景可配置的加强档，启用需重新评估低端体验。configuration.tsv 冻结条目同步更新（有意契约变更）。
+- **校准决定：`spark.iam.public-account.challenge.altcha.maxnumber` 默认 1000000 → 200000**（桌面最坏 ≈1.6s、期望 ≈0.8s；低端设备期望 ≈3-5s）。1e6/1e7 保留为高威胁场景可配置的加强档，启用需重新评估低端体验。configuration.tsv 冻结条目同步更新（有意契约变更）。
 - 恶意方成本备注：PoW 主要抬高浏览器侧自动化成本（原生哈希攻击者单挑战成本仍低），防护主边界仍是多维预算与限流，挑战为预算之前的第二道门槛（047 §1 既有定位）。
 
 ### 未验证项

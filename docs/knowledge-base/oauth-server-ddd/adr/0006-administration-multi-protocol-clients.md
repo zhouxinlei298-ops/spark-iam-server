@@ -77,7 +77,7 @@ Administration 后续既需要为内部 Java 微服务提供 Dubbo 调用，也�
   （`administration-client-dubbo`）把带错误码的运行时失败还原成契约异常族，HTTP 线与 Dubbo 线对消费方
   呈现同一组异常契约。
 - **调用方识别与准入范围**：调用方按 Dubbo 应用名派生（D4，登记表默认 `apollo-iam-server-dubbo`，
-  provider 侧配置键 `apollo.administration.reveal.registered-callers`）。**管理面 Dubbo 面不做 provider 侧
+  provider 侧配置键 `spark.iam.administration.reveal.registered-callers`）。**管理面 Dubbo 面不做 provider 侧
   二次鉴权**：身份信任锚收敛到消费方 HTTP 入口的会话闸门，Dubbo 线只传播已认证请求的上下文；只有受保护字段
   明文揭示面保留 provider 侧准入。运行时前提与残留风险见
   [Administration SDK 运行时契约](../../../deploy/administration-sdk-runtime-contract.md)。

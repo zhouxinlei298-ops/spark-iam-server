@@ -120,9 +120,9 @@ RustFS 清理完成：15 个真实测试对象删除成功；19 个清理清单�
 本任务当前本地进程使用与回归对齐的依赖，并启用以下本地运行参数：
 
 ```text
---apollo.oss.bucket-check.enabled=true
---apollo.oss.publication.enabled=true
---apollo.oss.runtime.enabled=true
+--spark.iam.oss.bucket-check.enabled=true
+--spark.iam.oss.publication.enabled=true
+--spark.iam.oss.runtime.enabled=true
 ```
 
 后续由 IDE 启动时需要重新加载 Maven 并使用相同本地参数；这三个开关未写入其他环境或冻结消费者的部署配置。

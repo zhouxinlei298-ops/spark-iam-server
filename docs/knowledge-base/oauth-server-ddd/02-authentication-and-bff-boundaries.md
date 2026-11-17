@@ -134,22 +134,22 @@ BFF session 发布处理，禁止让写入与校验使用两套不同 Cookie 配
 
 ### 6.4 三个部署地址的分工与可达性（长期稳定结论）
 
-`apollo.deployment.browser-origin`、`apollo.deployment.issuer`、`apollo.deployment.internal-base-uri` 按「谁调用」划分，而不是按部署位置划分：
+`spark.iam.deployment.browser-origin`、`spark.iam.deployment.issuer`、`spark.iam.deployment.internal-base-uri` 按「谁调用」划分，而不是按部署位置划分：
 
 | 客户侧注册端点 | 调用方 | 应使用 | 是否进入前端/管理端契约 |
 | --- | --- | --- | --- |
-| `authorization-endpoint` | 浏览器重定向 | canonical issuer（`apollo.deployment.issuer`） | 否 |
-| `token-endpoint` / `user-info-endpoint` / `jwks-endpoint` / `revocation-endpoint` | 服务端调用（同进程 BFF） | 内网回环地址（`apollo.deployment.internal-base-uri`） | 否 |
+| `authorization-endpoint` | 浏览器重定向 | canonical issuer（`spark.iam.deployment.issuer`） | 否 |
+| `token-endpoint` / `user-info-endpoint` / `jwks-endpoint` / `revocation-endpoint` | 服务端调用（同进程 BFF） | 内网回环地址（`spark.iam.deployment.internal-base-uri`） | 否 |
 | 应用端点的 `issuer`/`authorization_url`/`token_url` 等（由 `ApplicationProvisioningPolicy` 从 SparkIAM web settings 与部署契约派生，不再落库） | 管理端展示契约 | canonical issuer | 是（管理端可见） |
 
 两条硬约束：
 
-- `authorization-endpoint` **不得**使用 `apollo.deployment.internal-base-uri`，否则浏览器会被重定向到不可达地址，登录直接中断。
+- `authorization-endpoint` **不得**使用 `spark.iam.deployment.internal-base-uri`，否则浏览器会被重定向到不可达地址，登录直接中断。
 - 回环端点（`token`/`user-info`/`jwks`/`revocation`）是**同进程部署的局部优化**，只有 `user-web-bff` 与授权服务器
   同进程时成立。对外发放的 client 注册、管理端端点契约与接入文档都**不得出现内部拨号地址**；
   其他业务 client 与外部资源服务器必须使用由对外 issuer 派生的标准可到达端点（资源服务器从对外地址获取 JWKS）。
 
-回环地址当前由 `apollo.deployment.internal-base-uri` 显式声明；BFF 管理面直接消费同一个
+回环地址当前由 `spark.iam.deployment.internal-base-uri` 显式声明；BFF 管理面直接消费同一个
 `DeploymentContract.internalBaseUri`，不再维护独立 BFF 地址键。前提是授权服务器
 端口固定；若启用随机端口或把 `server.address` 绑到非回环网卡，这两处属性都没有 Java 绑定，启动时无法发现，
 届时的改造方向是运行期取真实端口后重写四个端点。
@@ -220,7 +220,7 @@ Purpose: spark-user-web 应用会话
 
 - BFF 模块仍通过 OIDC HTTP 端点完成登录和刷新。
 - BFF 不直接调用 Authorization Server 内部 Token/Session Service。
-- `/bff/admin/**` 一律通过内部 HTTP 调用 Administration 的 `/admin/**`；`apollo.deployment.internal-base-uri`
+- `/bff/admin/**` 一律通过内部 HTTP 调用 Administration 的 `/admin/**`；`spark.iam.deployment.internal-base-uri`
   必须是绝对 HTTP(S) 回环 URI，缺失、相对或非 HTTP scheme 时装配失败，不接受隐式降级。
 - 管理面出口不是 Host 扩展点：`BffAdminApiClient` 不做条件装配，Host 无法注入同进程的 Administration
   访问实现来替代网络调用。

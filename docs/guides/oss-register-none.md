@@ -77,8 +77,8 @@ oss:
 | `/actuator/health` | 核心依赖正常时 `UP`；OSS 运行时健康指示在快照有效期内为 `UP`，等待首份发布或快照过期时为 `UNKNOWN`，不把核心服务聚合为 `OUT_OF_SERVICE` |
 | `/actuator/beans` | 存在框架装配的 `ossExecutorFactoryContext`、`ossTemplate`；开启 bucket-check 时存在 `ossBucketCheckWorker` |
 | 桶检查 | `PENDING → RUNNING → SUCCEEDED / FAILED` |
-| 附件链路 | 取址/下载回归通过（`apollo.oss.runtime.enabled=true` 时） |
-| 运行期关闭 | `apollo.oss.runtime.enabled=false` 时仍 fail-closed（返回“受控OSS运行配置尚未启用”） |
+| 附件链路 | 取址/下载回归通过（`spark.iam.oss.runtime.enabled=true` 时） |
+| 运行期关闭 | `spark.iam.oss.runtime.enabled=false` 时仍 fail-closed（返回“受控OSS运行配置尚未启用”） |
 | Nacos | `oss` 节点不存在存储位置与凭据字段 |
 
 ## 5. 错误矩阵

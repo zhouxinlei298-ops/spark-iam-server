@@ -122,7 +122,7 @@ authorization-server/
 - `@Configuration`/`@ConfigurationProperties` 只能落在子域 `infrastructure`（如 `infrastructure/config`）或
   `bootstrap` 装配层；落在 `application`/`interfaces`/子域根目录会让"应用层依赖部署配置"看起来成立，
   并由 `SpringConfigurationPlacementTest` 阻断。
-- 部署配置与领域对象分离：`shared/infrastructure/config` 读取 `apollo.deployment.*` 与 `apollo.trusted-domains.*`，
+- 部署配置与领域对象分离：`shared/infrastructure/config` 读取 `spark.iam.deployment.*` 与 `apollo.trusted-domains.*`，
   装配 Spring-free 的 `DeploymentContract` 以及 `shared/domain/model` 的 `DeploymentTrustedDomains`、
   `DeploymentIssuerAddresses`；`application` 层只依赖这些领域类型，不导入配置类。
 - 子域名与层名同名时（`application` 子域的 `application` 层）目录为 `application/application`；
