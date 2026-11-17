@@ -44,7 +44,7 @@ public class PublicCredentialGenerationConfiguration {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
             return Binder.get(context.getEnvironment())
-                    .bind("public-account.credential-generation", PublicCredentialGenerationProperties.class)
+                    .bind("spark.iam.public-account.credential-generation", PublicCredentialGenerationProperties.class)
                     .orElseGet(PublicCredentialGenerationProperties::new).isEnabled();
         }
     }

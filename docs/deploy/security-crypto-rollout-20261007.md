@@ -12,7 +12,7 @@
 
 ## 当前配置与材料契约
 
-所有用途从 `apollo.security.keyring.keys` 显式登记。旧 material source adapter 与 SMTP 旧材料绑定已删除，缺少登记不会自动读取历史属性。`bootstrap-crypto.yml` 通过 crypto profile 加载，包含下表 env 引用；文件中没有密钥值。
+所有用途从 `spark.iam.security.keyring.keys` 显式登记。旧 material source adapter 与 SMTP 旧材料绑定已删除，缺少登记不会自动读取历史属性。`bootstrap-crypto.yml` 通过 crypto profile 加载，包含下表 env 引用；文件中没有密钥值。
 
 | purpose | 环境变量 |
 | --- | --- |
@@ -71,7 +71,7 @@ APOLLO_LOCAL_KEYRING_SMOKE=true APOLLO_UCENTER_PROTECTION_E2E=false mvn -o -pl a
 
 ```bash
 APOLLO_UCENTER_PROTECTION_E2E=false mvn -o -pl authorization-server -am package -DskipTests
-java -jar authorization-server/target/spark-iam-server.jar --spring.profiles.active=local --apollo.security.keyring.validate-on-startup=true
+java -jar authorization-server/target/spark-iam-server.jar --spring.profiles.active=local --spark.iam.security.keyring.validate-on-startup=true
 ```
 
 5. 启动前端代理并核对 `.env.development` 指向本地后端：
@@ -93,7 +93,7 @@ pnpm dev --host 127.0.0.1 --port 3000 --strictPort
 4. 盘点旧 verification/SMTP/audit 数据、Redis pending 和外部 social 文档。新实现无旧格式 decoder；新格式启用前必须处置实际存在的旧数据。没有相关旧数据时无需 reset。
 5. 如需要受控清理，停止业务写入、后台任务和 audit consumer，保存受控备份及聚合 count/version 报告。由操作者在明确授权单下从本机运行独立 KeyringCleanupCommand，先 INSPECT，再按范围 dry-run/execute；环境仅允许 DEV/TEST，execution-id 每次唯一。精确参数与保护条件见 [运行手册](../knowledge-base/security/runtime-keyring.md#独立清理命令)。不在服务启动时执行清理。
 6. runner 只允许 verification/SMTP 或 audit 两组白名单 DELETE；social/OSS 数据非零、schema/外键/触发器/锁条件不满足时会阻断。不能绕过守卫，也不能临时扩大 SQL；先解决对应数据处置方案。Redis pending 与外部文档不由 runner 清理。
-7. signer/verifier 同批部署并使用一致 BFF purpose 材料、keyId、版本。启动时设置 apollo.security.keyring.validate-on-startup=true，确认材料加载成功后开放流量。
+7. signer/verifier 同批部署并使用一致 BFF purpose 材料、keyId、版本。启动时设置 spark.iam.security.keyring.validate-on-startup=true，确认材料加载成功后开放流量。
 8. 验证凭据绑定/TOTP pending、SMTP 配置保存读取、审计引用、BFF tenant context 与各启用的 social 流程，确认新格式、拒绝旧格式及错误不泄露材料。检查容量：social subject HMAC 列 CHAR(64)，SMTP envelope 列 VARCHAR(512)，超限必须失败，不能截断。
 9. 归档发布版本、元数据、执行报告与验收结果。失败时停止开放流量，使用同一材料恢复已验证的新格式版本；不能在新格式数据产生后直接回滚到仅认识旧格式的代码。
 

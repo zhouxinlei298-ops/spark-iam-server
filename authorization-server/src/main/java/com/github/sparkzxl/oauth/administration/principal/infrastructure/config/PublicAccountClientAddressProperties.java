@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  */
 @Data
 @Component
-@ConfigurationProperties(prefix = "public-account.client-address")
+@ConfigurationProperties(prefix = "spark.iam.public-account.client-address")
 public class PublicAccountClientAddressProperties {
 
     /**

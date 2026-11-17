@@ -29,7 +29,7 @@
 | 错误码过线 | `AdministrationException` 的每个具体子类在启动期注册到 `ExceptionCodeResolver`，映射到自身 `ADMN_*` 错误码 | `AdministrationExceptionErrorCodeRegistrar` + `AdministrationExceptionErrorCodeConfiguration`；`AdministrationExceptionCodeRegistrationGuardTest` 锁死“新增子类未注册即失败” |
 | 内置 `ExceptionFilter` 关闭 | `dubbo.provider.filter: -exception`，由框架 `ExceptionEnhancedFilter` 接管错误码附件 | 部署配置（Nacos），不在本仓固化 |
 | 对象 attachment 序列化 | `auto-trust-serialize-class: true` | 部署配置（Nacos） |
-| 揭示/揭示审计调用方准入 | 登记表 `apollo.administration.reveal.registered-callers`，缺省只登记 `apollo-iam-server-dubbo` | `RevealCallerProperties` + `RevealCallerProvider`（provider 侧从 Dubbo 应用名派生）；明文揭示由应用服务与 Dubbo 入口双重校验，审计查询由 Dubbo 入口在进入查询服务前校验 |
+| 揭示/揭示审计调用方准入 | 登记表 `spark.iam.administration.reveal.registered-callers`，缺省只登记 `apollo-iam-server-dubbo` | `RevealCallerProperties` + `RevealCallerProvider`（provider 侧从 Dubbo 应用名派生）；明文揭示由应用服务与 Dubbo 入口双重校验，审计查询由 Dubbo 入口在进入查询服务前校验 |
 
 ### 2.1 揭示面调用方登记
 
@@ -50,7 +50,7 @@
 
 **provider 侧消费方准入已生效**（A-12）：全部 `*AdministrationOperationsDubboImpl` 公共入口先经
 `AdministrationDubboConsumerGuard.assertAllowed()`——按消费方声明应用名对照
-`apollo.administration.dubbo-consumer-allowlist.allowed-consumers`（缺省登记 `apollo-iam-server-dubbo`
+`spark.iam.administration.dubbo-consumer-allowlist.allowed-consumers`（缺省登记 `apollo-iam-server-dubbo`
 与 `apollo-platform-server-dubbo`，后者准入已确认 2026-10-15、transport 启用即生效），
 未登记应用名 fail-closed 拒绝。揭示面另保留更严的 `RevealCallerRegistry` 登记（§2.1），两层并存。
 
@@ -118,7 +118,7 @@ Dubbo 线的上下文传递仍由框架 `RequestContextFilter` 整包传播 `Req
 | `spark.iam-server.administration.transport` | 无（必填） | `dubbo` 或 `http`，其他值启动期失败 |
 | `spark.iam-server.administration.http-base-url` | 无 | `transport=http` 时必填 |
 | `spark.iam-server.administration.http-connect-timeout-ms` / `http-read-timeout-ms` | `3000` / `10000` | HTTP 传输超时 |
-| `apollo.administration.reveal.registered-callers` | `apollo-iam-server-dubbo` | 受保护字段揭示的调用方登记（provider 侧） |
+| `spark.iam.administration.reveal.registered-callers` | `apollo-iam-server-dubbo` | 受保护字段揭示的调用方登记（provider 侧） |
 | `spark-iam.sdk.enabled` | `true` | provider 侧 SDK Bearer 边界装配开关；仅用于显式下线该面的部署形态（配合网络层不暴露 `/internal/api/v1/**`） |
 | `spark-iam.sdk.resource` | 无（enforce 时必填） | provider 侧 SDK 面 resource indicator（如 `https://<issuer>/internal/api/v1`）；`enforce-resource=true` 时缺失**启动失败** |
 | `spark-iam.sdk.enforce-resource` | `true` | resource/scope 强制校验（目标态）；迁移观察模式置 `false`（不匹配只告警不拒绝），上线完成后必须关闭 |

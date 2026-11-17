@@ -58,7 +58,7 @@ public class IamObservabilityRetentionJob {
     /**
      * 清理严格早于留存窗口的事件。
      */
-    @Scheduled(cron = "${apollo.iam-observability.retention.cron:0 30 3 * * ?}")
+    @Scheduled(cron = "${spark.iam.observability.retention.cron:0 30 3 * * ?}")
     public void purgeExpiredEvents() {
         if (!properties.isEnabled()) {
             return;

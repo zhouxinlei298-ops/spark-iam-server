@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
  *
  * <p>每个 DubboImpl 公共入口在业务前调用 {@link #assertAllowed()}：进程内调用
  * 直通；远程调用按消费方声明应用名对照
- * {@code apollo.administration.dubbo-consumer-allowlist.allowed-consumers}——
+ * {@code spark.iam.administration.dubbo-consumer-allowlist.allowed-consumers}——
  * 未登记应用名 fail-closed 拒绝。</p>
  *
  * <p>声明值不构成可信身份：跨租户一致性与用户级授权仍由消费方 HTTP 入口闸门负责

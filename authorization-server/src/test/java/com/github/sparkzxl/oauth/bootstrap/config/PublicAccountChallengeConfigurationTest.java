@@ -34,15 +34,15 @@ class PublicAccountChallengeConfigurationTest {
 
     @Test
     void enabledWithoutSecretFailsStartup() {
-        runner.withPropertyValues("public-account.challenge.altcha.enabled=true")
+        runner.withPropertyValues("spark.iam.public-account.challenge.altcha.enabled=true")
                 .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
     void enabledWithSecretRegistersPrimaryAltchaVerifier() {
         runner.withPropertyValues(
-                        "public-account.challenge.altcha.enabled=true",
-                        "public-account.challenge.altcha.secret=unit-test-secret-0123456789abcdef-0123456789")
+                        "spark.iam.public-account.challenge.altcha.enabled=true",
+                        "spark.iam.public-account.challenge.altcha.secret=unit-test-secret-0123456789abcdef-0123456789")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     assertThat(context).hasSingleBean(AltchaPublicAccountChallengeVerifier.class);

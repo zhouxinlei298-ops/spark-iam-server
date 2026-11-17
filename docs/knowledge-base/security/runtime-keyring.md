@@ -4,13 +4,13 @@
 
 ## 模块与依赖
 
-模块名采用 `security-crypto`，涵盖 AES、HMAC 与密钥管理；内部 keyring 类名及 `apollo.security.keyring` 配置契约保持不变。
+模块名采用 `security-crypto`，涵盖 AES、HMAC 与密钥管理；内部 keyring 类名及 `spark.iam.security.keyring` 配置契约保持不变。
 
 `security-crypto` 是同仓库、不可独立部署的技术库；`authorization-server` 和 `user-web-bff` 在各自进程显式导入 `SecurityKeyringConfiguration`。共享密码实现避免 BFF 两端维护两套新格式。它不依赖业务模块、数据库 Entity、Nacos 或 Redis；`shared-kernel` 只保留 tenant-context Header 名称。
 
 模块的 `infrastructure` 按职责分为 `runtime`（运行期密钥注册、编解码与 purpose 服务）、`cleanup`（受控本机清理）和 `keygen`（材料生成工具）；`RuntimeSecurityKey` 仍保持包级可见。
 
-业务模块依赖 `org.apollo.security.keyring.api` 的 purpose 服务。`RuntimeSecurityKey` 是 package-private，`SecretKey` 和材料副本仅在基础设施包内可用。Registry 只提供 `requireForWrite(purpose)` / `requireForRead(purpose, version)`；禁止业务模块注入 registry 或解析 envelope。AES 解密验证 envelope 的 keyId 与已登记 purpose/version 一致，不允许凭攻击者提供的标识选择其他用途。
+业务模块依赖 `org.spark.iam.security.keyring.api` 的 purpose 服务。`RuntimeSecurityKey` 是 package-private，`SecretKey` 和材料副本仅在基础设施包内可用。Registry 只提供 `requireForWrite(purpose)` / `requireForRead(purpose, version)`；禁止业务模块注入 registry 或解析 envelope。AES 解密验证 envelope 的 keyId 与已登记 purpose/version 一致，不允许凭攻击者提供的标识选择其他用途。
 
 ## 新格式与配置
 
@@ -47,7 +47,7 @@ apollo:
 
 材料引用仅支持 `env:`、`file:`、`property:`。文件必须是 owner-only、当前用户拥有的普通文件，路径各级不得是符号链接，长度最多 128 bytes；打开时 NOFOLLOW，并复核文件标识、权限、所有者、长度与修改时间。允许单个末尾换行。该能力要求 POSIX 文件系统。
 
-所有用途必须在 `apollo.security.keyring.keys` 显式登记，不再自动读取旧配置路径。`property:` 仅解析登记项明确指定的属性，不能隐式注册用途。缺少用途时调用失败为 MISSING；已登记但来源不完整时配置校验失败。OSS 材料同样必须显式选择 env 或 file，不再自动 fallback；本次不迁移 OSS 消费方。TOTP pending 复用 verification purpose。
+所有用途必须在 `spark.iam.security.keyring.keys` 显式登记，不再自动读取旧配置路径。`property:` 仅解析登记项明确指定的属性，不能隐式注册用途。缺少用途时调用失败为 MISSING；已登记但来源不完整时配置校验失败。OSS 材料同样必须显式选择 env 或 file，不再自动 fallback；本次不迁移 OSS 消费方。TOTP pending 复用 verification purpose。
 
 现有 social subject 列为 CHAR(64)、SMTP envelope 列为 VARCHAR(512)，本次不做 schema migration。业务适配器在写入前校验容量；过长 keyId/version 或 SMTP 输入失败关闭。social 默认 `social-subject` 与单/双位版本可表示，较长 metadata 必须在后续启用评审中单独解决，不能截断或改回旧格式。
 
@@ -59,7 +59,7 @@ apollo:
 
 本次只完成离线实现和验证。包括 INSPECT 在内，真实 dev/test 连接必须由用户在当前对话显式提供环境、数据库标识、execution-id 和启动指令。
 
-后续获得授权后，可在本机 IDE 中选择 `org.apollo.security.keyring.infrastructure.cleanup.KeyringCleanupCommand` main，使用包含 `security-crypto` 和匹配 JDBC driver 的本地 classpath；不启动 UserCenterApplication。命令支持 `jdbc:mysql://`、`jdbc:kingbase8://` 和 PostgreSQL 兼容分支；真实数据库方言、锁权限及 fsync 必须另行验收。JDBC driver 由本机运行 classpath 提供，技术库不自动注册 datasource。
+后续获得授权后，可在本机 IDE 中选择 `org.spark.iam.security.keyring.infrastructure.cleanup.KeyringCleanupCommand` main，使用包含 `security-crypto` 和匹配 JDBC driver 的本地 classpath；不启动 UserCenterApplication。命令支持 `jdbc:mysql://`、`jdbc:kingbase8://` 和 PostgreSQL 兼容分支；真实数据库方言、锁权限及 fsync 必须另行验收。JDBC driver 由本机运行 classpath 提供，技术库不自动注册 datasource。
 
 只允许下列显式参数，密码通过 `APOLLO_KEYRING_CLEANUP_DB_USER` / `APOLLO_KEYRING_CLEANUP_DB_PASSWORD` 环境变量注入，禁止放入 URL、启动参数或仓库文件：
 

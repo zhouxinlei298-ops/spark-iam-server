@@ -48,12 +48,12 @@ class ApolloSigningKeyConfigurationTest {
                     "spark-iam.enabled=true",
                     "spark-iam.authorization-server.key-mode=provided",
                     "spark-iam.authorization-server.issuer=" + ISSUER,
-                    "apollo.authorization-server.signing-key.jwk-set-file=classpath:json/jwks.json");
+                    "spark.iam.authorization-server.signing-key.jwk-set-file=classpath:json/jwks.json");
 
     @Test
     void managedModeDisabledKeepsLegacyFileProvider() {
         contextRunner
-                .withPropertyValues("apollo.authorization-server.signing-key.managed.enabled=false")
+                .withPropertyValues("spark.iam.authorization-server.signing-key.managed.enabled=false")
                 .withBean(IamSignKeyRepository.class, () -> mock(IamSignKeyRepository.class))
                 .run(context -> {
                     assertThat(context).hasSingleBean(FileManagedAuthorizationServerJwkProvider.class);
@@ -68,8 +68,8 @@ class ApolloSigningKeyConfigurationTest {
 
         contextRunner
                 .withPropertyValues(
-                        "apollo.authorization-server.signing-key.managed.enabled=true",
-                        "apollo.authorization-server.signing-key.managed.private-key-root=" + privateKeyRoot)
+                        "spark.iam.authorization-server.signing-key.managed.enabled=true",
+                        "spark.iam.authorization-server.signing-key.managed.private-key-root=" + privateKeyRoot)
                 .withBean(IamSignKeyRepository.class, () -> repository)
                 .withBean(ManagedSigningKeyProperties.class, this::properties)
                 .run(context -> {
@@ -86,8 +86,8 @@ class ApolloSigningKeyConfigurationTest {
     void managedModeRequiresPrivateKeyRoot() {
         contextRunner
                 .withPropertyValues(
-                        "apollo.authorization-server.signing-key.managed.enabled=true",
-                        "apollo.authorization-server.signing-key.managed.private-key-root=")
+                        "spark.iam.authorization-server.signing-key.managed.enabled=true",
+                        "spark.iam.authorization-server.signing-key.managed.private-key-root=")
                 .withBean(IamSignKeyRepository.class, () -> mock(IamSignKeyRepository.class))
                 .withBean(ManagedSigningKeyProperties.class, () -> properties(""))
                 .run(context -> {
@@ -103,8 +103,8 @@ class ApolloSigningKeyConfigurationTest {
 
         contextRunner
                 .withPropertyValues(
-                        "apollo.authorization-server.signing-key.managed.enabled=true",
-                        "apollo.authorization-server.signing-key.managed.private-key-root=" + privateKeyRoot)
+                        "spark.iam.authorization-server.signing-key.managed.enabled=true",
+                        "spark.iam.authorization-server.signing-key.managed.private-key-root=" + privateKeyRoot)
                 .withBean(IamSignKeyRepository.class, () -> repository)
                 .withBean(ManagedSigningKeyProperties.class, this::properties)
                 .run(context -> {

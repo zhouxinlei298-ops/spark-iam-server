@@ -26,7 +26,7 @@ public enum ClientConfigDriftCategory {
      */
     PASSKEY_RP,
     /**
-     * apollo.deployment.browser-origin 与各 issuer 是否同域（部署配置，不可自动改写）。
+     * spark.iam.deployment.browser-origin 与各 issuer 是否同域（部署配置，不可自动改写）。
      */
     DEPLOYMENT_ISSUER;
 

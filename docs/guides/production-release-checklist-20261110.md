@@ -41,13 +41,13 @@ SELECT app_id, tenant_id, resource_indicator FROM sys_application_resource_bindi
 | `spark-iam.admin-boundary.console-resource` / `spark-iam.bff.console-resource` | **`urn:apollo:iam:console`**（两处逐字节一致，与 SQL 资源/master 绑定一致） |
 | `spark-iam.interaction-completion` | enabled=true + token + ttl 300 |
 | `spark-iam.sensitive-operation.context-invalidation` | enabled=true + token |
-| `spark-iam.bff.sensitive-operation-invalidation` | enabled=true + uri=`${apollo.deployment.internal-base-uri}/internal/sensitive-operation/context-invalidations` + 同 token |
+| `spark-iam.bff.sensitive-operation-invalidation` | enabled=true + uri=`${spark.iam.deployment.internal-base-uri}/internal/sensitive-operation/context-invalidations` + 同 token |
 | `spark-iam.sdk` | enabled=true、enforce-resource=true、resource=`urn:apollo:iam:sdk`（或观察期 false） |
 | `spark-iam.authorization-server.endpoints` | 保留 `error: /auth/error` + `additional: [/oauth/registered-resources]`（同一 `endpoints:` 键下，勿写两个 `endpoints:`） |
-| `iam.introspection.scope` | 统一只放 `spark-user-iam.yaml`（4 项），`spark-iam-server.yaml` 不重复 |
-| `apollo.administration.dubbo-consumer-allowlist` | enabled + allowed-consumers（按生产消费方） |
+| `spark.iam.introspection.scope` | 统一只放 `spark-user-iam.yaml`（4 项），`spark-iam-server.yaml` 不重复 |
+| `spark.iam.administration.dubbo-consumer-allowlist` | enabled + allowed-consumers（按生产消费方） |
 | Cookie 名 | 生产用 `_PROD` 命名，`cookie-secure: true`（HTTPS） |
-| `apollo.interaction-frontends` | **origin 无尾斜杠**（`isSafeOrigin` 要求 path 为空；带 `/` 启动失败）；生产 `apollo-iam-web` origin = `https://oauth.zjnjzx.com` |
+| `spark.iam.interaction-frontends` | **origin 无尾斜杠**（`isSafeOrigin` 要求 path 为空；带 `/` 启动失败）；生产 `apollo-iam-web` origin = `https://oauth.zjnjzx.com` |
 | `browser-origin` / `issuer` | 生产域名，issuer=`${browser-origin}/api` |
 
 ## 4. Nacos 配置（apollo-iam-server）

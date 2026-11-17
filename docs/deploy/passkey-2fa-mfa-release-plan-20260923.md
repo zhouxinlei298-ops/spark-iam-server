@@ -67,7 +67,7 @@ Kingbase 版同名脚本：本轮**未执行、未验证**（无实例），不�
 
 本次配置增量为 2 处：新增 `spark-iam.passkey.max-credentials`、`spark-iam.verification.encryption-key`（密钥与 local 一致）；把退役键位 `spark-iam.authorization-server.totp-enrollment.encryption-key` 换成 `ttl: 5m` + `max-attempts: 5`。变更前后内容备份：`/tmp/rehearsal/nacos-{dev,test}-apollo-user-iam.yaml`（变更前）、`nacos-after-{dev,test}.yaml`（变更后）。
 
-**Passkey RP 配置不在 Nacos**：已落库到 `tenant_passkey_config`，基线**直接读取 `apollo.deployment.browser-origin`**（`rp_id` = browser origin 的 host，`origins` = browser origin 的精确 origin，由 `DeploymentTrustedDomains` 校验）。
+**Passkey RP 配置不在 Nacos**：已落库到 `tenant_passkey_config`，基线**直接读取 `spark.iam.deployment.browser-origin`**（`rp_id` = browser origin 的 host，`origins` = browser origin 的精确 origin，由 `DeploymentTrustedDomains` 校验）。
 
 ---
 
@@ -75,7 +75,7 @@ Kingbase 版同名脚本：本轮**未执行、未验证**（无实例），不�
 
 ### 2.1 顺序约束（顺序错会导致启动失败或登录不可用）
 
-1. **配置先于发版**：缺 `spark-iam.verification.encryption-key` 时 TOTP/附加验证 fail-closed；`apollo.deployment.*` 或 `spark-iam.authorization-server.issuer` 不一致会让 `ApolloDeploymentContractValidator` 阻断启动。先发配置，再发应用。
+1. **配置先于发版**：缺 `spark-iam.verification.encryption-key` 时 TOTP/附加验证 fail-closed；`spark.iam.deployment.*` 或 `spark-iam.authorization-server.issuer` 不一致会让 `ApolloDeploymentContractValidator` 阻断启动。先发配置，再发应用。
 2. **`0035` 必须在回滚窗口结束后执行**：删列后旧版本会因 `Unknown column 'site_domain'` 直接失败。
 3. **`0036` 必须先重算摘要再删列**：`flowConfigurationValidator` 在启动阶段解析默认 Flow，摘要不一致会导致**应用启动失败**。维护窗口内按"停服 → 重算 `apply` → 启动新版本 → 删 `action` 列 → 清缓存"执行。
 4. **`0027` 执行后必须清理 Flow 解析缓存**（版本缓存键不含摘要、TTL 30 分钟，不清理会读到旧定义）：在目标 Redis 容器或受控维护作业中扫描并清理 `spark-iam:flow:*`，复核剩余为 0；凭据通过容器环境注入。
@@ -92,7 +92,7 @@ Kingbase 版同名脚本：本轮**未执行、未验证**（无实例），不�
 
 ### 2.3 配置类
 
-1. **RP 基线 = `apollo.deployment.browser-origin`**：开发 `spark-user-web.apollo-dev.svc.cluster.local`，测试 `spark-user-web.apollo-test.svc.cluster.local`；`origins` 为精确 origin（无 path/query/fragment），内部 HTTP 域可保持 Cookie 非 Secure。不要为单个环境另立主机名。
+1. **RP 基线 = `spark.iam.deployment.browser-origin`**：开发 `spark-user-web.apollo-dev.svc.cluster.local`，测试 `spark-user-web.apollo-test.svc.cluster.local`；`origins` 为精确 origin（无 path/query/fragment），内部 HTTP 域可保持 Cookie 非 Secure。不要为单个环境另立主机名。
 2. **`tenant_passkey_config` 必须导入租户行**（模板与自检 SQL 见执行清单 0034 段），否则 Passkey fail-closed。
 3. **`spark-iam.passkey.clients` 已退役**：Nacos 中不得再出现该段；`0031` 脚本注释仍引用它，属文档漂移，以本条为准。
 4. **密钥一致是有意选择**：dev/test/local 共用同一把 `verification.encryption-key`，任一环境的 TOTP secret 密文在另一环境可解。若后续要求环境隔离，需单独立项轮换并重加密。
@@ -103,7 +103,7 @@ Kingbase 版同名脚本：本轮**未执行、未验证**（无实例），不�
 
 1. **前后端同批发布**：交互结果类型只保留 `verification_required`，不再有 `mfaRequired`/`mfaChannel`/`mfaMaskedTarget`；只发一侧会导致前端渲染异常。
 2. **唯一交互提交入口**：`/oauth/interactions/resume`；旧 `/oauth/interactions/mfa/*`、`/admin/personal/mfa/*`、`/admin/user-mfa/resetTotp` 已下线。
-3. **主客户端回调地址**：`sys_application_client.redirect_uri` 必须与 `${apollo.deployment.browser-origin}/api/bff/callback` 精确一致（开发库实测一致）。
+3. **主客户端回调地址**：`sys_application_client.redirect_uri` 必须与 `${spark.iam.deployment.browser-origin}/api/bff/callback` 精确一致（开发库实测一致）。
 4. **任何 Flow 定义改动都要清缓存并核对摘要**：禁止裸 SQL 改 `route_directive` 或删除结果边（计入 `content_hash`，裸改会触发 `definitionHashMismatch`）。
 
 ### 2.5 环境与兼容
@@ -245,7 +245,7 @@ unzip -p /tmp/user-web-bff.jar \
 
 1. 导出回退备份：`curl -s "<nacos>/nacos/v1/cs/configs?dataId=apollo-user-iam.yaml&group=DEFAULT_GROUP&tenant=<ns>" -o before.yaml`
 2. 按 §1.3 的两处增量修改（或整份替换为经审核的目标形态）。
-3. 发布后重新导出与目标态 `diff` 必须完全一致；解析值核对：`spark-iam.enabled=true`、`passkey.max-credentials=10`、`verification.encryption-key` 存在、`totp={enabled,ttl,max-attempts}`、`pkce-policy=s256-only`、`key-mode=provided`、`storage-mode=redis`、`apollo.deployment.browser-origin` 为该环境主域。
+3. 发布后重新导出与目标态 `diff` 必须完全一致；解析值核对：`spark-iam.enabled=true`、`passkey.max-credentials=10`、`verification.encryption-key` 存在、`totp={enabled,ttl,max-attempts}`、`pkce-policy=s256-only`、`key-mode=provided`、`storage-mode=redis`、`spark.iam.deployment.browser-origin` 为该环境主域。
 4. 需要启用 Passkey 的环境，按阶段 C 的 `0034` 导入 `tenant_passkey_config` 租户行。
 
 ### 阶段 C：维护窗口 SQL（T0，按序执行）
@@ -257,7 +257,7 @@ unzip -p /tmp/user-web-bff.jar \
 3. **`0021`–`0026`**：Flow 任务名与组级条件对齐、组定义建表与默认种子、客户端 `minimum_acr_value` 与 `acr_loa_map` 列。
 4. **`0027`**：执行后**立即清理** `*spark-iam:flow:*` 缓存并复核剩余为 0。
 5. **`0028`–`0033`**：策略历史别名清理、引导列、表注释、登录方式追加 `passkey`、多凭据唯一键删除、用户类型收敛。
-6. **`0034`**：建表 + **导入租户 RP 行**（RP 基线取 `apollo.deployment.browser-origin`），随后跑越域自检 SQL。
+6. **`0034`**：建表 + **导入租户 RP 行**（RP 基线取 `spark.iam.deployment.browser-origin`），随后跑越域自检 SQL。
 7. **`0035`**：确认全量发版完成、回滚窗口已过，再删 `site_domain`。
 8. **`0036`**：确认摘要已收敛（默认由第 9 步 `0039` 完成）后删除 `action` 列，随后按门禁清理缓存。
 9. **`0039`（默认的摘要对齐路径）**：
@@ -374,7 +374,7 @@ java -jar authorization-server/target/apollo-user-center.jar \
 | # | 场景 | 期望 |
 | --- | --- | --- |
 | E-1 | 协议契约 | `GET /.well-known/openid-configuration` 200，`issuer` = 该环境交互页地址 + `/api`，`code_challenge_methods_supported=['S256']`，`acr_values_supported=[pwd,mfa,mfa-strong]`；`GET /.well-known/jwks.json` 200 |
-| E-2 | 授权入口 | 合法 PKCE 的 `/oauth/authorize` → 302 到 `{apollo.deployment.browser-origin}/tenant/{tenant}/auth/login?interaction_id=…&csrf_token=…`；`code_challenge_method=plain` 与 `redirect_uri` 不匹配 → 拒绝 |
+| E-2 | 授权入口 | 合法 PKCE 的 `/oauth/authorize` → 302 到 `{spark.iam.deployment.browser-origin}/tenant/{tenant}/auth/login?interaction_id=…&csrf_token=…`；`code_challenge_method=plain` 与 `redirect_uri` 不匹配 → 拒绝 |
 | E-3 | 密码登录 | 无策略直接签发授权码；Passkey 登录不触发 2FA |
 | E-4 | 附加验证 | 密码 + TOTP → `verification_required` → TOTP 通过后签发授权码；错误码路径返回 `verification_code_invalid` 且可重试；密钥类故障为 `server_error` |
 | E-5 | 未绑定引导 | 无 TOTP 凭据账号在**同一次交互内**完成绑定（`enrollmentRequired=true` + 一次性 `otpAuthUri`），凭据由 DISABLED → ACTIVE |

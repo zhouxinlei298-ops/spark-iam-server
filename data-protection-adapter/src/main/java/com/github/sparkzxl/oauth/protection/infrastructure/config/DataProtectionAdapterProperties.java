@@ -15,7 +15,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @version 1.0.0
  * @since 2026-10-13
  */
-@ConfigurationProperties(prefix = "apollo.data-protection.adapter")
+@ConfigurationProperties(prefix = "spark.iam.data-protection.adapter")
 public class DataProtectionAdapterProperties {
 
     /** 主应用同根包下 adapter Mapper 的显式扫描根。 */

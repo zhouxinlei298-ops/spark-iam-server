@@ -22,7 +22,7 @@ import java.util.List;
  */
 @Getter
 @Setter
-@ConfigurationProperties(prefix = "apollo.deployment")
+@ConfigurationProperties(prefix = "spark.iam.deployment")
 public class ApolloDeploymentProperties {
 
     /**

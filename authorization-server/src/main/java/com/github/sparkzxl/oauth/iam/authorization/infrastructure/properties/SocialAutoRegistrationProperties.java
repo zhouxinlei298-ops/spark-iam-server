@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  */
 @Data
 @Component
-@ConfigurationProperties(prefix = "apollo.social-login.auto-registration")
+@ConfigurationProperties(prefix = "spark.iam.social-login.auto-registration")
 public class SocialAutoRegistrationProperties {
 
     /**

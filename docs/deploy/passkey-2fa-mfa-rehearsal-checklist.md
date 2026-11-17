@@ -28,7 +28,7 @@
       （写成 `tenantId:clientId` 会被 Spring 宽松绑定归一化成 `tenantIdclientId`，表现为"Passkey is not enabled for this client"）；
       `rp-id` 为登录域名可注册父域；`origins` 必须是**精确安全 origin**（HTTPS；本地开发可额外使用 `http://localhost`），
       且无 path/query/fragment。除 `localhost` 外的任意 `http://` origin 仍会被拒绝。
-- [ ] 0.9 `R3` 配置核对 `apollo.deployment.browser-origin` 指向租户交互页外部源地址；登录/Consent/附加验证页面由 Apollo `TenantInteractionPageUrlResolver` 解析，**不要**再配置已废弃的静态 `pages.mfa` / `external-mfa`。
+- [ ] 0.9 `R3` 配置核对 `spark.iam.deployment.browser-origin` 指向租户交互页外部源地址；登录/Consent/附加验证页面由 Apollo `TenantInteractionPageUrlResolver` 解析，**不要**再配置已废弃的静态 `pages.mfa` / `external-mfa`。
 - [ ] 0.10 `R4` 确认前端可拉取新增依赖 `qrcode@1.5.4`（私有 registry 凭据可用），`pnpm-lock.yaml` 与 `package.json` 匹配。
 - [ ] 0.11 `R3` 记录 Redis 部署键前缀（interaction store 与 Flow session 共用部署级前缀），用于阶段 3 排空。
 
@@ -47,7 +47,7 @@
 - [ ] 2.1 `R2` MySQL 全量可恢复备份，记录路径、校验值、完成时间。
 - [ ] 2.2 `R2` KingbaseES 全量可恢复备份，记录路径、校验值、完成时间。
 - [ ] 2.3 `R2` 导出当前 `sys_application_mfa` 与目标 `sys_application_verification_policy` 快照，用于映射核对。
-- [ ] 2.4 `R3` 备份当前发布包、`spark-iam.*` 与 `apollo.deployment.*` 配置、Flow 定义（默认 + 租户自定义）、迁移状态表。
+- [ ] 2.4 `R3` 备份当前发布包、`spark-iam.*` 与 `spark.iam.deployment.*` 配置、Flow 定义（默认 + 租户自定义）、迁移状态表。
 - [ ] 2.5 `R1` 演练环境执行一次「备份 → 恢复 → 启动」，确认回滚路径可用。
 
 ## 阶段 3：冻结与排空

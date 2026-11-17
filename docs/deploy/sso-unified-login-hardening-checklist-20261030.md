@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | SSO Cookie 补 `Secure` | `spark-iam.sso.cookie.secure: true` | Nacos（前缀 `spark-iam.sso`，框架 `IamSsoProperties`） | 登录响应头 `SPARK_IAM_SSO_PROD` 出现 `Secure`；代价=全体重登一次 |
 | 2 | BFF 会话存储 Redis 化 | `storage-mode: redis` | spark-iam-server 侧 `apollo.bff.*`；apollo-iam-server 侧 `apollo.iam-server.bff.*` | 双实例分别处理 `/bff/session` 会话不丢；退路=upstream `ip_hash` |
-| 3 | SSO 空闲窗口调优 | 管理端调 `tenant_sso_policy.idle_timeout_seconds`（无行则调基线 `spark-iam.sso.idle-timeout`）；建议 2 小时，绝对生命周期保持默认（≤24h ceiling） | 值自动收敛进 `apollo.deployment.sso.hard-limits`；策略缓存 30s + evict 钩子即时生效 | 登录响应头 Max-Age=新空闲值；闲置 <新窗口 内跨应用跳转静默 |
+| 3 | SSO 空闲窗口调优 | 管理端调 `tenant_sso_policy.idle_timeout_seconds`（无行则调基线 `spark-iam.sso.idle-timeout`）；建议 2 小时，绝对生命周期保持默认（≤24h ceiling） | 值自动收敛进 `spark.iam.deployment.sso.hard-limits`；策略缓存 30s + evict 钩子即时生效 | 登录响应头 Max-Age=新空闲值；闲置 <新窗口 内跨应用跳转静默 |
 | 4 | 会话滑动语义（已源码确认，无需实测立项） | 框架为「滑动空闲窗口 + 绝对上限」模型：`DefaultSsoSessionService.resolve()` 按 refreshInterval 批量 touch，`SsoSessionAuthenticationFilter` 每次恢复重写 Cookie（`/*` 全路径注册）——静默复用双端续期 | — | 仅当窗口内**没有任何 OAuth 事务**发生才空闲过期；应用自身 API 调用不经过 AS，不滑动 |
 | 5 | 信任客户端 `auto_approve` | 金仓 `sys_application_client.auto_approve=true`（逐个登记） | 需完全静默体验的内部信任客户端 | 首次 authorize 不弹同意页；新增 scope 仍会弹增量同意（设计语义） |
 

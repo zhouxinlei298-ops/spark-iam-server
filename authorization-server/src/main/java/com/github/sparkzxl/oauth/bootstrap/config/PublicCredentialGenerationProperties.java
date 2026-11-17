@@ -10,7 +10,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @since 2026-10-20
  */
 @Data
-@ConfigurationProperties(prefix = "public-account.credential-generation")
+@ConfigurationProperties(prefix = "spark.iam.public-account.credential-generation")
 public class PublicCredentialGenerationProperties {
     /** 只有权威主库、协议入口和本宿主资源入口均验证后才允许启用。 */
     private boolean enabled;

@@ -7,7 +7,7 @@ import java.util.*;
 
 /**
  * <p>
- * 受保护字段揭示调用方登记配置（{@code apollo.administration.reveal.*}）
+ * 受保护字段揭示调用方登记配置（{@code spark.iam.administration.reveal.*}）
  * </p>
  * <p>
  * 登记项是传输层派生的调用方标识（Dubbo 应用名）。首位固定为服务端直连消费方
@@ -19,7 +19,7 @@ import java.util.*;
  * @since 2026-10-15
  */
 @Getter
-@ConfigurationProperties(prefix = "apollo.administration.reveal")
+@ConfigurationProperties(prefix = "spark.iam.administration.reveal")
 public class RevealCallerProperties {
 
     /**

@@ -39,7 +39,7 @@ ChallengeIssue issue(String tenant, String purpose, String flowId, String action
 ### 3.2 适配器与装配（`principal/infrastructure/adapter`）
 
 - 新增 `AltchaPublicAccountChallengeVerifier`：实现签发与校验；`available()` 仅在配置显式启用且密钥解析成功时为真。
-- 装配关系：`public-account.challenge.altcha.enabled=true` 时注册 ALTCHA 适配器并取代 `UnavailablePublicAccountChallengeVerifier`（`@Conditional` 由配置类派生，遵循配置绑定约束）；默认与缺配置、缺密钥、解析异常一律回落默认拒绝适配器，**不提供降级放行**。
+- 装配关系：`spark.iam.public-account.challenge.altcha.enabled=true` 时注册 ALTCHA 适配器并取代 `UnavailablePublicAccountChallengeVerifier`（`@Conditional` 由配置类派生，遵循配置绑定约束）；默认与缺配置、缺密钥、解析异常一律回落默认拒绝适配器，**不提供降级放行**。
 - 既有 `start` 响应已暴露 `deliveryAvailable`；挑战启用后响应新增 `challenge` 字段（可为空），**不新增公共路由**，维持 `/{tenant}/registration` 现有入口与 047「start 唯一初始化」约束。
 
 ### 3.3 绑定与一次性消费
@@ -50,8 +50,8 @@ ChallengeIssue issue(String tenant, String purpose, String flowId, String action
 
 ### 3.4 密钥与配置
 
-- 安全密钥用途已冻结为既有七类 `SecurityKeyPurpose`（不新增根密钥、派生子密钥或用途），且无一具备「公开挑战签名」语义，因此 **HMAC secret 经部署配置（Nacos）下发**，与 `NacosSocialLoginSecretStore` 先例一致；配置绑定 `public-account.challenge.altcha.secret`，不进入代码与日志。适配器构造时强制密钥不少于 32 字节，显式启用但缺密钥或参数非法时**启动失败**，不留降级放行。
-- 配置类 `PublicAccountChallengeProperties`（`public-account.challenge.altcha.*`：`enabled`、`secret`、`maxnumber`、`expires-in-seconds`），落在 `principal/infrastructure/config`，默认值定义在字段上并补绑定测试；`maxnumber` 默认 200000（R5 实测校准；1e6 为可配置加强档），`expires-in-seconds` 初始 120，实施基准实测后校准（见 §5）。
+- 安全密钥用途已冻结为既有七类 `SecurityKeyPurpose`（不新增根密钥、派生子密钥或用途），且无一具备「公开挑战签名」语义，因此 **HMAC secret 经部署配置（Nacos）下发**，与 `NacosSocialLoginSecretStore` 先例一致；配置绑定 `spark.iam.public-account.challenge.altcha.secret`，不进入代码与日志。适配器构造时强制密钥不少于 32 字节，显式启用但缺密钥或参数非法时**启动失败**，不留降级放行。
+- 配置类 `PublicAccountChallengeProperties`（`spark.iam.public-account.challenge.altcha.*`：`enabled`、`secret`、`maxnumber`、`expires-in-seconds`），落在 `principal/infrastructure/config`，默认值定义在字段上并补绑定测试；`maxnumber` 默认 200000（R5 实测校准；1e6 为可配置加强档），`expires-in-seconds` 初始 120，实施基准实测后校准（见 §5）。
 
 ### 3.5 前端集成（外部仓库联动项）
 

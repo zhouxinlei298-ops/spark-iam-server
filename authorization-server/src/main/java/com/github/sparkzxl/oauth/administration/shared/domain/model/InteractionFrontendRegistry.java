@@ -29,7 +29,7 @@ public class InteractionFrontendRegistry {
     /**
      * 受控异常页的默认路径：登记项未声明 {@code error-path} 时使用。
      *
-     * <p>路径不再写死在解析逻辑里：每个登记前端可以声明自己的异常页路径（{@code apollo.interaction-frontends.frontends[].error-path}），
+     * <p>路径不再写死在解析逻辑里：每个登记前端可以声明自己的异常页路径（{@code spark.iam.interaction-frontends.frontends[].error-path}），
      * 以免"异常页只在某个前端存在"时把用户送到不存在的页面。</p>
      *
      * <p>与前端路由族命名一致：无租户公共页走 {@code /auth/**}，租户页走 {@code /tenant/:tenant/auth/**}。
@@ -73,7 +73,7 @@ public class InteractionFrontendRegistry {
         }
         if (!contract.browserOrigin().toString().equals(defaultFrontend.getOrigin().toString())) {
             throw new IllegalArgumentException(
-                    "interaction frontend default origin must equal apollo.deployment.browser-origin");
+                    "interaction frontend default origin must equal spark.iam.deployment.browser-origin");
         }
     }
 

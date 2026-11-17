@@ -15,7 +15,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @Setter
 @Getter
-@ConfigurationProperties(prefix = "public-account.challenge.altcha")
+@ConfigurationProperties(prefix = "spark.iam.public-account.challenge.altcha")
 public class PublicAccountChallengeProperties {
 
     /**

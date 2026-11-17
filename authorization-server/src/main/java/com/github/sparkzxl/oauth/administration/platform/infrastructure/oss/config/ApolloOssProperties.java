@@ -20,7 +20,7 @@ import org.springframework.core.type.AnnotatedTypeMetadata;
  */
 @Getter
 @Setter
-@ConfigurationProperties(prefix = "apollo.oss")
+@ConfigurationProperties(prefix = "spark.iam.oss")
 public class ApolloOssProperties {
 
     /**
@@ -118,7 +118,7 @@ public class ApolloOssProperties {
         /**
          * 配置绑定前缀。
          */
-        public static final String PROPERTY_PREFIX = "apollo.oss.runtime";
+        public static final String PROPERTY_PREFIX = "spark.iam.oss.runtime";
 
         /**
          * 是否启用已发布配置消费；部署切换前保持关闭。
@@ -165,7 +165,7 @@ public class ApolloOssProperties {
         /**
          * 配置绑定前缀。
          */
-        public static final String PROPERTY_PREFIX = "apollo.oss.bucket-check";
+        public static final String PROPERTY_PREFIX = "spark.iam.oss.bucket-check";
 
         /**
          * 是否启用桶检查调度。
@@ -191,7 +191,7 @@ public class ApolloOssProperties {
         /**
          * 配置绑定前缀。
          */
-        public static final String PROPERTY_PREFIX = "apollo.oss.publication";
+        public static final String PROPERTY_PREFIX = "spark.iam.oss.publication";
 
         /**
          * 是否启用发布任务调度。
@@ -233,7 +233,7 @@ public class ApolloOssProperties {
         /**
          * 配置绑定前缀。
          */
-        public static final String PROPERTY_PREFIX = "apollo.oss.upload-cleanup";
+        public static final String PROPERTY_PREFIX = "spark.iam.oss.upload-cleanup";
 
         /**
          * 上次清理完成到下次清理的等待毫秒数。

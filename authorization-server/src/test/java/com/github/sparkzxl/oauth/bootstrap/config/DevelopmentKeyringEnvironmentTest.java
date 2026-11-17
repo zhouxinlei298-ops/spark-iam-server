@@ -220,7 +220,7 @@ class DevelopmentKeyringEnvironmentTest {
                                                             .VerificationSecretCipher.class)
                                             .encrypt("local-file-record"));
             runner().withPropertyValues(
-                            "apollo.security.keyring.keys.verification-secret.material-ref=file:"
+                            "spark.iam.security.keyring.keys.verification-secret.material-ref=file:"
                                     + file)
                     .run(
                             context -> {
@@ -262,6 +262,6 @@ class DevelopmentKeyringEnvironmentTest {
         return new ApplicationContextRunner()
                 .withUserConfiguration(SecurityKeyringConfiguration.class)
                 .withPropertyValues(values)
-                .withPropertyValues("apollo.security.keyring.validate-on-startup=true");
+                .withPropertyValues("spark.iam.security.keyring.validate-on-startup=true");
     }
 }

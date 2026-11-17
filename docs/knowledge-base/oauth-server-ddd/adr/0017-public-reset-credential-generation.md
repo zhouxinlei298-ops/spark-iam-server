@@ -40,4 +40,4 @@ SparkIAM 拥有通用身份世代模型和校验 SPI，保持 Java 8/Web 无关�
 
 ## 本次覆盖范围确认（2026-10-20）
 
-用户确认本次实际资源服务器仅为 spark-iam-server。覆盖本宿主 `/admin/**` Bearer 边界和 UserInfo，以及 AS 的 SSO、授权码、刷新、签发及内省；其他业务仓库不在本次立即失效验收范围。宿主以 `public-account.credential-generation.enabled` 显式装配严格 Validator，默认关闭，缺少权威 Lookup 或配置非法时启动失败；框架默认装配和宿主方法注入消费同一 Bean。开关是启动配置，不自动替代迁移、主库可见性、运行时超时、替代 Bean 检查或端到端证据；本轮不修改目标配置或启用真实撤销。
+用户确认本次实际资源服务器仅为 spark-iam-server。覆盖本宿主 `/admin/**` Bearer 边界和 UserInfo，以及 AS 的 SSO、授权码、刷新、签发及内省；其他业务仓库不在本次立即失效验收范围。宿主以 `spark.iam.public-account.credential-generation.enabled` 显式装配严格 Validator，默认关闭，缺少权威 Lookup 或配置非法时启动失败；框架默认装配和宿主方法注入消费同一 Bean。开关是启动配置，不自动替代迁移、主库可见性、运行时超时、替代 Bean 检查或端到端证据；本轮不修改目标配置或启用真实撤销。

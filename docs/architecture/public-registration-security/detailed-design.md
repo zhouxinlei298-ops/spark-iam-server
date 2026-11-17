@@ -36,7 +36,7 @@
 
 后端真实前缀 `/{tenant}/registration`；浏览器仍经同源 `/api` 薄代理，由代理剥离 /api。以下为拟定新契约，未发布；沿用现有响应信封风格，增加字段须同步 DTO/路由测试。
 
-- Cookie：HTTPS 部署使用 `__Host-public-account`，32 随机字节 base64url，无填充，Secure/HttpOnly/SameSite=Lax/Path=/，不设 Domain；`apollo.deployment.browser-origin` 是 HTTP/HTTPS 判定来源，纯 HTTP 内网使用 `public-account` 且不带 Secure。服务端只留摘要。缺失或未知 Cookie 仅可在 start 创建，普通动作拒绝。有效 Cookie 多标签页共享，不每次 start 轮换；每流程独立 CSRF/票据。Cookie 短期寿命建议 30 分钟，流程仍固定 10 分钟；会话过期只允许重新开始。
+- Cookie：HTTPS 部署使用 `__Host-public-account`，32 随机字节 base64url，无填充，Secure/HttpOnly/SameSite=Lax/Path=/，不设 Domain；`spark.iam.deployment.browser-origin` 是 HTTP/HTTPS 判定来源，纯 HTTP 内网使用 `public-account` 且不带 Secure。服务端只留摘要。缺失或未知 Cookie 仅可在 start 创建，普通动作拒绝。有效 Cookie 多标签页共享，不每次 start 轮换；每流程独立 CSRF/票据。Cookie 短期寿命建议 30 分钟，流程仍固定 10 分钟；会话过期只允许重新开始。
 - 头：`X-Public-Account-CSRF`、`X-Public-Account-Ticket`，各恰好一份；不复用管理 `X-CSRF-Token`。CSRF 为每流程 32 随机字节，仅摘要入 Redis。POST 精确允许 Origin＋JSON；Fetch Metadata 存在时拒绝 cross-site，缺失时仍须 Origin/CSRF，不以缺失该浏览器头单独放行。
 - start 是唯一无动作票据/CSRF 的写入口：精确来源、JSON、边缘/应用初始化预算、会话总量限制；它只创建匿名状态，不发码、不创建账号。防脚本依赖后续挑战与预算，不把 Origin 当机器人认证。
 
@@ -211,7 +211,7 @@ DB 暂无操作记录但 Redis 已 PROCESSING：带原始同指纹请求受控�
 
 外部调用位于数据库事务之外。只有就绪适配器确认约定范围的撤销已经生效才正常返回；异常仅记录 RETRYABLE 或 EXHAUSTED，不保存异常正文。未耗尽则按 next_attempt_at 退避，耗尽进入 FAILED；最后一次尝试宕机也会在后续调度发现认领过期时进入 FAILED。当前不提供自动清零预算或人工重放接口。只有 status=PROCESSING、claim_version 相等且认领未到期时，才能更新完成/失败；过期执行者即使晚返回也不能确认完成或覆盖新执行者状态。
 
-新增字段时间均为 UTC Unix 毫秒。默认策略为关闭、最多 5 次、认领 60 秒、失败退避 30 秒、每次数据库事务超时 15 秒。配置通过 public-account.revocation 绑定，构造时校验范围并固定快照。实际适配器需有小于认领有效期的有界调用超时；执行内核本身不会通过线程中断假装取消已经发生的外部副作用。
+新增字段时间均为 UTC Unix 毫秒。默认策略为关闭、最多 5 次、认领 60 秒、失败退避 30 秒、每次数据库事务超时 15 秒。配置通过 spark.iam.public-account.revocation 绑定，构造时校验范围并固定快照。实际适配器需有小于认领有效期的有界调用超时；执行内核本身不会通过线程中断假装取消已经发生的外部副作用。
 
 数据库认领版本只保护本地待办结果，不是外部凭据 fencing。`PublicPasswordResetCredentialRevoker` 实现必须保证 tenant/flow 稳定操作幂等、改密版本的固定目标及并发新凭据语义；不能简单复用现有“删除当前全部凭据”的同步扫描。唯一生产实现 UnavailablePublicPasswordResetCredentialRevoker 始终不可用并拒绝执行，所以开关误开也不会认领或消耗待办预算。有界扫描已补齐；实际撤销、完整超时与时效及撤销完成结果恢复尚未完成，真实投递仍关闭。
 
@@ -249,4 +249,4 @@ resetComplete 不再声明外层事务，也不消费并删除验证码状态。
 
 用户已收敛范围：本期只做内网公开注册的基础安全。`tenant_login_policy.registration_methods=password` 时开放用户名密码注册；`SELF_SERVICE` 直接返回 ACTIVE，`APPROVAL_REQUIRED` 返回 PENDING_APPROVAL，`DISABLED` 关闭。不接入邮件、短信、图形验证码、外部挑战供应商、新中间件、新角色模型或更大配置面；密码重置代码保留但继续受既有开关关闭。
 
-密码注册沿用匿名 Cookie、CSRF、动作票据、Origin/Fetch Metadata、限流、Redis PROCESSING 和同库操作记录。启动时绑定用户名摘要；完成时用专门的 CAS 进入 PROCESSING，并固定密码、条款、注册用户类型和审批模式，随后按数据库唯一约束提交。注册重名按用户确认返回明确“用户名已存在”；同流程已提交重试继续读取操作记录，不因账号存在改写历史。HTTP 内网 Cookie 由 `apollo.deployment.browser-origin` 的 scheme 派生，HTTPS 保持 `__Host` + Secure，HTTP 使用 `public-account` + 不带 Secure。
+密码注册沿用匿名 Cookie、CSRF、动作票据、Origin/Fetch Metadata、限流、Redis PROCESSING 和同库操作记录。启动时绑定用户名摘要；完成时用专门的 CAS 进入 PROCESSING，并固定密码、条款、注册用户类型和审批模式，随后按数据库唯一约束提交。注册重名按用户确认返回明确“用户名已存在”；同流程已提交重试继续读取操作记录，不因账号存在改写历史。HTTP 内网 Cookie 由 `spark.iam.deployment.browser-origin` 的 scheme 派生，HTTPS 保持 `__Host` + Secure，HTTP 使用 `public-account` + 不带 Secure。

@@ -14,7 +14,7 @@
 | 3 | `0048-oss-upload-table-rename` | OSS 存储批次 | 上传会话/记录表改名为 `sys_oss_upload_session`、`sys_oss_upload_record` 并对齐结构 | 停写停任务、排空请求、备份；旧名缺失或新名被占用即停；MySQL DDL 不可事务回滚 |
 | 4 | `0050-oss-option-dictionary` | OSS 存储批次 | OSS 选项字典 | 字典占用预检 |
 | 5 | `0051-oss-sealed-credential` | OSS 存储批次（凭据密封） | 密封凭据相关结构 | 需 `oss-sealing` keyring 材料就绪 |
-| 6 | `0052-tenant-interaction-frontend` | 多前端落点与部署契约 | 租户 ↔ 交互前端落点绑定表 | 必须与 Nacos `apollo.interaction-frontends.*` **同批**发布 |
+| 6 | `0052-tenant-interaction-frontend` | 多前端落点与部署契约 | 租户 ↔ 交互前端落点绑定表 | 必须与 Nacos `spark.iam.interaction-frontends.*` **同批**发布 |
 | — | `0049-oss-publication-scope-format` | **不适用** | 已确认为**本地一次性**脚本（本地已执行，语义并入 `0046`，`execution-manifest` 未登记） | **开发/测试不重放** |
 
 路径判定：开发/测试在 `0045`，`0046` 尚未执行，因此走 `0046 → 0047 → 0048 → 0050 → 0051` 的**空白库路径**
@@ -30,7 +30,7 @@
 | 批次 | 计划 / 发布单 | 代码 | SQL | 配置 | 环境验收 |
 | --- | --- | --- | --- | --- | --- |
 | OSS 存储文件上传 | [实施计划](../implementation-plans/021-oss-storage-file-upload-plan-20261006.md)、[Center 发布单](oss-center-release-plan-20261007.md)、[OSS 设计与迁移约束](../architecture/oss-storage.md) | sparkzxl-framework OSS SDK `2.0.1-SNAPSHOT`；Center 管理面 + 运行时；消费端按冻结名单处理 | `0047`/`0048`/`0050`/`0051` | Nacos OSS 受控快照与凭据（见 [凭据说明](oss-database-credentials-20261008.md)） | **未做** |
-| 多前端落点与部署契约 | [落点与部署契约计划](../implementation-plans/028-multi-frontend-landing-and-deployment-contract-plan-20261010.md) | 授权服务器落点解析 + `spark-user-web` 页面与受控异常页 | `0052` | `apollo.interaction-frontends.*`（`default-app-id`、`frontends[].pages[]`、`error-path`、`status`） | `local` 已演练；**dev/test 未做** |
+| 多前端落点与部署契约 | [落点与部署契约计划](../implementation-plans/028-multi-frontend-landing-and-deployment-contract-plan-20261010.md) | 授权服务器落点解析 + `spark-user-web` 页面与受控异常页 | `0052` | `spark.iam.interaction-frontends.*`（`default-app-id`、`frontends[].pages[]`、`error-path`、`status`） | `local` 已演练；**dev/test 未做** |
 | OIDC RP-Initiated Logout | [Logout 计划](../implementation-plans/026-oidc-rp-initiated-logout-plan-20261009.md) | Center + `spark-user-web`（退出确认页、`/signed-out`） | 无 | 无新增（`end_session_endpoint`/`post_logout_redirect_uri` 已登记项） | **未做**（待环境验收） |
 | prompt 语义 + 交互恢复 + SSO 复用证据 | [本批发布单](sso-reuse-and-prompt-batch-release-plan-20261012.md)（ADR-0005 / 0004 / 0006） | spark-iam 两发行线；Center（BFF `prompt=consent` 白名单、恢复端点、会话证据写入） | 无 | 既有项：`interaction-ttl=2m`、`interaction-recovery-ttl=3m`、`bff.state-ttl=10m`、`error-path` | 本地真机全绿；**dev/test 未做** |
 | platform-web 独立前端接入 | `platform-web-onboarding-assessment-20261011.md`（文档已随 2026-11-01 清理删除） | `platform-web` 尚未交付 | — | — | **不参与本批**（评估阶段） |

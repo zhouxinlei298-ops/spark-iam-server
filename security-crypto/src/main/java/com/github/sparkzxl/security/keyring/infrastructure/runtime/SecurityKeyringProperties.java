@@ -16,7 +16,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @Setter
 @Getter
-@ConfigurationProperties(prefix = "apollo.security.keyring")
+@ConfigurationProperties(prefix = "spark.iam.security.keyring")
 public class SecurityKeyringProperties {
     /**
      * 使用时始终失败关闭；默认 true，第一阶段禁止关闭。

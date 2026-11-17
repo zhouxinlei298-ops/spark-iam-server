@@ -43,9 +43,9 @@
 | `spark-iam.authorization-server.web.interaction-ttl` | `2m`（采纳取值） | 交互 TTL；与恢复、BFF state 构成三条关系 |
 | `spark-iam.authorization-server.web.interaction-recovery-ttl` | `3m`（采纳取值） | 不配即停用恢复能力（回落现状） |
 | `spark-iam.bff.state-ttl` | `10m` | 启动期 fail-closed 校验 `interaction + recovery ≤ state` 且 `state > interaction` |
-| `apollo.deployment.browser-origin` / `internal-base-uri` / `issuer` | 各环境各自的值 | issuer 必须与 browser-origin 同 scheme/host/port，path 为授权服务上下文 |
-| `apollo.interaction-frontends.*.error-path` | 各前端路由声明（默认 `/auth/error`） | 受控异常页落点 |
-| `apollo.security.keyring.*` | 各环境密钥材料引用齐备 | 启动期 fail-fast 校验 |
+| `spark.iam.deployment.browser-origin` / `internal-base-uri` / `issuer` | 各环境各自的值 | issuer 必须与 browser-origin 同 scheme/host/port，path 为授权服务上下文 |
+| `spark.iam.interaction-frontends.*.error-path` | 各前端路由声明（默认 `/auth/error`） | 受控异常页落点 |
+| `spark.iam.security.keyring.*` | 各环境密钥材料引用齐备 | 启动期 fail-fast 校验 |
 
 **SSO 证据继承不需要开关**：会话无证据时行为与发布前完全一致（fail-closed），发布后第一次真实登录自然产生带证据的会话。
 
