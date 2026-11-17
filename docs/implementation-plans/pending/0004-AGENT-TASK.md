@@ -10,7 +10,7 @@
 
 - **编号沿革**：本方案原编号 0014（2026-11-13 aef2642 对调 0013/0014 所致），2026-11-15 pending 重排为 **0004**。旧文档、提交记录与记忆中的「0014 登录防滥用」均指本方案。
 - **方案权威性**：`0004-login-abuse-captcha-risk-stepup-plan-20261110.md` 是唯一方案权威。**§13.1 的 D1–D29 裁决（2026-11-12）与 §18 固化项（2026-11-14，与裁决同级生效）是冻结基线，一律不得重开裁决、不得重新论证已裁决项。**
-- **代码锚点基线**：master `255ba73`（§18.6）。此后 master 仅前进 docs 提交；**行号漂移时一律按符号名定位，不按行号**。
+- **代码锚点基线**：master `255ba73`（§18.6）；截至 2026-11-17 master 已前进 057 feature 提交（至 `638cd0f`，ApplicationCache 家族迁 platform——0004 六锚点不在该家族，预计无漂移）；**行号漂移时一律按符号名定位，不按行号**，P0 校准以当前 HEAD 为准。
 - **仓库分工**（§18.5）：spark-iam-server（authorization-server + user-web-bff，主体）；spark-user-web（认证页 + 管理端，同名分支）；apollo-iam-server（仅门面 CAPTCHA 端点登记 + D26 日志清理，需要时才开分支）。
 
 ## 1. 开工前按序读
@@ -51,7 +51,7 @@
 ### P0 设计冻结
 - 产出实施设计文档（分支内 `docs/` 或 `docs/implementation-plans/` 新增），逐条对齐 **§5.1 接入设计模式骨架**、§11 Phase 0 表与 §18.1–§18.6；
 - D22–D29 已裁决不得重开（如 D22=`account_disabled` 保留独立码、D23=单用户名锁**保留既有实现**、规则行模型暂不含 USER 维度）；
-- `SUCCESS_LOGIN` 枚举按 §9.2 给出「定义清楚或删除」结论并落设计；
+- `SUCCESS_LOGIN` 已定案删除（D33，2026-11-17）：`unlock_reason_code` 合法值 = `ADMIN_UNLOCK` / `TTL_EXPIRED`，落设计时同步方案 §9.5.4.1 历史审计列枚举；
 - 将 §18.6 锚点校准到当前 HEAD（符号级核对，记录漂移）。
 
 ### P1 锁定语义增强（§6）
@@ -63,12 +63,13 @@
 
 ### P2 防滥用计数（§7）
 - 登录风险规则行模型：规则编码/维度/计数类型/窗口/阈值/触发阶段/动作；
+- 策略级配置表 `sys_login_protection_policy`（D30，方案 §7.1.3）：`exposure`（应用粒度）与可信 CIDR 随规则引擎在 P2 消费（默认策略与豁免判定），纳入 D28 广播失效；CAPTCHA 配置列 P3 消费、管理端页面 P4；无配置行 = 宽松默认（INTRANET 语义）；
 - 部署暴露形态 `PUBLIC/INTRANET/ISOLATED` 默认策略；可信内网 CIDR 豁免（跳过 IP/子网/全局挑战，**事件仍记录**）；
 - `PublicAccountClientAddressResolver` 推广到登录路径（含 G 端门面 XFF 链路测试）；核对 `sys_application_security_policy.ip_allowlist/ip_blocklist` 消费链路，冻结「静态名单先行、动态规则其后」决策顺序（§3.1）；
 - Redis 单 IP/子网/全局多维计数（合并 RTT 硬要求）+ 观察模式（只记录不阻断）。
 
 ### P3 登录 CAPTCHA（§7 CAPTCHA 域）
-- Provider 抽象：Apollo/G 端 IMAGE（data-gateway 图形验证码模式）优先，Spark Portal 候选 ALTCHA（复用 047 选型评估）；`captcha_mode=OFF` 默认；
+- Provider 抽象：**双 Provider 均在 P3 实施**（D31，2026-11-17）——Apollo/G 端 IMAGE（data-gateway 图形验证码模式）、Spark Portal ALTCHA（复用 047 后端 `AltchaChallengeProtocol` 资产与前端 WebCrypto 求解器，登录场景仅换绑定四元组为 tenant/interaction/client/action）；`captcha_mode=OFF` 默认；
 - challenge 绑定 interaction/tenant/client/action/IP；校验 GETDEL 原子一次性（同步判定）；
 - 登录页前端接入（spark-user-web 同名分支）；Apollo/G 端前端能力满足前不下发不可用方法；
 - apollo-iam-server 门面：登录 CAPTCHA 新端点**显式登记**（`InteractionController`/新控制器，无 `/oauth/**` 通配代理）；resume DTO 新增字段走既有路由透传、无需登记。
@@ -94,7 +95,7 @@
 
 ## 6. SQL 与物料
 
-- `scripts/sql/v2/{mysql,postgresql}/0013+`：双方言 ×8 张新表 + `sys_client_auth_attempt` ALTER（§18.6）；全部字段中文注释（MySQL COMMENT + PostgreSQL COMMENT ON），含状态合法值、时间边界/时区、计数单位、租户范围、敏感信息限制；
+- `scripts/sql/v2/{mysql,postgresql}/0013+`：双方言 ×9 张新表（含 D30 `sys_login_protection_policy`，方案 §7.1.3 / §13.1.1）+ `sys_client_auth_attempt` ALTER（§18.6）；全部字段中文注释（MySQL COMMENT + PostgreSQL COMMENT ON），含状态合法值、时间边界/时区、计数单位、租户范围、敏感信息限制；
 - Nacos 新键清单（全部默认关闭值）；发版单草稿：§18.1 无条件生效项 + Nacos 键 + 缓存键 DEL 清单 + 发版顺序（① spark-iam-server → ② spark-user-web → ③ apollo-iam-server 门面，§18.5）；
 - 每环境灰度顺序：SQL/seed → Nacos 键 → 规则 `OBSERVE` → 逐项启用。
 

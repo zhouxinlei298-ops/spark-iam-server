@@ -6,6 +6,7 @@
 - 修订：2026-11-11 完成第一轮代码事实核对评审修订（见 §17）
 - 修订：2026-11-14 完成第二轮实施影响分析修订（集群缓解、异步化硬要求、发版清单固化，见 §18）
 - 修订：2026-11-16 增补 §5.1 接入设计模式（单门面两挂点、决策/执行分离、骨架渐进注册，P0 骨架依据）
+- 修订：2026-11-17 完成第三轮评审（任务书定稿后分析）：补充裁决 D30–D34（见 §13.1.1 / §19）、示例表对齐 D23、§7.1 宽表标注否决、新增 §7.1.3 策略级配置落表
 - 实施任务书（2026-11-15 定稿，整体式 P0–P6 全量实施）：[0004-AGENT-TASK](0004-AGENT-TASK.md)
 - 裁决：2026-11-12 D1–D29 已裁决（见 §13.1）
 - 关联计划：
@@ -465,7 +466,7 @@ sys_login_abuse_policy
 
 ### 7.1.1 规则行模型
 
-上表是便于理解的宽表草案。实施设计建议改为**规则行模型**，避免每新增一个维度就增加一列：
+上表是便于理解的宽表草案，**已被 D18 裁决否决（采用本节规则行模型），仅作理解辅助，不得作为实施依据**。规则行模型避免每新增一个维度就增加一列：
 
 ```text
 sys_login_risk_rule
@@ -500,8 +501,9 @@ sys_login_risk_rule
 | `IP_TO_USER_ATTEMPT` | `IP_USER` | `TOTAL_ATTEMPT` | 可配置 | `PRE_PASSWORD` | `CAPTCHA` |
 | `IP_TO_USER_FAILED` | `IP_USER` | `FAILED_PASSWORD` | 可配置 | `POST_PASSWORD_SUCCESS` | `STEP_UP` |
 | `USER_FAILED_PASSWORD_MFA` | `USER` | `FAILED_PASSWORD` | 可配置 | `POST_PASSWORD_SUCCESS` | `STEP_UP` |
-| `USER_FAILED_PASSWORD_LOCK` | `USER` | `FAILED_PASSWORD` | 可配置 | 失败达到阈值时 | `LOCK` |
 | `IP_DISTINCT_USERNAME` | `IP` | `DISTINCT_USERNAME` | 可配置 | `PRE_PASSWORD` | `CAPTCHA` / `OBSERVE` |
+
+示例表注（2026-11-17 对齐 D23）：规则行模型**暂不含 USER 维度 `LOCK`**——单用户名锁定保留既有 `ApplicationCredentialAttemptProtector` 实现（D23 裁决），原示例行 `USER_FAILED_PASSWORD_LOCK` 已删除；`action=STEP_UP` 的规则行自 P2 起即可登记，但在 P5 注册 STEP_UP ActionHandler 前按「未注册动作」处理：仅落命中事件（OBSERVE 语义），不阻断。
 | `USER_DISTINCT_IP` | `USER` | `DISTINCT_IP` | 可配置 | `POST_PASSWORD_SUCCESS` | `STEP_UP` / `OBSERVE` |
 
 阈值只做平台边界校验，不固化成唯一推荐值。管理端可以给出建议值，但租户 / 应用可按实际流量和部署形态调整。
@@ -535,6 +537,36 @@ MFA 失败计数
 ```
 
 不得混合计数。否则 CAPTCHA 或 SMS 失败可能导致用户被过早锁定，也会给攻击者制造拒绝服务机会。
+
+v1 范围（2026-11-17 定案 D32）：`counter_type` **不含 `CAPTCHA_FAILURE`**——刷图压力由 §7.5 的签发限流（按 interaction / IP / 租户）承接；后续按观测数据经 `CounterTypeStrategy` 注册表扩展该计数类型，零引擎改动（§5.1）。
+
+### 7.1.3 策略级配置落表（2026-11-17 定案 D30）
+
+D18 裁决规则行模型后，§7.1 宽表中的**非规则字段**（暴露形态、CAPTCHA 配置、可信 CIDR、总开关）需要独立承载，原「×8 张新表」算术不覆盖。新增策略级配置表：
+
+```text
+sys_login_protection_policy
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `tenant_id` / `app_id` | 租户 + 应用 / client |
+| `enabled` | 登录防护总开关（默认关闭） |
+| `exposure` | `PUBLIC` / `INTRANET` / `ISOLATED`（§7.7 语义） |
+| `captcha_mode` | `OFF` / `ALWAYS` / `AFTER_FAILURES` / `ADAPTIVE` |
+| `captcha_provider` | `IMAGE` / `ALTCHA`（D31：双 Provider P3 落地） |
+| `captcha_site_key` | CAPTCHA site key（公开值） |
+| `captcha_secret_alias` | secret 引用别名，不允许明文 secret（D13） |
+| `challenge_ttl_seconds` | 挑战有效期 |
+
+内网可信 CIDR 作为该表的子表或 JSON 字段落库（候选子表 `sys_login_protection_trusted_cidr`，租户粒度；实施设计冻结）。
+
+定案要点：
+
+1. **应用粒度**（非部署级单值）：现网 oauth.zjnjzx.com 同一 AS 同时服务 Spark Portal（PUBLIC 语义）与 G 端（INTRANET 语义），部署级单值无法表达混合暴露面（§15.2「按租户 / 应用 / 暴露形态调整」亦按此口径）；
+2. **不走 Nacos**：§9.5.1「配置暴露形态」「配置可信网络」是管理端页面能力，必须经 BFF→AS→DB 管理惯例并纳入 D28 广播失效通道；
+3. 消费节奏：P2 由 `LoginRiskGate` 消费 exposure 默认策略与可信 CIDR 豁免，P3 消费 CAPTCHA 配置，P4 提供管理端页面；SQL 计数 ×8 → **×9**（任务书 §6 已同步）；
+4. 无配置行时的默认 exposure 语义：**宽松默认（INTRANET 语义，规则动作不默认阻断）**，对齐 G11 宽松灰度与「新增功能默认关闭」；管理端保存时 exposure 必选。
 
 ### 7.2 Redis 计数维度
 
@@ -1053,7 +1085,7 @@ sys_account_lock_audit
 | `status` | `ACTIVE` / `EXPIRED` / `UNLOCKED` |
 | `unlocked_at` | 管理员解锁时间；自然过期可为空 |
 | `unlocked_by` | 解锁管理员；自然过期为空 |
-| `unlock_reason_code` | `ADMIN_UNLOCK` / `TTL_EXPIRED` / `SUCCESS_LOGIN` |
+| `unlock_reason_code` | `ADMIN_UNLOCK` / `TTL_EXPIRED`（`SUCCESS_LOGIN` 已删除，D33） |
 | `created_at` / `updated_at` | 审计记录时间 |
 
 说明：
@@ -1063,7 +1095,7 @@ sys_account_lock_audit
 3. `status` 只用于管理端查询和统计，不能反向驱动登录判定；
 4. 未知主体只保存 `identifier_hash`，不保存原始用户名；
 5. 已知用户可在查询时按权限关联用户，展示脱敏账号；
-6. `unlock_reason_code = SUCCESS_LOGIN` 在「锁定期间短路」语义下没有产生路径（`recordSuccess` 仅在认证通过时执行，而锁定短路发生在密码校验前）；锁自然过期后的成功登录按 `EXPIRED` 投影。该枚举值在 Phase 0 定义清楚或删除。
+6. `unlock_reason_code = SUCCESS_LOGIN` 在「锁定期间短路」语义下没有产生路径（`recordSuccess` 仅在认证通过时执行，而锁定短路发生在密码校验前）；锁自然过期后的成功登录按 `EXPIRED` 投影。2026-11-17 定案（D33）：**删除**。三个候选场景均不产生该值——锁定短路不可达、自然过期按 `EXPIRED` 投影、管理员解锁后成功登录为 `UNLOCKED` 终态 + 正常新登录；`unlock_reason_code` 合法值收敛为 `ADMIN_UNLOCK` / `TTL_EXPIRED`。
 
 `attempt_count` 是**锁定发生时的快照**，管理端回答“用户尝试了多少次”时直接读该字段，不以 `sys_client_auth_attempt` 的当前行数动态计算。原因是原始尝试表按留存策略清理后不可依赖（当前该表尚无任何清理任务、无界增长，留存机制是本计划新增工作），旧数据已裁决可作废，不能作为锁定审计的统计依赖。
 
@@ -1368,7 +1400,7 @@ sys_account_lock_audit
 | 锁定时间 | `locked_at` | 默认倒序 |
 | 预计/实际解锁 | `expires_at` / `unlocked_at` | 展示自然过期和管理员解锁差异 |
 | 解锁人 | `unlocked_by` | 自然过期为空 |
-| 解锁原因 | `unlock_reason_code` | `TTL_EXPIRED` / `ADMIN_UNLOCK` / `SUCCESS_LOGIN` |
+| 解锁原因 | `unlock_reason_code` | `TTL_EXPIRED` / `ADMIN_UNLOCK`（`SUCCESS_LOGIN` 已删除，D33） |
 
 表格默认值：
 
@@ -1682,7 +1714,7 @@ Layer 2 的 IP / 子网 / 全局维度触发 `CAPTCHA` / `DENY` 后，管理端�
 | --- | --- |
 | 待审核列表 | PENDING 任务：主体（脱敏）、租户、应用、来源 IP / 时段、风险原因码、触发时间；默认倒序、服务端分页 |
 | 详情 | 呈现 §13.2 审核三件事所需上下文（身份核对提示、来源与历史登录对照、风险标记来源），不要求管理员填表 |
-| 通过 | 发放**一次性限时重登许可**：Redis 键 `tenant + subject`，成功登录即消费（一次性），TTL 兜底（如 30 分钟）；许可期内密码登录跳过阻断（密码仍须正确；放行即密码单因子，amr 不变，审计记管理员豁免） |
+| 通过 | 发放**一次性限时重登许可**：Redis 键 `tenant + subject`，成功登录即消费（一次性），TTL 冻结 **30 分钟**（D34，2026-11-17）；许可期内密码登录跳过阻断（密码仍须正确；放行即密码单因子，amr 不变，审计记管理员豁免） |
 | 拒绝 | 关闭事件、保持阻断；用户继续收到 `login_pending_review`；可附一句备注（可选，非必填） |
 | 任务去重 | 同一 subject 存在未终审任务时不重复建任务，重试登录只累积事件引用，避免队列被重试刷爆 |
 | 状态流转 | PENDING → APPROVED / REJECTED，终态不可改；重复通过幂等（仅刷新许可 TTL） |
@@ -1692,6 +1724,8 @@ Layer 2 的 IP / 子网 / 全局维度触发 `CAPTCHA` / `DENY` 后，管理端�
 数据模型草案：主账本 `RISK_STEPUP_BLOCKED` 事件保持 append-only；审核任务用轻量投影表 `sys_login_review_task`（event_id、tenant_id、subject_id、status、reviewed_by、reviewed_at、permit_expires_at），实施设计冻结。复合动作（解除高风险标记、要求重置密码）不在审核页，仍走「高风险账号认证策略」页（§9.5.2）既有能力。
 
 用户侧零改动：等待提示仍是 §10.4 的 `login_pending_review` 终态错误码，文案提示「审核通过后请重新登录」。
+
+批准-过期循环（2026-11-17 定案 D34，显式接受）：管理员通过后用户未在许可 TTL（30 分钟）内重登的，许可过期后再次登录将再次阻断并新建待审核任务，需管理员再次处置；退出路径 = 拒绝任务或解除高风险标记（§9.5.2）。该循环显式接受、不构成自动化风险——D2 收敛后「无可用因子」人群极小、同 subject 单 PENDING 去重已防队列刷爆、每轮均有管理员动作兜底。
 
 ---
 
@@ -1812,7 +1846,7 @@ account_is_high_risk
 
 | 任务 | 说明 |
 | --- | --- |
-| Provider 抽象 | Apollo/G 端 IMAGE 优先；Spark Portal 可接 ALTCHA，后续可扩展 |
+| Provider 抽象 | 双 Provider P3 内落地（D31，2026-11-17）：G 端 IMAGE（data-gateway 兼容模式）+ Spark Portal ALTCHA（复用 047 后端资产与前端 WebCrypto 求解器） |
 | 登录 challenge 绑定 | interaction / tenant / client / action / IP |
 | 登录页前端接入 | Spark User Web 单独实施 |
 | Apollo/G 端策略 | 前端能力满足前不下发不可用方法 |
@@ -1947,6 +1981,18 @@ account_is_high_risk
 
 D14/D16 已于 2026-11-10 裁决（不退役 / 旧数据可作废），不再重复。
 
+### 13.1.1 补充裁决（2026-11-17，三轮评审 D30–D34）
+
+任务书定稿后的第三轮分析收口，均为 D1–D29 之外的新决策点；详情见 §19。
+
+| 编号 | 裁决 |
+| --- | --- |
+| D30 | 策略级配置（exposure / CAPTCHA 配置 / 可信 CIDR / 总开关）新增 **`sys_login_protection_policy`** 承载（§7.1.3）：应用粒度、不走 Nacos、纳入 D28 广播失效；SQL ×8 → ×9；无配置行 = 宽松默认（INTRANET 语义） |
+| D31 | ALTCHA **进入 P3 实施范围**：P3 双 Provider（G 端 IMAGE + Portal ALTCHA，复用 047 后端资产与前端 WebCrypto 求解器），Portal 公网面首发即有 D3 指定方法 |
+| D32 | `CAPTCHA_FAILURE` 计数类型**不进 v1**：刷图压力由签发限流承接（§7.1.2）；后续经 `CounterTypeStrategy` 注册表扩展，零引擎改动 |
+| D33 | `unlock_reason_code = SUCCESS_LOGIN` **删除**：无产生路径（§9.2 说明 6）；合法值收敛为 `ADMIN_UNLOCK` / `TTL_EXPIRED` |
+| D34 | D8 重登许可 **TTL 冻结 30 分钟**；「批准→未及时重登→再阻断→再建任务」循环显式接受（§9.5.8） |
+
 ### 13.2 D8 管理员审核登录流程说明
 
 2026-11-12 裁决：**实施简化版**（独立菜单、通过 / 拒绝二值处置）。流程：
@@ -2061,6 +2107,7 @@ D20 的 `OBSERVE` 降级仅适用于可选增强规则；必要认证（密码�
 | 是否修改 Apollo/G 端前端 | 否 |
 | 评审结论 | D1–D29 已裁决（2026-11-12，见 §13.1；D8 裁决为实施简化版审核 §9.5.8）；Phase 0 冻结以此为基线 |
 | 二轮影响分析 | 2026-11-14 实施影响 / 集群缓解 / 异步化分析固化为强制检查项（见 §18）；是否实施仍为否 |
+| 三轮评审 | 2026-11-17 任务书定稿后分析：补充裁决 D30–D34（§13.1.1）、示例表对齐 D23、§7.1 宽表标注否决、任务书锚点句修正；是否实施仍为否 |
 
 ---
 
@@ -2153,4 +2200,26 @@ D20 的 `OBSERVE` 降级仅适用于可选增强规则；必要认证（密码�
 | `LoginListener.java:34` | 登录审计当前已异步（`@Async @EventListener`），新增审计沿用该模式 |
 | `SecurityAuditOutboxPoller` | 认领式多节点并发轮询 + 认领超时重认领，集群安全先例 |
 | `ApplicationCredentialAttemptProtector.java:198` | hash tag 同 slot 约定已在键注释固化 |
-| `scripts/sql/v2/{mysql,postgresql}/0012` | 迁移基线；本计划新表自 0013 起编号、双方言 ×8 张 + `sys_client_auth_attempt` ALTER |
+| `scripts/sql/v2/{mysql,postgresql}/0012` | 迁移基线；本计划新表自 0013 起编号、双方言 ×9 张（D30 增补 `sys_login_protection_policy`，2026-11-17）+ `sys_client_auth_attempt` ALTER |
+
+---
+
+## 19. 三轮评审记录（2026-11-17，任务书定稿后分析）
+
+2026-11-17 在实施任务书（2026-11-15 定稿）基础上完成第三轮全文分析。结论：方向与冻结面（两轮评审 + D1–D29 + §18）无需重开；发现 2 个真缝隙、3 个范围模糊点、2 处文档与裁决矛盾，全部当轮收口，无新增停点。
+
+| 编号 | 类型 | 发现与处置 |
+| --- | --- | --- |
+| A | 真缝隙 | D18 否决宽表后，策略级配置（exposure / CAPTCHA 配置 / 可信 CIDR / 总开关）无落表，「×8 张」算术不覆盖 → **D30** 新增 `sys_login_protection_policy`（§7.1.3），×9 张 |
+| B | 文档矛盾 | §7.1.1 示例表含 `USER_FAILED_PASSWORD_LOCK`，与 D23「规则行暂不含 USER 维度锁」冲突 → 示例行删除 + 注记对齐 |
+| C | 范围模糊 | ALTCHA 在 D3 已裁决为 Portal 方案，任务书却写「候选」 → **D31** 进 P3 双 Provider |
+| D | 范围模糊 | CAPTCHA 失败计数不在 `counter_type` 集合，而 §7.1.2 要求口径独立 → **D32** v1 不加，签发限流承接 |
+| E | 待冻结 | `SUCCESS_LOGIN` 枚举悬置「Phase 0 定义或删除」 → **D33** 删除 |
+| F | 待冻结 | D8 许可 TTL 为建议值未冻结、批准-过期循环未显式认可 → **D34** 冻结 30min + 接受循环 |
+| G | 文档过期 | 任务书「master 仅前进 docs 提交」失真（master 实际已前进 057 feature 提交至 `638cd0f`；0004 六锚点不在 ApplicationCache 家族，预计无漂移）→ 任务书 §0 修正，P0 仍按符号级校准 |
+
+补充说明：
+
+1. 工作区现状（2026-11-17）：spark-iam-server 停在已推送的 `release-20261115` 分支；任务书「从当前 master 建 `feat-login-abuse-captcha-stepup`」不变，开工时须先切回 master；
+2. ADR 取舍：本轮决策全部记录于 §13.1.1 / §19 / §7.1.3；本仓决策记录惯例为专项计划制（方案文档即决策记录），不另建 `docs/adr/` 平行体系；域术语沉淀于仓库根 `GLOSSARY.md`（2026-11-17 首建）；
+3. 实施时机不变：release-20261115 上生产后、用户空闲时启动。
