@@ -59,6 +59,7 @@
 | 图表 | 内容 |
 | --- | --- |
 | [error-handling-current-vs-lightweight-20261026](error-handling-current-vs-lightweight-20261026.drawio) | spark-iam 错误处理现状与轻量化对比：token 渲染链 5 次形态转换/7 类 → 3 次转换/单入口（删除纯委托层）、错误码四处登记 → `ProtocolErrorDescriptor` 唯一事实源；标注刻意保留的安全层（契约白名单、双受众脱敏、出口日志、状态策略）与宿主侧同步轻量化项 |
+| [multi-dialect-strategy-comparison-20261118](multi-dialect-strategy-comparison-20261118.drawio) | 多方言支撑策略对比：nacos 双 SPI 按库分发插件（`Mapper` + `DatabaseDialect` + TrustedFunctionEnum + env 切换，代价为表数 × 库数实现矩阵）vs spark-iam-server 框架层收敛（方言中立 SQL + `databaseIdProvider` KingbaseES→pg + MP 分页 URL 推断 + v1/v2 execution-manifest）；底部为双方共同借鉴的工程纪律（真机探测、换库三件套、契约锁定） |
 
 ## 图表治理与双技能分工（2026-11-14 起）
 
