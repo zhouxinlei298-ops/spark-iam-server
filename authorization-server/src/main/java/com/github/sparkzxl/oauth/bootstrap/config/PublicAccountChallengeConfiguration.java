@@ -18,7 +18,7 @@ import org.springframework.core.type.AnnotatedTypeMetadata;
 
 /**
  * <p>
- * 公开账号 ALTCHA 挑战装配：仅当 {@code public-account.challenge.altcha.enabled=true} 时注册
+ * 公开账号 ALTCHA 挑战装配：仅当 {@code spark.iam.public-account.challenge.altcha.enabled=true} 时注册
  * 真实适配器并使其成为主实现；默认保持不可用拒绝适配器，配置非法或缺密钥启动失败，不留降级放行。
  * </p>
  *
@@ -70,7 +70,7 @@ public class PublicAccountChallengeConfiguration {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
             return Binder.get(context.getEnvironment())
-                    .bind("public-account.challenge.altcha", PublicAccountChallengeProperties.class)
+                    .bind("spark.iam.public-account.challenge.altcha", PublicAccountChallengeProperties.class)
                     .orElseGet(PublicAccountChallengeProperties::new).isEnabled();
         }
     }

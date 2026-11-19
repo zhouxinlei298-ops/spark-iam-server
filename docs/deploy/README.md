@@ -39,7 +39,7 @@
 
 本机授权服务日志固定写入 [logs/apollo-user-center.log](/Users/zhouxinlei/IdeaProjects/apollo-user-project/apollo-user-center/logs/apollo-user-center.log)。本地演练前先确认该文件可写；启动、浏览器交互和 fail-closed 分支的证据都应从这里核对。
 
-部署主域当前由 `apollo.deployment.browser-origin` 声明，`apollo.deployment.issuer` 必须与其同 scheme/host/port；issuer path 是授权服务上下文，支持 `/api` 或同一域名下按 path 代理的 `/api/<service>`。开发/测试的浏览器主域仍为 `spark-user-web.apollo-*.svc.cluster.local`；业务租户 Passkey 需求保留，但入口只允许出现在 `spark-user-web`，`tenant_passkey_config` 是租户 Passkey origin 的唯一业务来源，不在 Nacos 重复声明。多前端落点登记使用 `apollo.interaction-frontends.*`，租户绑定存放在 `tenant_interaction_frontend`。
+部署主域当前由 `spark.iam.deployment.browser-origin` 声明，`spark.iam.deployment.issuer` 必须与其同 scheme/host/port；issuer path 是授权服务上下文，支持 `/api` 或同一域名下按 path 代理的 `/api/<service>`。开发/测试的浏览器主域仍为 `spark-user-web.apollo-*.svc.cluster.local`；业务租户 Passkey 需求保留，但入口只允许出现在 `spark-user-web`，`tenant_passkey_config` 是租户 Passkey origin 的唯一业务来源，不在 Nacos 重复声明。多前端落点登记使用 `spark.iam.interaction-frontends.*`，租户绑定存放在 `tenant_interaction_frontend`。
 
 ## 约定
 
@@ -50,16 +50,16 @@
 
 ## 部署契约与多前端落点
 
-2026-10-10 起的部署地址契约只保留三个部署地址事实；SSO 硬上限属于同一个 `apollo.deployment` 安全边界。
+2026-10-10 起的部署地址契约只保留三个部署地址事实；SSO 硬上限属于同一个 `spark.iam.deployment` 安全边界。
 
 | 配置 | 语义 | 约束 |
 | --- | --- | --- |
-| `apollo.deployment.browser-origin` | 管理台、默认交互页前端和唯一 Passkey 前端的浏览器 origin | 必填，绝对 HTTP(S) origin，无 path/query/fragment/user info；生产使用 HTTPS；默认登记项 origin 必须严格等于该值 |
-| `apollo.deployment.issuer` | 授权服务器 canonical issuer，用于 Discovery、`iss`、JWKS 和 private_key_jwt | 必填，scheme/host/port 与 browser origin 相同；必须有干净的授权服务上下文 path，不得是根 path、query、fragment、空段、`.`、`..` 或编码段 |
-| `apollo.deployment.internal-base-uri` | 授权服务器服务端进程内拨号基址，供 BFF token/userinfo/JWKS/revoke 和管理面出站使用 | 必填，HTTP(S) 且主机必须是 `localhost`、`127.0.0.1` 或 `[::1]`；不得等于 browser origin 或 issuer；禁止暴露给浏览器或反向代理公网入口 |
-| `apollo.deployment.sso.hard-limits.*` | 本部署内租户 SSO 会话硬上限，Apollo 唯一消费来源 | 生产必须显式声明；保存租户策略时拒绝越界，运行期二次收敛。`min-idle-timeout` 默认 1m，`max-idle-timeout-ceiling` 默认 24h，`max-lifetime-ceiling` 默认 24h |
+| `spark.iam.deployment.browser-origin` | 管理台、默认交互页前端和唯一 Passkey 前端的浏览器 origin | 必填，绝对 HTTP(S) origin，无 path/query/fragment/user info；生产使用 HTTPS；默认登记项 origin 必须严格等于该值 |
+| `spark.iam.deployment.issuer` | 授权服务器 canonical issuer，用于 Discovery、`iss`、JWKS 和 private_key_jwt | 必填，scheme/host/port 与 browser origin 相同；必须有干净的授权服务上下文 path，不得是根 path、query、fragment、空段、`.`、`..` 或编码段 |
+| `spark.iam.deployment.internal-base-uri` | 授权服务器服务端进程内拨号基址，供 BFF token/userinfo/JWKS/revoke 和管理面出站使用 | 必填，HTTP(S) 且主机必须是 `localhost`、`127.0.0.1` 或 `[::1]`；不得等于 browser origin 或 issuer；禁止暴露给浏览器或反向代理公网入口 |
+| `spark.iam.deployment.sso.hard-limits.*` | 本部署内租户 SSO 会话硬上限，Apollo 唯一消费来源 | 生产必须显式声明；保存租户策略时拒绝越界，运行期二次收敛。`min-idle-timeout` 默认 1m，`max-idle-timeout-ceiling` 默认 24h，`max-lifetime-ceiling` 默认 24h |
 
-### `apollo.deployment` 配置示例
+### `spark.iam.deployment` 配置示例
 
 生产形态：
 
@@ -68,7 +68,7 @@ apollo:
   deployment:
     browser-origin: https://iam.example.com
     internal-base-uri: http://127.0.0.1:8701
-    issuer: ${apollo.deployment.browser-origin}/api
+    issuer: ${spark.iam.deployment.browser-origin}/api
     sso:
       hard-limits:
         min-idle-timeout: 1m
@@ -83,7 +83,7 @@ apollo:
   deployment:
     browser-origin: http://localhost:3000
     internal-base-uri: http://127.0.0.1:8701
-    issuer: ${apollo.deployment.browser-origin}/api
+    issuer: ${spark.iam.deployment.browser-origin}/api
     sso:
       hard-limits:
         min-idle-timeout: 1m
@@ -91,18 +91,18 @@ apollo:
         max-lifetime-ceiling: 24h
 ```
 
-授权服务部署在同一浏览器 origin 的更深 path 时，可使用 `issuer: ${apollo.deployment.browser-origin}/api/authorization-server`。该 path 由反向代理转发到 `internal-base-uri`；issuer 不改为回环地址。
+授权服务部署在同一浏览器 origin 的更深 path 时，可使用 `issuer: ${spark.iam.deployment.browser-origin}/api/authorization-server`。该 path 由反向代理转发到 `internal-base-uri`；issuer 不改为回环地址。
 
-以下形状会被拒绝：`browser-origin: https://iam.example.com/console`（origin 不得带 path）；`issuer: https://iam.example.com`（授权服务上下文不得为根 path）；`issuer: https://sso.example.com/api`（跨 host）；`internal-base-uri: http://iam-internal.example.com:8701`（非回环）；`internal-base-uri: ${apollo.deployment.issuer}`（与 issuer 相同）。
+以下形状会被拒绝：`browser-origin: https://iam.example.com/console`（origin 不得带 path）；`issuer: https://iam.example.com`（授权服务上下文不得为根 path）；`issuer: https://sso.example.com/api`（跨 host）；`internal-base-uri: http://iam-internal.example.com:8701`（非回环）；`internal-base-uri: ${spark.iam.deployment.issuer}`（与 issuer 相同）。
 
 `spark-iam.authorization-server.issuer` 是 SparkIAM 框架自身的 issuer 配置；启动校验要求它与
-`apollo.deployment.issuer` 严格相等。旧 `web-issuer`、`server-issuer`、`server-internal-base-uri`、
+`spark.iam.deployment.issuer` 严格相等。旧 `web-issuer`、`server-issuer`、`server-internal-base-uri`、
 `apollo.authorization-server.issuer` 以及 BFF 地址/签名键冗余配置已废弃，出现会阻断启动。
 
-交互页落点由部署级 `apollo.interaction-frontends.*` 登记和数据库表 `tenant_interaction_frontend` 的租户级绑定决定。
+交互页落点由部署级 `spark.iam.interaction-frontends.*` 登记和数据库表 `tenant_interaction_frontend` 的租户级绑定决定。
 登记表只描述 `origin`、`base-path`（可选包含一次 `{tenant}` 的路径模板）、契约版本与 v1 页面类型/路径映射，不表达能力字段。页面 URL 按
 `origin + base-path 替换 {tenant}（存在时） + pages[type].path` 拼装；无占位符时不追加租户段，默认模板 `/tenant/{tenant}` 保持既有路由。默认前端必须 ACTIVE 且 origin 等于
-`apollo.deployment.browser-origin`；只有登记项 `DRAIN` 或绑定 `DISABLED` 回退默认前端，未发布、未登记、不支持页面、
+`spark.iam.deployment.browser-origin`；只有登记项 `DRAIN` 或绑定 `DISABLED` 回退默认前端，未发布、未登记、不支持页面、
 不可信 origin 或非法状态一律 fail-closed。操作契约见
 [multi-frontend-landing-and-deployment-contract-plan-20261010](../implementation-plans/028-multi-frontend-landing-and-deployment-contract-plan-20261010.md)。
 
@@ -120,7 +120,7 @@ apollo:
 
 ### 候选配置示例（不含真实秘密）
 
-`temp/apollo-user-iam.yaml` 是候选内容，并已于 2026-10-11 完整同步到本机 Nacos；目标环境仍需按发布流程发布。`apollo.deployment` 是唯一部署级安全边界：`browser-origin` 是默认浏览器前端 origin，`issuer` 是同源 canonical OAuth/OIDC issuer，`internal-base-uri` 只供服务端回环拨号；SSO 硬上限也位于该组，SparkIAM 同名配置仅通过 `${apollo.deployment...}` 派生。地址缺失、跨域、非回环或越界租户会话策略 fail-closed。
+`temp/apollo-user-iam.yaml` 是候选内容，并已于 2026-10-11 完整同步到本机 Nacos；目标环境仍需按发布流程发布。`spark.iam.deployment` 是唯一部署级安全边界：`browser-origin` 是默认浏览器前端 origin，`issuer` 是同源 canonical OAuth/OIDC issuer，`internal-base-uri` 只供服务端回环拨号；SSO 硬上限也位于该组，SparkIAM 同名配置仅通过 `${spark.iam.deployment...}` 派生。地址缺失、跨域、非回环或越界租户会话策略 fail-closed。
 
 交互前端登记应覆盖实际路由形态：默认 `spark-user-web` 可使用 `base-path: /tenant/{tenant}`，也可使用不含占位符的 `/auth-center` 或根路径 `/`；`pages.path` 可分别登记 `/auth/login`、`/oauth/login`、`/auth/consent` 等真实路径。`ACTIVE` 才可解析，`DRAIN` 回退默认前端；未登记、未发布、不支持页面或非法 origin 一律拒绝。第二前端必须是显式登记的公开 HTTPS origin，并通过租户绑定选择；未绑定租户继续使用默认前端。部署契约不维护第二份可信域、HTTP redirect 主机或 OAuth client 域名名单。
 
@@ -133,7 +133,7 @@ apollo:
 3. 框架会在这条重定向 URL 上追加 `interaction_id` / `csrf_token` 票据参数，异常页忽略它们，不使用、不回显。
 
 **异常页路径可配置（2026-10-11）**：异常页路径不再写死在解析逻辑里。每个登记项可声明
-`apollo.interaction-frontends.frontends[].error-path`（origin 下的绝对路径，不含查询 / 片段 / `{tenant}`），未声明时按 `/auth/error`
+`spark.iam.interaction-frontends.frontends[].error-path`（origin 下的绝对路径，不含查询 / 片段 / `{tenant}`），未声明时按 `/auth/error`
 处理；非法路径在启动期 fail-closed（不会把用户 302 到不存在的地址）。异常页默认由**默认前端**承载（与租户绑定无关），
 因此某个绑定前端未实现异常页也不会出错；调用方已知用户所在前端时可用
 `InteractionFrontendRegistry#errorUrl(appId, errorCode, tenant)` 让异常页落在该前端（未登记或 `DRAIN` 回退默认前端）。
@@ -176,7 +176,7 @@ apollo:
 | --- | --- | --- |
 | `spark-iam.authorization-server.web.interaction-recovery-ttl` | 失效交互恢复记录存活时间；**未配置 = 不启用恢复**（行为与今天完全一致，可作为灰度开关）。**框架级、对该授权服务器上的所有 Client 生效**（管理端 BFF 与第三方应用同一套策略），不含按 Client / 按租户覆盖 | 配置后必须为正数且 ≤ 30m；必须 **≤ `spark-iam.bff.state-ttl`**，否则 BFF 启动期直接失败（`BffRecoveryTtlContractValidator`）。建议 2m–3m。启动期读取，改动需重启 |
 | `spark-iam.bff.state-ttl` | 管理端登录事务 state TTL（既有配置，**仅 BFF 自身**） | 它不"开启"恢复，只**约束**恢复：恢复记录比客户端事务活得久会引导浏览器进入无法验证的回调，因此必须 ≥ 恢复 TTL |
-| `apollo.interaction-frontends.frontends[].error-path` | 受控异常页路径 | 见上节；默认 `/auth/error` |
+| `spark.iam.interaction-frontends.frontends[].error-path` | 受控异常页路径 | 见上节；默认 `/auth/error` |
 
 两者不是两个开关：**只有框架属性决定是否启用与恢复窗口多长**；`bff.state-ttl` 只提供上界，并由 BFF 在启动期校验该上界。
 第三方 Client 不受这条校验保护（框架无法知道其 state TTL），属文档声明的客户端责任：其自身事务 TTL 短于恢复 TTL 时，

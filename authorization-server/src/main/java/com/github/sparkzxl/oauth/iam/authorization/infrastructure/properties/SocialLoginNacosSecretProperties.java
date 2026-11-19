@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  */
 @Data
 @Component
-@ConfigurationProperties(prefix = "apollo.social-login.secret-store.nacos")
+@ConfigurationProperties(prefix = "spark.iam.social-login.secret-store.nacos")
 public class SocialLoginNacosSecretProperties {
 
     private boolean enabled;

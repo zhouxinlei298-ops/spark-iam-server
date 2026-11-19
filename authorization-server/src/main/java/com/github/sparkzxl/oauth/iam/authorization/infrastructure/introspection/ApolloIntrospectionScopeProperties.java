@@ -7,7 +7,7 @@ import java.time.Duration;
 
 /**
  * <p>
- * 内省范围策略配置（{@code iam.introspection.scope.*}）。
+ * 内省范围策略配置（{@code spark.iam.introspection.scope.*}）。
  * </p>
  *
  * <p>缺省即现状：关闭时框架默认「同 client」策略继续生效，跨客户端自省一律
@@ -18,7 +18,7 @@ import java.time.Duration;
  * @since 2026-10-15
  */
 @Data
-@ConfigurationProperties(prefix = "iam.introspection.scope")
+@ConfigurationProperties(prefix = "spark.iam.introspection.scope")
 public class ApolloIntrospectionScopeProperties {
 
     /**

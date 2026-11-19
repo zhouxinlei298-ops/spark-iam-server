@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  */
 @Data
 @Component
-@ConfigurationProperties(prefix = "public-account.http")
+@ConfigurationProperties(prefix = "spark.iam.public-account.http")
 public class PublicAccountHttpProperties {
     /** 允许的完整 scheme、host 和 port，不支持通配符、路径或尾斜杠。 */
     private List<String> allowedOrigins = new ArrayList<>();

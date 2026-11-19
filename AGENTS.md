@@ -276,7 +276,7 @@ MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId(
 | --- | --- | --- |
 | 装配期层级门控 | 启动期决定是否装配某个 `spark-iam.*` 能力，运行期不变化 | `@IamFeatureEnabled`（SparkIAM 注解，位于 `com.github.sparkzxl.iam.spring.boot.autoconfigure`）：按「全局 `spark-iam.enabled` → 特性 → `enabledProperty` 子能力」逐层判定 |
 | 运行期热开关 | 运维豁免型开关，要求经 Nacos 热重绑后不重启生效 | 端口范式：properties 方法引用（调用期读取，非构造期快照）+ application 端口 + infrastructure 装配适配器；先例为 `SensitiveOperationSwitchPort`（`application/port`）与 `ApolloSensitiveOperationConfiguration`（infrastructure 装配）。此类开关明确排除在装配期门控外 |
-| 业务域开关 | `iam.introspection.scope.*`、`apollo.data-protection.*`、`apollo.oss.*` 等非 `spark-iam.*` 所有权 | 归宿主业务自治，不进 spark-iam 层级，不套用 `@IamFeatureEnabled` |
+| 业务域开关 | `spark.iam.introspection.scope.*`、`spark.iam.data-protection.bulk-task.*` |
 | 非布尔条件 | 字符串/枚举条件（如 protocol-plane issuer）、工具内部 flag | 注解模型不覆盖，维持既有条件机制 |
 
 新代码强制规则：

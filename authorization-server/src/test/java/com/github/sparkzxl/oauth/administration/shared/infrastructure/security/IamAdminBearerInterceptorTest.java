@@ -221,7 +221,7 @@ class IamAdminBearerInterceptorTest {
         trustedAuthorization("authorization_code");
         new org.springframework.boot.test.context.runner.ApplicationContextRunner()
                 .withUserConfiguration(com.github.sparkzxl.oauth.bootstrap.config.PublicCredentialGenerationConfiguration.class)
-                .withPropertyValues("public-account.credential-generation.enabled=true", "spark-iam.enabled=true")
+                .withPropertyValues("spark.iam.public-account.credential-generation.enabled=true", "spark-iam.enabled=true")
                 .withBean(com.github.sparkzxl.iam.core.user.CredentialGenerationLookup.class,
                         () -> (tenant, subject) -> 52L)
                 .withBean(IamAdminBearerInterceptor.class, this::interceptor)

@@ -31,7 +31,7 @@ class RevealCallerConfigurationTest {
 
     @Test
     void bindsConfiguredRegisteredCallers() {
-        runner.withPropertyValues("apollo.administration.reveal.registered-callers[0]=custom-caller")
+        runner.withPropertyValues("spark.iam.administration.reveal.registered-callers[0]=custom-caller")
                 .run(context -> {
                     RevealCallerRegistry registry = context.getBean(RevealCallerRegistry.class);
                     assertThat(registry.isRegistered("custom-caller")).isTrue();

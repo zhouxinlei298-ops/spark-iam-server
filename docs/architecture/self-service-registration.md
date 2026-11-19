@@ -61,7 +61,7 @@ JWKS:         https://auth.example.com/{tenant-slug}/.well-known/jwks.json
 
 ### 不能只做 URL 拼接
 
-在引入租户 issuer 前，当前配置是全局 `apollo.deployment.issuer`，并且 SparkIAM 不做动态 issuer。改成租户前缀路径需要同步完成：
+在引入租户 issuer 前，当前配置是全局 `spark.iam.deployment.issuer`，并且 SparkIAM 不做动态 issuer。改成租户前缀路径需要同步完成：
 
 - 请求路由从 `/{tenant}/...` 解析租户，并在解析失败、租户停用或路径与客户端租户不一致时拒绝请求。
 - Authorization Server 对每个租户计算固定 issuer；Discovery、授权码、Token、UserInfo、Logout、社交回调和错误 redirect 使用同一 issuer。

@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  */
 @Data
 @Component
-@ConfigurationProperties(prefix = "apollo.administration.dubbo-consumer-allowlist")
+@ConfigurationProperties(prefix = "spark.iam.administration.dubbo-consumer-allowlist")
 public class AdministrationDubboConsumerProperties {
 
     /**

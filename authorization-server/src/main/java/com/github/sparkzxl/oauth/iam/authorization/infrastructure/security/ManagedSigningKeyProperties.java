@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
  */
 @Setter
 @Getter
-@ConfigurationProperties(prefix = "apollo.authorization-server.signing-key.managed")
+@ConfigurationProperties(prefix = "spark.iam.authorization-server.signing-key.managed")
 @Component
 public class ManagedSigningKeyProperties {
     private boolean enabled;
@@ -30,7 +30,7 @@ public class ManagedSigningKeyProperties {
     public String requirePrivateKeyRoot() {
         if (privateKeyRoot == null || privateKeyRoot.trim().isEmpty()) {
             throw new IllegalStateException(
-                    "apollo.authorization-server.signing-key.managed.private-key-root must be configured");
+                    "spark.iam.authorization-server.signing-key.managed.private-key-root must be configured");
         }
         return privateKeyRoot.trim();
     }

@@ -241,14 +241,14 @@ class RuntimeSecurityKeyRegistryTest {
                                 "spark-iam.bff.tenant-context-signing-secret", material(2, 32))
                         .withProperty(
                                 "spark-iam.security-audit.reference-hmac-secret", material(3, 32))
-                        .withProperty("apollo.social-login.subject-hmac.secret", material(4, 32))
+                        .withProperty("spark.iam.social-login.subject-hmac.secret", material(4, 32))
                         .withProperty(
-                                "apollo.social-login.secret-store.nacos.encryption-key",
+                                "spark.iam.social-login.secret-store.nacos.encryption-key",
                                 material(5, 32))
                         .withProperty(
                                 "tenant-email.secret-store.nacos.encryption-keys.1",
                                 material(6, 32))
-                        .withProperty("apollo.oss.runtime.sealing-key-file", "/retired/source");
+                        .withProperty("spark.iam.oss.runtime.sealing-key-file", "/retired/source");
         RuntimeSecurityKeyRegistry registry =
                 registry(new SecurityKeyringProperties(), environment);
         for (SecurityKeyPurpose purpose : SecurityKeyPurpose.values()) {
@@ -288,7 +288,7 @@ class RuntimeSecurityKeyRegistryTest {
                                 "tenant-email.secret-store.nacos.active-key-version",
                                 "retired-text-version")
                         .withProperty(
-                                "apollo.social-login.subject-hmac.key-version",
+                                "spark.iam.social-login.subject-hmac.key-version",
                                 "retired-invalid-version");
         RuntimeSecurityKeyRegistry registry = registry(properties, environment);
         assertNotNull(

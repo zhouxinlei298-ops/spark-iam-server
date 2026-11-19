@@ -77,7 +77,7 @@ PublicAccountRecoveryMysqlTest / PublicAccountRecoveryPostgresTest 继承相同�
 
 - 候选为到期 PENDING/RETRY、租约过期 PROCESSING，不按次数过滤，因此最后一次执行崩溃后仍可通过原内核转为 FAILED；COMPLETED/FAILED 永不自动扫描或退还次数。
 - 按完整 tenant_id/flow_id 排序，使用进程内完整键游标轮转，每批最多 batchSize 条。空批重置游标，下次触发从头扫描；游标先推进再执行单项，单项异常不阻断后续项。实例重启从头扫描，Redis 登记和数据库版本保护仍然有效。此排序保证轮转，不承诺按创建时间或到期时间先后执行。
-- `public-account.revocation.batch-size` 默认 20，范围 1–100；`poll-delay-millis` 默认 5000，范围 1000–60000。沿用集中配置校验并更新配置架构清单，不放宽债务阈值。
+- `spark.iam.public-account.revocation.batch-size` 默认 20，范围 1–100；`poll-delay-millis` 默认 5000，范围 1000–60000。沿用集中配置校验并更新配置架构清单，不放宽债务阈值。
 - 使用宿主已有 SchedulingConfigurer 及固定延迟任务，不新增 EnableScheduling。触发线程只做就绪检查和非阻塞投递；惰性创建单个专用 worker，以 SynchronousQueue 和拒绝策略保证零积压。数据库扫描、单条认领和外部调用均在专用 worker 中执行，每实例最多一个批次在途。
 - 默认关闭或适配不可用时不访问数据库/Redis，也不消耗次数；worker 开始扫描前再次检查就绪。忙碌或停止时丢弃本次唤醒，下一触发重试，不退次数。关闭只 shutdown，不 interrupt/cancel 已开始的副作用；有界外部调用仍是实际撤销适配器的责任。
 - 扫描/单项异常日志只包含固定分类，不包含租户、主体、流程、凭据或异常正文。扫描失败下次重试，单项失败保留持久化状态；FAILED 告警及人工处置仍待实现。
@@ -102,7 +102,7 @@ LIMIT 只约束返回数量和批次工作量，不是数据库执行时间或�
 
 协议面 `AdministrationCredentialGenerationLookup` 仅适配稳定契约，不向协议层暴露用户表。每次查询读取当前已提交值，主体非法/缺失/停用/删除返回 0；持久化异常传播，不缓存、不降级放行。Lookup Bean 本身不会注册 Validator 或打开严格模式。
 
-框架 UserInfo 与宿主 `/admin/**` 在返回资料或绑定上下文前消费可选 Validator；Boot2/Boot3 默认 UserInfo 装配同步接入。用户已确认本次资源服务器范围仅为 spark-iam-server。宿主 `public-account.credential-generation.enabled` 默认关闭；显式开启时注册严格 Validator，缺少权威 Lookup 则启动失败。默认 SSO、令牌、内省、UserInfo 和管理入口消费该校验器；替代 Bean 仍须单独覆盖，不能仅凭开关存在宣称完整就绪。当前未修改运行环境配置，公开入口与撤销执行开关继续关闭。宿主 local-framework-source profile 显式纳入相邻框架源码，不安装、发布 SNAPSHOT 或改变默认依赖解析；单独按旧 Maven 缓存构建不能代替源码联动验证。
+框架 UserInfo 与宿主 `/admin/**` 在返回资料或绑定上下文前消费可选 Validator；Boot2/Boot3 默认 UserInfo 装配同步接入。用户已确认本次资源服务器范围仅为 spark-iam-server。宿主 `spark.iam.public-account.credential-generation.enabled` 默认关闭；显式开启时注册严格 Validator，缺少权威 Lookup 则启动失败。默认 SSO、令牌、内省、UserInfo 和管理入口消费该校验器；替代 Bean 仍须单独覆盖，不能仅凭开关存在宣称完整就绪。当前未修改运行环境配置，公开入口与撤销执行开关继续关闭。宿主 local-framework-source profile 显式纳入相邻框架源码，不安装、发布 SNAPSHOT 或改变默认依赖解析；单独按旧 Maven 缓存构建不能代替源码联动验证。
 
 
 ## 撤销完成与公开恢复终态（2026-10-20）

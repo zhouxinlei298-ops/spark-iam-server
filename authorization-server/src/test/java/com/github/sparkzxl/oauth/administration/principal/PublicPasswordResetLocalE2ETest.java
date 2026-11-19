@@ -77,12 +77,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
                 "dubbo.protocol.port=-1",
                 "dubbo.application.qos-enable=false",
                 "seata.enabled=false",
-                "public-account.credential-generation.enabled=true",
-                "public-account.revocation.enabled=true",
-                "public-account.revocation.lease-seconds=30",
-                "public-account.revocation.retry-delay-seconds=1",
-                "public-account.revocation.poll-delay-millis=60000",
-                "public-account.http.allowed-origins[0]=http://localhost"
+                "spark.iam.public-account.credential-generation.enabled=true",
+                "spark.iam.public-account.revocation.enabled=true",
+                "spark.iam.public-account.revocation.lease-seconds=30",
+                "spark.iam.public-account.revocation.retry-delay-seconds=1",
+                "spark.iam.public-account.revocation.poll-delay-millis=60000",
+                "spark.iam.public-account.http.allowed-origins[0]=http://localhost"
         })
 @Import(PublicPasswordResetLocalE2ETest.LocalE2EAdaptersTestConfiguration.class)
 @ActiveProfiles("local")

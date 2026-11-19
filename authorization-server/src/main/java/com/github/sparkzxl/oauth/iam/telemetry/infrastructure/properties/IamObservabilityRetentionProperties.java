@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
  */
 @Data
 @Component
-@ConfigurationProperties(prefix = "apollo.iam-observability.retention")
+@ConfigurationProperties(prefix = "spark.iam.observability.retention")
 public class IamObservabilityRetentionProperties {
 
     /**
@@ -46,6 +46,6 @@ public class IamObservabilityRetentionProperties {
     private int maxBatchesPerRun = 10;
     private int leaseSeconds = 300;
 
-    @Value("${apollo.iam-observability.retention.instance-id:${HOSTNAME:${spring.application.name}}}")
+    @Value("${spark.iam.observability.retention.instance-id:${HOSTNAME:${spring.application.name}}}")
     private String instanceId;
 }

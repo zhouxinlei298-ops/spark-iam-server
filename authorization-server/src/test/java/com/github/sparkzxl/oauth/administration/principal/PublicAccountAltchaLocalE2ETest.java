@@ -66,11 +66,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
                 "dubbo.protocol.port=-1",
                 "dubbo.application.qos-enable=false",
                 "seata.enabled=false",
-                "public-account.challenge.altcha.enabled=true",
-                "public-account.challenge.altcha.secret=local-e2e-altcha-secret-0123456789abcdef",
-                "public-account.challenge.altcha.maxnumber=5000",
-                "public-account.challenge.altcha.expires-in-seconds=120",
-                "public-account.http.allowed-origins[0]=http://localhost"
+                "spark.iam.public-account.challenge.altcha.enabled=true",
+                "spark.iam.public-account.challenge.altcha.secret=local-e2e-altcha-secret-0123456789abcdef",
+                "spark.iam.public-account.challenge.altcha.maxnumber=5000",
+                "spark.iam.public-account.challenge.altcha.expires-in-seconds=120",
+                "spark.iam.public-account.http.allowed-origins[0]=http://localhost"
         })
 @Import(PublicAccountAltchaLocalE2ETest.AltchaE2EAdaptersTestConfiguration.class)
 @ActiveProfiles("local")

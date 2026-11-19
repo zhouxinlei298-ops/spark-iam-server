@@ -36,7 +36,7 @@ class ApolloOssPropertiesTest {
 
         ApolloOssProperties properties =
                 Binder.get(environment)
-                        .bind("apollo.oss", Bindable.of(ApolloOssProperties.class))
+                        .bind("spark.iam.oss", Bindable.of(ApolloOssProperties.class))
                         .get();
 
         assertThat(properties.getBucketCheck().isEnabled()).isTrue();

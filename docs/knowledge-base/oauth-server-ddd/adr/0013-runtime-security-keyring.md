@@ -18,4 +18,4 @@
 
 ## 2026-10-07 配置入口收敛
 
-按用户后续指令取消旧配置路径自动映射，删除 LegacySecurityKeyMaterialAdapter 与 SMTP 旧材料配置绑定。registry 仅消费 apollo.security.keyring.keys 显式登记；env/file/property 仍为受控材料来源，property 不再意味着自动兼容旧配置。
+按用户后续指令取消旧配置路径自动映射，删除 LegacySecurityKeyMaterialAdapter 与 SMTP 旧材料配置绑定。registry 仅消费 spark.iam.security.keyring.keys 显式登记；env/file/property 仍为受控材料来源，property 不再意味着自动兼容旧配置。

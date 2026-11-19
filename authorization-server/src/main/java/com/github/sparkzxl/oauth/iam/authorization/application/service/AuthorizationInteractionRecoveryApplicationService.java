@@ -28,7 +28,7 @@ import org.springframework.stereotype.Service;
  *   <li>出口 A：{@code 303} → 原 Client <b>已登记</b>的回调地址，附原 {@code state}、标准错误码
  *   {@code temporarily_unavailable} 与一次性 {@code recovery_token}；</li>
  *   <li>出口 B：{@code 303} → 宿主受控异常页 {@code <默认前端 origin><error-path>?error=invalid_interaction&tenant=…}
- *   （地址只来自部署登记配置 {@code apollo.interaction-frontends.frontends[].error-path}，未声明时 {@code /auth/error}）。</li>
+ *   （地址只来自部署登记配置 {@code spark.iam.interaction-frontends.frontends[].error-path}，未声明时 {@code /auth/error}）。</li>
  * </ul>
  *
  * <p>公开协议面只用标准错误码：{@code interaction_expired} 之类的扩展码不进公开错误码表。目标地址只取自
@@ -125,7 +125,7 @@ public class AuthorizationInteractionRecoveryApplicationService {
      * 构造出口 B：受控异常页地址。
      *
      * <p>落地地址完全由部署配置决定：默认前端登记项声明的
-     * {@code apollo.interaction-frontends.frontends[].error-path}（未声明时为 {@code /auth/error}）拼在该登记项
+     * {@code spark.iam.interaction-frontends.frontends[].error-path}（未声明时为 {@code /auth/error}）拼在该登记项
      * origin 之下。非法路径在启动期 fail-closed，因此这里不再保留硬编码兜底路径——兜底一旦写死，配置改了
      * 异常页也会把用户送到部署之外或不存在的地址。</p>
      *

@@ -5,7 +5,7 @@
  * </p>
  *
  * <p>框架只提供策略端口与 fail-closed 默认值（同 client）；本包提供「谁可以自省谁」的登记判定，
- * 所有入口默认关闭（{@code iam.introspection.scope.enabled=false}），关闭即回到现状。</p>
+ * 所有入口默认关闭（{@code spark.iam.introspection.scope.enabled=false}），关闭即回到现状。</p>
  *
  * <p>协议语义（端点、错误码、响应字段）仍由框架与授权服务器负责，本包不得改动内省响应形态：
  * 范围外与未知令牌必须继续不可区分（RFC 7662 §2.2）。</p>

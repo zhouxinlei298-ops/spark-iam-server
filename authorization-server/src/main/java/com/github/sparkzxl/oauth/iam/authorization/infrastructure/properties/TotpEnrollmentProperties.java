@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
  * </p>
  *
  * <p>待确认绑定材料的加密不再单独配置密钥：与已绑定 TOTP secret 共用
- * {@code apollo.security.keyring} 中的 {@code VERIFICATION_SECRET_ENCRYPTION} 用途，
+ * {@code spark.iam.security.keyring} 中的 {@code VERIFICATION_SECRET_ENCRYPTION} 用途，
  * 避免同一信任域出现两套密钥与两套加解密实现。</p>
  *
  * @author zhouxinlei

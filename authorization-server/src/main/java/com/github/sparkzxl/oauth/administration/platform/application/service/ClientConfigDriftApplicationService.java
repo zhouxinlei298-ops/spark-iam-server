@@ -242,7 +242,7 @@ public class ClientConfigDriftApplicationService {
 
     private List<ClientConfigDriftItem> deploymentIssuerItems() {
         List<ClientConfigDriftItem> items = new ArrayList<>();
-        items.add(deploymentIssuerItem("apollo.deployment.issuer", serverIssuer));
+        items.add(deploymentIssuerItem("spark.iam.deployment.issuer", serverIssuer));
         items.add(deploymentIssuerItem("spark-iam.authorization-server.issuer", issuerAddresses.getSparkIamIssuer()));
         return items;
     }

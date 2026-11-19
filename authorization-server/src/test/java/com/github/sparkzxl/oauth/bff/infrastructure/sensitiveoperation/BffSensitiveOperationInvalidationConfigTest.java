@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>配置唯一来源是 Nacos 物料 {@code iam-deploy/spark-iam-server/&lt;env&gt;/spark-user-iam.yaml}
  * （历史位置 {@code init/&lt;env&gt;/} 保留兼容；物料不入库，缺失时本测试跳过）。端口必须跟随 {@code server.port}：URI 经
- * {@code apollo.deployment.internal-base-uri} 派生，写死端口会让非 8701 部署的作废请求
+ * {@code spark.iam.deployment.internal-base-uri} 派生，写死端口会让非 8701 部署的作废请求
  * 连不通、被"尽力而为"吞掉，只剩 TTL 兜底。</p>
  *
  * @author zhouxinlei

@@ -11,7 +11,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @Getter
 @Setter
-@ConfigurationProperties(prefix = "apollo.data-sms")
+@ConfigurationProperties(prefix = "spark.iam.data-sms")
 public class DataSmsProperties {
 
     private String tenantId;
