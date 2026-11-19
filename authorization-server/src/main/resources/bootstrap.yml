@@ -60,7 +60,7 @@ spring:
           - dataId: common-alarm.yaml
             group: ${nacos.group}
             refresh: true
-          - dataId: common-seata.yaml
+          - dataId: platform-seata.yaml
             group: ${nacos.group}
             refresh: true
           - dataId: spark-user-iam.yaml
