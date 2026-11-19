@@ -1,5 +1,6 @@
 package com.github.sparkzxl.oauth.administration.principal.infrastructure.mapper;
 
+import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -11,9 +12,16 @@ import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.
  * 租户信息 Mapper 接口
  * </p>
  *
+ * <p>租户信息表是租户枚举本身：{@code tenant_info} 的主键即租户标识，任何按租户过滤
+ * 的改写在语义上都是错的（「用租户过滤租户清单」循环依赖），离线工具（如
+ * {@code FlowContentHashTool} 发版迁移轮的 {@code resolveTenants}）在无租户上下文
+ * 下全表枚举时更会因租户插件拼出 {@code null} 条件而失败。因此接口级豁免租户改写；
+ * 带租户键的方法（{@code countByTenantId} 等）以显式参数为可信查找键。</p>
+ *
  * @author zhouxinlei
  * @since 2023-04-25
  */
+@InterceptorIgnore(tenantLine = "true")
 @Mapper
 public interface TenantInfoMapper extends BaseMapper<TenantInfo> {
 
