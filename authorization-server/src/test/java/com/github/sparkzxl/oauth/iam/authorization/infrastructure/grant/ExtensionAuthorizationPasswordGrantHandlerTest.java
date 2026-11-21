@@ -202,8 +202,15 @@ class ExtensionAuthorizationPasswordGrantHandlerTest {
     }
 
     private TokenEndpointRequest request(java.util.Map<String, String> parameters) {
-        return new TokenEndpointRequest(ExtensionOAuth2Grant.EXTENSION_PASSWORD.grantType(), "server-client", "secret",
-                null, null, null, "alice", "password", Collections.emptySet(), parameters);
+        return TokenEndpointRequest.unauthenticated()
+                .grant(ExtensionOAuth2Grant.EXTENSION_PASSWORD.grantType())
+                .clientId("server-client")
+                .clientSecret("secret")
+                .username("alice")
+                .password("password")
+                .scopes(Collections.emptySet())
+                .additionalParameters(parameters)
+                .build();
     }
 
     private TokenEndpointRequest resumeRequest(String reference, String verificationMethod, String verificationCode) {
@@ -214,8 +221,13 @@ class ExtensionAuthorizationPasswordGrantHandlerTest {
         if (verificationCode != null) {
             parameters.put("verification_code", verificationCode);
         }
-        return new TokenEndpointRequest(ExtensionAuthorizationPasswordGrantHandler.GRANT, "server-client", "secret",
-                null, null, null, null, null, Collections.emptySet(), parameters);
+        return TokenEndpointRequest.unauthenticated()
+                .grant(ExtensionAuthorizationPasswordGrantHandler.GRANT)
+                .clientId("server-client")
+                .clientSecret("secret")
+                .scopes(Collections.emptySet())
+                .additionalParameters(parameters)
+                .build();
     }
 
     private AuthorizationGrantContext context(TokenEndpointRequest request) {
