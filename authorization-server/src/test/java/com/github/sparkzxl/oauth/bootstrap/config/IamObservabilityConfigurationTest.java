@@ -166,9 +166,14 @@ class IamObservabilityConfigurationTest {
                                                String flowExecutionId, IamEventCategory category,
                                                IamEventResult result, String errorCode,
                                                Map<String, String> attributes) {
-        return IamObservabilityEvent.createWithEventId("event-" + type, dimension,
-                category, type, OCCURRED_AT, "request-a", null,
-                flowExecutionId, result, errorCode, null, attributes);
+        return IamObservabilityEvent.builderWithEventId("event-" + type, dimension,
+                category, type, OCCURRED_AT)
+                .correlationId("request-a")
+                .flowExecutionId(flowExecutionId)
+                .result(result)
+                .errorCode(errorCode)
+                .attributes(attributes)
+                .build();
     }
 
     private static Map<String, String> attributes(String... values) {
