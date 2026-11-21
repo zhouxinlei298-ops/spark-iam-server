@@ -12,6 +12,9 @@ server:
       io: 4
       # 阻塞任务线程池, 当执行类似servlet请求阻塞操作, undertow会从这个线程池中取得线程,它的值设置取决于系统的负载
       worker: 160
+# Seata 已停止支持；该兼容键仅为旧部署物料保留，默认关闭，true 会在启动期拒绝。
+seata:
+  enabled: false
 spring:
   servlet:
     # 上传文件最大值
@@ -58,9 +61,6 @@ spring:
             group: ${nacos.group}
             refresh: true
           - dataId: common-alarm.yaml
-            group: ${nacos.group}
-            refresh: true
-          - dataId: platform-seata.yaml
             group: ${nacos.group}
             refresh: true
           - dataId: spark-user-iam.yaml

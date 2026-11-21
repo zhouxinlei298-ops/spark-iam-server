@@ -9,7 +9,6 @@ import com.github.sparkzxl.oauth.administration.shared.infrastructure.security.I
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.security.IamSdkBearerInterceptor;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.security.ProtectedFieldRevealAuditAdminAccessInterceptor;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.security.TenantContextTrustInterceptor;
-import com.github.sparkzxl.oauth.bootstrap.interceptor.SeataHandlerInterceptor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Configuration;
@@ -54,7 +53,6 @@ public class SpringWebConfiguration implements WebMvcConfigurer {
      */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new SeataHandlerInterceptor()).addPathPatterns("/**");
         TenantContextTrustInterceptor trustInterceptor = tenantContextTrustInterceptor.getIfAvailable();
         if (trustInterceptor != null) {
             // A-03（2026-11-05）：tenantId 请求头只允许 admin 边界路由保留（验签覆写），

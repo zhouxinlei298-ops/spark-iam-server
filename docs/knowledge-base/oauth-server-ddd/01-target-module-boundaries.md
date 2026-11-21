@@ -347,7 +347,7 @@ Filter、代理或路由。Apollo 拥有 `/bff/**` 产品 API、会话模型、�
 
 - Spring Boot 启动类和进程级配置。
 - Administration、Authorization 运行时和 Web BFF 的模块装配。
-- Nacos、Dubbo、Seata、数据源和 Web 容器启动配置。
+- Nacos、Dubbo、数据源和 Web 容器启动配置；Seata 已移除，不再提供分布式事务。
 - 进程级健康检查和部署 Profile。
 - 可执行 Jar `finalName`、`spring.application.name` 和部署服务名可继续使用 `apollo-user-center`。
 

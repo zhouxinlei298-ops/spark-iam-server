@@ -16,7 +16,6 @@
 | MyBatis Plus | ORM 和数据库访问 |
 | Sentinel | 流量控制和熔断降级 |
 | Redis | 缓存和分布式会话存储 |
-| Seata | 分布式事务 |
 | MapStruct | Bean 映射（与 Lombok 集成） |
 | Undertow | 默认 Web 服务器（localization profile 使用 TongWeb） |
 | 数据库 | MySQL / KingbaseES |
@@ -58,7 +57,8 @@ cd authorization-server && mvn clean package -Plocalization
 1. `bootstrap.yml` - 带有 Nacos 集成的基础配置
 2. `bootstrap-{profile}.yml` - 环境特定覆盖配置
 3. Nacos 共享配置：`redis.yaml`、`resilience4j.yaml`、`common-alarm.yaml`、`api-docking-sdk.yaml`、
-   `common-seata.yaml`、`sentinel-degrade-rule.yaml`
+   `sentinel-degrade-rule.yaml`
+4. Seata 已移除；兼容键 `seata.enabled` 默认 `false`，仅保留部署物料兼容性。
 
 ## Dubbo 配置
 

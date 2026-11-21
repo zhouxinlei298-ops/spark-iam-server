@@ -10,7 +10,7 @@
 
 - **运行时**：Java 8 · Spring Boot 2.7.9
 - **Web 容器**：Undertow（生产 `localization` profile 切换为 TongWeb）
-- **微服务**：Dubbo 3.x（RPC）· Nacos（服务发现 + 配置中心）· Sentinel（限流熔断）· Seata（分布式事务）
+- **微服务**：Dubbo 3.x（RPC）· Nacos（服务发现 + 配置中心）· Sentinel（限流熔断）
 - **认证与授权**：SparkIAM（OAuth2 / OIDC 协议、Token、SSO、MFA）· JustAuth（社交身份源适配）
 - **数据层**：MyBatis Plus · MapStruct（Bean 映射，与 Lombok 集成）· sparkzxl-cache-starter（缓存抽象）
 - **缓存 / 会话**：Redis
@@ -77,7 +77,8 @@ cd authorization-server && mvn clean package -Plocalization
 ## 配置
 
 - **环境 Profile**：`dev` / `test` / `local` / `localization`（生产，TongWeb）
-- **配置加载顺序**：`bootstrap.yml` → `bootstrap-{profile}.yml` → Nacos 共享配置（`redis.yaml`、`resilience4j.yaml`、`common-alarm.yaml`、`api-docking-sdk.yaml`、`common-seata.yaml`、`sentinel-degrade-rule.yaml`）
+- **配置加载顺序**：`bootstrap.yml` → `bootstrap-{profile}.yml` → Nacos 共享配置（`redis.yaml`、`resilience4j.yaml`、`common-alarm.yaml`、`api-docking-sdk.yaml`、`sentinel-degrade-rule.yaml`）
+- **Seata 兼容键**：`seata.enabled` 仅兼容旧部署物料，默认 `false`，不再支持启用 Seata。
 - **Dubbo**：协议 `dubbo`（端口从 20880 自增），注册中心与元数据中心均为 Nacos，服务扫描 `com.github.sparkzxl.oauth.interfaces.dubbo`，按 `spring.profiles.active` 做 Tag 环境隔离。
 
 - **Apollo 专属配置命名空间**：授权服务器、社交登录与 IAM 可观测性分别使用 `apollo.authorization-server.*`、`spark.iam.social-login.*`、`apollo.iam-observability.*`。旧 `oauth-server.*`、`social-login.*`、`iam-observability.*` 键不再兼容读取，必须在发布前通过 Nacos 一次性迁移并删除旧键。
