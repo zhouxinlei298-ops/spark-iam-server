@@ -69,6 +69,7 @@ evidence/001-daily-management-extended-attributes/
 | --- | --- | --- | --- | --- | --- | --- |
 | 001 | 日常管理 + 扩展属性模板 | `spark-user-web`、`spark-iam-server`、local 数据库 | local | Passed With Issues | [计划](001-daily-management-extended-attributes-plan-20261122.md) | [报告](001-daily-management-extended-attributes-report-20261122.md) |
 | 002 | 租户管理 + 应用管理 + 字典管理 | `spark-user-web`、`spark-iam-server`、`sparkzxl-component-library`（源码联调）、local 数据库 | local | Passed With Issues | [计划](002-tenant-application-admin-plan-20261129.md) | [报告](002-tenant-application-admin-report-20261129.md) |
+| 003 | 租户配置其余菜单（总览/邮件/SSO/登录/外观/社交身份源/认证流程/Scope 目录/提供方目录） | `spark-user-web`、`spark-iam-server`、local 数据库 | local | Planned（预检完成，执行待新任务） | [计划](003-tenant-settings-menus-plan-20261122.md) | — |
 
 ## 通用完成标准
 
