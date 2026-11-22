@@ -1,44 +1,8 @@
 [
   {
-    "code": "master",
-    "name": "管理员",
-    "sort": 1,
-    "status": true
-  },
-  {
-    "code": "proprietor_unit",
-    "name": "业主单位",
-    "sort": 2,
-    "status": true
-  },
-  {
-    "code": "proprietor_manage_unit",
-    "name": "业主管理部门",
-    "sort": 3,
-    "status": true
-  },
-  {
-    "code": "enterprise",
-    "name": "企业",
-    "sort": 4,
-    "status": true
-  },
-  {
-    "code": "contracting_natural_person",
-    "name": "自然人",
-    "sort": 5,
-    "status": true
-  },
-  {
-    "code": "industry_competent_unit",
-    "name": "行业主管单位",
-    "sort": 6,
-    "status": true
-  },
-  {
-    "code": "trading_center",
-    "name": "交易监管单位",
-    "sort": 7,
+    "code": "default",
+    "name": "默认类别",
+    "sort": 0,
     "status": true
   }
 ]

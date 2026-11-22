@@ -93,6 +93,7 @@ public class TenantScopedTableRegistry {
             "sys_protected_field_value",
             "tenant_email_config",
             "tenant_sso_policy",
+            "tenant_bootstrap_template",
             "tenant_login_policy",
             "tenant_passkey_config",
             "tenant_interaction_frontend",

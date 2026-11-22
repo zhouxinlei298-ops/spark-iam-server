@@ -397,3 +397,8 @@ authorization-server/com/github/sparkzxl/oauth/administration/principal/applicat
 authorization-server/com/github/sparkzxl/oauth/administration/principal/interfaces/UserSettingController.java
 authorization-server/com/github/sparkzxl/oauth/bootstrap/support/advice/GlobalExceptionHandler.java
 authorization-server/com/github/sparkzxl/oauth/iam/authorization/interfaces/AuthorizationInteractionRecoveryController.java
+
+# 001 演练（2026-11-22）：B 方案租户初始化模板 + 扩展属性链路改造新增超长行；断行为后续债务（L-15）
+authorization-server/com/github/sparkzxl/oauth/administration/principal/application/service/ExtendedAttributeServiceImpl.java
+authorization-server/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/TenantBootstrapTemplate.java
+authorization-server/com/github/sparkzxl/oauth/administration/principal/infrastructure/repository/TenantBootstrapTemplateRepositoryImpl.java

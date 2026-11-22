@@ -39,6 +39,21 @@ public class MenuAttributeHandler extends AbstractExtendedAttributeHandler<MenuA
         return MenuAttribute::getMenuId;
     }
 
+    @Override
+    protected String ownerIdColumn() {
+        return "menu_id";
+    }
+
+    @Override
+    protected String fieldCodeOf(MenuAttribute row) {
+        return row.getFieldCode();
+    }
+
+    @Override
+    protected String fieldValueOf(MenuAttribute row) {
+        return row.getFieldValue();
+    }
+
     /**
      * {@inheritDoc}
      */

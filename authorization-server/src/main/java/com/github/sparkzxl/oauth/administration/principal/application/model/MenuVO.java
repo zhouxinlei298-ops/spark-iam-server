@@ -5,9 +5,9 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
+import com.github.sparkzxl.oauth.administration.shared.domain.model.vo.CustomVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
-import java.io.Serializable;
 import java.time.LocalDateTime;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -28,7 +28,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
 @ApiModel(value = "MenuVO", description = "菜单VO对象")
-public class MenuVO implements Serializable {
+public class MenuVO extends CustomVO {
 
     private static final long serialVersionUID = 1621719315900892205L;
     @ApiModelProperty(value = "主键", example = "1")

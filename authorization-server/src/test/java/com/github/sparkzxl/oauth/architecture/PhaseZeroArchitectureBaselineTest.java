@@ -228,6 +228,7 @@ class PhaseZeroArchitectureBaselineTest {
                 "sys_application_client_policy",
                 "sys_application_client_scope",
                 "sys_application_client_secret",
+                "tenant_bootstrap_template",
                 "tenant_login_policy",
                 "tenant_passkey_config",
                 "sys_application_mfa",

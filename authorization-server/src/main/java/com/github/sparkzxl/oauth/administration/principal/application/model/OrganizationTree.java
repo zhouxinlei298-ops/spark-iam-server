@@ -9,6 +9,7 @@ import com.github.sparkzxl.core.tree.TreeNode;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
+import java.util.Map;
 import java.time.LocalDateTime;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -32,6 +33,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 public class OrganizationTree extends TreeNode<OrganizationTree, Long> implements Serializable {
 
     private static final long serialVersionUID = -845886171268865278L;
+    @ApiModelProperty(value = "customData", name = "扩展数据")
+    private Map<String, Object> customData;
     @ApiModelProperty(value = "组织类型")
     private String organizationType;
 

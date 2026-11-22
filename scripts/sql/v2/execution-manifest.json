@@ -66,6 +66,11 @@
           "step": 12,
           "file": "mysql/0012-standard-oidc-logout-policy.sql",
           "gate": "标准 OIDC logout 发布前置：先备份 sys_application_client_policy；确认无实例仍读取旧值 TRUSTED_INTENT_ALLOWED；执行后核对零残留旧值、列默认值为 CONFIRMATION_NOT_REQUIRED 且注释完整；master 免确认只在 BFF 已发送 id_token_hint 后生效，回退改回 CONFIRMATION_REQUIRED"
+        },
+        {
+          "step": 13,
+          "file": "mysql/0013-tenant-bootstrap-template.sql",
+          "gate": "入口关闭；核对目标与执行记录；表不存在（幂等脚本可重跑）；执行后核对 tenant_bootstrap_template 建表与 standard 种子行（content 非 0 字节）及全部列注释"
         }
       ]
     },
@@ -131,6 +136,11 @@
           "step": 12,
           "file": "postgresql/0012-standard-oidc-logout-policy.sql",
           "gate": "同 MySQL 版 0012；金仓执行需 URL 带 currentSchema=public,sys_catalog；执行后核对零残留旧值、列默认值与 COMMENT 完整"
+        },
+        {
+          "step": 13,
+          "file": "postgresql/0013-tenant-bootstrap-template.sql",
+          "gate": "入口关闭；核对目标与执行记录；表不存在（幂等脚本可重跑）；执行后核对 tenant_bootstrap_template 建表与 standard 种子行（content 非 0 字节）及全部列注释"
         }
       ]
     }

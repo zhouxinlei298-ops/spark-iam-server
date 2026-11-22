@@ -277,7 +277,7 @@ public class StationGroupServiceImpl implements StationGroupService {
     private void saveCheck(StationGroupSaveDTO stationGroupSaveDto) {
         String code = stationGroupSaveDto.getCode();
         long count = stationGroupRepository.count(new LambdaQueryWrapper<StationGroup>().eq(StationGroup::getCode, code));
-        ArgumentAssert.isTrue(count == 0, "岗位分组编码不能重复");
+        ArgumentAssert.isTrue(count == 0, "岗位类别编码不能重复");
     }
 
     /**
@@ -322,7 +322,7 @@ public class StationGroupServiceImpl implements StationGroupService {
         long count = stationGroupRepository.count(new LambdaQueryWrapper<StationGroup>()
                 .eq(StationGroup::getCode, code)
                 .ne(StationGroup::getId, stationGroupUpdateDto.getId()));
-        ArgumentAssert.isTrue(count == 0, "岗位分组编码不能重复");
+        ArgumentAssert.isTrue(count == 0, "岗位类别编码不能重复");
     }
 
     /**

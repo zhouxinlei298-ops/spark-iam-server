@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import com.github.sparkzxl.core.entity.UploadFileModel;
 import java.util.List;
 import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.Size;
 import lombok.*;
 import lombok.experimental.Accessors;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -40,6 +41,7 @@ public class EnterpriseSaveDTO implements Serializable {
 
     @ApiModelProperty(value = "统一社会信用代码")
     @NotEmpty(message = "统一社会信用代码不能为空")
+    @Size(max = 18, message = "统一社会信用代码长度不能超过18位")
     private String socialCreditCode;
 
     @ApiModelProperty(value = "企业名称")

@@ -2,6 +2,7 @@ package com.github.sparkzxl.oauth.administration.oauth.application.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.sparkzxl.core.support.ArgumentException;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -86,7 +87,9 @@ public class ApplicationClientAdmissionValidator {
                          ApplicationClientPolicy policy, Set<String> verifiers) {
         Optional<String> rejection = rejectionReason(application, client, policy, verifiers);
         if (rejection.isPresent()) {
-            throw new IllegalArgumentException("客户端协议配置不符合SparkIAM准入规则: " + rejection.get());
+            // 准入拒绝是面向接入方的业务文案，必须走 ArgumentException（BaseException）保留消息；
+            // 裸 IllegalArgumentException 会被 WebExceptionCodeRegistration 注册为 A0415「参数校验失败」，丢失拒绝原因。
+            throw new ArgumentException("客户端协议配置不符合SparkIAM准入规则: " + rejection.get());
         }
     }
 

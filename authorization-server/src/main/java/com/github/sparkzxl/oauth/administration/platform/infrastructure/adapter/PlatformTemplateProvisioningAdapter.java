@@ -11,6 +11,7 @@ import com.github.sparkzxl.oauth.administration.platform.domain.repository.Templ
 import com.github.sparkzxl.oauth.administration.platform.domain.repository.TemplateFieldRepository;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.Template;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.TemplateField;
+import cn.hutool.core.util.IdUtil;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -35,6 +36,9 @@ public class PlatformTemplateProvisioningAdapter implements PlatformTemplateProv
         List<Template> templates = commands.stream().map(command -> {
             Template entity = new Template();
             BeanUtils.copyProperties(command, entity);
+            // 契约中的 templateId 只是部署级模板的占位标识；新租户必须生成自己的模板 ID，
+            // 复用契约 ID 会造成跨租户同 ID（001 演练 L-1 的产生机制）。
+            entity.setTemplateId(IdUtil.fastSimpleUUID());
             return entity;
         }).collect(Collectors.toList());
         templateRepository.saveBatch(templates);

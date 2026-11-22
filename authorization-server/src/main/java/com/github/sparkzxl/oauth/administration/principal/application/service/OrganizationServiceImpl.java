@@ -354,6 +354,10 @@ public class OrganizationServiceImpl implements OrganizationService {
     public Long save(OrganizationSaveDTO organizationSaveDto) {
         saveCheck(organizationSaveDto);
         Organization organization = convertOrganizationSaveModel(organizationSaveDto);
+        if (organization.getSort() == null) {
+            // sort 列 NOT NULL 且无默认值，未传时补 0，避免插入直接落到数据库异常
+            organization.setSort(0);
+        }
         boolean saved = organizationRepository.save(organization);
         if (saved) {
             extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.ORGANIZATION.getCode(), organization.getId(), organizationSaveDto);
@@ -503,7 +507,47 @@ public class OrganizationServiceImpl implements OrganizationService {
                 .eq(ObjectUtils.isNotEmpty(organizationDto.getParentId()), Organization::getParentId, organizationDto.getParentId());
         List<Organization> organizationList = organizationRepository.list(lambdaQueryWrapper);
         List<OrganizationTree> organizationTreeList = OrganizationConvert.INSTANCE.convertOrganizationTreeList(organizationList);
-        return TreeUtils.buildTree(organizationTreeList);
+        List<OrganizationTree> treeList = TreeUtils.buildTree(organizationTreeList);
+        attachOrganizationAttributeValues(treeList);
+        return treeList;
+    }
+
+    /**
+     * 为组织树批量聚合扩展属性取值；单次属性查询，避免逐节点往返。
+     *
+     * @param treeList 组织树列表参数
+     * @author zhouxinlei
+     * @since 2026-11-22
+     */
+    private void attachOrganizationAttributeValues(List<OrganizationTree> treeList) {
+        List<Long> organizationIdList = new ArrayList<>();
+        collectOrganizationIds(treeList, organizationIdList);
+        if (CollectionUtils.isEmpty(organizationIdList)) {
+            return;
+        }
+        Map<Long, Map<String, Object>> attributeValues =
+                extendedAttributeService.loadAttributeValues(AttributeSubjectType.ORGANIZATION.getCode(), organizationIdList);
+        fillOrganizationAttributeValues(treeList, attributeValues);
+    }
+
+    private void collectOrganizationIds(List<OrganizationTree> nodes, List<Long> organizationIdList) {
+        if (CollectionUtils.isEmpty(nodes)) {
+            return;
+        }
+        for (OrganizationTree node : nodes) {
+            organizationIdList.add(node.getId());
+            collectOrganizationIds(node.getChildren(), organizationIdList);
+        }
+    }
+
+    private void fillOrganizationAttributeValues(List<OrganizationTree> nodes, Map<Long, Map<String, Object>> attributeValues) {
+        if (CollectionUtils.isEmpty(nodes)) {
+            return;
+        }
+        for (OrganizationTree node : nodes) {
+            node.setCustomData(new LinkedHashMap<>(attributeValues.getOrDefault(node.getId(), Collections.emptyMap())));
+            fillOrganizationAttributeValues(node.getChildren(), attributeValues);
+        }
     }
 
     /**

@@ -3,10 +3,13 @@ package com.github.sparkzxl.oauth.administration.principal.interfaces;
 import com.github.sparkzxl.oauth.administration.principal.application.model.TenantBootstrapDefaultVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.TenantBootstrapPreviewVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.TenantInfoDTO;
+import com.github.sparkzxl.oauth.administration.principal.application.model.TenantBootstrapTemplateUpdateDTO;
+import com.github.sparkzxl.oauth.administration.principal.application.model.TenantBootstrapTemplateManageVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.TenantInfoSaveDTO;
+import javax.validation.Valid;
 import com.github.sparkzxl.oauth.administration.principal.application.model.TenantInfoUpdateDTO;
+import com.github.sparkzxl.oauth.administration.principal.application.service.TenantBootstrapTemplateManageService;
 import com.github.sparkzxl.oauth.administration.principal.application.model.TenantInfoVO;
-import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.TenantInfo;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
@@ -49,6 +52,8 @@ import org.springframework.web.bind.annotation.*;
 @Api(tags = {"租户信息管理"})
 @RequiredArgsConstructor
 public class TenantInfoController {
+
+    private final TenantBootstrapTemplateManageService tenantBootstrapTemplateManageService;
 
     private final TenantInfoService tenantInfoService;
 
@@ -137,7 +142,11 @@ public class TenantInfoController {
             response = TenantBootstrapPreviewVO.class)
     @PostMapping("/bootstrap/preview")
     public TenantBootstrapPreviewVO previewBootstrap(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @Validated @RequestBody TenantInfoSaveDTO tenantInfoSaveDTO) {
+        // 与 bootstrap 端点同契约：请求键只由 HTTP 边界注入（DTO 字段 @JsonIgnore），
+        // 预览与提交共享同一键，保证派生的应用分支幂等键一致。
+        tenantInfoSaveDTO.setRequestKey(RequestKeyDeriver.normalizeOptional(idempotencyKey));
         return tenantBootstrapPlanService.preview(tenantInfoSaveDTO);
     }
 
@@ -229,4 +238,36 @@ public class TenantInfoController {
         return sensitiveOperationGuard.executeAndReport(ticket, () -> tenantInfoService.deleteById(id));
     }
 
+
+    /**
+     * 查询当前激活的租户初始化模板（平台级配置）。
+     *
+     * @return 模板视图；未配置时返回内置标准模板占位
+     * @author zhouxinlei
+     * @since 2026-11-22
+     */
+    @ApiOperation(value = "查询租户初始化模板")
+    @HttpRequestLog(value = "查询租户初始化模板")
+    @AdminPermission("platform:admin")
+    @GetMapping("/bootstrap-template")
+    public TenantBootstrapTemplateManageVO getBootstrapTemplate() {
+        return tenantBootstrapTemplateManageService.getActiveTemplate();
+    }
+
+    /**
+     * 更新租户初始化模板：内容经引导契约校验后落库（版本递增），校验失败拒绝保存。
+     *
+     * @param updateDto 模板更新参数
+     * @return 是否成功
+     * @author zhouxinlei
+     * @since 2026-11-22
+     */
+    @ApiOperation(value = "更新租户初始化模板")
+    @HttpRequestLog(value = "更新租户初始化模板")
+    @AdminPermission("platform:admin")
+    @PutMapping("/bootstrap-template")
+    public Boolean updateBootstrapTemplate(@Valid @RequestBody TenantBootstrapTemplateUpdateDTO updateDto) {
+        return tenantBootstrapTemplateManageService.updateTemplate(updateDto);
+    }
 }
+

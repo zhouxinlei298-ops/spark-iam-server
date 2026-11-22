@@ -78,6 +78,8 @@ class ExtendedAttributeOwnerFilterTest {
      */
     private static final class TestAttribute {
         private final Long ownerId;
+        private final String fieldCode = "fc";
+        private final String fieldValue = "fv";
 
         private TestAttribute(Long ownerId) {
             this.ownerId = ownerId;
@@ -85,6 +87,14 @@ class ExtendedAttributeOwnerFilterTest {
 
         private Long getOwnerId() {
             return ownerId;
+        }
+
+        private String getFieldCode() {
+            return fieldCode;
+        }
+
+        private String getFieldValue() {
+            return fieldValue;
         }
     }
 
@@ -109,6 +119,21 @@ class ExtendedAttributeOwnerFilterTest {
         @Override
         protected Function<TestAttribute, Long> ownerIdExtractor() {
             return TestAttribute::getOwnerId;
+        }
+
+        @Override
+        protected String ownerIdColumn() {
+            return "owner_id";
+        }
+
+        @Override
+        protected String fieldCodeOf(TestAttribute row) {
+            return row.getFieldCode();
+        }
+
+        @Override
+        protected String fieldValueOf(TestAttribute row) {
+            return row.getFieldValue();
         }
 
         /**

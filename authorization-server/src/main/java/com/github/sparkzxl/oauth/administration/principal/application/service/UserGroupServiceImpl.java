@@ -1,5 +1,6 @@
 package com.github.sparkzxl.oauth.administration.principal.application.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -263,7 +264,7 @@ public class UserGroupServiceImpl implements UserGroupService {
      * @since 2023-08-16
      */
     private void saveCheck(UserGroupSaveDTO userGroupSaveDto) {
-
+        assertGroupCodeAvailable(userGroupSaveDto.getGroupCode(), null);
     }
 
     /**
@@ -304,7 +305,27 @@ public class UserGroupServiceImpl implements UserGroupService {
      * @since 2023-08-16
      */
     private void updateCheck(UserGroupUpdateDTO userGroupUpdateDto) {
+        assertGroupCodeAvailable(userGroupUpdateDto.getGroupCode(), userGroupUpdateDto.getId());
+    }
 
+    /**
+     * 校验用户组编码在当前租户内未被其他用户组占用。
+     * 租户范围由租户拦截条件保证；排除自身以放行未变更编码的更新。
+     *
+     * @param groupCode    用户组编码参数
+     * @param excludeGroupId 排除的用户组ID参数，更新场景传当前用户组
+     * @author zhouxinlei
+     * @since 2026-11-22
+     */
+    private void assertGroupCodeAvailable(String groupCode, Long excludeGroupId) {
+        if (groupCode == null) {
+            return;
+        }
+        LambdaQueryWrapper<UserGroup> queryWrapper = new LambdaQueryWrapper<UserGroup>()
+                .eq(UserGroup::getGroupCode, groupCode)
+                .ne(excludeGroupId != null, UserGroup::getId, excludeGroupId);
+        long count = userGroupRepository.count(queryWrapper);
+        ArgumentAssert.isFalse(count > 0, "用户组编码「" + groupCode + "」已存在");
     }
 
     /**

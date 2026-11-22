@@ -8,6 +8,8 @@ import com.github.sparkzxl.oauth.administration.platform.application.service.Ope
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.config.DataSmsProperties;
 import com.github.sparkzxl.oauth.bootstrap.framework.handler.LocalDateTimeTypeHandler;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.properties.SmsPlatformProperties;
+import java.util.regex.Pattern;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -38,6 +40,11 @@ public class StartConfig {
      *
      * @return 处理结果
      */
+    /** 口令类字段名，命中即在请求日志中打码，防止凭据明文进入应用日志。捕获组 1=字段名。 */
+    private static final Pattern SENSITIVE_PARAM_PATTERN = Pattern.compile(
+            "\"((?:password|pwd|secret|token|credential|clientSecret|accessToken|refreshToken))\"\\s*:\\s*\"(.*?)\"",
+            Pattern.CASE_INSENSITIVE);
+
     @Bean
     public HttpRequestLogListener httpRequestLogListener() {
         return new HttpRequestLogListener(requestInfoLog ->
@@ -46,7 +53,25 @@ public class StartConfig {
                         requestInfoLog.getIp(),
                         requestInfoLog.getRequestUrl(),
                         requestInfoLog.getConsumingTime(),
-                        requestInfoLog.getRequestParams()));
+                        maskSensitiveParams(requestInfoLog.getRequestParams())));
+    }
+
+    /**
+     * 对请求入参中的口令类字段做统一打码。
+     *
+     * @param params 原始入参文本参数
+     * @return 脱敏后的入参文本
+     * @author zhouxinlei
+     * @since 2026-11-22
+     */
+    static String maskSensitiveParams(String params) {
+        if (StringUtils.isBlank(params)) {
+            return params;
+        }
+        // 捕获组 1=字段名：键保留、值整体替换为 ******。
+        // 不可用「$1******"」这类把值留在原地的替换（002 评审发现：值会原样进日志且破坏 JSON 结构）。
+        // 值内含转义引号（\"）时非贪婪匹配止于首个引号，属日志脱敏尽力而为的可接受边界。
+        return SENSITIVE_PARAM_PATTERN.matcher(params).replaceAll("\"$1\":\"******\"");
     }
 
     /**

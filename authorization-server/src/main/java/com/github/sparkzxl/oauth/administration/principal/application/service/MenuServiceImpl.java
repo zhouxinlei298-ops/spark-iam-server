@@ -16,6 +16,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -311,7 +313,47 @@ public class MenuServiceImpl implements MenuService {
     @Override
     public List<MenuInfoTree> findMenuTreeList(MenuDTO menuDto) {
         Menu menu = MenuConvert.INSTANCE.convertMenu(menuDto);
-        return TreeUtils.buildTree(menuRepository.findMenuTreeList(menu));
+        List<MenuInfoTree> treeList = TreeUtils.buildTree(menuRepository.findMenuTreeList(menu));
+        attachMenuAttributeValues(treeList);
+        return treeList;
+    }
+
+    /**
+     * 为菜单树批量聚合扩展属性取值；单次属性查询，避免逐节点往返。
+     *
+     * @param treeList 菜单树列表参数
+     * @author zhouxinlei
+     * @since 2026-11-22
+     */
+    private void attachMenuAttributeValues(List<MenuInfoTree> treeList) {
+        List<Long> menuIdList = new ArrayList<>();
+        collectMenuIds(treeList, menuIdList);
+        if (menuIdList.isEmpty()) {
+            return;
+        }
+        Map<Long, Map<String, Object>> attributeValues =
+                extendedAttributeService.loadAttributeValues(AttributeSubjectType.MENU.getCode(), menuIdList);
+        fillMenuAttributeValues(treeList, attributeValues);
+    }
+
+    private void collectMenuIds(List<MenuInfoTree> nodes, List<Long> menuIdList) {
+        if (CollectionUtils.isEmpty(nodes)) {
+            return;
+        }
+        for (MenuInfoTree node : nodes) {
+            menuIdList.add(node.getId());
+            collectMenuIds(node.getChildren(), menuIdList);
+        }
+    }
+
+    private void fillMenuAttributeValues(List<MenuInfoTree> nodes, Map<Long, Map<String, Object>> attributeValues) {
+        if (CollectionUtils.isEmpty(nodes)) {
+            return;
+        }
+        for (MenuInfoTree node : nodes) {
+            node.setCustomData(new LinkedHashMap<>(attributeValues.getOrDefault(node.getId(), Collections.emptyMap())));
+            fillMenuAttributeValues(node.getChildren(), attributeValues);
+        }
     }
 
     /**
@@ -345,6 +387,10 @@ public class MenuServiceImpl implements MenuService {
     public boolean save(MenuSaveDTO menuSaveDto) {
         saveCheck(menuSaveDto);
         Menu menu = convertMenuSaveModel(menuSaveDto);
+        if (menu.getSort() == null) {
+            // sort 列 NOT NULL 且无默认值，未传时补 0，避免插入直接落到数据库异常
+            menu.setSort(0);
+        }
         boolean saved = menuRepository.save(menu);
         if (saved) {
             extendedAttributeService.saveExtendedAttribute(AttributeSubjectType.MENU.getCode(), menu.getId(), menuSaveDto);

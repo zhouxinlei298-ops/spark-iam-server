@@ -3,6 +3,7 @@ package com.github.sparkzxl.oauth.administration.principal.application.service;
 import com.github.sparkzxl.oauth.administration.principal.application.model.RBACDTO;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.RoleGroupRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.RoleRepository;
+import com.github.sparkzxl.oauth.administration.principal.domain.repository.TenantBootstrapTemplateRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Role;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationSaveDTO;
 import com.github.sparkzxl.oauth.administration.oauth.application.port.ApplicationProvisioningPort;
@@ -71,13 +72,11 @@ class TenantBootstrapPlanApplierTest {
                 .setName("Tenant A")
                 .setRequestKey("6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11")
                 .setAdmin(new TenantAdminBootstrapDTO().setUsername("tenant-admin").setPassword(PASSWORD))
-                .setApplications(java.util.Arrays.asList(
+                .setApplications(java.util.Collections.singletonList(
                         new TenantBootstrapApplicationDTO().setAppType("pc").setAppName("工作台").setRedirectUri("https://tenant-a.example.com/callback")
-                                .setLogoutRedirectUri("https://tenant-a.example.com/logout-callback").setAppUrl("https://tenant-a.example.com"),
-                        new TenantBootstrapApplicationDTO().setAppType("wap").setAppName("移动入口").setRedirectUri("https://tenant-a.example.com/h5/callback")
-                                .setLogoutRedirectUri("https://tenant-a.example.com/h5/logout-callback").setAppUrl("https://tenant-a.example.com/h5")));
+                                .setLogoutRedirectUri("https://tenant-a.example.com/logout-callback").setAppUrl("https://tenant-a.example.com")));
         TenantBootstrapPlan plan = new TenantBootstrapPlanService(new TenantBootstrapPlanLoader(
-                new TenantBootstrapTemplateCache()), new com.github.sparkzxl.oauth.administration.shared.contract.application.ApolloClientSpecification()).prepare(request);
+                new TenantBootstrapTemplateCache(), nullRepo()), new com.github.sparkzxl.oauth.administration.shared.contract.application.ApolloClientSpecification()).prepare(request);
         Role masterRole = plan.getMasterRole();
         masterRole.setId(99L);
         TenantInfo tenantInfo = new TenantInfo().setName("Tenant A").setTenantId("tenant-a");
@@ -91,22 +90,28 @@ class TenantBootstrapPlanApplierTest {
         assertThat(rbac.getRbac0().getRoleIdList()).containsExactly(99L);
 
         ArgumentCaptor<ApplicationSaveDTO> applicationCaptor = ArgumentCaptor.forClass(ApplicationSaveDTO.class);
-        verify(applicationService, org.mockito.Mockito.times(2)).provision(applicationCaptor.capture());
+        verify(applicationService, org.mockito.Mockito.times(1)).provision(applicationCaptor.capture());
         assertThat(applicationCaptor.getAllValues()).extracting("appName")
-                .containsExactlyInAnyOrder("工作台", "移动入口");
+                .containsExactly("工作台");
         assertThat(applicationCaptor.getAllValues()).extracting("appUrl")
-                .contains("https://tenant-a.example.com", "https://tenant-a.example.com/h5");
+                .contains("https://tenant-a.example.com");
 
         verify(platformTemplateProvisioningPort).provision(plan.getTemplates(), plan.getTemplateFields());
     }
 
     @Test
     void applicationFailureStopsTemplateProvisioning() {
-        TenantBootstrapPlan plan = new TenantBootstrapPlanLoader(new TenantBootstrapTemplateCache()).load();
+        TenantBootstrapPlan plan = new TenantBootstrapPlanLoader(new TenantBootstrapTemplateCache(), nullRepo()).load();
         org.mockito.Mockito.doThrow(new IllegalStateException("application initialization failed"))
                 .when(applicationService).provision(org.mockito.ArgumentMatchers.any(ApplicationSaveDTO.class));
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> applier.apply(new TenantInfo(), plan))
                 .isInstanceOf(IllegalStateException.class);
         org.mockito.Mockito.verifyNoInteractions(platformTemplateProvisioningPort);
+    }
+
+    private TenantBootstrapTemplateRepository nullRepo() {
+        TenantBootstrapTemplateRepository repository = org.mockito.Mockito.mock(TenantBootstrapTemplateRepository.class);
+        org.mockito.Mockito.when(repository.findActiveByCode(org.mockito.ArgumentMatchers.anyString())).thenReturn(null);
+        return repository;
     }
 }
