@@ -54,18 +54,22 @@
 
 不纳入：apollo-user-web（停更）、expert 三子仓（无 settings.xml）、mysql2kingbase / backstage-management（无 Maven 构建）、spark 侧其余仓（实测仅 spark-iam-server 有仓内 settings.xml，已含于上表）。
 
-### 2.3 第一方制品重发（新 Nexus 无第一方构件，deploy 通道与旧一致）
+### 2.3 第一方源仓全模块 deploy（D1 定案：新 Nexus 不做全量迁移，本次实施自处理）
 
-| 制品 | 版本 | 来源仓（release-20261115/master） |
-| --- | --- | --- |
-| sparkzxl-framework | 2.0.1-SNAPSHOT | sparkzxl-framework（含 seata 2.5.0/nacos 2.5.4 合并 + fastjson 终态 + nexus-staging 废弃 `7f9830c7`） |
-| phoenix-framework | 1.0.6-SNAPSHOT | phoenix-framework |
-| spark-iam | 0.1.0-SNAPSHOT | spark-iam |
-| spark-data-protection | 1.0-SNAPSHOT | spark-data-protection |
-| spark-iam-server（含 integrations administration-sdk 全模块） | 1.0.0-SNAPSHOT | spark-iam-server |
-| **spark-signature 全 7 模块** | **1.0.0-SNAPSHOT**（现行流转版本，非 1.0.0 release） | spark-signature |
+**方式**：不逐制品枚举——对每个第一方源仓执行**全模块 `mvn deploy -DskipTests`**，reactor 自动覆盖全部 jar/pom/parent/BOM 与仓内互引（含 sparkzxl-alarm 系、bff 系、flow 系等易漏模块）。按依赖拓扑序：
 
-注意：spark-signature 现行流转版本为 **1.0.0-SNAPSHOT**（apollo-report-server 等消费），重发必须走 snapshots 仓；deploy 前置推送：sparkzxl-framework 未推提交 `237f8904`（bean validation 修复）、phoenix-framework `feat-middleware-upgrade` 领先 origin/master 7 提交（seata 线）。
+| 序 | 源仓 | 版本线 | 覆盖 |
+| --- | --- | --- | --- |
+| 1 | sparkzxl-framework | 2.0.1-SNAPSHOT | sparkzxl-core/annotation/spi/alarm 系/oss 系/data-sync/redis/web/boot/sms/mybatis/log/feign/datasource/distributed/gateway-plugin 等（gateway-server 消费的 alarm 2.0.2-SNAPSHOT 在此覆盖） |
+| 2 | phoenix-framework | 1.0.6-SNAPSHOT | phoenix-core/boot/web/mybatis/swagger/log/feign/oss/sentinel/cache/datasource/data-scope/distributed-cloud/alarm 系/data-sync-api 等（work-apollo 全业务仓消费） |
+| 3 | spark-iam | 0.1.0-SNAPSHOT | iam-parent/core/authentication/webauthn/oauth2-client(+flow)/oidc-protocol/oidc-client/social-login(+justauth)/sso/authorization-server/flow 系/client-configuration/spring-observability/web-core/redis/bff 系/spring-boot2/3-parent 子树（server 与 apollo-iam-server 消费） |
+| 4 | spark-data-protection | 1.0-SNAPSHOT | spark-data-protection-sdk/api |
+| 5 | spark-signature | **1.0.0-SNAPSHOT**（现行流转版本，非 release） | 全 7 模块（apollo-iam-server/gateway-server/apollo-report 消费） |
+| 6 | data-gateway-sdk | 1.0-SNAPSHOT | **源仓在工作区外** `~/IdeaProjects/data-gateway-project/data-gateway`（org.apollo.gateway/data.*，apollo-iam-server/gateway-server 消费；分支 master，未推 0） |
+| 7 | spark-iam-server | 1.0.0-SNAPSHOT | integrations administration-api/client-dubbo/client-http/spring-boot-starter（apollo-platform/apollo-iam-server 消费）+ 服务模块 |
+| 8 | work-apollo 各基线仓 | 1.0-SNAPSHOT | 全部 12 业务仓各自全模块（api-docking-sdk、auth-common/sdk、dataflow-common、platform 模板等跨仓互引随各仓 reactor 覆盖），顺序按 platform → api-docking → auth → 其余 |
+
+工作区外源仓（data-gateway-project）deploy 前需确认其 settings 可用（M1 完成后该目录构建同走新 Nexus）。源仓前置推送见 §3-M0。
 
 ### 2.4 第三方私有 jar 推送（中央仓无、新 Nexus 命中 0，运维不迁移）
 
@@ -85,19 +89,21 @@
 | --- | --- | --- | --- |
 | M0 | 前置确认 | 新 Nexus 仓库拓扑（REST `/service/rest/v1/repositories` 列实际仓库名，对齐 mirror/alt* 路径仓库名段）；协议实测（http/https）；**前置推送**：framework `237f8904` 与 phoenix feat-middleware-upgrade 7 提交 | REST 列表 + 推送成功 |
 | M1 | settings 换址 | §2.1 三份文件：2 处地址 + 4 server 凭据 + useInsecureHttp 按协议；换址前备份（`settings.xml.bak-20261123`） | 任一仓 `mvn -U compile` 拉取成功（失败回滚备份可逆） |
-| M2 | 第一方制品重发 | §2.3 六件按序：framework → spark-iam → data-protection → server → phoenix → spark-signature | 各仓 deploy BUILD SUCCESS + 新 Nexus metadata 时间戳为当天 |
+| M2 | 第一方制品重发 | §2.3 八仓按拓扑序全模块 deploy（framework → phoenix → spark-iam → data-protection → signature → data-gateway-sdk → iam-server → work-apollo 各仓） | 各仓 deploy BUILD SUCCESS + 新 Nexus metadata 时间戳为当天 |
 | M3 | 第三方 jar 推送 | §2.4 三目录树全量 deploy-file + groupId 反向核对 | 全清单直查 200 |
 | M4 | 仓内 settings.xml 换址 | §2.2 十二仓 master 分支：3 URL + 补 servers 段，逐仓提交推送（运维直接提交的文件，改后知会运维重新同步打包环境） | 任选 1 仓 `mvn -s settings.xml compile` 实测打包路径 |
 | M5 | 消费方全量验证 | work-apollo 四消费仓 `mvn -U compile`；三仓 fastjson 回归（server / data-protection / iam-server mvn test） | 全绿 |
+| M6 | npm 切换（D3 定案：同步切） | `.npmrc` registry 指向新 Nexus npm 仓（仓名待确认）；npm 凭据需在 Nexus 生成 token 或账号密码写入（物料管理） | npm install 实测拉包 |
+| M7 | 部署线合并（D4 定案：master 先行，后续合并信创分支） | 换址验证通过后，master 合并回 master-localization / master-localization-binjiang / master-localization-platform 三类部署线（含 settings.xml 与业务提交），随各部署线下次打包生效 | 各部署线构建实测 |
 
 ## 4. 决策点
 
 | # | 决策点 | 默认 |
 | --- | --- | --- |
-| D1 | 构件迁移范围：新 Nexus 只承载当前基线版本（§2.3/§2.4 重发），历史版本构件不迁移 | 默认如此；如运维有全量迁移计划则 §2.3/§2.4 推送可省 |
+| D1 | **已定案（2026-11-23）**：新 Nexus 不做旧构件全量迁移，本次实施自处理——§2.3 八仓全模块 deploy + §2.4 第三方 jar 推送；各仓可 deploy SDK 已纳入（全模块 deploy 覆盖） | 定案 |
 | D2 | 新地址协议 | 实测定（8081 端口 http/https 待探）；http → useInsecureHttp 放行；https 自签 → 另配信任 |
-| D3 | npm `.npmrc`（local-npm 仓）是否同步切换 | 独立关联项，不在本计划，单独确认 |
-| D4 | 部署线分支（master-localization* 等）的仓内 settings.xml | 本次不动（裁决：统一切 master），运维打包切换日自行处理 |
+| D3 | **已定案（2026-11-23）**：npm 同步切换——`.npmrc` registry 指向新 Nexus npm 仓，M6 执行；npm 凭据需先在新 Nexus 生成 | 定案 |
+| D4 | **已定案（2026-11-23）**：master 先行换址；验证通过后 master 合并回 master-localization / -binjiang / -platform 三类部署线（M7），部署线仓内 settings.xml 随合并更新 | 定案 |
 
 ## 5. 影响面与回滚
 
