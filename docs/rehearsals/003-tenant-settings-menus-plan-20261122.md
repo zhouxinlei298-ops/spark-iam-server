@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 编号 | 003 |
-| 名称 | 租户配置其余菜单全量演练（总览/邮件/SSO/登录/外观/社交身份源/认证流程/Scope 目录/提供方目录） |
+| 名称 | 租户配置其余菜单全量演练 + L-1 历史 template_id 迁移评估（总览/邮件/SSO/登录/外观/社交身份源/认证流程/Scope 目录/提供方目录） |
 | 环境 | local |
 | 状态 | Planned |
 | 计划日期 | 2026-11-22 |
@@ -23,6 +23,7 @@
 2. 每菜单至少一项 DB/接口级证据；失败路径文案干净。
 3. P0/P1 当轮修复并回归；性能/缓存类登记债务。
 4. 特别安全约束（§5）逐条执行并留痕。
+5. **L-1（P1）历史 template_id 迁移评估**（§12 任务书）：只读盘点 + 迁移脚本草稿 + 种子 SQL 修正建议；**不执行任何数据变更**。
 
 ## 3. 范围与分级
 
@@ -37,6 +38,7 @@
 | 认证流程配置 | `/tenant-settings/flows` | 冒烟+只读动作 | 列表/图加载、validate 动作、不改图不发布 |
 | OAuth Scope 目录 | `/app-identity/oauth-scope-catalog` | 功能闭环 | rehearsal_ scope 新建（校验）→ 编辑 → 删除 |
 | 提供方目录 | `/app-identity/providers` | 功能闭环 | rehearsal_ 提供方新建（校验）→ 编辑 → 删除 |
+| L-1 评估（数据面） | 只读 SQL + 脚本草稿 | 评估产出 | 跨租户 template_id 现状盘点、引用面清点、迁移脚本草稿（**不执行**）、种子 SQL 修正建议 |
 
 ## 4. 前置条件
 
@@ -73,6 +75,7 @@
 - [ ] 安全约束 §5 每条有「修改→恢复→复核」三步留痕
 - [ ] 失败路径文案干净，无 500/堆栈透出
 - [ ] rehearsal_ 数据清理 0 残留
+- [ ] L-1 评估三件产出齐备：现状盘点、迁移脚本草稿（未执行）、种子 SQL 修正建议；数据库 template_id 零变更
 - [ ] 报告区分 local 通过与后续边界
 
 ## 8. 清理
@@ -114,4 +117,43 @@ local 演练通过不代表 dev/发布/生产验收。
 7. 菜单7 认证流程配置：只读 smoke + validate（DB flow 表无副作用核对）。
 8. 菜单8 OAuth Scope 目录：rehearsal_ 新建/编/删。
 9. 菜单9 提供方目录：rehearsal_ 新建/编/删。
-10. 回归 + 报告 003 + 提交。
+10. **L-1 评估**：按 §12 任务书产出盘点结果 + `scripts/sql/v2/0014-*` 迁移脚本草稿（仅落盘不执行）+ 种子 SQL 修正建议。
+11. 回归 + 报告 003 + 提交。
+
+## 12. L-1 历史 template_id 迁移评估任务书（只读评估，不执行数据变更）
+
+### 12.1 背景
+
+001 演练发现：种子数据使 master 与 platform-iam 两租户的 role/menu/station 模板复用同一
+template_id（同 UUID），导致字段查重跨租户串扰与 JOIN 歧义。002 已根治**新增侧**
+（`PlatformTemplateProvisioningAdapter` 为每个新租户生成新模板 ID）；**历史数据**（platform-iam
+租户既有行）仍未迁移。0013 起新部署不再产生该缺陷，本评估仅针对存量。
+
+### 12.2 只读盘点清单（执行轮按序出结果）
+
+| 序号 | 盘点项 | SQL 形态 |
+| --- | --- | --- |
+| 1 | 跨租户复用现状 | `SELECT template_id, COUNT(DISTINCT tenant_id) t, GROUP_CONCAT(DISTINCT tenant_id) FROM sys_template GROUP BY template_id HAVING t > 1` |
+| 2 | 受影响行明细 | 上述 template_id 对应的 `sys_template` 全行（tenant_id/template_code/template_name/is_delete） |
+| 3 | 字段挂靠面 | `sys_template_field` 按 template_id 的行数分布（迁移需同步改写的行数） |
+| 4 | 其他引用面 | 全库 grep `template_id` 外键/消费（user attribute 走 field_code 不带 template_id；须核实无其他表/代码按 template_id 直查非本租户行） |
+| 5 | 代码消费面 | 后端按 template_id 查询的入口（template-field/list、字段查重、模板 provisioning）是否全部带租户过滤——确认「改 ID 后行为不变」的前提 |
+
+### 12.3 迁移脚本草稿要求（产出文件，不执行）
+
+1. 落点 `scripts/sql/v2/{mysql,postgresql}/0014-historic-template-id-migration.sql`（幂等）。
+2. 逻辑：对每个跨租户复用的 template_id，保留先建租户（或 master）原 ID，为其余租户行生成新
+   UUID，并同步 `UPDATE sys_template_field SET template_id=<新ID>`；单事务；前后行数断言。
+3. 幂等口径：以「同 template_id 跨租户」为检测条件，迁移后重复执行=0 行变更。
+4. 回滚说明：迁移前备份受影响行（脚本内置临时备份表或导出清单）。
+5. 配套：执行后无需清缓存项核对（模板/字段读取是否走 TTL=-1 缓存族，若有列出 DEL 清单）。
+
+### 12.4 种子 SQL 修正建议
+
+盘点 `iam-deploy/spark-iam-server/{dev,local}/` 整库脚本中 platform-iam 三模板的种子行，
+给出「每租户独立 template_id」的修正建议（可一并并入下一次 deploy-config 重发）。
+
+### 12.5 边界
+
+- 本任务**不执行**迁移脚本、不改任何业务数据；脚本是否执行由用户裁决。
+- platform-iam 为生产镜像租户（省统一登录），评估结论需单独标注生产执行风险。
