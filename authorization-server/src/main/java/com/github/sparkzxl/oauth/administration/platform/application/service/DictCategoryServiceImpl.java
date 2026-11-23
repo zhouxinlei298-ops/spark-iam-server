@@ -97,7 +97,8 @@ public class DictCategoryServiceImpl implements DictCategoryService {
      * @since 2024-01-26
      */
     private void buildPageQueryWrapper(DictCategory dictCategory, QueryWrapper<DictCategory> queryWrapper) {
-
+        // 与 list 同语义：按创建时间倒序、id 兜底
+        queryWrapper.lambda().orderByDesc(DictCategory::getCreatedAt).orderByDesc(DictCategory::getId);
     }
 
     /**
@@ -179,6 +180,8 @@ public class DictCategoryServiceImpl implements DictCategoryService {
     private void buildListQueryWrapper(DictCategory dictCategory, QueryWrapper<DictCategory> queryWrapper) {
         queryWrapper.lambda().like(StringUtils.isNotEmpty(dictCategory.getName()), DictCategory::getName, dictCategory.getName());
         queryWrapper.lambda().eq(StringUtils.isNotEmpty(dictCategory.getCode()), DictCategory::getCode, dictCategory.getCode());
+        // 管理端类型列表按创建时间倒序：新建类型置顶便于核对；id 兜底同批写入的稳定序
+        queryWrapper.lambda().orderByDesc(DictCategory::getCreatedAt).orderByDesc(DictCategory::getId);
     }
 
     /**
