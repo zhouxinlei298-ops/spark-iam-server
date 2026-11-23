@@ -77,7 +77,7 @@
 | tongweb-spring-boot-websocket-2.x | 同 groupId | 7 处 |
 | tongweb-spring-boot-reactor-starter | `com.tongweb:tongweb-spring-boot-reactor-starter` | 2 处 |
 
-本地仓库三目录树（com/olym、cn/com/kingbase、com/tongweb）全量 jar 完整性已验证；执行方式为遍历目录树逐 GAV `mvn deploy:deploy-file`（repositoryId 指向新 Nexus releases 的 server id，jar+pomFile 成对）。推完反向核对：全工作区 pom 的 groupId 清单逐组在新 Nexus 命中。
+本地仓库三目录树（com/olym、cn/com/kingbase、com/tongweb）全量 jar 完整性已验证；**tongweb 推送范围已定案（2026-11-23 与安装包介质比对）：本地仓库 com/tongweb 下 11 个构件全量推送（starter-2.x / websocket-2.x / reactor-starter / reactor-tongweb-core / reactor-tongweb-http / embed-core / embed-el / embed-websocket / dependencies-check / javax-annotation 1.2 / lic-sdk 4.4.1.1，覆盖工作区 3 个直接引用及全部传递依赖）；安装介质 `work-localization/TongWebV7.0.E6/`（embed/reactor/transform/gmssl 四 zip）为备源登记，其中 data-jdbc/monitor/stand-starter/maven-plugin/jsp/HulkCP/gmssl/transform 等未被工作区引用，不推送**；执行方式为遍历目录树逐 GAV `mvn deploy:deploy-file`（repositoryId 指向新 Nexus releases 的 server id，jar+pomFile 成对）。推完反向核对：全工作区 pom 的 groupId 清单逐组在新 Nexus 命中。
 
 ## 3. 实施顺序（里程碑）
 
