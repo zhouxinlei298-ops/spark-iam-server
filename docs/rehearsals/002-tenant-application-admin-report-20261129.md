@@ -248,3 +248,41 @@
 - 环境边界：本轮通过仅代表 local 功能演练，不代表开发环境验证、发布验收、K8s 验收或生产验收。
 - 关键结构性结论：(1) **后端 Long id 一律字符串序列化是既有防精度设计，前端消费侧必须原样透传**（F-4 教训，建议全库审计 L-22）；(2) **业务拒绝文案必须走 `ArgumentException`（BaseException）**，裸 `IllegalArgumentException` 会被框架 A0415 注册有意泛化——本轮两处（准入校验、OSS provisioner）已对齐；(3) 模板停用/复活是同一行的状态翻转而非增删（F-6 修复确立的仓储语义）。
 - 后续动作：L-20/L-22 两个 P2 债务建议优先排期（契约守护 + 精度审计）；修复代码待评审后由用户决定提交与推送。
+
+## 16. dev 发版验证附录（2026-11-23）
+
+> 本轮 001/002 修复随 dev 发版（spark-iam-server master `53ec93a` 构建、spark-user-web master `1bd04d0` + `@sparkzxl/*` 2.0.3）后，在 dev 环境（K8s `apollo-dev`，Nacos `172.16.200.201`、MySQL `172.16.200.248/apollo_dev_iam`）完成的真机验证。本附录由浏览器自动化 + DB 直查产出。
+
+### 16.1 验证结论
+
+| 验证点 | 结果 | 证据 |
+| --- | --- | --- |
+| 部署健康 | PASS | Nacos 单实例 healthy；`/actuator/health` 200；`/bff/login` 303 带 PAR request_uri（issuer/PAR/redirect 契约自洽） |
+| **F-4 OSS 精度（001 遗留误诊翻案项）** | **PASS** | 向导「平台默认」创建 rehearsalt-dev1 成功；`sys_oss_purpose_binding.config_id=2113151343428960258` 19 位无损落库 |
+| 引导产物 | PASS | 管理员/角色 3（含登录策略补齐行）/应用 1（PC→server 与 002 口径一致）/模板字段瘦身契约精确（idNumber 唯一+必填、registrationType 必填）/预览不回显密码（138cf48 生效） |
+| **F-6 模板停用复活** | **PASS** | 停用→启用保存 toast「已启用」；DB `sys_template` 单行复活（id=1 status=1，无双行） |
+| **L-20 字典镜像守护** | **PASS** | 镜像行 4 条在 dev 落位（server/pc/app/wap）；删 server 行被拒「应用类型字典为协议枚举镜像，不允许删除；如需调整请修改展示信息」，DB 行保留 |
+| 前端回归（顺带观察） | PASS | 列头 RBAC0 权限模型、模板「已禁用」徽标（7d57fd5）、向导单 PC 应用行预置（001 契约校准）均可见 |
+| DB 幂等与订正持久性 | PASS | 新 jar 重启后 standard 模板行不重复播种；`apollo-iam-introspection` 退出策略订正（TRUSTED_INTENT_ALLOWED→CONFIRMATION_NOT_REQUIRED，本轮发版前置 DB 单行订正）持久生效 |
+
+### 16.2 D-1 调查（已改判：非缺陷）
+
+自动化验证期间报告的「类型管理→新建类型 Modal 关闭后透明层锁死页面」经调查**改判为自动化环境伪象，业务代码零改动**：只读探针实证 IAB 内嵌 webview 渲染冻结（页面 28 个 CSS 动画全部 running 但 `currentTime` 恒为 0），`animationend` 不派发导致 Vue Transition after-leave 挂起、antdv Modal wrap 由动画完成事件驱动的隐藏永不执行；抽屉 enter 动画同样挂起。`SpEditModal` 关闭链路（`innerVisible=false → finalizeClose → afterClose`）源码审查无泄漏。真实浏览器动画正常推进即无此现象（002 local 演练大量 Modal 操作为旁证）。待真浏览器复核关案。
+
+### 16.3 登记与裁决
+
+- **rehearsalt-dev1**（`t-bcc1f76df4e09fe4ae3fa0185f97dfa4`）保留登记，删除时按级联基线核对归零：用户 1 / 角色 3 / 应用 1 / 模板 5 / 字段 2 / OSS 绑定 1。
+- **用户裁决：master 定位 = 管理端租户，用户模板不配置字段**（保持零字段现状）。扩展属性唯一值手测移至 rehearsalt-dev1（其模板自带 idNumber 唯一+必填）。
+- **L-23 dev 证据补全**：平台默认 OSS 绑定为租户创建时直写（不经分发表），`sys_oss_publication_tenant` 创建后仍 0 行——发布分发队列消费链路仍未触发/未验证，维持登记。
+- 数据词典 applicationType 字典类型在 dev 原不存在，本轮验证中创建该类型（镜像行 4 条随后落位）——该类型创建属正常配置动作，保留。
+
+### 16.4 移交手测清单（浏览器人工执行）
+
+1. D-1 真浏览器复核（新建/取消类型各一次，正常关闭即关案）；
+2. 扩展属性唯一值：切 rehearsalt-dev1 → 新建两用户同证件号 → 第二个应被拒「取值已被其他记录占用」；
+3. 退出确认页：退出应见确认页（master=CONFIRMATION_REQUIRED）→ 确认后回登录页；
+4. rehearsalt-dev1 清理 + 级联核对（按 §16.3 基线）。
+
+### 16.5 边界更新
+
+§15「local 通过仅代表本地演练，不代表 dev 验收」的边界，本轮收窄为：**F-4 / F-6 / L-20 三项 P1 修复已具备 dev 真机证据；整体关账待 §16.4 四项手测完成**。K8s 验收与生产验收边界不变。

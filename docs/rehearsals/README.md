@@ -68,7 +68,7 @@ evidence/001-daily-management-extended-attributes/
 | 编号 | 功能 | 覆盖范围 | 环境 | 状态 | 计划 | 报告 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 001 | 日常管理 + 扩展属性模板 | `spark-user-web`、`spark-iam-server`、local 数据库 | local | Passed With Issues | [计划](001-daily-management-extended-attributes-plan-20261122.md) | [报告](001-daily-management-extended-attributes-report-20261122.md) |
-| 002 | 租户管理 + 应用管理 + 字典管理 | `spark-user-web`、`spark-iam-server`、`sparkzxl-component-library`（源码联调）、local 数据库 | local | Passed With Issues | [计划](002-tenant-application-admin-plan-20261129.md) | [报告](002-tenant-application-admin-report-20261129.md) |
+| 002 | 租户管理 + 应用管理 + 字典管理 | `spark-user-web`、`spark-iam-server`、`sparkzxl-component-library`（源码联调）、local 数据库 | local + dev | Passed With Issues（dev 附录：F-4/F-6/L-20 三项 P1 已 dev 真机 PASS，见报告 §16） | [计划](002-tenant-application-admin-plan-20261129.md) | [报告](002-tenant-application-admin-report-20261129.md) |
 | 003 | 租户配置其余菜单 + L-1 历史 template_id 迁移评估（只读盘点+脚本草稿，不执行） | `spark-user-web`、`spark-iam-server`、local 数据库 | local | Planned（预检完成，执行待新任务） | [计划](003-tenant-settings-menus-plan-20261122.md) | — |
 
 ## 通用完成标准
