@@ -13,7 +13,7 @@
 3. 认证机制：mirror `*,!central` 拦截的下载用 **mirror 同名 server** 认证；deploy 用 `altReleaseDeploymentRepository` / `altSnapshotDeploymentRepository` 属性中的 id（hznexus-releases / hznexus-snapshots）对应 server——**server id 是锚点，换凭据勿改 id**。
 4. 本机实际生效源为 `/usr/local/maven/conf/settings.xml`（Maven 3.9.11 全局 conf，`~/.m2` 下无 settings）；分发模板为 `/Users/zhouxinlei/Desktop/settings.xml`（2026-11-16 已修正 servers 段）。
 5. **新 Nexus 拒绝匿名读（maven-public 实测 401）**——一切仓内/仓外 settings 必须带凭据段。
-6. 旧 Nexus 的 spark-signature `1.0.0-SNAPSHOT` 构建（2026-10-21/22 的 -1/-2）已被用户删除——依赖它的构建（apollo-report-server 消费 `spark-signature.version=1.0.0-SNAPSHOT`）在旧地址已会失败，与新 Nexus 切换互不影响、按 §3 统一补发。
+6. 旧 Nexus 的 spark-signature `1.0.0-SNAPSHOT` 构建（2026-10-21/22 的 -1/-2）已被用户删除——真实消费方为 apollo-iam-server / apollo-gateway-server（均声明 `spark-signature.version=1.0.0-SNAPSHOT`，2026-11-16 曾误判 apollo-report-server 消费——实证其 pom/代码零引用，仅滨江城市推送的业务自实现签名）。按 §3 M2 以 SNAPSHOT 重发至新 Nexus。
 
 ## 2. 修改面全景（已实证清单）
 
@@ -64,7 +64,7 @@
 | 2 | phoenix-framework | 1.0.6-SNAPSHOT | phoenix-core/boot/web/mybatis/swagger/log/feign/oss/sentinel/cache/datasource/data-scope/distributed-cloud/alarm 系/data-sync-api 等（work-apollo 全业务仓消费） |
 | 3 | spark-iam | 0.1.0-SNAPSHOT | iam-parent/core/authentication/webauthn/oauth2-client(+flow)/oidc-protocol/oidc-client/social-login(+justauth)/sso/authorization-server/flow 系/client-configuration/spring-observability/web-core/redis/bff 系/spring-boot2/3-parent 子树（server 与 apollo-iam-server 消费） |
 | 4 | spark-data-protection | 1.0-SNAPSHOT | spark-data-protection-sdk/api |
-| 5 | spark-signature | **1.0.0-SNAPSHOT**（现行流转版本，非 release） | 全 7 模块（apollo-iam-server/gateway-server/apollo-report 消费） |
+| 5 | spark-signature | **1.0.0-SNAPSHOT**（现行流转版本，非 release） | 全 7 模块（消费方：apollo-iam-server / apollo-gateway-server；apollo-report 已实证无引用） |
 | 6 | data-gateway-sdk | 1.0-SNAPSHOT | **源仓在工作区外** `~/IdeaProjects/data-gateway-project/data-gateway`（org.apollo.gateway/data.*，apollo-iam-server/gateway-server 消费；分支 master，未推 0） |
 | 7 | spark-iam-server | 1.0.0-SNAPSHOT | integrations administration-api/client-dubbo/client-http/spring-boot-starter（apollo-platform/apollo-iam-server 消费）+ 服务模块 |
 | 8 | work-apollo 各基线仓 | 1.0-SNAPSHOT | 全部 12 业务仓各自全模块（api-docking-sdk、auth-common/sdk、dataflow-common、platform 模板等跨仓互引随各仓 reactor 覆盖），顺序按 platform → api-docking → auth → 其余 |
