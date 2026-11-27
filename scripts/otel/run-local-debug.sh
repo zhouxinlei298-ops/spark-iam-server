@@ -4,18 +4,14 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 JAR_PATH="${OTEL_LOCAL_JAR:-$ROOT_DIR/authorization-server/target/spark-iam-server.jar}"
-AGENT_JAR="${OTEL_AGENT_JAR:-}"
+AGENT_JAR="${OTEL_AGENT_JAR:-$ROOT_DIR/../../materials/otel/javaagent/opentelemetry-javaagent-2.34.0.jar}"
 SPRING_PROFILE="${SPRING_PROFILE:-local}"
 SERVICE_NAME="${OTEL_SERVICE_NAME:-spark-iam-server-local}"
 RESOURCE_ATTRIBUTES="${OTEL_RESOURCE_ATTRIBUTES:-deployment.environment=local}"
 
-if [[ -z "$AGENT_JAR" ]]; then
-  echo "OTEL_AGENT_JAR is required; point it at a SHA256-verified opentelemetry-javaagent.jar" >&2
-  exit 2
-fi
-
 if [[ ! -f "$AGENT_JAR" ]]; then
-  echo "OTEL_AGENT_JAR does not exist: $AGENT_JAR" >&2
+  echo "OTel Agent does not exist: $AGENT_JAR" >&2
+  echo "Expected workspace material: materials/otel/javaagent/opentelemetry-javaagent-2.34.0.jar" >&2
   exit 2
 fi
 

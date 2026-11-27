@@ -7,6 +7,7 @@
 - Agent：`opentelemetry-javaagent-2.34.0.jar`
 - 官方 release 资产名：`opentelemetry-javaagent.jar`（入库前必须重命名带版本文件）
 - SHA256：`da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d`
+- 工作空间物料：`materials/otel/javaagent/opentelemetry-javaagent-2.34.0.jar`
 - Manifest：`Implementation-Version=2.34.0`
 - JVM：Zulu JDK 8 `1.8.0_462`
 
@@ -16,7 +17,6 @@
 mvn -pl authorization-server -am clean package -DskipTests
 mkdir -p "$HOME/logs/nacos"
 export APOLLO_SECURITY_KEY_DIR="$PWD/security"
-export OTEL_AGENT_JAR=/absolute/path/to/opentelemetry-javaagent-2.34.0.jar
 ./scripts/otel/run-local-debug.sh
 ```
 

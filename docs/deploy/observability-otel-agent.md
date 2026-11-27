@@ -118,7 +118,6 @@ Swarm 没有 init-container，退到以下任一：
 
 ```bash
 export APOLLO_SECURITY_KEY_DIR="$PWD/security"
-export OTEL_AGENT_JAR=/absolute/path/to/opentelemetry-javaagent-2.34.0.jar
 ./scripts/otel/run-local-debug.sh
 ```
 
