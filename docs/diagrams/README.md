@@ -53,6 +53,7 @@
 | [051-sensitive-operation-stepup-interaction-20261031](051-sensitive-operation-stepup-interaction-20261031.drawio) | MfaVerifyModal v2 交互状态机（无因子内嵌绑定、码错/失效/已消费/业务失败分支、取消零副作用），正文同上 §5.6 |
 | [050-introspection-scope-registration-plan-20261029](050-introspection-scope-registration-plan-20261029.drawio) | 内省范围登记化数据流三面（协议档案 CAS、a/b/c/d 闭环），正文 [050 方案](../implementation-plans/050-introspection-scope-registration-plan-20261029.md) |
 | [public-registration-security-01…05](public-registration-security-01-trust-boundaries.drawio)（02 注册流程 / 03 重置流程 / 04 状态迁移 / 05 防御恢复，同名前缀五张） | 公开注册安全图册：信任边界、注册/重置交互、状态迁移、防御与故障恢复；配套 [047 图册 README](../architecture/public-registration-security/README.md) |
+| [otel-standard-access-flow-20261125](otel-standard-access-flow-20261125.drawio) | 两页：**第 1 页** OTel 标准接入四阶段（部署期装 agent → 启动期读 `OTEL_*` 选三态 → 请求期产生 `trace_id` → 导出期 OTLP → Collector → OAP/Zipkin）；**第 2 页** 上下文传播与边界（异步线程、RPC 分工、网关/下游/SLS 边界、落地顺序） |
 
 ## 设计对比
 
