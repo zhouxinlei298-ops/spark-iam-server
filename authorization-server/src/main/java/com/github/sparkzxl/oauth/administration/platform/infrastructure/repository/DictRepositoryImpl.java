@@ -23,6 +23,7 @@ import com.github.sparkzxl.oauth.administration.platform.domain.repository.DictR
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.Dict;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.DictMapper;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.cache.DictCacheKeyBuilder;
+import com.github.sparkzxl.oauth.administration.platform.domain.model.dict.ApplicationTypeDictionaryPolicy;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.cache.DictDataTypeCacheKeyBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
@@ -100,6 +101,7 @@ public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict> 
     @Override
     public boolean save(Dict dict) {
         OssPurposeDictionaryPolicy.assertCreatable(dict.getDataType());
+        ApplicationTypeDictionaryPolicy.assertCreatable(dict.getDataType(), dict.getDataCode(), dict.getDataValue());
         boolean saved = super.save(dict);
         CacheKey cacheKey = new DictDataTypeCacheKeyBuilder().key(dict.getDataType());
         delCache(cacheKey);
@@ -114,7 +116,10 @@ public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict> 
         if (CollectionUtils.isEmpty(dictList)) {
             return false;
         }
-        dictList.forEach(dict -> OssPurposeDictionaryPolicy.assertCreatable(dict.getDataType()));
+        dictList.forEach(dict -> {
+            OssPurposeDictionaryPolicy.assertCreatable(dict.getDataType());
+            ApplicationTypeDictionaryPolicy.assertCreatable(dict.getDataType(), dict.getDataCode(), dict.getDataValue());
+        });
         boolean saved = super.saveBatch(dictList);
         if (saved) {
             // 批量失效涉及的字典类别缓存
@@ -137,6 +142,8 @@ public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict> 
         ArgumentAssert.isTrue(StringUtils.equals(originalDict.getDataType(), dict.getDataType()), "字典类别不能变更");
         OssPurposeDictionaryPolicy.assertIdentityUnchanged(originalDict.getDataType(), originalDict.getDataCode(),
                 originalDict.getDataValue(), dict.getDataType(), dict.getDataCode(), dict.getDataValue());
+        ApplicationTypeDictionaryPolicy.assertMirrorIdentityUnchanged(originalDict.getDataType(), originalDict.getDataCode(),
+                originalDict.getDataValue(), dict.getDataType(), dict.getDataCode(), dict.getDataValue());
         boolean updateBool = super.updateById(dict);
         CacheKey cacheKey = new DictDataTypeCacheKeyBuilder().key(originalDict.getDataType());
         delCache(cacheKey);
@@ -151,6 +158,7 @@ public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict> 
         Dict dict = getById(id);
         ArgumentAssert.notNull(dict, "字典项为空");
         OssPurposeDictionaryPolicy.assertDeletable(dict.getDataType());
+        ApplicationTypeDictionaryPolicy.assertDeletable(dict.getDataType());
         boolean removed = super.removeById(id);
         CacheKey cacheKey = new DictDataTypeCacheKeyBuilder().key(dict.getDataType());
         delCache(cacheKey);
@@ -163,6 +171,7 @@ public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict> 
     @Override
     public void removeByDataType(String dataType) {
         OssPurposeDictionaryPolicy.assertDeletable(dataType);
+        ApplicationTypeDictionaryPolicy.assertDeletable(dataType);
         List<Dict> dictList = listByDataType(dataType);
         if (CollectionUtils.isEmpty(dictList)) {
             return;

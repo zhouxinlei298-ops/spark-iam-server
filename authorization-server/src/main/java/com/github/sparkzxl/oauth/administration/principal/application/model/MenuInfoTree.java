@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.github.sparkzxl.core.tree.TreeNode;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
+import java.util.Map;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.Data;
@@ -23,6 +24,8 @@ import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.
 public class MenuInfoTree extends TreeNode<MenuInfoTree, Long> implements Serializable {
 
     private static final long serialVersionUID = -4835799332085877578L;
+    @ApiModelProperty(value = "customData", name = "扩展数据")
+    private Map<String, Object> customData;
     @ApiModelProperty(value = "菜单编码")
     private String code;
 

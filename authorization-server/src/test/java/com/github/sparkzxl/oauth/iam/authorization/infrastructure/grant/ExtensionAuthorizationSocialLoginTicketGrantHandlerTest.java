@@ -221,8 +221,13 @@ class ExtensionAuthorizationSocialLoginTicketGrantHandlerTest {
     private TokenEndpointRequest requestWithTicket(String ticket) {
         Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("ticket", ticket);
-        return new TokenEndpointRequest(SocialLoginTicketGrant.GRANT_TYPE, "server-client", "secret",
-                null, null, null, null, null, Collections.emptySet(), parameters);
+        return TokenEndpointRequest.unauthenticated()
+                .grant(SocialLoginTicketGrant.GRANT_TYPE)
+                .clientId("server-client")
+                .clientSecret("secret")
+                .scopes(Collections.emptySet())
+                .additionalParameters(parameters)
+                .build();
     }
 
     private RegisteredClient confidentialClient(String tenantId) {

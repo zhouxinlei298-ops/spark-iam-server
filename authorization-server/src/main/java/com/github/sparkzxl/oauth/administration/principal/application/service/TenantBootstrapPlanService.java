@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Role;
+import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.TenantBootstrapApplicationDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.TenantBootstrapDefaultVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.TenantBootstrapPlan;
@@ -127,34 +128,36 @@ public class TenantBootstrapPlanService {
                         (left, right) -> {
                             throw new IllegalArgumentException("初始化应用类型重复");
                         }));
-        if (requestApplications.size() != request.getApplications().size()
-                || requestApplications.size() != plan.getApplications().size()
-                || !requestApplications.keySet().equals(plan.getApplications().stream()
-                .map(item -> StringUtils.lowerCase(item.getAppType())).collect(Collectors.toSet()))) {
-            throw new IllegalArgumentException("租户应用初始化配置必须与模板一一对应");
-        }
+        // 应用行以向导请求为权威：模板应用仅提供初始行与缺省描述；允许新增应用（类型不可重复）
+        Map<String, ApplicationSaveDTO> templateDefaults = plan.getApplications().stream()
+                .collect(Collectors.toMap(item -> StringUtils.lowerCase(item.getAppType()), Function.identity(), (left, right) -> left));
 
-        plan.getApplications().forEach(application -> {
-            TenantBootstrapApplicationDTO requestApplication = requestApplications.get(application.getAppType());
+        java.util.List<ApplicationSaveDTO> configuredApplications = new java.util.ArrayList<>();
+        for (TenantBootstrapApplicationDTO requestApplication : request.getApplications()) {
+            ApplicationSaveDTO application = new ApplicationSaveDTO();
             String appUrl = StringUtils.trimToNull(requestApplication.getAppUrl());
             validateApplicationUrl(appUrl);
-            application.setTenantId(request.getTenantId());
             ArgumentAssert.notBlank(requestApplication.getAppName(), "应用名称不能为空");
             ArgumentAssert.notBlank(requestApplication.getRedirectUri(), "登录回调不能为空");
             ArgumentAssert.notBlank(requestApplication.getLogoutRedirectUri(), "注销回调不能为空");
             clientSpecification.validateCallbackUris(requestApplication.getRedirectUri());
             clientSpecification.validateCallbackUris(requestApplication.getLogoutRedirectUri());
-            application.setBootstrapGroup(application.getAppType());
+            application.setTenantId(request.getTenantId());
+            application.setBootstrapGroup(StringUtils.lowerCase(requestApplication.getAppType()));
             application.setAppType("server");
             application.setRequestKey(RequestKeyDeriver.branchRequestKey(
                     request.getRequestKey(), application.getBootstrapGroup()));
+            ApplicationSaveDTO templateDefault = templateDefaults.get(application.getBootstrapGroup());
             application.setAppName(requestApplication.getAppName().trim());
-            application.setDescribe(requestApplication.getDescribe());
+            application.setDescribe(StringUtils.defaultIfBlank(requestApplication.getDescribe(),
+                    templateDefault == null ? null : templateDefault.getDescribe()));
             application.setRedirectUri(requestApplication.getRedirectUri());
             application.setLogoutRedirectUri(requestApplication.getLogoutRedirectUri());
             application.setAppUrl(appUrl);
             application.setStatus(Boolean.TRUE);
-        });
+            configuredApplications.add(application);
+        }
+        plan.setApplications(configuredApplications);
         return plan;
     }
 

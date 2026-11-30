@@ -11,6 +11,8 @@
 | 为容器镜像约定密钥目录/属主/env 默认值，按标准形态挂载 K8s/Docker Secret 并排查读取失败 | [镜像密钥挂载契约](security-image-mount-contract.md) |
 | 在 dev 环境按契约执行密钥挂载切换（Secret/Deployment/Nacos/验收/回滚） | [密钥挂载切换执行单（dev）](security-mount-dev-execution-20261030.md) |
 | 初始化、校验与交付七类 keyring 材料及解包 KEK | [密钥首次初始化与部署接入](security-materials-runbook.md) |
+| 接入 OpenTelemetry Java Agent：三态模式、挂载形态、配置基线、采集红线与验证门禁 | [OTel Agent 标准接入规范](observability-otel-agent.md) |
+| 查看 OTel Agent 本地 JDK 8 调试证据、限制与未验证边界 | [OTel Agent 本地调试记录](observability-otel-local-debug-20261127.md) |
 | **发起一次发布 / 看发布注意事项与实施步骤** | [Passkey 与附加验证发布文档（注意事项 + 实施步骤）](passkey-2fa-mfa-release-plan-20260923.md) |
 | 看发布门禁、核心回归场景与回滚矩阵 | [Passkey 与附加验证：维护窗口发布、演练与验收门禁](passkey-2fa-mfa-release-and-rehearsal.md) |
 | 按阶段 0–11 逐项演练/执行并留证 | [执行步骤清单（演练 + 维护窗口）](passkey-2fa-mfa-rehearsal-checklist.md) |

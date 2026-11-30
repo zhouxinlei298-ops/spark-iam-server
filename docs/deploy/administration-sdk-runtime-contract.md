@@ -106,7 +106,7 @@ starter 用 JDK 动态代理包装实现 `org.apollo.integration.admin.api.**.Ad
 | `tenantId` | `RequestLocalContextHolder.getTenantId()` | 空串 → `null` |
 | `actor` | `RequestLocalContextHolder.get(JWT_KEY_USER_ID)` | 空串 → `null` |
 | `bearerToken` | `RequestLocalContextHolder.get(JWT_TOKEN_HEADER)`（裸 token） | 空串 → `null`；执行器自动补 `Bearer ` 前缀 |
-| `traceId` | `RequestLocalContextHolder.traceId()` | 空串或 `N/A` → `null` |
+| `traceId` | `SpringContextUtils.getTraceId()`（OTel `TraceIdContext` 只读入口） | 空串 → `null`；`N/A` 哨兵已移除 |
 
 Dubbo 线的上下文传递仍由框架 `RequestContextFilter` 整包传播 `RequestLocalContextHolder`，
 本绑定器不改变该行为；绑定只为 HTTP 执行器补齐四个标准头。

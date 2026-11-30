@@ -1,6 +1,5 @@
 [
   {
-    "templateId": "724fad03ab6947bf9d4636988814b504",
     "templateCode": "organization",
     "templateName": "组织模板",
     "sort": 1,
@@ -8,7 +7,6 @@
     "version": 1
   },
   {
-    "templateId": "50a9f059a8ac40d1a584731d8dc9ee7a",
     "templateCode": "user",
     "templateName": "用户模板",
     "sort": 2,
@@ -16,7 +14,6 @@
     "version": 1
   },
   {
-    "templateId": "6b1c2f7a93d54e0cb0e2a41d7f8c5a31",
     "templateCode": "role",
     "templateName": "角色模板",
     "sort": 3,
@@ -24,7 +21,6 @@
     "version": 1
   },
   {
-    "templateId": "c8e4d9b25f614a7fb3d0c95e1a7b6f42",
     "templateCode": "menu",
     "templateName": "菜单模板",
     "sort": 4,
@@ -32,7 +28,6 @@
     "version": 1
   },
   {
-    "templateId": "d9f5eac36a725b8c4e1d0a6f2b8c7a53",
     "templateCode": "station",
     "templateName": "岗位模板",
     "sort": 5,

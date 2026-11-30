@@ -1,6 +1,7 @@
 package com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.bootstrap;
 
 import cn.hutool.core.util.IdUtil;
+import com.github.sparkzxl.core.support.ArgumentException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -123,7 +124,7 @@ public class DatabaseTenantOssBootstrapProvisioner implements TenantOssBootstrap
         String actor = access.requiredActor();
         validateTenantId(tenantId);
         if (plan.getBindings() == null || plan.getBindings().isEmpty()) {
-            throw new IllegalArgumentException("启用OSS初始化时必须选择用途绑定");
+            throw new ArgumentException("启用OSS初始化时必须选择用途绑定");
         }
         Set<String> identities = new HashSet<>();
         Set<Long> targetIds = new HashSet<>();
@@ -131,7 +132,7 @@ public class DatabaseTenantOssBootstrapProvisioner implements TenantOssBootstrap
             prepareTarget(tenantId, binding, actor);
             saveBinding(tenantId, binding, actor);
             if (!identities.add(bindingIdentity(binding))) {
-                throw new IllegalArgumentException("OSS用途绑定重复");
+                throw new ArgumentException("OSS用途绑定重复");
             }
             targetIds.add(binding.getTargetId());
         }
@@ -147,29 +148,29 @@ public class DatabaseTenantOssBootstrapProvisioner implements TenantOssBootstrap
                 || request.getConfigId() == null || request.getConfigId() <= 0
                 || request.getTargetId() == null || request.getTargetId() <= 0
                 || Boolean.FALSE.equals(request.getEnabled())) {
-            throw new IllegalArgumentException("OSS初始化绑定参数非法");
+            throw new ArgumentException("OSS初始化绑定参数非法");
         }
         OssPurposeEnum.fromCode(request.getPurpose());
 
         List<OssPublicationTarget> rows = targetMapper.claimManagedTarget(request.getTargetId());
         if (rows.isEmpty() || !Integer.valueOf(1).equals(rows.get(0).getEnabled())) {
-            throw new IllegalArgumentException("OSS发布目标不存在或已停用");
+            throw new ArgumentException("OSS发布目标不存在或已停用");
         }
         OssPublicationTarget target = rows.get(0);
         if (!request.getServiceCode().equals(target.getServiceCode())) {
-            throw new IllegalArgumentException("OSS发布目标服务身份不匹配");
+            throw new ArgumentException("OSS发布目标服务身份不匹配");
         }
         if (!targetConfigMapper.findConfigIdsByTargetId(target.getId()).contains(request.getConfigId())) {
-            throw new IllegalArgumentException("OSS配置未挂载到发布目标");
+            throw new ArgumentException("OSS配置未挂载到发布目标");
         }
 
         if (OssTenantScopeEnum.ALL.getCode().equals(target.getTenantScope())) {
             if (targetTenantMapper.countByTargetIdAndTenantId(target.getId(), tenantId) != 0) {
-                throw new IllegalArgumentException("全部租户目标不能保留租户明细");
+                throw new ArgumentException("全部租户目标不能保留租户明细");
             }
         } else if (targetTenantMapper.countByTargetIdAndTenantId(target.getId(), tenantId) == 0
                 && insertTenantRelation(target.getId(), tenantId, actor) != 1) {
-            throw new IllegalArgumentException("OSS目标租户范围初始化失败");
+            throw new ArgumentException("OSS目标租户范围初始化失败");
         }
 
         validateConfig(repository.claimVersion(request.getConfigId()), request.getPurpose());
@@ -177,26 +178,26 @@ public class DatabaseTenantOssBootstrapProvisioner implements TenantOssBootstrap
 
     private void validateConfig(OssStorageDefinition config, String purpose) {
         if (config == null) {
-            throw new IllegalArgumentException("OSS存储配置不存在");
+            throw new ArgumentException("OSS存储配置不存在");
         }
         if (!config.getPurpose().equals(purpose)
                 || !repository.dictionaryEnabled(OssPurposeEnum.DICTIONARY_TYPE, purpose)
                 || !config.isWriteEnabled()
                 || config.isRetired()
                 || config.getFileFormat().isEmpty()) {
-            throw new IllegalArgumentException("OSS存储配置不允许新增用途绑定");
+            throw new ArgumentException("OSS存储配置不允许新增用途绑定");
         }
         if ((OssPurposeEnum.AUDIT_ARCHIVE.name().equals(purpose)
                 || OssPurposeEnum.AUDIT_QUERY_RESULT.name().equals(purpose))
                 && !repository.privateBucketVerified(config.getId(), config.getRevision())) {
-            throw new IllegalArgumentException("OSS私有桶尚未通过验证");
+            throw new ArgumentException("OSS私有桶尚未通过验证");
         }
     }
 
     private void saveBinding(String tenantId, TenantOssBindingDTO request, String actor) {
         if (bindingMapper.countBindingIdentity(request.getServiceCode(), TENANT_SCOPE_TYPE,
                 tenantId, request.getPurpose()) != 0) {
-            throw new IllegalArgumentException("OSS用途绑定已存在");
+            throw new ArgumentException("OSS用途绑定已存在");
         }
         if (bindingMapper.insertBinding(IdUtil.getSnowflakeNextId(),
                 request.getServiceCode(), TENANT_SCOPE_TYPE, tenantId, request.getPurpose(),
@@ -275,7 +276,7 @@ public class DatabaseTenantOssBootstrapProvisioner implements TenantOssBootstrap
 
     private void validateTenantId(String tenantId) {
         if (tenantId == null || !tenantId.matches("[A-Za-z0-9_.-]{1,100}")) {
-            throw new IllegalArgumentException("租户标识非法");
+            throw new ArgumentException("租户标识非法");
         }
     }
 }

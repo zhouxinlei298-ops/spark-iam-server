@@ -22,12 +22,12 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Role
 import com.github.sparkzxl.oauth.administration.principal.application.model.RoleSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.RoleUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.RoleVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.ExtendedAttributeService;
-import com.github.sparkzxl.oauth.administration.principal.application.service.RoleService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.RoleAttributeRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.RoleAuthorityRepository;
+import com.github.sparkzxl.oauth.administration.principal.domain.repository.RoleGroupRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.RoleRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Role;
+import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.RoleGroup;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.RoleAttribute;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.RoleAuthority;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.UserRoleRelationRepository;
@@ -54,6 +54,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RoleServiceImpl implements RoleService {
 
     private final RoleRepository roleRepository;
+    private final RoleGroupRepository roleGroupRepository;
     private final ExtendedAttributeService extendedAttributeService;
     private final RoleAttributeRepository roleAttributeRepository;
     private final RoleAuthorityRepository roleAuthorityRepository;
@@ -150,10 +151,13 @@ public class RoleServiceImpl implements RoleService {
                                     Set::size
                             )
                     ));
+            Map<Long, Map<String, Object>> attributeValues =
+                    extendedAttributeService.loadAttributeValues(AttributeSubjectType.ROLE.getCode(), roleIdList);
             roleVoPage.getRecords().forEach(roleVo -> {
                 Long roleId = roleVo.getId();
                 int userCount = roleUserCountMap.getOrDefault(roleId, 0);
                 roleVo.setMembers(userCount);
+                roleVo.setCustomData(attributeValues.getOrDefault(roleId, Collections.emptyMap()));
             });
         }
         return roleVoPage;
@@ -365,6 +369,7 @@ public class RoleServiceImpl implements RoleService {
         String name = roleSaveDto.getName();
         long count = roleRepository.count(new LambdaQueryWrapper<Role>().eq(Role::getName, name));
         ArgumentAssert.isFalse(count > 0, "角色名称不能重复");
+        assertRoleCategoryAvailable(roleSaveDto.getType());
     }
 
     /**
@@ -415,7 +420,26 @@ public class RoleServiceImpl implements RoleService {
         long count = roleRepository.count(new LambdaQueryWrapper<Role>().ne(Role::getId, roleUpdateDto.getId())
                 .eq(Role::getName, name));
         ArgumentAssert.isFalse(count > 0, "角色名称不能重复");
+        assertRoleCategoryAvailable(roleUpdateDto.getType());
     }
+    /**
+     * 校验角色类别在当前租户内存在且启用，防止保存引用不存在类别的角色。
+     * 租户范围由租户拦截条件保证；与组织保存的「组织类型不合法」口径一致。
+     *
+     * @param type 角色类别编码参数
+     * @author zhouxinlei
+     * @since 2026-11-22
+     */
+    private void assertRoleCategoryAvailable(String type) {
+        if (StringUtils.isBlank(type)) {
+            throw new IllegalArgumentException("角色类别不能为空");
+        }
+        long categoryCount = roleGroupRepository.count(new LambdaQueryWrapper<RoleGroup>()
+                .eq(RoleGroup::getCode, type)
+                .eq(RoleGroup::getStatus, Boolean.TRUE));
+        ArgumentAssert.isTrue(categoryCount > 0, "角色类别不合法");
+    }
+
 
     /**
      * 构建修改条件

@@ -59,6 +59,7 @@ public class MybatisPlusGenerator {
         moduleMap.put("11", "protection/mode");
         moduleMap.put("12", "protection/projection");
         moduleMap.put("13", "protection/task");
+        moduleMap.put("14", "administration/principal");
         return moduleMap;
     }
 
@@ -74,7 +75,7 @@ public class MybatisPlusGenerator {
 
         // 数据源配置
         DataSourceConfig.Builder dataSourceBuilder = new DataSourceConfig
-                .Builder("jdbc:mysql://127.0.0.1:3306/apollo_admin?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&useUnicode=true&useSSL=false&tinyInt1isBit=true",
+                .Builder("jdbc:mysql://127.0.0.1:3306/apollo_local_iam?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&useUnicode=true&useSSL=false&tinyInt1isBit=true",
                 "root",
                 "123456").typeConvertHandler((globalConfig, typeRegistry, metaInfo) -> {
             // Java 类型必须由 JDBC 类型决定，不能根据中文备注猜测。
@@ -336,7 +337,7 @@ public class MybatisPlusGenerator {
         AtomicReference<String> contextRef = new AtomicReference<>("");
 
         DataSourceConfig.Builder dataSourceBuilder = new DataSourceConfig
-                .Builder("jdbc:mysql://127.0.0.1:3306/apollo_admin?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&useUnicode=true&useSSL=false&tinyInt1isBit=true",
+                .Builder("jdbc:mysql://127.0.0.1:3306/apollo_local_iam?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&useUnicode=true&useSSL=false&tinyInt1isBit=true",
                 "root",
                 "123456").typeConvertHandler((globalConfig, typeRegistry, metaInfo) -> {
             JdbcType jdbcType = metaInfo.getJdbcType();

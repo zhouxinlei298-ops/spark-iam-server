@@ -153,7 +153,11 @@ class SensitiveOperationP0GuardCoverageTest {
     void tenantEndpointsRejectWithoutEvidenceAfterCheapCheck() {
         TenantInfoService tenantInfoService = mock(TenantInfoService.class);
         when(tenantInfoService.getById(anyLong())).thenReturn(new TenantInfoVO());
-        TenantInfoController controller = new TenantInfoController(tenantInfoService,
+        TenantInfoController controller = new TenantInfoController(
+                new com.github.sparkzxl.oauth.administration.principal.application.service.TenantBootstrapTemplateManageService(
+                mock(com.github.sparkzxl.oauth.administration.principal.domain.repository.TenantBootstrapTemplateRepository.class),
+                mock(com.github.sparkzxl.oauth.administration.principal.application.service.TenantBootstrapPlanLoader.class)),
+                tenantInfoService,
                 mock(com.github.sparkzxl.oauth.administration.platform.application.service.TenantOssBootstrapProvisioner.class),
                 mock(com.github.sparkzxl.oauth.administration.principal.application.service.TenantBootstrapPlanService.class),
                 guard);

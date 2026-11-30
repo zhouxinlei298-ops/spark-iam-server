@@ -34,7 +34,9 @@ public final class RestTemplateBffAdminApiClient implements BffAdminApiClient {
     private static final Set<String> FORWARDED_REQUEST_HEADERS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             HttpHeaders.ACCEPT, HttpHeaders.ACCEPT_LANGUAGE, HttpHeaders.CONTENT_TYPE,
             HttpHeaders.IF_MATCH, HttpHeaders.IF_NONE_MATCH, HttpHeaders.IF_MODIFIED_SINCE,
-            HttpHeaders.RANGE)));
+            HttpHeaders.RANGE,
+            // 租户聚合初始化的幂等键只由 HTTP 边界注入（DTO @JsonIgnore），必须透传到管理面
+            "Idempotency-Key")));
     private static final Set<String> BLOCKED_RESPONSE_HEADERS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             HttpHeaders.CONNECTION, "Keep-Alive", HttpHeaders.PROXY_AUTHENTICATE,
             HttpHeaders.PROXY_AUTHORIZATION, "TE", HttpHeaders.TRAILER,

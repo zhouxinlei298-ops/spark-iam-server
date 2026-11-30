@@ -31,8 +31,10 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Stat
 import com.github.sparkzxl.oauth.administration.principal.application.model.StationUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.StationVO;
 import com.github.sparkzxl.oauth.administration.principal.application.service.StationService;
+import com.github.sparkzxl.oauth.administration.principal.domain.repository.StationGroupRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.StationRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Station;
+import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.StationGroup;
 import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.RelationTypeEnum;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
 import com.github.sparkzxl.oauth.sharedkernel.common.QueryLimiter;
@@ -55,6 +57,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class StationServiceImpl implements StationService {
 
     private final StationRepository stationRepository;
+    private final StationGroupRepository stationGroupRepository;
     private final UserRepository userRepository;
     private final ExtendedAttributeService extendedAttributeService;
     private final UserRoleRelationRepository userRoleRelationRepository;
@@ -134,6 +137,13 @@ public class StationServiceImpl implements StationService {
      * @since 2022-12-06
      */
     private Page<StationVO> enhancePageResult(Page<StationVO> stationVoPage) {
+        if (CollectionUtils.isNotEmpty(stationVoPage.getRecords())) {
+            List<Long> stationIdList = stationVoPage.getRecords().stream().map(StationVO::getId).collect(Collectors.toList());
+            Map<Long, Map<String, Object>> attributeValues =
+                    extendedAttributeService.loadAttributeValues(AttributeSubjectType.STATION.getCode(), stationIdList);
+            stationVoPage.getRecords().forEach(stationVo ->
+                    stationVo.setCustomData(attributeValues.getOrDefault(stationVo.getId(), Collections.emptyMap())));
+        }
         return stationVoPage;
     }
 
@@ -353,6 +363,7 @@ public class StationServiceImpl implements StationService {
         } else {
             stationSaveDto.setCode(IdUtil.objectId());
         }
+        assertStationCategoryAvailable(stationSaveDto.getType());
     }
 
     /**
@@ -403,7 +414,26 @@ public class StationServiceImpl implements StationService {
         long count = stationRepository.count(new LambdaQueryWrapper<Station>().ne(Station::getId, stationUpdateDto.getId())
                 .eq(Station::getName, name));
         ArgumentAssert.isFalse(count > 0, "岗位名称不能重复");
+        assertStationCategoryAvailable(stationUpdateDto.getType());
     }
+    /**
+     * 校验岗位类别在当前租户内存在且启用，防止保存引用不存在类别的岗位。
+     * 租户范围由租户拦截条件保证；与组织保存的「组织类型不合法」口径一致。
+     *
+     * @param type 岗位类别编码参数
+     * @author zhouxinlei
+     * @since 2026-11-22
+     */
+    private void assertStationCategoryAvailable(String type) {
+        if (StringUtils.isBlank(type)) {
+            throw new IllegalArgumentException("岗位类别不能为空");
+        }
+        long categoryCount = stationGroupRepository.count(new LambdaQueryWrapper<StationGroup>()
+                .eq(StationGroup::getCode, type)
+                .eq(StationGroup::getStatus, Boolean.TRUE));
+        ArgumentAssert.isTrue(categoryCount > 0, "岗位类别不合法");
+    }
+
 
     /**
      * 构建修改条件

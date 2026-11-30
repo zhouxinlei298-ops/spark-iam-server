@@ -1,6 +1,7 @@
 package com.github.sparkzxl.oauth.administration.principal.application.service;
 
 import java.util.List;
+import java.util.Map;
 import com.github.sparkzxl.oauth.sharedkernel.common.AttributeCondition;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.dto.CustomDTO;
 
@@ -43,6 +44,15 @@ public interface ExtendedAttributeService {
      * @return List<Long>
      */
     List<Long> findOwnerIds(String templateCode, List<AttributeCondition> conditionList);
+
+    /**
+     * 批量读取主体扩展属性取值，用于列表/树回显聚合；单次查询，不做逐主体往返。
+     *
+     * @param templateCode 模版code
+     * @param ownerIds     主体ID集合
+     * @return 主体ID → (字段编码 → 取值) 的映射，无属性的主体不在结果中
+     */
+    Map<Long, Map<String, Object>> loadAttributeValues(String templateCode, List<Long> ownerIds);
 
     /**
      * 根据所属对象ID删除属性

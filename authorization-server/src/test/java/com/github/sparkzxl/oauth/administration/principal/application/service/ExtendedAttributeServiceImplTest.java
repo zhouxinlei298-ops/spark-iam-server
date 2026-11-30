@@ -179,4 +179,30 @@ class ExtendedAttributeServiceImplTest {
         service.updateExtendedAttribute("user", 1L, customData(json));
         verify(handler, never()).saveAttribute(any());
     }
+
+    @Test
+    void saveRejectsDuplicateValueForUniqueField() {
+        TemplateField uniqueField = field("badge", "徽章号", "TXT", true, null, null).setIsUnique(true);
+        stubTemplate("user", Lists.newArrayList(uniqueField));
+        when(handler.existsDuplicateValue(1L, "badge", "B001")).thenReturn(true);
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("badge", "B001");
+        assertThatThrownBy(() -> service.saveExtendedAttribute("user", 1L, customData(json)))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("扩展属性「徽章号」取值已被其他记录占用");
+        verify(handler, never()).saveAttribute(any());
+    }
+
+    @Test
+    void saveAllowsUniqueValueWhenOnlySelfHoldsIt() {
+        TemplateField uniqueField = field("badge", "徽章号", "TXT", true, null, null).setIsUnique(true);
+        stubTemplate("user", Lists.newArrayList(uniqueField));
+        when(handler.existsDuplicateValue(1L, "badge", "B001")).thenReturn(false);
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("badge", "B001");
+        service.saveExtendedAttribute("user", 1L, customData(json));
+        ArgumentCaptor<ExtendedAttribute> captor = ArgumentCaptor.forClass(ExtendedAttribute.class);
+        verify(handler, times(1)).saveAttribute(captor.capture());
+        assertThat(captor.getValue().getFieldList()).hasSize(1);
+    }
 }

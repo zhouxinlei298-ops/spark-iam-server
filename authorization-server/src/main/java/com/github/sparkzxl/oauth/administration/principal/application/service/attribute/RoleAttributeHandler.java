@@ -39,6 +39,21 @@ public class RoleAttributeHandler extends AbstractExtendedAttributeHandler<RoleA
         return RoleAttribute::getRoleId;
     }
 
+    @Override
+    protected String ownerIdColumn() {
+        return "role_id";
+    }
+
+    @Override
+    protected String fieldCodeOf(RoleAttribute row) {
+        return row.getFieldCode();
+    }
+
+    @Override
+    protected String fieldValueOf(RoleAttribute row) {
+        return row.getFieldValue();
+    }
+
     /**
      * {@inheritDoc}
      */

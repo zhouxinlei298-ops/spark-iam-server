@@ -47,7 +47,11 @@ class TenantInfoControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new TenantInfoController(tenantInfoService, tenantOssBootstrapProvisioner,
+                new TenantInfoController(
+                        new com.github.sparkzxl.oauth.administration.principal.application.service.TenantBootstrapTemplateManageService(
+                                org.mockito.Mockito.mock(com.github.sparkzxl.oauth.administration.principal.domain.repository.TenantBootstrapTemplateRepository.class),
+                                org.mockito.Mockito.mock(com.github.sparkzxl.oauth.administration.principal.application.service.TenantBootstrapPlanLoader.class)),
+                        tenantInfoService, tenantOssBootstrapProvisioner,
                         tenantBootstrapPlanService, noOpGuard())).build();
     }
 

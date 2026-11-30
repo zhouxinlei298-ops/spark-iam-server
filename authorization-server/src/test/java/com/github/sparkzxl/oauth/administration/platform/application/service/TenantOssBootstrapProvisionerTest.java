@@ -1,6 +1,7 @@
 package com.github.sparkzxl.oauth.administration.platform.application.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.core.support.ArgumentException;
 import java.util.Collections;
 import com.github.sparkzxl.oauth.administration.platform.application.model.OssPurposeBindingCommand;
 import com.github.sparkzxl.oauth.administration.platform.application.model.TenantOssBindingDTO;
@@ -160,7 +161,7 @@ class TenantOssBootstrapProvisionerTest {
                 configBuilder().writeEnabled(false).build());
 
         assertThatThrownBy(() -> provisioner.provision(TENANT_ID, plan(binding())))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(ArgumentException.class)
                 .hasMessage("OSS存储配置不允许新增用途绑定");
 
         verify(bindingMapper, never()).insertBinding(anyLong(), anyString(), anyString(),
@@ -176,7 +177,7 @@ class TenantOssBootstrapProvisionerTest {
         when(repository.claimVersion(CONFIG_ID)).thenReturn(configBuilder().retired(true).build());
 
         assertThatThrownBy(() -> provisioner.provision(TENANT_ID, plan(binding())))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(ArgumentException.class)
                 .hasMessage("OSS存储配置不允许新增用途绑定");
 
         verify(bindingMapper, never()).insertBinding(anyLong(), anyString(), anyString(),
@@ -193,7 +194,7 @@ class TenantOssBootstrapProvisionerTest {
         when(repository.claimVersion(CONFIG_ID)).thenReturn(config());
 
         assertThatThrownBy(() -> provisioner.provision(TENANT_ID, plan(binding())))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(ArgumentException.class)
                 .hasMessage("OSS存储配置不允许新增用途绑定");
 
         verify(bindingMapper, never()).insertBinding(anyLong(), anyString(), anyString(),
@@ -211,7 +212,7 @@ class TenantOssBootstrapProvisionerTest {
                 "BUSINESS_ATTACHMENT")).thenReturn(1L);
 
         assertThatThrownBy(() -> provisioner.provision(TENANT_ID, plan(binding())))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(ArgumentException.class)
                 .hasMessage("OSS用途绑定已存在");
 
         verify(bindingMapper, never()).insertBinding(anyLong(), anyString(), anyString(),
@@ -231,7 +232,7 @@ class TenantOssBootstrapProvisionerTest {
         when(repository.privateBucketVerified(CONFIG_ID, 3)).thenReturn(false);
 
         assertThatThrownBy(() -> provisioner.provision(TENANT_ID, plan(auditBinding)))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(ArgumentException.class)
                 .hasMessage("OSS私有桶尚未通过验证");
 
         verify(bindingMapper, never()).insertBinding(anyLong(), anyString(), anyString(),

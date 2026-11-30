@@ -103,8 +103,13 @@ class ExtensionAuthorizationCaGrantHandlerTest {
         java.util.LinkedHashMap<String, String> parameters = requestParameters(LocalDateTime.now().minusMinutes(1),
                 LocalDateTime.now().plusMinutes(1));
         parameters.put("mfa_code", "123456");
-        TokenEndpointRequest request = new TokenEndpointRequest(ExtensionOAuth2Grant.EXTENSION_CA.grantType(), "server-client",
-                "secret", null, null, null, null, null, Collections.emptySet(), parameters);
+        TokenEndpointRequest request = TokenEndpointRequest.unauthenticated()
+                .grant(ExtensionOAuth2Grant.EXTENSION_CA.grantType())
+                .clientId("server-client")
+                .clientSecret("secret")
+                .scopes(Collections.emptySet())
+                .additionalParameters(parameters)
+                .build();
 
         AuthorizationServerException error = assertThrows(AuthorizationServerException.class,
                 () -> flow().start(context(request, confidentialClient("tenant-a"))));
@@ -118,8 +123,13 @@ class ExtensionAuthorizationCaGrantHandlerTest {
     }
 
     private TokenEndpointRequest request(LocalDateTime notBefore, LocalDateTime notAfter) {
-        return new TokenEndpointRequest(ExtensionOAuth2Grant.EXTENSION_CA.grantType(), "server-client", "secret",
-                null, null, null, null, null, Collections.emptySet(), requestParameters(notBefore, notAfter));
+        return TokenEndpointRequest.unauthenticated()
+                .grant(ExtensionOAuth2Grant.EXTENSION_CA.grantType())
+                .clientId("server-client")
+                .clientSecret("secret")
+                .scopes(Collections.emptySet())
+                .additionalParameters(requestParameters(notBefore, notAfter))
+                .build();
     }
 
     private LinkedHashMap<String, String> requestParameters(LocalDateTime notBefore, LocalDateTime notAfter) {

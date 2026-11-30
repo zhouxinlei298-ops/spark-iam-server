@@ -40,6 +40,21 @@ public class StationAttributeHandler extends AbstractExtendedAttributeHandler<St
         return StationAttribute::getStationId;
     }
 
+    @Override
+    protected String ownerIdColumn() {
+        return "station_id";
+    }
+
+    @Override
+    protected String fieldCodeOf(StationAttribute row) {
+        return row.getFieldCode();
+    }
+
+    @Override
+    protected String fieldValueOf(StationAttribute row) {
+        return row.getFieldValue();
+    }
+
     /**
      * {@inheritDoc}
      */

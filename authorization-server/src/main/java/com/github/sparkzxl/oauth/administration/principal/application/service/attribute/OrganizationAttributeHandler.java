@@ -43,6 +43,21 @@ public class OrganizationAttributeHandler extends AbstractExtendedAttributeHandl
         return OrganizationAttribute::getOrganizationId;
     }
 
+    @Override
+    protected String ownerIdColumn() {
+        return "organization_id";
+    }
+
+    @Override
+    protected String fieldCodeOf(OrganizationAttribute row) {
+        return row.getFieldCode();
+    }
+
+    @Override
+    protected String fieldValueOf(OrganizationAttribute row) {
+        return row.getFieldValue();
+    }
+
     /**
      * {@inheritDoc}
      */

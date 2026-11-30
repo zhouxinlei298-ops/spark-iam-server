@@ -40,6 +40,21 @@ public class UserAttributeHandler extends AbstractExtendedAttributeHandler<UserA
         return UserAttribute::getUserId;
     }
 
+    @Override
+    protected String ownerIdColumn() {
+        return "user_id";
+    }
+
+    @Override
+    protected String fieldCodeOf(UserAttribute row) {
+        return row.getFieldCode();
+    }
+
+    @Override
+    protected String fieldValueOf(UserAttribute row) {
+        return row.getFieldValue();
+    }
+
     /**
      * {@inheritDoc}
      */

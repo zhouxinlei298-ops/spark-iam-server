@@ -1,5 +1,5 @@
 {
-  "type": "master",
+  "type": "default",
   "code": "admin_role",
   "name": "管理员角色",
   "describe": "平台管理员",

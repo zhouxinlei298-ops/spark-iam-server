@@ -1,6 +1,8 @@
 package com.github.sparkzxl.integration.admin.starter;
 
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.context.TraceIdContext;
+import com.github.sparkzxl.core.spring.SpringContextUtils;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -33,6 +35,9 @@ class AdministrationInvocationContextBindingTest {
 
     private static final AtomicReference<Boolean> FAIL_NEXT_CALL = new AtomicReference<>(Boolean.FALSE);
 
+    private static final java.util.concurrent.atomic.AtomicReference<String> TRACE_ID =
+            new java.util.concurrent.atomic.AtomicReference<>();
+
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(AdministrationInvocationContextAutoConfiguration.class))
             .withUserConfiguration(Fixture.class)
@@ -44,6 +49,8 @@ class AdministrationInvocationContextBindingTest {
         InvocationContextHolder.clear();
         CAPTURED.set(null);
         FAIL_NEXT_CALL.set(Boolean.FALSE);
+        TRACE_ID.set(null);
+        new SpringContextUtils().setApplicationContext(null);
     }
 
     @Test
@@ -51,9 +58,12 @@ class AdministrationInvocationContextBindingTest {
         RequestLocalContextHolder.setTenantId("tenant-a");
         RequestLocalContextHolder.setUserId(42L);
         RequestLocalContextHolder.setToken("raw-token");
-        RequestLocalContextHolder.setTraceId("trace-1");
 
-        runner.run(context -> context.getBean(UserAdministrationOperations.class).getUserById(7L));
+        TRACE_ID.set("trace-1");
+        runner.run(context -> {
+            new SpringContextUtils().setApplicationContext(context);
+            context.getBean(UserAdministrationOperations.class).getUserById(7L);
+        });
 
         InvocationContext derived = CAPTURED.get();
         assertThat(derived).isNotNull();
@@ -67,8 +77,12 @@ class AdministrationInvocationContextBindingTest {
     void missingValuesBecomeNull() {
         RequestLocalContextHolder.setTenantId("");
         RequestLocalContextHolder.setToken("");
+        TRACE_ID.set(null);
 
-        runner.run(context -> context.getBean(UserAdministrationOperations.class).getUserById(7L));
+        runner.run(context -> {
+            new SpringContextUtils().setApplicationContext(context);
+            context.getBean(UserAdministrationOperations.class).getUserById(7L);
+        });
 
         InvocationContext derived = CAPTURED.get();
         assertThat(derived.getTenantId()).isNull();
@@ -77,14 +91,6 @@ class AdministrationInvocationContextBindingTest {
         assertThat(derived.getTraceId()).isNull();
     }
 
-    @Test
-    void traceIdPlaceholderBecomesNull() {
-        RequestLocalContextHolder.setTraceId("N/A");
-
-        runner.run(context -> context.getBean(UserAdministrationOperations.class).getUserById(7L));
-
-        assertThat(CAPTURED.get().getTraceId()).isNull();
-    }
 
     @Test
     void restoresPreviousContextAfterCall() {
@@ -209,6 +215,21 @@ class AdministrationInvocationContextBindingTest {
         @Bean
         NotAnAdministrationContract notAnAdministrationContract() {
             return new NotAnAdministrationContract();
+        }
+
+        @Bean
+        TraceIdContext traceIdContext() {
+            return new TraceIdContext() {
+                @Override
+                public String getTraceId() {
+                    return TRACE_ID.get();
+                }
+
+                @Override
+                public String type() {
+                    return TRACE_ID.get() == null ? "none" : "test";
+                }
+            };
         }
 
         @SuppressWarnings("unchecked")

@@ -1,0 +1,13 @@
+version: 1
+services:
+  spark-iam-server:
+    path: .
+    profile: java8
+    steps:
+      - id: build
+        handler: maven-build
+        commandSource: job
+      - id: image
+        handler: docker-build
+      - id: push
+        handler: docker-push

@@ -1,16 +1,9 @@
 [
   {
-    "appName": "PC应用",
+    "appName": "认证授权PC应用",
     "appUrl": "",
     "appType": "pc",
     "describe": "认证授权PC应用",
-    "status": true
-  },
-  {
-    "appName": "H5应用",
-    "appUrl": "",
-    "appType": "wap",
-    "describe": "认证授权H5应用",
     "status": true
   }
 ]

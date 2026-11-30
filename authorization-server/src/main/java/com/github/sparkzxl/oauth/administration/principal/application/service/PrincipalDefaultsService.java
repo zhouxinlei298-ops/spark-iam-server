@@ -13,6 +13,7 @@ import com.github.sparkzxl.oauth.administration.principal.domain.repository.Stat
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Organization;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.OrganizationGroup;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Role;
+import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.RoleGroup;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Station;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.StationGroup;
 import org.springframework.stereotype.Service;
@@ -45,6 +46,7 @@ public class PrincipalDefaultsService {
 
     private final OrganizationGroupRepository organizationGroupRepository;
     private final OrganizationRepository organizationRepository;
+    private final RoleGroupRepository roleGroupRepository;
     private final RoleRepository roleRepository;
     private final StationRepository stationRepository;
     private final StationGroupRepository stationGroupRepository;
@@ -66,6 +68,7 @@ public class PrincipalDefaultsService {
         }
         ensureOrganizationGroup();
         ensureOrganization();
+        ensureRoleGroup();
         ensureRole();
         ensureStation();
     }
@@ -107,6 +110,24 @@ public class PrincipalDefaultsService {
         }
     }
 
+
+    private void ensureRoleGroup() {
+        try {
+            boolean exists = roleGroupRepository.count(
+                    Wrappers.<RoleGroup>lambdaQuery().eq(RoleGroup::getCode, DEFAULT_CODE)) > 0;
+            if (exists) {
+                return;
+            }
+            roleGroupRepository.save(new RoleGroup()
+                    .setCode(DEFAULT_CODE)
+                    .setName("默认类别")
+                    .setSort(0)
+                    .setStatus(true));
+        } catch (Exception e) {
+            log.warn("确保默认角色类别失败，继续处理其余默认数据", e);
+        }
+    }
+
     private void ensureRole() {
         try {
             boolean exists = roleRepository.count(
@@ -115,7 +136,7 @@ public class PrincipalDefaultsService {
                 return;
             }
             Role role = new Role()
-                    .setType("master")
+                    .setType(DEFAULT_CODE)
                     .setCode(DEFAULT_CODE)
                     .setName("默认角色")
                     .setDescribe("系统默认角色，用于未指定角色时的用户授权")
@@ -134,7 +155,7 @@ public class PrincipalDefaultsService {
             if (!exists) {
                 stationGroupRepository.save(new StationGroup()
                         .setCode(DEFAULT_CODE)
-                        .setName("默认岗位组")
+                        .setName("默认岗位类别")
                         .setSort(0)
                         .setStatus(true));
             }
