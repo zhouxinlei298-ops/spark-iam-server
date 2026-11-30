@@ -31,7 +31,7 @@
 - 4 个 server 凭据统一换为用户提供凭据（**server id 不变**——id 是 mirror 认证与 alt* 发布的锚点）
 - useInsecureHttp 块按协议实测定（http → 保留/补齐；https 自签证书 → 另配信任）
 
-### 2.2 仓内 settings.xml ×12 仓（运维打包 CI 用，**裁决：统一切 master 分支**）
+### 2.2 仓内 settings.xml ×13 仓（运维打包 CI 用，**裁决：统一切 master 分支**；2026-11-23 补 data-gateway——其全部分支含 settings.xml 旧地址）
 
 形态统一：`mirrorOf=*` 全拦 + 3 个 URL（mirror / repositories / pluginRepositories）+ 无凭据段。全量 fetch + 全分支历史扫描实证（2026-11-23）：
 
@@ -52,7 +52,7 @@
 
 改动（仅 master 分支，每文件）：3 个 URL 替换为 `http://nexus.xianeyun.com:8081/repository/maven-public`；**必须补 servers 段**（`id=nexus`，与极简版 mirror 同 id 天然匹配认证；凭据同 §2.1）——新 Nexus 匿名 401 实测，只改 URL 会直接失败。
 
-不纳入：apollo-user-web（停更）、expert 三子仓（无 settings.xml）、mysql2kingbase / backstage-management（无 Maven 构建）、spark 侧其余仓（实测仅 spark-iam-server 有仓内 settings.xml，已含于上表）。
+不纳入：apollo-user-web（停更）、expert 三子仓（无 settings.xml）、mysql2kingbase / backstage-management（无 Maven 构建）、spark 侧其余仓（实测仅 spark-iam-server 有仓内 settings.xml，已含于上表）。**2026-11-23 补：data-gateway（工作区外仓）全部分支含 settings.xml 旧地址，换址清单第 13 仓**——其 settings.xml 同时存在 `sparkzxl-dependencies.version=3.0.1-SNAPSHOT`（消费 framework feature-3.x 线，见 §2.3 追加）。
 
 ### 2.3 第一方源仓全模块 deploy（D1 定案：新 Nexus 不做全量迁移，本次实施自处理）
 
@@ -68,6 +68,8 @@
 | 6 | data-gateway-sdk | 1.0-SNAPSHOT | **源仓在工作区外** `~/IdeaProjects/data-gateway-project/data-gateway`（org.apollo.gateway/data.*，apollo-iam-server/gateway-server 消费；分支 master，未推 0） |
 | 7 | spark-iam-server | 1.0.0-SNAPSHOT | integrations administration-api/client-dubbo/client-http/spring-boot-starter（apollo-platform/apollo-iam-server 消费）+ 服务模块 |
 | 8 | work-apollo 各基线仓 | 1.0-SNAPSHOT | 全部 12 业务仓各自全模块（api-docking-sdk、auth-common/sdk、dataflow-common、platform 模板等跨仓互引随各仓 reactor 覆盖），顺序按 platform → api-docking → auth → 其余 |
+
+**追加（2026-11-23 data-gateway 扩盘发现）**：data-gateway（工作区外 `~/IdeaProjects/data-gateway-project/data-gateway`）消费的是 **sparkzxl-framework `feature-3.x` 分支的 3.0.1-SNAPSHOT 线**（该分支领先 master 105 提交、落后 6，未推远程 ahead 30）——与 2.0.1 线并存的双版本线。M2 执行时需追加：**checkout feature-3.x 分支全模块 deploy 3.0.1-SNAPSHOT**（含 seata/nacos 旧版对齐构件），否则 data-gateway 远程构建解析 sparkzxl-dependencies:3.0.1-SNAPSHOT 失败。feature-3.x 分支推送前置（ahead 30 未推）。
 
 工作区外源仓（data-gateway-project）deploy 前需确认其 settings 可用（M1 完成后该目录构建同走新 Nexus）。源仓前置推送见 §3-M0。
 
@@ -93,9 +95,9 @@
 | M1 | settings 换址 | **约束修正（2026-11-23 实测）**：`/usr/local/maven/conf/settings.xml` 为 root 属主，非 sudo 不可写——改为 **`~/.m2/settings.xml` 用户级新建**（mirror+profile+servers+useInsecureHttp 全量内容，用户级优先合并全局，无需 root、IDEA 默认读取、回滚=删文件）；原 conf 直改方案备选（需 sudo）。settings-local.xml 不存在（终验）——M1 实际修改对象 = ~/.m2 新建文件 + /Users/zhouxinlei/Desktop/settings.xml 分发模板两份 | 任一仓 `mvn -U compile` 拉取成功（失败删除 ~/.m2/settings.xml 即回滚） |
 | M2 | 第一方制品重发 | §2.3 八仓按拓扑序全模块 deploy（framework → phoenix → spark-iam → data-protection → signature → data-gateway-sdk → iam-server → work-apollo 各仓） | 各仓 deploy BUILD SUCCESS + 新 Nexus metadata 时间戳为当天 |
 | M3 | 第三方 jar 推送 | §2.4 三目录树全量 deploy-file + groupId 反向核对 | 全清单直查 200 |
-| M4 | 仓内 settings.xml 换址 | §2.2 十二仓 master 分支：3 URL + 补 servers 段，逐仓提交推送（运维直接提交的文件，改后知会运维重新同步打包环境）。**Q1 定案（2026-11-23）：与运维（段志辉）书面确认仓内 settings.xml 为 CI 打包唯一 settings 来源（`ci.yaml` 的 `commandSource: job` 构建命令形态），打包机全局 settings 由运维自理** | 任选 1 仓 `mvn -s settings.xml compile` 实测打包路径 |
+| M4 | 仓内 settings.xml 换址 | §2.2 十三仓（12 work-apollo + data-gateway）master 分支：3 URL + 补 servers 段，逐仓提交推送（运维直接提交的文件，改后知会运维重新同步打包环境）。**Q1 定案（2026-11-23）：与运维（段志辉）书面确认仓内 settings.xml 为 CI 打包唯一 settings 来源（`ci.yaml` 的 `commandSource: job` 构建命令形态），打包机全局 settings 由运维自理** | 任选 1 仓 `mvn -s settings.xml compile` 实测打包路径 |
 | M5 | 消费方全量验证 | **Q3 定案（2026-11-23）：扩展为全工作区 21+ 仓逐仓 `mvn -U compile`**（compile 而非 test，快速暴露缺构件；旧 Nexus 历史残留导致的既有失败按既往清单判断不阻塞）；含 expert 三子仓——**Q4 定案：失败的私有构件按 M3 deploy-file 迭代补推，不预先盘点**；三仓 fastjson 回归（server / data-protection / iam-server mvn test） | 全仓 compile 通过（环境依赖既有失败除外） |
-| M6 | npm 切换（D3 定案：同步切） | **Q5 定案（2026-11-23）：范围=3 个有效仓**（sparkzxl-component-library / spark-user-web / + expert-web 若需要；apollo-user-web 停更仓不换；backstage-management 指向另一私服 nexus.gongbaow.com 不动）。凭据形态沿用 `.npmrc` 明文 `username/_password`（base64，与现格式一致），**component-library 现有 http 凭据（hznexus/1234.com）按 A-21 原则轮换为新 Nexus 专用凭据**（xiane base64 或新 Nexus npm token） | npm install 实测拉包 |
+| M6 | npm 切换（D3 定案：同步切） | **Q5 定案（2026-11-23）+ 同日补**：范围=4 个 .npmrc**（sparkzxl-component-library / spark-user-web / data-gateway-project/data-gateway-web（指向旧 local-npm，实扫补充）/ expert-web 若需要；apollo-user-web 停更仓不换；backstage-management 指向另一私服 nexus.gongbaow.com 不动）。凭据形态沿用 `.npmrc` 明文 `username/_password`（base64，与现格式一致），**component-library 现有 http 凭据（hznexus/1234.com）按 A-21 原则轮换为新 Nexus 专用凭据**（xiane base64 或新 Nexus npm token） | npm install 实测拉包 |
 | M7 | 部署线合并（D4 定案：feature-otel 先行，后续合并信创分支） | 换址验证通过后，各仓 feature-otel 合并回 master 与 master-localization / -binjiang / -platform 三类部署线（含 settings.xml 换址与业务提交），随各部署线下次打包生效 | 各部署线构建实测 |
 
 ## 4. 决策点
