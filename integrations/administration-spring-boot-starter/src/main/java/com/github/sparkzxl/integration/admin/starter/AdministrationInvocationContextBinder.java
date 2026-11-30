@@ -2,6 +2,7 @@ package com.github.sparkzxl.integration.admin.starter;
 
 import com.github.sparkzxl.core.constant.BaseContextConstants;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.spring.SpringContextUtils;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -46,11 +47,6 @@ public class AdministrationInvocationContextBinder implements BeanPostProcessor 
     private static final String CONTRACT_INTERFACE_SUFFIX = "AdministrationOperations";
 
     /**
-     * traceId 缺省占位值，等同未提供。
-     */
-    private static final String TRACE_ID_PLACEHOLDER = "N/A";
-
-    /**
      * {@inheritDoc}
      */
     @Override
@@ -84,20 +80,12 @@ public class AdministrationInvocationContextBinder implements BeanPostProcessor 
                 emptyToNull(RequestLocalContextHolder.getTenantId()),
                 emptyToNull(RequestLocalContextHolder.get(BaseContextConstants.JWT_KEY_USER_ID)),
                 emptyToNull(RequestLocalContextHolder.get(BaseContextConstants.JWT_TOKEN_HEADER)),
-                traceIdToNull(RequestLocalContextHolder.traceId()));
+                emptyToNull(SpringContextUtils.getTraceId()));
     }
 
     private static String emptyToNull(String value) {
         return StringUtils.hasText(value) ? value : null;
     }
-
-    private static String traceIdToNull(String value) {
-        if (!StringUtils.hasText(value) || TRACE_ID_PLACEHOLDER.equals(value)) {
-            return null;
-        }
-        return value;
-    }
-
     /**
      * 绑定并恢复调用上下文的动态代理处理器。
      *
