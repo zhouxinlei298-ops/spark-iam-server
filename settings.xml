@@ -6,7 +6,7 @@
     <mirror>
       <id>nexus</id>
       <mirrorOf>*</mirrorOf>
-      <url>http://t.cngongbao.com:10003/repository/maven-public</url>
+      <url>http://nexus.xianeyun.com:8081/repository/maven-public</url>
     </mirror>
   </mirrors>
 
@@ -16,7 +16,7 @@
       <repositories>
         <repository>
           <id>nexus</id>
-          <url>http://t.cngongbao.com:10003/repository/maven-public</url>
+          <url>http://nexus.xianeyun.com:8081/repository/maven-public</url>
           <releases><enabled>true</enabled></releases>
           <snapshots><enabled>true</enabled></snapshots>
         </repository>
@@ -25,7 +25,7 @@
       <pluginRepositories>
         <pluginRepository>
           <id>nexus</id>
-          <url>http://t.cngongbao.com:10003/repository/maven-public</url>
+          <url>http://nexus.xianeyun.com:8081/repository/maven-public</url>
           <releases><enabled>true</enabled></releases>
           <snapshots><enabled>true</enabled></snapshots>
         </pluginRepository>
