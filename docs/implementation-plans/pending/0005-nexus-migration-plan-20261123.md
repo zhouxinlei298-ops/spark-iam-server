@@ -89,8 +89,8 @@
 
 | 序 | 里程碑 | 内容 | 验证 |
 | --- | --- | --- | --- |
-| M0 | 前置确认 | 新 Nexus 仓库拓扑（REST `/service/rest/v1/repositories` 列实际仓库名，对齐 mirror/alt* 路径仓库名段）；协议实测（http/https）；maven-public group 成员**已确认**（含 maven-releases/maven-snapshots/central-proxy，2026-11-23）；**前置推送**：framework `237f8904` 与 phoenix feat-middleware-upgrade 7 提交 | REST 列表 + 推送成功 |
-| M1 | settings 换址 | §2.1 三份文件：2 处地址 + 4 server 凭据 + useInsecureHttp 按协议；换址前备份（`settings.xml.bak-20261123`） | 任一仓 `mvn -U compile` 拉取成功（失败回滚备份可逆） |
+| M0 | 前置确认 | 新 Nexus 仓库拓扑（REST `/service/rest/v1/repositories` 列实际仓库名，对齐 mirror/alt* 路径仓库名段）；协议实测（http/https）；maven-public group 成员**已确认**（含 maven-releases/maven-snapshots/central-proxy，2026-11-23）；**M0 实测完成（2026-11-23）**：新 Nexus 仓库名与旧完全同名（maven-public/maven-releases/maven-snapshots，hosted 空仓 size 0 + maven-central proxy→repo1），换址仅换 `域名:端口`；协议实测 http 200 可用、https 不可用（沿用 useInsecureHttp）；**前置推送**：framework `237f8904` 与 phoenix feat-middleware-upgrade 7 提交 | REST 列表 + 推送成功 |
+| M1 | settings 换址 | **约束修正（2026-11-23 实测）**：`/usr/local/maven/conf/settings.xml` 为 root 属主，非 sudo 不可写——改为 **`~/.m2/settings.xml` 用户级新建**（mirror+profile+servers+useInsecureHttp 全量内容，用户级优先合并全局，无需 root、IDEA 默认读取、回滚=删文件）；原 conf 直改方案备选（需 sudo）。settings-local.xml 不存在（终验）——M1 实际修改对象 = ~/.m2 新建文件 + /Users/zhouxinlei/Desktop/settings.xml 分发模板两份 | 任一仓 `mvn -U compile` 拉取成功（失败删除 ~/.m2/settings.xml 即回滚） |
 | M2 | 第一方制品重发 | §2.3 八仓按拓扑序全模块 deploy（framework → phoenix → spark-iam → data-protection → signature → data-gateway-sdk → iam-server → work-apollo 各仓） | 各仓 deploy BUILD SUCCESS + 新 Nexus metadata 时间戳为当天 |
 | M3 | 第三方 jar 推送 | §2.4 三目录树全量 deploy-file + groupId 反向核对 | 全清单直查 200 |
 | M4 | 仓内 settings.xml 换址 | §2.2 十二仓 master 分支：3 URL + 补 servers 段，逐仓提交推送（运维直接提交的文件，改后知会运维重新同步打包环境）。**Q1 定案（2026-11-23）：与运维（段志辉）书面确认仓内 settings.xml 为 CI 打包唯一 settings 来源（`ci.yaml` 的 `commandSource: job` 构建命令形态），打包机全局 settings 由运维自理** | 任选 1 仓 `mvn -s settings.xml compile` 实测打包路径 |
