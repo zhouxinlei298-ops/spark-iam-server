@@ -85,6 +85,8 @@
 
 ## 3. 实施顺序（里程碑）
 
+> **执行基座变更（2026-11-23 用户裁决）**：各仓统一建立 `feature-otel` 分支为 Maven 迁移基线分支（此前各仓 otel 分支名不一：feature-2.0.1-otel / feature-1.0.6-otel / feature-otel-p1-log-correlation / feature-otel-trace，已统一改名或新建），**基线（master）未合并内容已全部 merge 进各 feature-otel**，全部 20+1 仓编译验证通过（data-gateway 需 JDK21）。M2 制品重发、M4 仓内 settings.xml 换址、M5 验证的构建基座均为各仓 `feature-otel` 分支（非 master）。M7 部署线合并源随之变为 feature-otel。
+
 | 序 | 里程碑 | 内容 | 验证 |
 | --- | --- | --- | --- |
 | M0 | 前置确认 | 新 Nexus 仓库拓扑（REST `/service/rest/v1/repositories` 列实际仓库名，对齐 mirror/alt* 路径仓库名段）；协议实测（http/https）；maven-public group 成员**已确认**（含 maven-releases/maven-snapshots/central-proxy，2026-11-23）；**前置推送**：framework `237f8904` 与 phoenix feat-middleware-upgrade 7 提交 | REST 列表 + 推送成功 |
@@ -94,7 +96,7 @@
 | M4 | 仓内 settings.xml 换址 | §2.2 十二仓 master 分支：3 URL + 补 servers 段，逐仓提交推送（运维直接提交的文件，改后知会运维重新同步打包环境）。**Q1 定案（2026-11-23）：与运维（段志辉）书面确认仓内 settings.xml 为 CI 打包唯一 settings 来源（`ci.yaml` 的 `commandSource: job` 构建命令形态），打包机全局 settings 由运维自理** | 任选 1 仓 `mvn -s settings.xml compile` 实测打包路径 |
 | M5 | 消费方全量验证 | **Q3 定案（2026-11-23）：扩展为全工作区 21+ 仓逐仓 `mvn -U compile`**（compile 而非 test，快速暴露缺构件；旧 Nexus 历史残留导致的既有失败按既往清单判断不阻塞）；含 expert 三子仓——**Q4 定案：失败的私有构件按 M3 deploy-file 迭代补推，不预先盘点**；三仓 fastjson 回归（server / data-protection / iam-server mvn test） | 全仓 compile 通过（环境依赖既有失败除外） |
 | M6 | npm 切换（D3 定案：同步切） | **Q5 定案（2026-11-23）：范围=3 个有效仓**（sparkzxl-component-library / spark-user-web / + expert-web 若需要；apollo-user-web 停更仓不换；backstage-management 指向另一私服 nexus.gongbaow.com 不动）。凭据形态沿用 `.npmrc` 明文 `username/_password`（base64，与现格式一致），**component-library 现有 http 凭据（hznexus/1234.com）按 A-21 原则轮换为新 Nexus 专用凭据**（xiane base64 或新 Nexus npm token） | npm install 实测拉包 |
-| M7 | 部署线合并（D4 定案：master 先行，后续合并信创分支） | 换址验证通过后，master 合并回 master-localization / master-localization-binjiang / master-localization-platform 三类部署线（含 settings.xml 与业务提交），随各部署线下次打包生效 | 各部署线构建实测 |
+| M7 | 部署线合并（D4 定案：feature-otel 先行，后续合并信创分支） | 换址验证通过后，各仓 feature-otel 合并回 master 与 master-localization / -binjiang / -platform 三类部署线（含 settings.xml 换址与业务提交），随各部署线下次打包生效 | 各部署线构建实测 |
 
 ## 4. 决策点
 
