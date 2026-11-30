@@ -87,13 +87,13 @@
 
 | 序 | 里程碑 | 内容 | 验证 |
 | --- | --- | --- | --- |
-| M0 | 前置确认 | 新 Nexus 仓库拓扑（REST `/service/rest/v1/repositories` 列实际仓库名，对齐 mirror/alt* 路径仓库名段）；协议实测（http/https）；**前置推送**：framework `237f8904` 与 phoenix feat-middleware-upgrade 7 提交 | REST 列表 + 推送成功 |
+| M0 | 前置确认 | 新 Nexus 仓库拓扑（REST `/service/rest/v1/repositories` 列实际仓库名，对齐 mirror/alt* 路径仓库名段）；协议实测（http/https）；maven-public group 成员**已确认**（含 maven-releases/maven-snapshots/central-proxy，2026-11-23）；**前置推送**：framework `237f8904` 与 phoenix feat-middleware-upgrade 7 提交 | REST 列表 + 推送成功 |
 | M1 | settings 换址 | §2.1 三份文件：2 处地址 + 4 server 凭据 + useInsecureHttp 按协议；换址前备份（`settings.xml.bak-20261123`） | 任一仓 `mvn -U compile` 拉取成功（失败回滚备份可逆） |
 | M2 | 第一方制品重发 | §2.3 八仓按拓扑序全模块 deploy（framework → phoenix → spark-iam → data-protection → signature → data-gateway-sdk → iam-server → work-apollo 各仓） | 各仓 deploy BUILD SUCCESS + 新 Nexus metadata 时间戳为当天 |
 | M3 | 第三方 jar 推送 | §2.4 三目录树全量 deploy-file + groupId 反向核对 | 全清单直查 200 |
-| M4 | 仓内 settings.xml 换址 | §2.2 十二仓 master 分支：3 URL + 补 servers 段，逐仓提交推送（运维直接提交的文件，改后知会运维重新同步打包环境） | 任选 1 仓 `mvn -s settings.xml compile` 实测打包路径 |
-| M5 | 消费方全量验证 | work-apollo 四消费仓 `mvn -U compile`；三仓 fastjson 回归（server / data-protection / iam-server mvn test） | 全绿 |
-| M6 | npm 切换（D3 定案：同步切） | `.npmrc` registry 指向新 Nexus npm 仓（仓名待确认）；npm 凭据需在 Nexus 生成 token 或账号密码写入（物料管理） | npm install 实测拉包 |
+| M4 | 仓内 settings.xml 换址 | §2.2 十二仓 master 分支：3 URL + 补 servers 段，逐仓提交推送（运维直接提交的文件，改后知会运维重新同步打包环境）。**Q1 定案（2026-11-23）：与运维（段志辉）书面确认仓内 settings.xml 为 CI 打包唯一 settings 来源（`ci.yaml` 的 `commandSource: job` 构建命令形态），打包机全局 settings 由运维自理** | 任选 1 仓 `mvn -s settings.xml compile` 实测打包路径 |
+| M5 | 消费方全量验证 | **Q3 定案（2026-11-23）：扩展为全工作区 21+ 仓逐仓 `mvn -U compile`**（compile 而非 test，快速暴露缺构件；旧 Nexus 历史残留导致的既有失败按既往清单判断不阻塞）；含 expert 三子仓——**Q4 定案：失败的私有构件按 M3 deploy-file 迭代补推，不预先盘点**；三仓 fastjson 回归（server / data-protection / iam-server mvn test） | 全仓 compile 通过（环境依赖既有失败除外） |
+| M6 | npm 切换（D3 定案：同步切） | **Q5 定案（2026-11-23）：范围=3 个有效仓**（sparkzxl-component-library / spark-user-web / + expert-web 若需要；apollo-user-web 停更仓不换；backstage-management 指向另一私服 nexus.gongbaow.com 不动）。凭据形态沿用 `.npmrc` 明文 `username/_password`（base64，与现格式一致），**component-library 现有 http 凭据（hznexus/1234.com）按 A-21 原则轮换为新 Nexus 专用凭据**（xiane base64 或新 Nexus npm token） | npm install 实测拉包 |
 | M7 | 部署线合并（D4 定案：master 先行，后续合并信创分支） | 换址验证通过后，master 合并回 master-localization / master-localization-binjiang / master-localization-platform 三类部署线（含 settings.xml 与业务提交），随各部署线下次打包生效 | 各部署线构建实测 |
 
 ## 4. 决策点
@@ -105,11 +105,24 @@
 | D3 | **已定案（2026-11-23）**：npm 同步切换——`.npmrc` registry 指向新 Nexus npm 仓，M6 执行；npm 凭据需先在新 Nexus 生成 | 定案 |
 | D4 | **已定案（2026-11-23）**：master 先行换址；验证通过后 master 合并回 master-localization / -binjiang / -platform 三类部署线（M7），部署线仓内 settings.xml 随合并更新 | 定案 |
 
+### 4.1 拷问定案（grilling 第一轮，2026-11-23）
+
+| # | 定案 |
+| --- | --- |
+| Q1 | 仓内 settings.xml 为 CI 打包唯一 settings 来源写入 M4 运维确认项；maven-public group 成员已确认（M0 子项闭环） |
+| Q2 | 旧 Nexus 只读保留 ≥1 个月，不删除（运维执行） |
+| Q3 | M5 扩展为全工作区 21+ 仓逐仓 `mvn -U compile` |
+| Q4 | expert 三子仓加入 M5，失败私有构件按 M3 迭代补推 |
+| Q5 | npm 范围=3 有效仓（backstage 不动/停更仓不换），凭据形态 username/_password 明文 base64，component-library 凭据轮换为 Nexus 专用 |
+| Q6 | 旧凭据 M5 验证通过后保留 2 周只读再停用（运维执行） |
+
 ## 5. 影响面与回滚
 
 - **pom 零改动**（红线；终验零残留）；spark-user-web 等前端无涉
 - apollo-iam-server / apollo-platform 消费 administration-sdk 走 M2 重发的新快照，版本声明 1.0.0-SNAPSHOT 零改动
 - 回滚：M1 备份文件改回旧地址即恢复旧私服（构件双仓并存期互不影响）；M2-M4 制品为新 Nexus 单向新增，无回滚需求
+- **Q2 定案（2026-11-23）：旧 Nexus（t.cngongbao）只读保留 ≥1 个月**，不做删除动作——保障回滚窗口与历史版本构件可追溯，到期处置由运维决定
+- **Q6 定案（2026-11-23）：旧凭据（admin/1234.com、123456）在 M5 验证通过后至少保留 2 周只读窗口再停用**（运维侧执行，保护回滚窗口）
 - 换址切换窗口与 CI 打包高峰错开：切换瞬间的打包可能混合新旧私服拉取，失败重试即可
 
 ## 6. 工作量
