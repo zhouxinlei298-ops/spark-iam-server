@@ -101,18 +101,7 @@ class SparkIamContextPropagationCoexistenceTest {
                     assertThat(resolved).as("getIfUnique 在多候选时必须解析 @Primary")
                             .isSameAs(context.getBean("iamSparkzxlCombinedDecorator", TaskDecorator.class));
 
-                    // 残留基线：单独 sparkzxl 装饰在 virgin 线程上的收尾行为（sparkzxl 自身实现以
-                    // 空 map 非 null 收尾，非 017 引入；组合不得叠加或改变该行为）
-                    MDC.put("correlationId", "corr-plan-a");
-                    ExecutorService baselinePool = Executors.newSingleThreadExecutor();
-                    baselinePool.submit(new ContextTaskDecorator().decorate(() -> { }))
-                            .get(5, TimeUnit.SECONDS);
-                    java.util.concurrent.atomic.AtomicReference<String> baseline =
-                            new java.util.concurrent.atomic.AtomicReference<>();
-                    baselinePool.submit(() -> baseline.set(String.valueOf(MDC.getCopyOfContextMap())))
-                            .get(5, TimeUnit.SECONDS);
-                    baselinePool.shutdownNow();
-                    MDC.clear();
+                    String baseline = sparkzxlOnlyResidueBaseline();
 
                     MDC.put("correlationId", "corr-plan-a");
                     ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -130,7 +119,7 @@ class SparkIamContextPropagationCoexistenceTest {
                         assertThat(INNER_APPLY.get()).as("IAM 装饰恰好应用一次").isEqualTo(1);
                         assertThat(residue.get())
                                 .as("组合残留必须与 sparkzxl 单独残留一致（IAM 无踩踏、无额外残留）")
-                                .isEqualTo(baseline.get());
+                                .isEqualTo(baseline);
                     } finally {
                         executor.shutdownNow();
                     }
@@ -158,6 +147,58 @@ class SparkIamContextPropagationCoexistenceTest {
                     .as("事件自恢复结束后 MDC 必须清理（恰好传递一次，不残留）").isNull();
             assertThat(CorrelationContext.current()).isNull();
         });
+    }
+
+    /**
+     * 投产验证（017 §10 方案 A）：生产配置 {@link IamContextPropagationConfiguration}
+     * 的组合 decorator Bean 激活、@Primary 被 getIfUnique 解析，行为与测试样板一致。
+     */
+    @Test
+    void productionCombinedDecoratorBeanIsActiveAndPrimary() throws Exception {
+        ApplicationContextRunner productionRunner = new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(
+                        IamContextPropagationAutoConfiguration.class,
+                        org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration.class))
+                .withUserConfiguration(ThreadPoolAutoConfig.class,
+                        IamContextPropagationConfiguration.class);
+        productionRunner.run(context -> {
+            assertThat(context.getBeansOfType(TaskDecorator.class)).hasSize(2);
+
+            TaskDecorator resolved = context.getBeanProvider(TaskDecorator.class).getIfUnique();
+            assertThat(resolved).as("生产组合 decorator 必须被 getIfUnique 解析")
+                    .isSameAs(context.getBean("iamSparkzxlCombinedDecorator", TaskDecorator.class));
+
+            String baseline = sparkzxlOnlyResidueBaseline();
+            MDC.put("correlationId", "corr-prod");
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+            try {
+                executor.submit(resolved.decorate(() ->
+                        assertThat(MDC.get("correlationId")).isEqualTo("corr-prod")))
+                        .get(5, TimeUnit.SECONDS);
+                java.util.concurrent.atomic.AtomicReference<String> residue =
+                        new java.util.concurrent.atomic.AtomicReference<>();
+                executor.submit(() -> residue.set(String.valueOf(MDC.getCopyOfContextMap())))
+                        .get(5, TimeUnit.SECONDS);
+                assertThat(residue.get()).isEqualTo(baseline);
+            } finally {
+                executor.shutdownNow();
+            }
+            assertThat(MDC.get("correlationId")).isEqualTo("corr-prod");
+        });
+    }
+
+    /** 残留基线：单独 sparkzxl 装饰在 virgin 线程上的收尾行为（空 map 非 null，非 017 引入）。 */
+    private String sparkzxlOnlyResidueBaseline() throws Exception {
+        MDC.put("correlationId", "corr-baseline");
+        ExecutorService baselinePool = Executors.newSingleThreadExecutor();
+        baselinePool.submit(new ContextTaskDecorator().decorate(() -> { })).get(5, TimeUnit.SECONDS);
+        java.util.concurrent.atomic.AtomicReference<String> baseline =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        baselinePool.submit(() -> baseline.set(String.valueOf(MDC.getCopyOfContextMap())))
+                .get(5, TimeUnit.SECONDS);
+        baselinePool.shutdownNow();
+        MDC.clear();
+        return baseline.get();
     }
 
     @Test
