@@ -27,6 +27,28 @@ class BffAdminProxyMultipartConfigurationTest {
     }
 
     @Test
+    void ignoresMultipartParsingForBffSelfServiceProxyRoutes() {
+        // 2026-12-02 头像上传回归：/bff/me/** 同为原始字节透传面，multipart 包装会吃掉流
+        BffAdminProxyMultipartConfiguration.AdminProxyAwareStandardServletMultipartResolver resolver =
+                new BffAdminProxyMultipartConfiguration.AdminProxyAwareStandardServletMultipartResolver();
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/bff/me/avatar/upload");
+        request.setContentType(MediaType.MULTIPART_FORM_DATA_VALUE);
+
+        assertFalse(resolver.isMultipart(request));
+    }
+
+    @Test
+    void ignoresMultipartParsingForBffProxyRoutesWithServletContextPath() {
+        BffAdminProxyMultipartConfiguration.AdminProxyAwareStandardServletMultipartResolver resolver =
+                new BffAdminProxyMultipartConfiguration.AdminProxyAwareStandardServletMultipartResolver();
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/iam/bff/me/avatar/upload");
+        request.setContextPath("/iam");
+        request.setContentType(MediaType.MULTIPART_FORM_DATA_VALUE);
+
+        assertFalse(resolver.isMultipart(request));
+    }
+
+    @Test
     void keepsMultipartParsingForAdministrationRoutes() {
         BffAdminProxyMultipartConfiguration.AdminProxyAwareStandardServletMultipartResolver resolver =
                 new BffAdminProxyMultipartConfiguration.AdminProxyAwareStandardServletMultipartResolver();
