@@ -1,8 +1,5 @@
 package com.github.sparkzxl.oauth.administration.platform.infrastructure.datasource;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.config.DatasourceSecurityProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
@@ -11,12 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 数据源目标安全策略单元测试（A-04；2026-12-03 反向移植 uc 信任集用例）。
+ * 数据源目标安全策略单元测试（A-04；2026-12-03 反向移植 uc 信任集用例，
+ * 同日二次裁决：allowed-cidrs 作废删除，信任来源仅主数据源地址）。
  *
  * <p>信任地址=主数据源地址（MockEnvironment 法抄 uc 同名测试）：主库同址放行
- * （含回环形态）、异址私网拒绝、公网放行、cidrs 补充放行、空信任集 fail-closed、
- * 畸形 cidr 不放行；既有拒绝矩阵（回环/私网/链路本地/元数据/通配、CIDR 登记、
- * 无法解析、databaseName 字符集）保持锁定。</p>
+ * （含回环形态）、异址私网拒绝、公网放行、空信任集 fail-closed；既有拒绝矩阵
+ * （回环/私网/链路本地/元数据/通配、无法解析、databaseName 字符集）保持锁定。</p>
  *
  * @author zhouxinlei
  * @since 2026-11-05
@@ -26,13 +23,7 @@ class ConfiguredDatasourceTargetPolicyTest {
     private final MockEnvironment environment = new MockEnvironment();
 
     private ConfiguredDatasourceTargetPolicy policy() {
-        return new ConfiguredDatasourceTargetPolicy(new DatasourceSecurityProperties(), environment);
-    }
-
-    private ConfiguredDatasourceTargetPolicy policy(String... cidrs) {
-        DatasourceSecurityProperties properties = new DatasourceSecurityProperties();
-        properties.setAllowedCidrs(new ArrayList<>(Arrays.asList(cidrs)));
-        return new ConfiguredDatasourceTargetPolicy(properties, environment);
+        return new ConfiguredDatasourceTargetPolicy(environment);
     }
 
     private void setPrimaryUrl(String url) {
@@ -56,6 +47,7 @@ class ConfiguredDatasourceTargetPolicyTest {
 
     @Test
     void rejectsPrivateAddressOtherThanPrimary() {
+        // 异址私网一律拒绝（allowed-cidrs 作废后无逃生口）
         setPrimaryUrl("jdbc:mysql://172.16.200.248:3306/apollo_dev_iam");
         assertThrowsWithMessage(() -> policy().assertConnectable("10.1.2.3"), "主数据源同一数据库地址");
         assertThrowsWithMessage(() -> policy().assertConnectable("192.168.1.10"), "不被允许");
@@ -93,33 +85,6 @@ class ConfiguredDatasourceTargetPolicyTest {
         // 主数据源 host 无法解析 → 空信任集，同样 fail-closed
         setPrimaryUrl("jdbc:mysql://a b c:3306/db");
         assertThrowsWithMessage(() -> policy().assertConnectable("10.1.2.3"), "不被允许");
-    }
-
-    @Test
-    void allowsAddressRegisteredInCidrAllowlist() {
-        assertDoesNotThrow(() -> policy("10.0.0.0/8").assertConnectable("10.1.2.3"));
-        assertDoesNotThrow(() -> policy("192.168.0.0/16").assertConnectable("192.168.1.10"));
-    }
-
-    @Test
-    void cidrEntriesStillExtendTheTrustSet() {
-        // 反向移植后 cidrs 降级为可选补充网段，仍可扩展信任集
-        setPrimaryUrl("jdbc:mysql://172.16.200.248:3306/apollo_dev_iam");
-        ConfiguredDatasourceTargetPolicy withCidr = policy("10.0.0.0/8");
-        assertDoesNotThrow(() -> withCidr.assertConnectable("10.1.2.3"));
-        // 未登记网段仍拒绝（fail-closed）
-        assertThrowsWithMessage(() -> withCidr.assertConnectable("192.168.1.100"), "不被允许");
-    }
-
-    @Test
-    void malformedCidrEntryNeverAllows() {
-        ConfiguredDatasourceTargetPolicy broken = policy("not-a-cidr", "10.0.0.0/33", "999.1.1.1/8");
-        assertThrowsWithMessage(() -> broken.assertConnectable("10.1.2.3"), "不被允许");
-    }
-
-    @Test
-    void cidrMismatchStillRejected() {
-        assertThrowsWithMessage(() -> policy("10.0.0.0/8").assertConnectable("192.168.1.10"), "不被允许");
     }
 
     @Test

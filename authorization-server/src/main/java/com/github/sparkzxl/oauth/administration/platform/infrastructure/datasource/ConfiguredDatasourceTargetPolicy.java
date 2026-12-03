@@ -5,12 +5,10 @@ import java.net.UnknownHostException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.administration.platform.application.port.DatasourceTargetPolicy;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.config.DatasourceSecurityProperties;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -18,17 +16,16 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * 配置驱动的数据源目标安全策略（A-04，2026-11-05；2026-12-03 反向移植 uc
- * 「信任集跟随主数据源」机制）。
+ * 「信任集跟随主数据源」机制，同日二次裁决：allowed-cidrs 作废删除）。
  *
  * <p>规则（默认全部拒绝，fail-closed）：</p>
  * <ul>
  * <li>回环 / 链路本地（含 169.254.169.254 云元数据）/ 站点本地（私网）/ 通配 / 组播
  * 地址拒绝，除非命中信任地址；</li>
- * <li><b>信任地址 = 主数据源地址</b>（反向移植 uc 用户裁决：allowed 白名单不再作为手工
- * 登记项，跟随 {@code spring.datasource.url} 主库地址——动态数据源目标与主库保持同一
- * 数据库地址时自动放行，无需 Nacos 登记）；</li>
- * <li>{@code spark-iam.datasource.allowed-cidrs} 降级为可选补充网段（多库异址部署的
- * 逃生口，默认无需配置）；</li>
+ * <li><b>信任地址 = 主数据源地址</b>（跟随 {@code spring.datasource.url} 主库地址——
+ * 动态数据源目标与主库保持同一数据库地址时自动放行，无需任何配置；
+ * 原 {@code spark-iam.datasource.allowed-cidrs} 补充网段机制作废删除，异址私网
+ * 无逃生口，一律拒绝）；</li>
  * <li>公网地址放行（对接外部数据库的合法形态）；</li>
  * <li>host 无法解析一律拒绝（不抛 UnknownHostException 给连接池）；</li>
  * <li>{@code databaseName} 禁 {@code ? ; # / \\} 与控制字符——它们能改写 JDBC URL
@@ -60,7 +57,6 @@ public class ConfiguredDatasourceTargetPolicy implements DatasourceTargetPolicy 
             "spring.datasource.dynamic.datasource.master.url"
     };
 
-    private final DatasourceSecurityProperties properties;
     private final Environment environment;
 
     private volatile Set<InetAddress> primaryAddresses;
@@ -68,11 +64,9 @@ public class ConfiguredDatasourceTargetPolicy implements DatasourceTargetPolicy 
     /**
      * ConfiguredDatasourceTargetPolicy构造器。
      *
-     * @param properties 数据源安全配置参数
      * @param environment 环境配置（读取主数据源 JDBC URL）
      */
-    public ConfiguredDatasourceTargetPolicy(DatasourceSecurityProperties properties, Environment environment) {
-        this.properties = properties;
+    public ConfiguredDatasourceTargetPolicy(Environment environment) {
         this.environment = environment;
     }
 
@@ -105,17 +99,9 @@ public class ConfiguredDatasourceTargetPolicy implements DatasourceTargetPolicy 
     }
 
     private void requireAllowed(InetAddress address, String host) {
-        if (isForbiddenAddress(address) && !isAllowed(address)) {
-            throw reject("数据源地址不被允许（动态数据源目标须与主数据源同一数据库地址，"
-                    + "异址网段需登记 spark-iam.datasource.allowed-cidrs）: " + host);
+        if (isForbiddenAddress(address) && !isPrimaryDatasourceAddress(address)) {
+            throw reject("数据源地址不被允许（动态数据源目标须与主数据源同一数据库地址）: " + host);
         }
-    }
-
-    private boolean isAllowed(InetAddress address) {
-        if (isPrimaryDatasourceAddress(address)) {
-            return true;
-        }
-        return isAllowedByCidr(address);
     }
 
     private boolean isForbiddenAddress(InetAddress address) {
@@ -130,7 +116,8 @@ public class ConfiguredDatasourceTargetPolicy implements DatasourceTargetPolicy 
     }
 
     /**
-     * 目标地址是否与主数据源地址一致（按解析后的 IP 字节比较，主库同址即信任）。
+     * 目标地址是否与主数据源地址一致（按解析后的 IP 字节比较，主库同址即信任；
+     * allowed-cidrs 补充网段机制已于 2026-12-03 作废删除，信任来源仅此一处）。
      */
     private boolean isPrimaryDatasourceAddress(InetAddress address) {
         byte[] target = address.getAddress();
@@ -158,10 +145,10 @@ public class ConfiguredDatasourceTargetPolicy implements DatasourceTargetPolicy 
                 resolved = new HashSet<>(Arrays.asList(InetAddress.getAllByName(host)));
                 log.info("数据源 SSRF 信任地址跟随主数据源: {} -> {}", host, resolved);
             } catch (UnknownHostException exception) {
-                log.warn("主数据源地址解析失败，SSRF 信任集为空（仅公网/allowed-cidrs 可用）: {}", host);
+                log.warn("主数据源地址解析失败，SSRF 信任集为空（仅公网可用）: {}", host);
             }
         } else {
-            log.info("未读取到主数据源 JDBC URL，SSRF 信任集为空（仅公网/allowed-cidrs 可用）");
+            log.info("未读取到主数据源 JDBC URL，SSRF 信任集为空（仅公网可用）");
         }
         primaryAddresses = resolved;
         return resolved;
@@ -206,54 +193,6 @@ public class ConfiguredDatasourceTargetPolicy implements DatasourceTargetPolicy 
             authority = authority.substring(0, colon);
         }
         return authority.trim();
-    }
-
-    private boolean isAllowedByCidr(InetAddress address) {
-        List<String> cidrs = properties.getAllowedCidrs();
-        if (cidrs == null || cidrs.isEmpty()) {
-            return false;
-        }
-        byte[] target = address.getAddress();
-        for (String cidr : cidrs) {
-            if (matchesCidr(cidr, target)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean matchesCidr(String cidr, byte[] target) {
-        if (StringUtils.isBlank(cidr) || !cidr.contains("/")) {
-            return false;
-        }
-        String[] parts = cidr.trim().split("/", 2);
-        try {
-            byte[] network = InetAddress.getByName(parts[0]).getAddress();
-            int prefixBits = Integer.parseInt(parts[1]);
-            if (network.length != target.length || prefixBits < 0 || prefixBits > network.length * 8) {
-                return false;
-            }
-            return samePrefix(network, target, prefixBits);
-        } catch (UnknownHostException | NumberFormatException exception) {
-            // 配置错误的 CIDR 不放行也不阻断其他条目，交由告警暴露
-            return false;
-        }
-    }
-
-    private boolean samePrefix(byte[] network, byte[] target, int prefixBits) {
-        int fullBytes = prefixBits / 8;
-        int remainBits = prefixBits % 8;
-        for (int i = 0; i < fullBytes; i++) {
-            if (network[i] != target[i]) {
-                return false;
-            }
-        }
-        if (remainBits == 0) {
-            return true;
-        }
-        int mask = 0xFF00 >> remainBits;
-        int last = fullBytes;
-        return (network[last] & mask) == (target[last] & mask);
     }
 
     private void validateDatabaseName(String databaseName) {
