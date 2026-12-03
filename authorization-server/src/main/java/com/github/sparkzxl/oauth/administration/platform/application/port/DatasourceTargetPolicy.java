@@ -12,8 +12,9 @@ package com.github.sparkzxl.oauth.administration.platform.application.port;
  * 保证实际连接的 IP 与保存时判定的解析结果一致。</li>
  * </ul>
  *
- * <p>默认拒绝回环、链路本地、站点本地（私网）、通配与组播地址；部署可通过
- * {@code spark-iam.datasource.allowed-cidrs} 显式登记业务网段放行。</p>
+ * <p>默认拒绝回环、链路本地、站点本地（私网）、通配与组播地址；<b>信任地址=主数据源
+ * 地址</b>（2026-12-03 反向移植 uc：动态数据源目标与 {@code spring.datasource.url} 主库
+ * 同一数据库地址时自动放行）；{@code spark-iam.datasource.allowed-cidrs} 为可选补充网段。</p>
  *
  * @author zhouxinlei
  * @since 2026-11-05
