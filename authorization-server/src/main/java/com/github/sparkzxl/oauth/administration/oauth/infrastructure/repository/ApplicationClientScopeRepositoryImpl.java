@@ -107,7 +107,7 @@ public class ApplicationClientScopeRepositoryImpl extends ServiceImpl<Applicatio
                     .in(ApplicationClientScope::getId, removedIds));
         }
         saveBatch(records);
-        evictProtocolCache(normalizedAppId);
+        evictProtocolCacheByAppId(normalizedAppId);
     }
 
     /**
@@ -119,7 +119,7 @@ public class ApplicationClientScopeRepositoryImpl extends ServiceImpl<Applicatio
             return;
         }
         remove(new LambdaQueryWrapper<ApplicationClientScope>().eq(ApplicationClientScope::getAppId, appId));
-        evictProtocolCache(appId);
+        evictProtocolCacheByAppId(appId);
     }
 
     /**
@@ -129,7 +129,8 @@ public class ApplicationClientScopeRepositoryImpl extends ServiceImpl<Applicatio
      *
      * @param appId 应用标识
      */
-    private void evictProtocolCache(String appId) {
+    @Override
+    public void evictProtocolCacheByAppId(String appId) {
         if (appId == null || appId.trim().isEmpty()) {
             return;
         }
