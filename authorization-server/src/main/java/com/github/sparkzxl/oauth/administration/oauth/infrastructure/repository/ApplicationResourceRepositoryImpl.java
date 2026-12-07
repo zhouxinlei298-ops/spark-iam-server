@@ -3,6 +3,7 @@ package com.github.sparkzxl.oauth.administration.oauth.infrastructure.repository
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.collect.Lists;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -38,7 +39,7 @@ public class ApplicationResourceRepositoryImpl extends ServiceImpl<ApplicationRe
      * {@inheritDoc}
      */
     @Override
-    public ApplicationResourceBO getApplicationResource(String appId) {
+    public ApplicationResourceBO getApplicationResource(String appId, String menuType) {
         ApplicationResourceBO applicationResourceBo = new ApplicationResourceBO();
         applicationResourceBo.setAppId(appId);
         List<ApplicationResource> applicationResourceList = baseMapper.selectList(new LambdaQueryWrapper<ApplicationResource>()
@@ -48,8 +49,18 @@ public class ApplicationResourceRepositoryImpl extends ServiceImpl<ApplicationRe
         List<ApplicationResource> roleResourceList = appAuthorityMap.get(AuthorityTypeEnum.RESOURCE.name());
         if (CollectionUtils.isNotEmpty(roleResourceList)) {
             List<Long> resourceIdList = roleResourceList.stream().map(ApplicationResource::getAuthorityId).distinct().collect(Collectors.toList());
+            List<Long> currentMenuIds = menuResourceSnapshotPort.findMenus(menuType).stream()
+                    .map(MenuSnapshot::getId)
+                    .collect(Collectors.toList());
+            Set<Long> currentResourceIds = CollectionUtils.isEmpty(currentMenuIds)
+                    ? Collections.emptySet()
+                    : menuResourceSnapshotPort.findResourcesByIds(currentMenuIds).stream()
+                            .map(ResourceIdentitySnapshot::getId)
+                            .collect(Collectors.toSet());
             Map<String, List<ResourceIdentitySnapshot>> resourceMap = menuResourceSnapshotPort.findResourcesByIds(resourceIdList)
-                    .stream().collect(Collectors.groupingBy(ResourceIdentitySnapshot::getType));
+                    .stream()
+                    .filter(resource -> currentResourceIds.contains(resource.getId()))
+                    .collect(Collectors.groupingBy(ResourceIdentitySnapshot::getType));
             List<Long> buttonIdList = resourceMap.getOrDefault(ResourceTypeEnum.BUTTON.getCode(), Lists.newArrayList()).stream()
                     .map(ResourceIdentitySnapshot::getId).collect(Collectors.toList());
             applicationResourceBo.setButtonIdList(buttonIdList);

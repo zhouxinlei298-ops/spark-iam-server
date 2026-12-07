@@ -22,7 +22,7 @@ public interface ApplicationResourceRepository extends IService<ApplicationResou
      * @param appId 应用ID
      * @return ApplicationResourceBO
      */
-    ApplicationResourceBO getApplicationResource(String appId);
+    ApplicationResourceBO getApplicationResource(String appId, String menuType);
 
     /**
      * 根据应用ID查询应用菜单资源列表

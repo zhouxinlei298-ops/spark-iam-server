@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.MenuSnapshot;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ResourceIdentitySnapshot;
 import com.github.sparkzxl.oauth.administration.oauth.application.port.MenuResourceSnapshotPort;
+import com.github.sparkzxl.oauth.administration.shared.domain.model.bo.ApplicationResourceBO;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationResource;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.mapper.ApplicationResourceMapper;
 import com.google.common.collect.Lists;
@@ -64,5 +65,40 @@ class ApplicationResourceRepositoryImplTest {
         assertThat(wrapper.getParamNameValuePairs().values())
                 .contains(APP_ID, 11L, 12L, 21L, 22L)
                 .doesNotContain(31L, 32L, 41L, 42L);
+    }
+
+    @Test
+    void getApplicationResourceOnlyReturnsCurrentMenuTypeResources() {
+        List<MenuSnapshot> currentMenus = Lists.newArrayList(MenuSnapshot.builder().id(11L).build());
+        List<ResourceIdentitySnapshot> currentResources = Lists.newArrayList(
+                ResourceIdentitySnapshot.builder().id(21L).type("button").build(),
+                ResourceIdentitySnapshot.builder().id(22L).type("api").build());
+        List<ResourceIdentitySnapshot> authorizedResources = Lists.newArrayList(
+                ResourceIdentitySnapshot.builder().id(21L).type("button").build(),
+                ResourceIdentitySnapshot.builder().id(22L).type("api").build(),
+                ResourceIdentitySnapshot.builder().id(31L).type("button").build());
+        ApplicationResource menuAuthority = new ApplicationResource();
+        menuAuthority.setAuthorityType("MENU");
+        menuAuthority.setAuthorityId(11L);
+        ApplicationResource buttonAuthority = new ApplicationResource();
+        buttonAuthority.setAuthorityType("RESOURCE");
+        buttonAuthority.setAuthorityId(21L);
+        ApplicationResource apiAuthority = new ApplicationResource();
+        apiAuthority.setAuthorityType("RESOURCE");
+        apiAuthority.setAuthorityId(22L);
+        ApplicationResource otherTypeAuthority = new ApplicationResource();
+        otherTypeAuthority.setAuthorityType("RESOURCE");
+        otherTypeAuthority.setAuthorityId(31L);
+        when(applicationResourceMapper.selectList(org.mockito.ArgumentMatchers.any())).thenReturn(
+                Lists.newArrayList(menuAuthority, buttonAuthority, apiAuthority, otherTypeAuthority));
+        when(menuResourceSnapshotPort.findMenus(MENU_TYPE)).thenReturn(currentMenus);
+        when(menuResourceSnapshotPort.findResourcesByIds(Lists.newArrayList(21L, 22L, 31L))).thenReturn(authorizedResources);
+        when(menuResourceSnapshotPort.findResourcesByIds(Lists.newArrayList(11L))).thenReturn(currentResources);
+
+        ApplicationResourceBO result = repository.getApplicationResource(APP_ID, MENU_TYPE);
+
+        assertThat(result.getMenuIdList()).containsExactly(11L);
+        assertThat(result.getButtonIdList()).containsExactly(21L);
+        assertThat(result.getApiIdList()).containsExactly(22L);
     }
 }

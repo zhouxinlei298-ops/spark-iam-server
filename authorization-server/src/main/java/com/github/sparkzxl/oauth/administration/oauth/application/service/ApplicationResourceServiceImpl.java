@@ -36,7 +36,7 @@ public class ApplicationResourceServiceImpl implements ApplicationResourceServic
      */
     @Override
     public ApplicationResourceVO getApplicationResource(String appId, String menuType) {
-        ApplicationResourceBO applicationResourceBo = applicationResourceRepository.getApplicationResource(appId);
+        ApplicationResourceBO applicationResourceBo = applicationResourceRepository.getApplicationResource(appId, menuType);
         List<MenuInfoTree> treeList = TreeUtils.buildTree(MenuSnapshotViewAssembler.toViews(
                 menuResourceSnapshotPort.findMenus(menuType)));
         ApplicationResourceVO applicationResourceVo = ApplicationResourceConvert.INSTANCE.convertApplicationResourceVO(applicationResourceBo);
