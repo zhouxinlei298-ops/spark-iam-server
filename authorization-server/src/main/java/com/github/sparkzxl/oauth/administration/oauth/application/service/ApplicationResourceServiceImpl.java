@@ -50,6 +50,7 @@ public class ApplicationResourceServiceImpl implements ApplicationResourceServic
     @Override
     public boolean saveApplicationResourceBatch(ApplicationResourceSaveDTO applicationResourceSaveDto) {
         return applicationResourceRepository.saveApplicationResourceBatch(applicationResourceSaveDto.getAppId(),
+                applicationResourceSaveDto.getMenuType(),
                 applicationResourceSaveDto.getResourceIds(),
                 applicationResourceSaveDto.getMenuIds());
     }

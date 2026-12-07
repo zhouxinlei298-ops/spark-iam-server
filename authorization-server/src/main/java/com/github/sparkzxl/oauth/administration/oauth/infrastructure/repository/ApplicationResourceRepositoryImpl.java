@@ -8,7 +8,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
+import lombok.RequiredArgsConstructor;
 import com.github.sparkzxl.oauth.administration.oauth.application.port.MenuResourceSnapshotPort;
+import com.github.sparkzxl.oauth.administration.oauth.application.model.MenuSnapshot;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ResourceIdentitySnapshot;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationResourceRepository;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationResource;
@@ -16,7 +18,6 @@ import com.github.sparkzxl.oauth.administration.oauth.infrastructure.mapper.Appl
 import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.AuthorityTypeEnum;
 import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.ResourceTypeEnum;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.bo.ApplicationResourceBO;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -28,10 +29,10 @@ import org.springframework.stereotype.Repository;
  * @since 2024-05-14
  */
 @Repository
+@RequiredArgsConstructor
 public class ApplicationResourceRepositoryImpl extends ServiceImpl<ApplicationResourceMapper, ApplicationResource> implements ApplicationResourceRepository {
 
-    @Autowired
-    private MenuResourceSnapshotPort menuResourceSnapshotPort;
+    private final MenuResourceSnapshotPort menuResourceSnapshotPort;
 
     /**
      * {@inheritDoc}
@@ -77,9 +78,21 @@ public class ApplicationResourceRepositoryImpl extends ServiceImpl<ApplicationRe
      * {@inheritDoc}
      */
     @Override
-    public boolean saveApplicationResourceBatch(String appId, Set<Long> resourceIds, Set<Long> menuIds) {
-        baseMapper.delete(new LambdaQueryWrapper<ApplicationResource>()
-                .eq(ApplicationResource::getAppId, appId));
+    public boolean saveApplicationResourceBatch(String appId, String menuType, Set<Long> resourceIds, Set<Long> menuIds) {
+        List<Long> currentMenuIds = menuResourceSnapshotPort.findMenus(menuType).stream()
+                .map(MenuSnapshot::getId)
+                .collect(Collectors.toList());
+        List<Long> currentAuthorityIds = Lists.newArrayList(currentMenuIds);
+        if (CollectionUtils.isNotEmpty(currentMenuIds)) {
+            currentAuthorityIds.addAll(menuResourceSnapshotPort.findResourcesByIds(currentMenuIds).stream()
+                    .map(ResourceIdentitySnapshot::getId)
+                    .collect(Collectors.toList()));
+        }
+        if (CollectionUtils.isNotEmpty(currentAuthorityIds)) {
+            baseMapper.delete(new LambdaQueryWrapper<ApplicationResource>()
+                    .eq(ApplicationResource::getAppId, appId)
+                    .in(ApplicationResource::getAuthorityId, currentAuthorityIds));
+        }
         if (CollectionUtils.isNotEmpty(resourceIds)) {
             resourceIds.forEach(authorityId -> {
                 ApplicationResource applicationResource = new ApplicationResource();
