@@ -435,7 +435,6 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public boolean updateById(ApplicationUpdateDTO applicationUpdateDto) {
         updateCheck(applicationUpdateDto);
-        applicationUpdateDto.setStatus(Boolean.TRUE);
         Application application = convertUpdateApplicationModel(applicationUpdateDto);
         return applicationRepository.updateById(application);
     }
