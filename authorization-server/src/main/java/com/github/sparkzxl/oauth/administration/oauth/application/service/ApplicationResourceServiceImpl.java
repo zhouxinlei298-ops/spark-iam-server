@@ -14,6 +14,9 @@ import com.github.sparkzxl.oauth.administration.oauth.application.service.Applic
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationResourceRepository;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.bo.ApplicationResourceBO;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * <p>
@@ -48,6 +51,7 @@ public class ApplicationResourceServiceImpl implements ApplicationResourceServic
      * {@inheritDoc}
      */
     @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public boolean saveApplicationResourceBatch(ApplicationResourceSaveDTO applicationResourceSaveDto) {
         return applicationResourceRepository.saveApplicationResourceBatch(applicationResourceSaveDto.getAppId(),
                 applicationResourceSaveDto.getMenuType(),
