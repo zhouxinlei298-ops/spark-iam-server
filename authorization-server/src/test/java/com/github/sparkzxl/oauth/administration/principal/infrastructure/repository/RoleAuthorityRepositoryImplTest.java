@@ -4,10 +4,12 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Set;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeEach;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Menu;
@@ -22,8 +24,12 @@ import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.Res
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -61,10 +67,14 @@ class RoleAuthorityRepositoryImplTest {
         TableInfoHelper.initTableInfo(assistant, RoleAuthority.class);
         TableInfoHelper.initTableInfo(assistant, Menu.class);
         TableInfoHelper.initTableInfo(assistant, Resource.class);
-        repository = new RoleAuthorityRepositoryImpl();
+        repository = spy(new RoleAuthorityRepositoryImpl());
         ReflectionTestUtils.setField(repository, "baseMapper", roleAuthorityMapper);
         ReflectionTestUtils.setField(repository, "menuMapper", menuMapper);
         ReflectionTestUtils.setField(repository, "resourceRepository", resourceRepository);
+        // 批量写入（saveBatch）在运行时依赖 SqlSession，单元测试用 stub 承接，改为对写入集合做断言。
+        doReturn(true).when(repository).saveBatch(anyCollection());
+        // spy 的 stubbing 自身会被记为一次调用，清除后再由用例断言真实写入次数。
+        clearInvocations(repository);
     }
 
     private void mockPcGrantableScopeWithExistingAuthority() {
@@ -111,7 +121,7 @@ class RoleAuthorityRepositoryImplTest {
                 .isInstanceOf(Exception.class)
                 .hasMessageContaining("授权项已变更");
         verify(roleAuthorityMapper, never()).delete(any());
-        verify(roleAuthorityMapper, never()).insert(any(RoleAuthority.class));
+        verify(repository, never()).saveBatch(anyCollection());
     }
 
     @Test
@@ -123,7 +133,12 @@ class RoleAuthorityRepositoryImplTest {
                 Sets.newHashSet(PC_BUTTON_ID), Sets.newHashSet(PC_MENU_ID, NEW_MENU_ID))).isTrue();
 
         verify(roleAuthorityMapper).delete(any());
-        verify(roleAuthorityMapper, times(3)).insert(any(RoleAuthority.class));
+        // 批量写入：一次 saveBatch 承载菜单 11/12 与按钮 21 共 3 行
+        ArgumentCaptor<Collection<RoleAuthority>> captor = ArgumentCaptor.forClass(Collection.class);
+        verify(repository).saveBatch(captor.capture());
+        assertThat(captor.getValue()).hasSize(3);
+        assertThat(captor.getValue()).extracting(RoleAuthority::getAuthorityId)
+                .containsExactlyInAnyOrder(PC_MENU_ID, NEW_MENU_ID, PC_BUTTON_ID);
     }
 
     @Test
@@ -135,6 +150,6 @@ class RoleAuthorityRepositoryImplTest {
         assertThat(repository.saveRoleAuthorityBatch(ROLE_ID, MENU_TYPE, null, null)).isTrue();
 
         verify(roleAuthorityMapper, never()).delete(any());
-        verify(roleAuthorityMapper, never()).insert(any(RoleAuthority.class));
+        verify(repository, never()).saveBatch(anyCollection());
     }
 }

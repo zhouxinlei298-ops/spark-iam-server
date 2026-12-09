@@ -130,14 +130,16 @@ public class RoleAuthorityRepositoryImpl extends ServiceImpl<RoleAuthorityMapper
         if (CollectionUtils.isNotEmpty(authorityIdList)) {
             remove(new LambdaQueryWrapper<RoleAuthority>().eq(RoleAuthority::getRoleId, roleId).in(RoleAuthority::getAuthorityId, authorityIdList));
         }
-        // 4. 提交已被越界拒绝保证全部落在可授权范围内，逐条写入（Service 层事务保证原子性）。
+        // 4. 提交已被越界拒绝保证全部落在可授权范围内；批量写入，避免逐条 insert 的 N 次数据库往返
+        //    （大菜单树下一次保存可达上百行；Service 层事务保证原子性）。
+        List<RoleAuthority> roleAuthorityList = Lists.newArrayList();
         if (CollectionUtils.isNotEmpty(resourceIds)) {
             resourceIds.forEach(authorityId -> {
                 RoleAuthority roleAuthority = new RoleAuthority();
                 roleAuthority.setRoleId(roleId);
                 roleAuthority.setAuthorityId(authorityId);
                 roleAuthority.setAuthorityType(AuthorityTypeEnum.RESOURCE.name());
-                baseMapper.insert(roleAuthority);
+                roleAuthorityList.add(roleAuthority);
             });
         }
         if (CollectionUtils.isNotEmpty(menuIds)) {
@@ -146,10 +148,10 @@ public class RoleAuthorityRepositoryImpl extends ServiceImpl<RoleAuthorityMapper
                 roleAuthority.setRoleId(roleId);
                 roleAuthority.setAuthorityId(menuId);
                 roleAuthority.setAuthorityType(AuthorityTypeEnum.MENU.name());
-                baseMapper.insert(roleAuthority);
+                roleAuthorityList.add(roleAuthority);
             });
         }
-        return true;
+        return CollectionUtils.isEmpty(roleAuthorityList) || saveBatch(roleAuthorityList);
     }
 
     /**

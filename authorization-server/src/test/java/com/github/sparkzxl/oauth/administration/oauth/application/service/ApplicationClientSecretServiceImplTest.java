@@ -128,7 +128,6 @@ class ApplicationClientSecretServiceImplTest {
         when(applicationClientSecretRepository.getById(82L))
                 .thenReturn(secretRow(82L, "ACTIVE", CURRENT_SECRET, null));
         when(applicationClientSecretRepository.updateById(any(ApplicationClientSecret.class))).thenReturn(true);
-        when(applicationClientSecretRepository.findLatestRetiringByAppId("server-app")).thenReturn(null);
 
         assertTrue(service.revoke(82L));
 
@@ -153,9 +152,24 @@ class ApplicationClientSecretServiceImplTest {
     }
 
     @Test
-    void revokingARotationProductRollsBackToTheLatestRetiringPredecessor() {
-        // 轮换回滚（2026-12-08 演练实证）：吊销轮换产物必须恢复宽限内的上一把密钥，
-        // 否则旧密钥宽限截止后失效、新密钥已吊销，应用将无可用密钥。
+    void revokingARotationProductDoesNotRestoreThePredecessorByDefault() {
+        // 安全默认：吊销是密钥泄漏应急动作。若静默恢复宽限内的旧密钥，调用方以为「该凭证已禁用」，
+        // 实际却换回一把可能同样泄漏的旧凭证——这是不可接受的语义降级。
+        when(applicationClientSecretRepository.getById(83L))
+                .thenReturn(secretRow(83L, "ACTIVE", ROTATED_SECRET, null));
+        when(applicationClientSecretRepository.updateById(any(ApplicationClientSecret.class))).thenReturn(true);
+
+        assertTrue(service.revoke(83L));
+
+        verify(applicationClientSecretRepository, never()).findLatestRetiringByAppId(anyString());
+        verify(applicationClientSecretRepository, never()).restoreRetiring(anyLong());
+        verify(secretMirrorService, times(1)).mirrorRevoked(eq(1L), eq("server-app"), eq(OLD_SECRET),
+                eq(ClientSecretHashes.sha256(ROTATED_SECRET)), eq(false));
+    }
+
+    @Test
+    void revokingARotationProductWithExplicitRollbackRestoresTheLatestRetiringPredecessor() {
+        // 显式回滚（误轮换补救）：只有调用方明确要求时才恢复宽限内的上一把密钥。
         ApplicationClientSecret predecessor = secretRow(70L, "RETIRING", OLD_SECRET,
                 LocalDateTime.now().plusHours(20));
         when(applicationClientSecretRepository.getById(83L))
@@ -164,7 +178,7 @@ class ApplicationClientSecretServiceImplTest {
         when(applicationClientSecretRepository.findLatestRetiringByAppId("server-app")).thenReturn(predecessor);
         when(applicationClientSecretRepository.restoreRetiring(70L)).thenReturn(true);
 
-        assertTrue(service.revoke(83L));
+        assertTrue(service.revoke(83L, true));
 
         verify(applicationClientSecretRepository, times(1)).restoreRetiring(70L);
         // 上一把密钥的明文在轮换时已被替换、不可再得：镜像按「已回滚」交由镜像服务清空。
@@ -182,7 +196,7 @@ class ApplicationClientSecretServiceImplTest {
                 .thenReturn(secretRow(70L, "RETIRING", OLD_SECRET, LocalDateTime.now().plusHours(20)));
         when(applicationClientSecretRepository.restoreRetiring(70L)).thenReturn(false);
 
-        assertTrue(service.revoke(83L));
+        assertTrue(service.revoke(83L, true));
 
         verify(secretMirrorService, times(1)).mirrorRevoked(eq(1L), eq("server-app"), eq(OLD_SECRET),
                 eq(ClientSecretHashes.sha256(ROTATED_SECRET)), eq(false));
@@ -292,6 +306,23 @@ class ApplicationClientSecretServiceImplTest {
     }
 
     @Test
+    void downloadRejectsTheBuiltInManagementClientWithoutReadingTheMirror() {
+        // 明文出口同样 fail-closed：能导出 master 的密钥，等于给 BFF 登录凭证另开一条外泄通道。
+        when(applicationRepository.getByAppId(OauthConstant.APP_ID_MASTER)).thenReturn(new Application()
+                .setId(1L).setAppId(OauthConstant.APP_ID_MASTER).setTenantId(OauthConstant.APP_ID_MASTER)
+                .setAppType(AppTypeEnum.SERVER.getCode()));
+
+        ArgumentException failure = assertThrows(ArgumentException.class,
+                () -> service.downloadCurrentSecret(OauthConstant.APP_ID_MASTER));
+
+        assertThat(failure.getMessage()).contains("内置客户端").contains("部署配置");
+        // 拒绝先于任何镜像读取与整理写语句。
+        verify(secretMirrorService, never()).resolveDisplaySecret(anyString(), any());
+        verify(applicationClientSecretRepository, never()).revokeExpiredRetiring(anyString());
+        verifyNoSecretMutation();
+    }
+
+    @Test
     void issuingIsRejectedAgainWhenTheDatabaseResolvesAnAliasToTheBuiltInClient() {
         // MySQL 列排序规则大小写不敏感：入参 «Master» 照样按应用标识查到 master。
         // 入参比对放行后，必须按库中规范标识再判一次，且先于「应用是否已有密钥」的读取与任何写入。
@@ -342,7 +373,6 @@ class ApplicationClientSecretServiceImplTest {
         when(applicationClientSecretRepository.getById(82L))
                 .thenReturn(secretRow(82L, "ACTIVE", CURRENT_SECRET, null));
         when(applicationClientSecretRepository.updateById(any(ApplicationClientSecret.class))).thenReturn(true);
-        when(applicationClientSecretRepository.findLatestRetiringByAppId("server-app")).thenReturn(null);
         service.revoke(82L);
 
         verify(applicationClientSecretRepository, never()).revokeExpiredRetiring(anyString());

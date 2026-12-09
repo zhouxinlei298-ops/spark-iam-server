@@ -100,6 +100,30 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public boolean revoke(Long id) {
+        return revokeInternal(id, false);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
+    public boolean revoke(Long id, boolean restorePrevious) {
+        return revokeInternal(id, restorePrevious);
+    }
+
+    /**
+     * 吊销实现：默认只吊销。
+     *
+     * <p>自动回滚会把「吊销」从安全应急动作降级成「换回一把可能同样泄漏的旧密钥」，且调用方无从感知，
+     * 因此回滚必须由 {@link #revoke(Long, boolean)} 显式请求。误轮换后未显式回滚也有补救路径：
+     * 应用此时已无可用密钥，重新轮换一次即可签发新明文（镜像同步更新，可下载）。</p>
+     *
+     * @param id              主键ID
+     * @param restorePrevious 是否显式回滚上一次轮换
+     * @return 是否成功
+     */
+    private boolean revokeInternal(Long id, boolean restorePrevious) {
         ArgumentAssert.notNull(id, "密钥ID不能为空");
         ApplicationClientSecret secret = applicationClientSecretRepository.getById(id);
         ArgumentAssert.notNull(secret, "客户端密钥不存在");
@@ -114,9 +138,9 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
         if (!revoked) {
             return false;
         }
-        // 轮换回滚（2026-12-08 演练实证缺口）：吊销的是轮换产物（ACTIVE）时立即回滚，恢复上一把仍在宽限期内的密钥；
-        // 否则旧密钥宽限截止后失效、新密钥已吊销，应用将无可用密钥。
-        boolean rolledBack = ACTIVE.equals(secret.getStatus()) && rollbackRotation(secret.getAppId());
+        // 只有调用方显式要求回滚、且被吊销的确实是轮换产物（ACTIVE）时，才恢复宽限内的上一把密钥。
+        boolean rolledBack = restorePrevious && ACTIVE.equals(secret.getStatus())
+                && rollbackRotation(secret.getAppId());
         secretMirrorService.mirrorRevoked(application.getId(), application.getAppId(),
                 application.getAppSecret(), secret.getSecretHash(), rolledBack);
         return true;
@@ -126,9 +150,11 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
      * {@inheritDoc}
      */
     @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public List<ApplicationClientSecretView> listByApplication(String appId) {
         Application application = requireConfidentialApplication(appId);
-        // 状态机闭合：打开密钥列表时顺带整理已过宽限期的过渡行，让「过渡中」计数不再永久失真。
+        // 状态机闭合：打开密钥列表时顺带把已过宽限期的过渡行整理为已吊销，让「过渡中」计数不再永久失真。
+        // 这是读路径里唯一的写语句，因此本方法显式声明事务（不能靠自动提交，否则与其余写路径的边界不一致）。
         applicationClientSecretRepository.revokeExpiredRetiring(application.getAppId());
         List<ApplicationClientSecretView> views = new ArrayList<>();
         for (ApplicationClientSecret secret : applicationClientSecretRepository.listByAppId(application.getAppId())) {
@@ -145,9 +171,13 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
      * 不下发任何明文。</p>
      */
     @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public ApplicationSecretDownloadResult downloadCurrentSecret(String appId) {
         Application application = requireConfidentialApplication(appId);
-        // 与密钥列表同源的到期整理：下载属低频管理面读路径，分页与列表的批量门控不夹带写语句。
+        // 明文出口与写操作同属 fail-closed：master 的密钥由部署配置管理，能下载等于多开一条 BFF 凭证外泄通道。
+        // 判定放在任何读取镜像之前，且以库中规范标识为准（与生成/轮换/吊销同源语义）。
+        rejectBuiltInClientSecretManagement(application.getAppId(), "download");
+        // 与密钥列表同源的到期整理（读路径里的写语句，故本方法声明事务）。
         applicationClientSecretRepository.revokeExpiredRetiring(application.getAppId());
         String secret = secretMirrorService.resolveDisplaySecret(application.getAppId(),
                 application.getAppSecret()).orElse(null);

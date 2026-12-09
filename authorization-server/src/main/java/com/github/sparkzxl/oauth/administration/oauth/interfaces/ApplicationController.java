@@ -121,6 +121,9 @@ public class ApplicationController {
      * <p>本端点不开启 {@code @HttpRequestLog}：响应体是密钥明文，不得进入请求日志
      * （与社交供应商 secret 写入端点的 R-03 守卫同源）；附件响应带 {@code Cache-Control: no-store}。</p>
      *
+     * <p>明文出口按平台管理员权限收敛（{@code @AdminPermission}），与同类的应用删除端点同级；
+     * 内置客户端 {@code master} 的密钥由部署配置管理，服务层会拒绝为其签发下载（fail-closed）。</p>
+     *
      * <p>映射上<b>不得</b>声明 {@code produces}：附件类型由方法内直接写入响应。一旦声明为二进制流，
      * 业务校验失败时异常处理器的 JSON 错误信封也受该声明约束而写不出来，最终被兜底成泛化的「请求失败」，
      * 前端拿不到「请轮换密钥后重新下载」的提示。</p>
@@ -131,6 +134,7 @@ public class ApplicationController {
      */
     @ApiOperation(value = "下载应用当前有效客户端密钥文件（附件流，不进接口 JSON）", httpMethod = "GET", response = void.class)
     @GetMapping("/downloadSecret")
+    @AdminPermission("platform:admin")
     public void downloadSecret(@RequestParam("appId") String appId, HttpServletResponse response) throws IOException {
         ApplicationSecretDownloadResult result = applicationClientSecretService.downloadCurrentSecret(appId);
         response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
