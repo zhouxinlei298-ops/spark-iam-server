@@ -84,8 +84,15 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
         if (REVOKED.equals(secret.getStatus())) {
             return true;
         }
-        return applicationClientSecretRepository.updateById(new ApplicationClientSecret()
+        boolean revoked = applicationClientSecretRepository.updateById(new ApplicationClientSecret()
                 .setId(secret.getId()).setStatus(REVOKED));
+        // 轮换回滚（2026-12-08 演练实证缺口）：吊销的是轮换产物（ACTIVE）且同应用存在宽限期内
+        // 的 RETIRING 旧密钥时，立即恢复其为 ACTIVE——与前端「误轮换可即时吊销新密钥回滚到旧密钥」
+        // 的承诺一致；否则旧密钥宽限截止后失效、新密钥已吊销，应用将无可用密钥。
+        if (revoked && ACTIVE.equals(secret.getStatus())) {
+            applicationClientSecretRepository.restoreRetiringByAppId(secret.getAppId());
+        }
+        return revoked;
     }
 
     /**

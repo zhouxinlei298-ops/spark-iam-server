@@ -128,6 +128,35 @@ class ApplicationClientSecretServiceImplTest {
                 .save(org.mockito.ArgumentMatchers.any(ApplicationClientSecret.class));
     }
 
+    @Test
+    void revokingARotationProductRestoresTheRetiringPredecessor() {
+        // 轮换回滚（2026-12-08 演练实证）：吊销轮换产物（ACTIVE）必须恢复宽限内的 RETIRING 旧密钥，
+        // 否则旧密钥宽限截止后失效、新密钥已吊销，应用将无可用密钥。
+        ApplicationClientSecret rotationProduct = new ApplicationClientSecret().setId(83L).setAppId("server-app")
+                .setStatus("ACTIVE");
+        when(applicationClientSecretRepository.getById(83L)).thenReturn(rotationProduct);
+        when(applicationClientSecretRepository.updateById(org.mockito.ArgumentMatchers.any(ApplicationClientSecret.class)))
+                .thenReturn(true);
+
+        assertTrue(service.revoke(83L));
+
+        verify(applicationClientSecretRepository).restoreRetiringByAppId("server-app");
+    }
+
+    @Test
+    void revokingAnAlreadyRevokedSecretDoesNotTriggerTheRollback() {
+        ApplicationClientSecret alreadyRevoked = new ApplicationClientSecret().setId(84L).setAppId("server-app")
+                .setStatus("REVOKED");
+        when(applicationClientSecretRepository.getById(84L)).thenReturn(alreadyRevoked);
+
+        assertTrue(service.revoke(84L));
+
+        verify(applicationClientSecretRepository, org.mockito.Mockito.never())
+                .updateById(org.mockito.ArgumentMatchers.any(ApplicationClientSecret.class));
+        verify(applicationClientSecretRepository, org.mockito.Mockito.never())
+                .restoreRetiringByAppId(org.mockito.ArgumentMatchers.anyString());
+    }
+
     private Application serverApplication() {
         return new Application().setAppId("server-app").setTenantId("tenant-a")
                 .setAppType(AppTypeEnum.SERVER.getCode());

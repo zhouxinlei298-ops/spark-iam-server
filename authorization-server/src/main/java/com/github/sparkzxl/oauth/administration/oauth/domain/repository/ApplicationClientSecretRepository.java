@@ -40,4 +40,13 @@ public interface ApplicationClientSecretRepository extends IService<ApplicationC
      * @return 是否有行被更新
      */
     boolean retireActiveByAppId(String appId, java.time.LocalDateTime graceDeadline);
+
+    /**
+     * 轮换回滚（2026-12-08 演练实证缺口）：将应用内仍处宽限期内的 RETIRING 密钥恢复为 ACTIVE。
+     * 「误轮换 → 吊销新密钥」时由 revoke 调用，否则旧密钥宽限截止后失效且新密钥已吊销，应用将无可用密钥。
+     *
+     * @param appId 应用ID
+     * @return 是否有行被恢复
+     */
+    boolean restoreRetiringByAppId(String appId);
 }
