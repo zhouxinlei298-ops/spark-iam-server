@@ -38,4 +38,17 @@ public interface ApplicationRepository extends IService<Application> {
      */
     List<Application> listByAppIdList(List<String> appIdList);
 
+    /**
+     * 同步客户端密钥明文镜像（ADR-0018）：镜像是「当前 ACTIVE 客户端密钥的明文」，只服务展示与下载。
+     *
+     * <p>传空即清空镜像（应用已无当前有效密钥，或镜像与哈希行对不上）；租户归属由应用层校验，
+     * 本方法以主键与全局唯一应用标识为可信键。</p>
+     *
+     * @param id        应用主键
+     * @param appId     应用ID
+     * @param appSecret 当前有效客户端密钥明文；为空表示清空
+     * @return 是否有行被更新
+     */
+    boolean updateSecretMirror(Long id, String appId, String appSecret);
+
 }

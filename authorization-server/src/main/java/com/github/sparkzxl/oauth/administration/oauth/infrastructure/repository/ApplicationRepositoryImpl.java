@@ -134,6 +134,27 @@ public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Ap
         return updated;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>镜像更新后立即失效应用缓存：详情读取走 app_id 缓存，不失效会让读时门控继续拿脱节的旧明文比对，
+     * 把本可展示的当前密钥误判为不可展示。清空走独立语句，不依赖空参数绑定。</p>
+     */
+    @Override
+    public boolean updateSecretMirror(Long id, String appId, String appSecret) {
+        if (id == null || StringUtils.isBlank(appId)) {
+            return false;
+        }
+        int updated = StringUtils.isBlank(appSecret)
+                ? baseMapper.clearSecretMirror(id, appId)
+                : baseMapper.updateSecretMirror(id, appId, appSecret);
+        if (updated > 0) {
+            delApplicationCache(appId);
+            return true;
+        }
+        return false;
+    }
+
     private CacheKey buildAppIdCacheKey(String appId) {
         return new ApplicationAppIdCacheKeyBuilder().key(appId);
     }

@@ -14,14 +14,21 @@ import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationDTO;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationSaveDTO;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationUpdateDTO;
+import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationSecretDownloadResult;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationVO;
 import com.github.sparkzxl.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import com.github.sparkzxl.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import com.github.sparkzxl.oauth.sharedkernel.security.AdminPermission;
 import com.github.sparkzxl.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import com.github.sparkzxl.oauth.administration.shared.domain.service.RequestKeyDeriver;
+import com.github.sparkzxl.oauth.administration.oauth.application.service.ApplicationClientSecretService;
 import com.github.sparkzxl.oauth.administration.oauth.application.service.ApplicationService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
+import java.io.IOException;
+import javax.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.util.FileCopyUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -42,6 +49,7 @@ import org.springframework.web.bind.annotation.*;
 public class ApplicationController {
 
     private final ApplicationService applicationService;
+    private final ApplicationClientSecretService applicationClientSecretService;
     private final SensitiveOperationGuardPort sensitiveOperationGuard;
 
     /**
@@ -101,6 +109,35 @@ public class ApplicationController {
     @GetMapping("/getByAppId")
     public ApplicationVO getApplicationByAppId(@RequestParam(value = "appId") String appId) {
         return applicationService.getByAppId(appId);
+    }
+
+    /**
+     * 下载应用当前有效客户端密钥文件（附件流，不进接口 JSON；ADR-0018）。
+     *
+     * <p>文件名 {@code client-secret-<appId>.txt}，正文固定两行 {@code appId} 与 {@code clientSecret}，
+     * 内容是读时门控通过的当前有效密钥。全部业务校验在写出附件前完成，校验失败仍走统一 JSON 错误信封，
+     * 前端据此提示而不是落下一个空文件。</p>
+     *
+     * <p>本端点不开启 {@code @HttpRequestLog}：响应体是密钥明文，不得进入请求日志
+     * （与社交供应商 secret 写入端点的 R-03 守卫同源）；附件响应带 {@code Cache-Control: no-store}。</p>
+     *
+     * <p>映射上<b>不得</b>声明 {@code produces}：附件类型由方法内直接写入响应。一旦声明为二进制流，
+     * 业务校验失败时异常处理器的 JSON 错误信封也受该声明约束而写不出来，最终被兜底成泛化的「请求失败」，
+     * 前端拿不到「请轮换密钥后重新下载」的提示。</p>
+     *
+     * @param appId    应用ID
+     * @param response 响应
+     * @throws IOException 附件写出失败
+     */
+    @ApiOperation(value = "下载应用当前有效客户端密钥文件（附件流，不进接口 JSON）", httpMethod = "GET", response = void.class)
+    @GetMapping("/downloadSecret")
+    public void downloadSecret(@RequestParam("appId") String appId, HttpServletResponse response) throws IOException {
+        ApplicationSecretDownloadResult result = applicationClientSecretService.downloadCurrentSecret(appId);
+        response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + result.getFileName());
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        response.setContentLengthLong(result.getContent().length);
+        FileCopyUtils.copy(result.getContent(), response.getOutputStream());
     }
 
     /**

@@ -408,6 +408,8 @@ sdk resource:     https://<issuer>/internal/api/v1（A-23 迁移后的 SDK 面�
 
 **状态**：产品已裁决暂不动（D7）。**方案 A 备用**：创建时一次性下发，列表/详情只返回掩码与 `hasSecret`；如需事后查看改信封加密 + 揭示审计。本期只登记进发布说明。
 
+**后续（2026-12-09）**：产品裁决保留详情页复制/下载语义，方案 A 备用不再适用；明文下发仍是已接受风险，但「下发失效明文」的正确性缺陷按 [ADR-0018](../knowledge-base/oauth-server-ddd/adr/0018-application-client-secret-plaintext-mirror.md) 修复：`app_secret` 收敛为当前有效密钥的明文镜像，出口经哈希一致性门控。
+
 ---
 
 ## 5. 已反驳项：保留回归，不要“修”

@@ -1,5 +1,6 @@
 package com.github.sparkzxl.oauth.administration.oauth.application.model;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
@@ -30,7 +31,12 @@ public class ApplicationVO implements Serializable {
     @ApiModelProperty("应用ID")
     private String appId;
 
-    @ApiModelProperty("应用秘钥")
+    /**
+     * 当前有效客户端密钥的明文镜像（ADR-0018）。只有详情出口经读时门控后回显；
+     * 分页与列表不下发本字段（置空即不序列化），列表场景的密钥只能通过附件下载获取。
+     */
+    @ApiModelProperty("当前有效客户端密钥明文（仅详情回显；分页 / 列表不下发）")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private String appSecret;
 
     @ApiModelProperty("应用名称")
