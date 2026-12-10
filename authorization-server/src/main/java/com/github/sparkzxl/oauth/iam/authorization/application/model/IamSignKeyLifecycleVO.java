@@ -29,6 +29,49 @@ public class IamSignKeyLifecycleVO {
     private LocalDateTime updatedAt;
 
     /**
+     * 本节点提交后运行期刷新结果（0006 5.4：事务已提交的事实不因刷新失败改变，
+     * 刷新失败时 refreshed=false 并携带稳定错误类型）。
+     */
+    private RuntimeRefreshVO runtimeRefresh;
+
+    /**
+     * <p>
+     * 提交后本节点运行期刷新结果。
+     * </p>
+     */
+    @Data
+    public static class RuntimeRefreshVO {
+        /** 本节点是否完成了运行期快照刷新。 */
+        private boolean refreshed;
+        /** 刷新失败的稳定错误类型；无失败时为 null。 */
+        private String lastRefreshError;
+
+        /**
+         * 构建刷新成功结果。
+         *
+         * @return refreshed=true 的结果
+         */
+        public static RuntimeRefreshVO refreshed() {
+            RuntimeRefreshVO vo = new RuntimeRefreshVO();
+            vo.refreshed = true;
+            return vo;
+        }
+
+        /**
+         * 构建刷新失败结果。
+         *
+         * @param lastRefreshError 稳定错误类型
+         * @return refreshed=false 的结果
+         */
+        public static RuntimeRefreshVO failed(String lastRefreshError) {
+            RuntimeRefreshVO vo = new RuntimeRefreshVO();
+            vo.refreshed = false;
+            vo.lastRefreshError = lastRefreshError;
+            return vo;
+        }
+    }
+
+    /**
      * 从。
      *
      * @param source 来源参数

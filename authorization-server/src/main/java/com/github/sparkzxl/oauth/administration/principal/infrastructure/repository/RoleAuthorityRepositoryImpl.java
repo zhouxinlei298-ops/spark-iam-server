@@ -2,6 +2,7 @@ package com.github.sparkzxl.oauth.administration.principal.infrastructure.reposi
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.google.common.collect.Lists;
 import java.util.List;
 import java.util.Map;
@@ -108,6 +109,15 @@ public class RoleAuthorityRepositoryImpl extends ServiceImpl<RoleAuthorityMapper
      */
     @Override
     public boolean saveRoleAuthorityBatch(Long roleId, String menuType, Set<Long> resourceIds, Set<Long> menuIds) {
+        // 0. 保存必须明确菜单类型：为空时范围推导会退化为全类型，直接拒绝（P0-1 同源语义）。
+        ArgumentAssert.notBlank(menuType, "菜单类型不能为空");
+        // 1. 越界防护对照「可授权范围」＝该类型全部菜单及其挂载资源（不是已授权集合）：
+        //    用户勾选当前未授权的新菜单 / 资源是合法操作，必须放行；拒绝的是其他类型或已删除的 ID。
+        MenuTypeScope grantableScope = buildGrantableScope(menuType);
+        ArgumentAssert.isTrue(containsAll(grantableScope.getMenuIds(), menuIds)
+                        && containsAll(grantableScope.getResourceIds(), resourceIds),
+                "授权项已变更，请刷新后重试");
+        // 2. 替换删除范围 = 当前类型「已授权」行（配对限定，避免误删其他类型）。
         RoleMenuResource roleMenuResource = getRoleMenuResourceByMenuType(roleId, menuType);
         List<Long> authorityIdList = Lists.newArrayList();
         if (CollectionUtils.isNotEmpty(roleMenuResource.getMenuIdList())) {
@@ -116,9 +126,12 @@ public class RoleAuthorityRepositoryImpl extends ServiceImpl<RoleAuthorityMapper
         if (CollectionUtils.isNotEmpty(roleMenuResource.getResourceIdList())) {
             authorityIdList.addAll(roleMenuResource.getResourceIdList());
         }
+        // 3. 当前类型没有任何已授权行时不执行删除，避免误删其他类型。
         if (CollectionUtils.isNotEmpty(authorityIdList)) {
             remove(new LambdaQueryWrapper<RoleAuthority>().eq(RoleAuthority::getRoleId, roleId).in(RoleAuthority::getAuthorityId, authorityIdList));
         }
+        // 4. 提交已被越界拒绝保证全部落在可授权范围内；批量写入，避免逐条 insert 的 N 次数据库往返
+        //    （大菜单树下一次保存可达上百行；Service 层事务保证原子性）。
         List<RoleAuthority> roleAuthorityList = Lists.newArrayList();
         if (CollectionUtils.isNotEmpty(resourceIds)) {
             resourceIds.forEach(authorityId -> {
@@ -138,10 +151,48 @@ public class RoleAuthorityRepositoryImpl extends ServiceImpl<RoleAuthorityMapper
                 roleAuthorityList.add(roleAuthority);
             });
         }
-        if (CollectionUtils.isNotEmpty(roleAuthorityList)) {
-            return saveBatch(roleAuthorityList);
+        return CollectionUtils.isEmpty(roleAuthorityList) || saveBatch(roleAuthorityList);
+    }
+
+    /**
+     * 构建「可授权范围」：该菜单类型下的全部菜单 ID 及其挂载的全部按钮 / 接口 ID。
+     *
+     * <p>与 {@link #getRoleMenuResourceByMenuType} 的「已授权范围」不同：保存的越界防护必须对照
+     * 全量可授权集合——用户勾选当前未授权的新菜单 / 资源是合法操作，不能因不在已授权集合里被拒绝。</p>
+     *
+     * @param menuType 菜单类型；为空时不做类型过滤（条件式查询返回全部类型的菜单与资源），
+     *                保存入口已显式拒绝空类型，读路径由调用方保证传入显式类型
+     * @return 可授权范围
+     */
+    private MenuTypeScope buildGrantableScope(String menuType) {
+        List<Menu> menus = menuMapper.selectList(new LambdaQueryWrapper<Menu>()
+                .select(Menu::getId)
+                .eq(StringUtils.isNotEmpty(menuType), Menu::getType, menuType));
+        List<Long> menuIds = menus.stream().map(Menu::getId).filter(java.util.Objects::nonNull).collect(Collectors.toList());
+        List<Long> resourceIds = Lists.newArrayList();
+        if (CollectionUtils.isNotEmpty(menuIds)) {
+            List<Resource> resources = resourceRepository.list(new LambdaQueryWrapper<Resource>()
+                    .select(Resource::getId)
+                    .in(Resource::getMenuId, menuIds));
+            resources.stream().map(Resource::getId).filter(java.util.Objects::nonNull).forEach(resourceIds::add);
         }
-        return true;
+        return new MenuTypeScope(menuIds, resourceIds);
+    }
+
+    /**
+     * 入参为 {@code null} 时视为空集；含范围外元素（含 {@code null} 元素）时判定越界。
+     */
+    private static boolean containsAll(List<Long> scopeIds, Set<Long> requestedIds) {
+        return requestedIds == null || (scopeIds != null && scopeIds.containsAll(requestedIds));
+    }
+
+    /**
+     * 可授权范围，是菜单表按类型派生的只读结果，不承载持久化映射。
+     */
+    @lombok.Value
+    private static class MenuTypeScope {
+        List<Long> menuIds;
+        List<Long> resourceIds;
     }
 
     /**

@@ -2,6 +2,10 @@
 
 > 文档有效性（2026-10-19）：有效操作参考；参数和环境前提在执行前逐项核对。旧轮次的提交、环境与测试状态保留为历史证据，不自动代表当前状态。
 > 当前事实见 [基线核对](../verification/current-document-baseline-20261019.md)，环境门禁见 [验收台账](../deploy/current-environment-acceptance-20261019.md)。
+>
+> **2026-12-09 更新（文件模式当前态）**：用户裁决生产**长期保持文件模式**（`managed.enabled=false`，文件模式为唯一签名源）；本文「文件模式（当前态）」与「一次性迁移为外部挂载文件」两章为当前执行口径。设计权威与触发条件见 [0006 签名密钥引导与收敛计划（pending）](pending/0006-signing-key-bootstrap-and-convergence-plan-20261209.md)，决策记录见 [ADR-0019](../knowledge-base/oauth-server-ddd/adr/0019-signing-key-bootstrap-and-file-mode-retirement.md)；本文与 0006 重复的轮换步骤以本文为唯一执行口径。
+>
+> **2026-12-10 更新（0006 阶段 0 已实施）**：用户确认触发条件满足并下达启动指令，签名密钥引导代码与部署物料 `bootstrap` 配置段已预置（`managed=false` 下引导器不装配、零行为）。后续切换按下方「存量迁移（0006 阶段 1）」与「新环境部署（0006 阶段 3）」执行；本文受管 Key 各章在 managed 启用后生效。
 
 > 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
 
@@ -23,6 +27,85 @@ Active。本文描述 Apollo User Center 受管签名密钥的最小生产闭环
 - `ACTIVE` 私钥参与签名；`RETIRED` 仅输出 public JWK；`PUBLISHED` 与 `REVOKED` 不参与签名或 JWKS 输出。
 - 生命周期状态和 `SIGNING_KEY_STATE_CHANGED` 审计事件在同一数据库事务内提交；生产开启受管 Key 前必须开启安全审计。
 - managed mode 默认关闭。关闭时继续使用 `apollo.authorization-server.signing-key.jwk-set-file` / `jwks.json` 行为。
+
+## 文件模式（当前态）
+
+2026-12-09 用户裁决：生产**长期保持文件模式**——`spark.iam.authorization-server.signing-key.managed.enabled=false`，签名密钥唯一来源是 `jwk-set-file`（当前为 `classpath:json/jwks.json`，或经 `APOLLO_SIGNING_JWK_FILE` 注入的外部挂载文件）。2026-12-10 用户触发 0006 实施后，阶段 0 引导代码与 `bootstrap` 配置段已预置（`managed=false` 下零行为）；后续切换见本文「存量迁移（0006 阶段 1）」与「新环境部署（0006 阶段 3）」。**managed 启用前，本文受管 Key 的 DDL 执行、publish/activate、常规轮换、受控回滚与撤销章节均不适用**，仅作 managed 启用后的执行口径保留。
+
+> **前缀说明**：本文既有正文中的 `apollo.authorization-server.signing-key.*` 是历史写法。按 0006 §1.1，宿主签名密钥配置键实际为 `spark.iam.authorization-server.signing-key.*`（yaml 层级 `spark:` → `iam:` → `authorization-server:`，见 iam-deploy 三环境 `spark-user-iam.yaml`），与 SparkIAM 框架属性 `spark-iam.authorization-server.*` 是两组不同前缀；既有正文的旧前缀待 0006 P0 文档同步阶段统一纠正，执行时以部署物料中的实际键为准。
+
+文件模式长期运维六条（当前生效，逐条强制）：
+
+1. **制品保护**：未迁移前私钥随 jar 分发，构建产物中的 `json/jwks.json` 视为生产敏感物；制品仓库、镜像仓库、构建缓存权限收紧，禁止私钥进入 Git、日志、工单与聊天通道。迁移为外部挂载文件后，从制品删除私钥材料（classpath 文件保留一个发布周期作回滚备份）。
+2. **发版指纹校验**：发布检查单必须记录当前生效 `jwks.json`（classpath 或挂载路径）的 SHA-256 与首键 `kid`；每次发版或替换前逐项核对，防止误替换或构建漂移。可直接执行的核对命令见 [docs/deploy 发布检查单](../deploy/README.md#签名密钥文件模式发布检查单2026-12-09-当前态)。
+3. **轮换口径**：未迁移时轮换只能发版——重新打包（新私钥放 `keys[0]`、旧公钥追加并存于 `keys[1..]`）→ 全量重建实例；禁止只替换部分实例的文件制造跨实例密钥不一致。迁移为外部挂载后改为原子替换挂载文件热轮换，无需发版（见下节）。旧公钥保留到最大 token TTL（建议 2 倍余量），旧私钥视为废弃并按敏感文件流程销毁。
+4. **同环境同镜像**：未迁移时，同一环境所有实例必须使用同一镜像（同一把 key），滚动升级期间禁止更换 key，否则跨实例验签失败。dev / local / prod 三环境各自独立密钥，禁止跨环境复用制品内私钥。
+5. **启动失败不兜底**：文件缺失、首键无私钥参数、JSON 损坏时保持现有 fail-closed 直接启动失败；禁止用程序生成密钥（generated）、临时密钥或自动回退兜底——任何兜底都等价于静默换 key，使已签发 token 与依赖方验签集体失效。
+6. **开关保持关闭**：`spark.iam.authorization-server.signing-key.managed.enabled=false` 保持不变。2026-12-10 0006 阶段 0 后，`bootstrap` 配置段（`source=auto` + `allow-classpath-source=true` + `jwk-file` 占位）已按存量迁移形态预置到 iam-deploy 三环境（含 prod migrated 与 prod 旧前缀段）——`managed=false` 下引导器不装配、该段零行为；发布单仍必须写明「文件模式，未启用受管密钥」，且在阶段 1 无痕切换前禁止把 `managed.enabled` 改为 `true`。local/dev 挂在代码读取的 `spark.iam.authorization-server.signing-key.*` 前缀下，prod 现行文件仍挂在旧顶层 `apollo:` 下（不被读取的遗留段，bootstrap 与迁移版本同形态），已迁移版本见同目录 `spark-user-iam.migrated.yaml`。
+
+## 一次性迁移为外部挂载文件（文件模式内升级）
+
+目标：把私钥从 jar 内 classpath 移到部署方控制的只读挂载文件，**仍保持 `managed.enabled=false`**，不改任何代码、不引入数据库依赖。收益：私钥不再随制品分发；文件分支每次请求重读挂载文件，替换即可热生效，轮换不再必须发版；不需要 `private-key-root` 可写持久目录（只读挂载即可）。本迁移是文件模式内的形态升级，不改变签名密钥本身：迁移前后 `kid`、公钥、已签发 token 全部不变。
+
+### 前置核对
+
+1. 定位当前生效的制品内文件并采集基线：`json/jwks.json`（构建产物为 `authorization-server/target/*/classes/json/jwks.json`，运行 jar 内为 `BOOT-INF/classes/json/jwks.json`），记录其 SHA-256 与首键 `kid`。
+2. 确认目标环境 `jwk-set-file` 当前值为 `classpath:json/jwks.json`（部署配置为 `${APOLLO_SIGNING_JWK_FILE:classpath:json/jwks.json}`，迁移时只注入环境变量，不改配置值）。
+3. 变更单、审批与窗口按「角色与变更窗口」要求执行；每节点预留摘流量手段。
+
+### 迁移步骤（一次性、无痕）
+
+1. **直接复制本服务制品内的 `json/jwks.json` 原文件**到宿主受限目录（或 K8s Secret）：保持 JWK Set 结构（`{"keys":[...]}`、首键含私钥参数），**不重新生成、不拆成单键、不重新序列化**——改变文件形态可能丢失 `use`/`alg` 字段或改变 `kid`，等价于换 key。文件权限 `0400`，属主为运行用户。注意与数据库引导的 `bootstrap.jwk-file`（单键 JWK）是两种格式，迁移时不做任何格式转换。
+2. **双校验**：宿主文件与 jar 内原文件 SHA-256 完全一致；首键 `kid` 与基线一致。任一不一致立即停止，重新复制后再校验。
+3. **目录挂载**：以**目录方式**挂载进容器（K8s Secret/ConfigMap 卷，或 Docker `-v <host-dir>:<container-dir>:ro`）。**禁止单文件 bind mount**：`-v /host/jwks.json:/app/jwks.json` 绑定的是 inode，宿主上替换文件后容器内仍读旧 inode，热替换失效、退化为重启级轮换。挂载只读（`:ro` / `readOnly: true`），并注入环境变量 `APOLLO_SIGNING_JWK_FILE=<容器内目录>/jwks.json`；部署配置已按 `${APOLLO_SIGNING_JWK_FILE:classpath:json/jwks.json}` 支持该覆盖，无需改代码。
+4. **逐节点重启**（本迁移唯一一次重启）：逐节点摘流量 → 重启 → 通过检查点 → 放回流量，再进行下一节点；禁止一次全量重启。因文件内容与 jar 内完全一致，`kid` 与公钥不变。
+5. **每节点检查点**（全部通过才继续下一节点）：启动正常、日志无密钥加载错误；`/.well-known/jwks.json` 首键 `kid` 与迁移前一致、公钥指纹不变；用迁移前签发的 token 调用一次受保护接口仍通过；完整走一次授权码 + PKCE 登录闭环。
+6. **classpath 回滚备份**：jar 内 `json/jwks.json` 保留一个发布周期作回滚，期满后从制品删除私钥材料（见「文件模式（当前态）」第 1 条）。
+
+### 必须避开的坑
+
+- **单文件 bind mount**：一律目录挂载，理由见迁移步骤第 3 条。
+- **K8s Secret/ConfigMap 更新延迟**：kubelet 经 symlink 原子切换，应用每次读可见新内容，但更新有分钟级延迟、不是即时；轮换观察以实际读到的文件内容为准。
+- **只读与权限**：挂载必须 `:ro`，文件 `0400`；确认容器内运行用户 UID/GID 可读，否则启动即 fail-closed。
+- **原子替换**：热替换必须「同目录临时文件 + rename」完成；文件分支每次请求重读，读到半成品会直接 500。
+- **多实例窗口**：共享挂载天然一致；独立挂载逐节点替换时窗口内允许不一致——只要新文件保留旧公钥（双键并存）即可兼容。
+
+### 迁移后热轮换（无需发版）
+
+1. 生成新私钥，组装新 JWK Set：**新私钥放 `keys[0]`，旧公钥原样追加在 `keys[1..]`**（不改动旧键任何字段、不重新序列化）。
+2. **原子替换**挂载目录内的文件（同目录临时文件 + rename，权限 `0400`）。
+3. 逐实例观察下一次签发使用新 `kid`、JWKS 输出新键在前旧键在后；旧 token 在重叠期内仍可验。
+4. 旧 token 全部过期后（最大 TTL 加建议 2 倍余量），再次原子替换移除旧公钥；旧私钥按敏感文件流程销毁并记录。
+
+### 回滚
+
+- 去掉 `APOLLO_SIGNING_JWK_FILE` 环境变量或改回 `classpath:json/jwks.json`（classpath 文件保留期内有效），逐节点重启即回到制品内文件；
+- 迁移不涉及数据库，回滚无密钥变化：`kid`/公钥不变，旧 token 仍可验；
+- 不支持项：单文件 bind mount 形态不支持热替换（退化为重启级轮换），不作为迁移目标形态。
+
+## 存量迁移（0006 阶段 1，无痕切换）
+
+> 执行条件：0006 第 9 节触发条件全部满足（持久 private-key-root、逐实例摘流量能力或业务书面接受停服窗口、`sys_iam_sign_key` 已建且 issuer 未变），且阶段 0 代码已上线并观察一个业务窗口。设计细节见 0006 4.10 与第 9 节阶段 1。
+
+1. 基线采集：JWKS 规范化 JSON 的 SHA-256、首键 kid、一个已签发 token 样本、登录成功率；
+2. 按 4.6 拓扑准备 `private-key-root`（单机本地持久目录 / 多机共享存储 / 多机本地盘 + 分发 / 容器持久卷；容器化先确认卷持久，无卷则不做 managed）；
+3. 逐节点：摘流量 → `managed.enabled=true` 重启（bootstrap.source=auto + allow-classpath-source=true 预置形态）→ 检查点 → 放回；
+4. 每节点检查点（全部通过才继续）：启动日志 `signing-key bootstrap created`（首节点）或 `skipped`（其余）；库内仅一条 ACTIVE；JWKS 规范化 JSON 与基线一致；切换前 token 仍可验、新签发 token kid 与基线一致；完整授权码 + PKCE 登录闭环；
+5. 任一检查点失败 → 该节点改回 `managed=false` 重启（同一把 key，无痕回退）并停止推进，记录证据；
+6. 全量后观察一个业务窗口：登录成功率、401/403 比例、验签失败告警、JWKS 请求成功率无异常；库内 ACTIVE 仍唯一；
+7. **一个发布周期内完成轮换**：管理面 publish 新私钥 → activate（旧键自动 RETIRED，公钥保留）→ JWKS 变为「新 ACTIVE 公钥 + 旧公钥」→ 旧 token 全部过期后 revoke 旧键；
+8. 轮换完成且旧 token 过期后，按 0006 4.10 裁决废止文件模式回退：删除制品内 `json/jwks.json` 私钥材料、置空 `jwk-set-file` 默认值，并在本 runbook 与发布清单登记「文件模式回退已废止」。废止前必须确认所有环境已迁移。
+
+## 新环境部署（0006 阶段 3）
+
+> 适用：全新环境（无历史 token）。设计细节见 0006 4.11 与 4.12。
+
+1. 生成环境专属私钥（RSA 2048+ 或 EC P-256），kid 建议 `iam-<env>-rs256-<yyyyMM>`，use sig；单键私有 JWK 文件由密钥管理系统注入（`APOLLO_SIGNING_BOOTSTRAP_JWK_FILE`），权限 0400 只读挂载；**禁止开启 `allow-classpath-source`**（防止复用制品内私钥造成跨环境 token 互验）；
+2. 配置：`managed.enabled=true`、`bootstrap.source=jwk-file`、`bootstrap.jwk-file=<绝对路径>`、`allow-classpath-source=false`（默认）；
+3. 单副本启动并验证：日志 `bootstrap created`；库内一行 ACTIVE；JWKS 首键 kid 等于该环境 kid；现场签发并验签一次；确认公钥与存量环境不同；
+4. 无法预置材料时改用 `bootstrap.source=generated`（程序生成），前提是 private-key-root 为持久卷且多副本共享；合规要求 HSM/KMS 的环境禁用 generated；
+5. 滚动其余副本（引导自动 SKIPPED）；引导成功后从部署清单移除引导文件引用（副本留在 KMS）；
+6. 进入常规运维：后续轮换全部走管理面 publish → activate → revoke。
 
 ## 角色与变更窗口
 
@@ -116,7 +199,7 @@ managed mode 启动是 fail-closed：缺少 root、没有 `ACTIVE`、文件缺�
 3. 平台管理员执行发布，得到 `PUBLISHED` 元数据。响应和工单只记录元数据，不记录私钥。
 4. 应用运维确认新文件已进入所有节点的受限根目录，且没有孤立的旧临时文件。
 5. 在低流量窗口执行激活。事务内旧 `ACTIVE` 被条件更新为 `RETIRED`，新 Key 被条件更新为 `ACTIVE`，并写入两条状态审计事件。
-6. 立即执行本节点的多节点刷新编排。当前实现不会把数据库变更自动传播到其他节点；在专门的刷新通知实现前，需要封锁授权服务器公网流量或使用维护窗口，完成所有节点重启 / 刷新后再放行。
+6. 立即执行本节点的多节点刷新编排。管理请求所在节点已由 afterCommit 自动刷新（失败见响应体 runtimeRefresh 字段）；其余节点通过 `POST /admin/platform/signing-keys/runtime-refresh` 逐节点手动收敛，或开启定时收敛器（`refresh.enabled=true`）等待下一个轮询周期自动收敛。收敛器未开启且无法逐节点调用时，仍需封锁授权服务器公网流量或使用维护窗口，完成所有节点刷新后再放行。
 7. 验证每个节点 JWKS：新 `ACTIVE` public JWK 排在首位，旧 `RETIRED` Key 仍暴露 public JWK，`PUBLISHED` / `REVOKED` 不暴露。
 8. 验证新 token 使用新 `kid` 签发，旧 token 在重叠期内仍可验签。
 9. 保留 `RETIRED` 私钥文件直到 Token、ID Token 和业务验签重叠期结束；不要在轮换完成当天删除。
@@ -165,11 +248,11 @@ managed mode 启动是 fail-closed：缺少 root、没有 `ACTIVE`、文件缺�
 | 启动 / 刷新失败：digest mismatch | 恢复原文件，不允许修改数据库摘要迁就当前文件 |
 | 启动 / 刷新失败：metadata mismatch | 核对 `kid`、`kty`、`alg` 和私有性；必要时在审批后撤销错误 `PUBLISHED` Key 并重新发布新 `kid` |
 | 启动 / 刷新失败：classpath / 相对路径 / 越界 | 修正为受限根目录内绝对路径；这可能是数据或配置被误改的安全事件 |
-| after-commit refresh failure | 数据库状态已提交，运行时保留最后一次有效快照并记录稳定错误类型；立即封锁签发流量，确认 DB 终态与全节点文件后统一重启 / 刷新 |
+| after-commit refresh failure | 数据库状态已提交，管理请求仍返回 200；响应体 `runtimeRefresh.refreshed=false` 并携带稳定错误类型，运行时保留最后一次有效快照（0006 第 5.4 节收口）。处理：对本节点调用 runtime-refresh 或等定时收敛重试；全节点失败时封锁签发流量，确认 DB 终态与全节点文件后统一重启 / 刷新 |
 
-after-commit 刷新失败不是可重试的普通请求错误：激活请求重放会因目标已变为 `ACTIVE` 或版本变化被拒绝。处理目标是让所有节点加载同一已提交状态；如需反向状态，必须走受控回滚流程。
+after-commit 刷新失败不改变业务结果（0006 第 5.4 节裁决 B：管理请求返回 200，失败细节在响应体 `runtimeRefresh` 字段）：激活请求重放会因目标已变为 `ACTIVE` 或版本变化被拒绝。处理目标是让所有节点加载同一已提交状态——对本节点调用 `runtime-refresh`、依赖定时收敛器重试，或统一重启 / 刷新；如需反向状态，必须走受控回滚流程。
 
-当前没有专门的跨节点刷新 API、指标或健康端点。节点是否已刷新只能通过重启编排、JWKS / 签名验证和运维日志确认；补齐观测能力前，不能假设数据库状态即时生效。
+2026-12-10 0006 P1 交付后：新增手动收敛端点 `POST /admin/platform/signing-keys/runtime-refresh`（platform:admin，返回 refreshed/activeKid/keyCount/lastRefreshError，managed=false 返回 refreshed=false 而非 500），以及可选的定时收敛器 `spark.iam.authorization-server.signing-key.refresh.enabled=true`（默认关闭；开启后每 interval-millis 比较库内变更令牌，令牌变化时刷新本节点快照，失败保留旧快照并在下一轮重试）。收敛器灰度开启前，节点是否已刷新仍只能通过 runtime-refresh 调用、重启编排、JWKS / 签名验证和运维日志确认；不能假设数据库状态即时生效。
 
 ## 孤立私钥文件处理
 

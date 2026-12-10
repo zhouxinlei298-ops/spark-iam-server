@@ -61,6 +61,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ApplicationClientFlowProvisioner tenantAuthenticationFlowProvisioner;
     private final ApplicationClientAdmissionValidator applicationClientAdmissionValidator;
     private final CurrentTenantProvider currentTenantProvider;
+    private final ApplicationClientSecretMirrorService secretMirrorService;
 
     /**
      * 分页条件查询
@@ -78,7 +79,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         QueryWrapper<Application> queryWrapper = new QueryWrapper<>(application);
         buildPageQueryWrapper(application, queryWrapper);
         Page<Application> applicationPage = applicationRepository.page(page, queryWrapper);
-        return enhancePageResult(convertApplicationVoPage(applicationPage));
+        return stripPageSecrets(convertApplicationVoPage(applicationPage));
     }
 
     /**
@@ -124,9 +125,10 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @author zhouxinlei
      * @since 2023-05-05
      */
-    private Page<ApplicationVO> enhancePageResult(Page<ApplicationVO> applicationVoPage) {
-        applicationVoPage.getRecords().forEach(applicationVO -> {
-        });
+    private Page<ApplicationVO> stripPageSecrets(Page<ApplicationVO> applicationVoPage) {
+        // 分页与列表不下发密钥（ADR-0018，2026-12-09 用户裁决）：列表场景的密钥只能通过附件下载获取，
+        // 因此既不回显，也不再为列表去查哈希行。
+        stripSecrets(applicationVoPage.getRecords());
         return applicationVoPage;
     }
 
@@ -158,7 +160,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         buildListQueryWrapper(application, queryWrapper);
         List<Application> applicationList = applicationRepository.list(queryWrapper.last(QueryLimiter.listLimitSql()));
         List<ApplicationVO> applicationVoList = convertApplicationVoList(applicationList);
-        return enhanceListResult(applicationVoList);
+        return stripListSecrets(applicationVoList);
     }
 
     /**
@@ -209,17 +211,29 @@ public class ApplicationServiceImpl implements ApplicationService {
     }
 
     /**
-     * 集合,增强返回参数追加
+     * 集合,剥离密钥字段
      *
      * @param applicationVoList 应用VO列表
      * @return List<Application>
      * @author zhouxinlei
      * @since 2023-05-05
      */
-    private List<ApplicationVO> enhanceListResult(List<ApplicationVO> applicationVoList) {
-        applicationVoList.forEach(applicationVO -> {
-        });
+    private List<ApplicationVO> stripListSecrets(List<ApplicationVO> applicationVoList) {
+        // 与分页同一出口规则：列表不下发密钥，密钥只能通过附件下载获取。
+        stripSecrets(applicationVoList);
         return applicationVoList;
+    }
+
+    private void stripSecrets(List<ApplicationVO> views) {
+        if (views == null) {
+            return;
+        }
+        for (ApplicationVO view : views) {
+            if (view != null) {
+                // 视图上该字段为空即不序列化：分页与列表的响应里不会再出现 appSecret。
+                view.setAppSecret(null);
+            }
+        }
     }
 
     /**
@@ -268,6 +282,9 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2023-05-05
      */
     private ApplicationVO enhanceResult(ApplicationVO applicationVO) {
+        // 读时门控（ADR-0018）：详情的 appSecret 必须是当前有效密钥的明文，与哈希行不一致（轮换后脱节）时不下发。
+        // 详情与附件下载是仅有的两个明文出口；分页与列表不下发密钥。
+        secretMirrorService.applyDisplayGate(Collections.singletonList(applicationVO));
         return applicationVO;
     }
 
@@ -435,7 +452,6 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public boolean updateById(ApplicationUpdateDTO applicationUpdateDto) {
         updateCheck(applicationUpdateDto);
-        applicationUpdateDto.setStatus(Boolean.TRUE);
         Application application = convertUpdateApplicationModel(applicationUpdateDto);
         return applicationRepository.updateById(application);
     }

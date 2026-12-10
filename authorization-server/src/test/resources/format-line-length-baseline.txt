@@ -402,3 +402,4 @@ authorization-server/com/github/sparkzxl/oauth/iam/authorization/interfaces/Auth
 authorization-server/com/github/sparkzxl/oauth/administration/principal/application/service/ExtendedAttributeServiceImpl.java
 authorization-server/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/TenantBootstrapTemplate.java
 authorization-server/com/github/sparkzxl/oauth/administration/principal/infrastructure/repository/TenantBootstrapTemplateRepositoryImpl.java
+authorization-server/com/github/sparkzxl/oauth/iam/authorization/infrastructure/job/SigningKeyRefreshScheduler.java

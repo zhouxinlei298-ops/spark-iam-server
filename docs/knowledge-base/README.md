@@ -15,6 +15,7 @@
 | 安全机制（本次整改） | [安全机制说明](iam-security-mechanisms-20261110.md) | 管理面受众、租户头信任、功能级授权、退出意图、退出确认版本、BFF 流程、路径迁移、存储 SPI 的问题/运作/代码链路 |
 | OAuth 响应契约机制 | [OAuth 响应契约实现机制](oauth-response-contract-mechanism.md) | path 契约、三层 Servlet 边界、SPI 失败翻译、唯一渲染与写出 |
 | 可编辑架构图 | [图表目录](../diagrams/README.md) | 全仓库统一图表目录：DDD 模块边界、授权与 BFF 交互等 draw.io 源文件 |
+| 应用客户端密钥机制 | [应用客户端密钥机制](application-client-secret-mechanism.md) | 生成/轮换/吊销/到期整理、`{sha256}` 算法与状态机、认证侧 `clientSecretHashes` 消费、明文镜像读时门控 |
 | 架构决策 | [ADR](oauth-server-ddd/adr/) | 已作出的架构取舍、约束和适用条件 |
 
 知识库只保留经过验证的模块边界、协议约束、设计原因、流程图和长期维护规则。已完成的阶段路线、切换材料与临时交付记录已移除；Git 历史仍保留其可追溯性。

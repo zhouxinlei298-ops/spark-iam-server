@@ -55,6 +55,8 @@
 | [public-registration-security-01…05](public-registration-security-01-trust-boundaries.drawio)（02 注册流程 / 03 重置流程 / 04 状态迁移 / 05 防御恢复，同名前缀五张） | 公开注册安全图册：信任边界、注册/重置交互、状态迁移、防御与故障恢复；配套 [047 图册 README](../architecture/public-registration-security/README.md) |
 | [otel-standard-access-flow-20261125](otel-standard-access-flow-20261125.drawio) | 两页：**第 1 页** OTel 标准接入四阶段（部署期装 agent → 启动期读 `OTEL_*` 选三态 → 请求期产生 `trace_id` → 导出期 OTLP → Collector → OAP/Zipkin）；**第 2 页** 上下文传播与边界（异步线程、RPC 分工、网关/下游/SLS 边界、落地顺序） |
 
+| [client-secret-rotation-flow](client-secret-rotation-flow.drawio) | 两页：**第 1 页** 应用客户端密钥轮换与认证（管理面改状态与哈希，协议面按有效哈希行认证）；**第 2 页** 密钥状态机 ACTIVE → RETIRING → REVOKED 与轮换回滚。正文 [应用客户端密钥机制](../knowledge-base/application-client-secret-mechanism.md) |
+
 ## 设计对比
 
 | 图表 | 内容 |

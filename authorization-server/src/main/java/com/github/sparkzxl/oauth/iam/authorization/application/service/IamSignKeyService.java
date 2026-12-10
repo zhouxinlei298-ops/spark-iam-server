@@ -4,6 +4,7 @@ import java.util.List;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyLifecycleCommand;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyLifecycleVO;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyPublishCommand;
+import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyRuntimeRefreshVO;
 
 /**
  * <p>
@@ -76,4 +77,14 @@ public interface IamSignKeyService {
      * @return 不含私钥、文件路径和摘要的元数据列表
      */
     List<IamSignKeyLifecycleVO> list();
+
+    /**
+     * 手动刷新本节点运行期签名密钥快照（0006 第 5.3 节）。
+     *
+     * <p>无状态变更、不写审计；{@code managed=false}（provider 缺席）或刷新失败时返回
+     * {@code refreshed=false} 而非抛出异常。刷新实现先完整校验再原子替换，失败保留旧快照。</p>
+     *
+     * @return 收敛结果（refreshed/activeKid/keyCount/lastRefreshError），不含密钥材料
+     */
+    IamSignKeyRuntimeRefreshVO runtimeRefresh();
 }

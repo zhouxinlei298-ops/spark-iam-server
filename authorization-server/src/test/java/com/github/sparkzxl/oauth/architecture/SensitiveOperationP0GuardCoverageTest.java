@@ -177,7 +177,9 @@ class SensitiveOperationP0GuardCoverageTest {
         ApplicationVO vo = new ApplicationVO();
         org.springframework.test.util.ReflectionTestUtils.setField(vo, "appId", "app-9");
         when(applicationService.getById(anyLong())).thenReturn(vo);
-        ApplicationController controller = new ApplicationController(applicationService, guard);
+        ApplicationController controller = new ApplicationController(applicationService,
+                mock(com.github.sparkzxl.oauth.administration.oauth.application.service.ApplicationClientSecretService.class),
+                guard);
         SensitiveOperationException exception = assertThrows(SensitiveOperationException.class,
                 () -> controller.deleteById(5L));
         assertEquals("SENSITIVE_OPERATION_REQUIRED",

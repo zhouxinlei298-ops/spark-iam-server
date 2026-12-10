@@ -1,9 +1,6 @@
 feign:
   httpclient:
     enabled: false
-  seata:
-    # 兼容旧部署物料；Seata 已停止支持，禁止通过该键重新启用。
-    enabled: ${seata.enabled:false}
   okhttp:
     enabled: true
     #支持压缩的mime types
@@ -14,7 +11,3 @@ feign:
       min-request-size: 2048
     response:  # 响应压缩
       enabled: true
-  interceptor:
-    header-list:
-      - Authorization
-      - zone

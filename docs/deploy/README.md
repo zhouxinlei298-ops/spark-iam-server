@@ -21,6 +21,7 @@
 | 接 Administration SDK（Dubbo/HTTP）前后核对宿主运行时前提 | [Administration SDK 运行时契约](administration-sdk-runtime-contract.md) |
 | 为敏感操作 MFA 二次验证（enforce-only）发布做前后端同批、配置、覆盖率与验收核对 | [敏感操作 MFA 发布核对单](sensitive-operation-stepup-release-checklist-20261031.md) |
 | 查看用户分页 RBAC 查询与返回的 SDK 调用方式 | [用户分页 RBAC 查询与返回 SDK 指南](../guides/administration-user-page-rbac-sdk.md) |
+| 发布 spark-iam-server 前核对签名密钥文件模式四项（jwks SHA-256、首键 kid、managed=false、未启用受管密钥） | [签名密钥文件模式发布检查单](#签名密钥文件模式发布检查单2026-12-10-阶段-0-后) |
 
 ## 环境与状态速查
 
@@ -29,7 +30,7 @@
 | 开发 `apollo-dev` | `998b79c4-8597-47ac-851b-b459f2428ad6` | 已发布（`55dace41…`；2026-10-15 用户确认开发环境已再次发布） | 0020–0038 已执行；摘要已对齐；后续实际版本按环境只读核对 | **已发布并验证**（2026-10-15 用户确认；历史验证：BFF Redis 会话存储漏存 OIDC nonce 的缺陷修复后重建发布，登录成功，见发布文档 §2.8）；**2026-11-04** 051 敏感操作 MFA 前后端同批已发布（发布后验收待回填，见 [051 核对单 §7.5](sensitive-operation-stepup-release-checklist-20261031.md#75-dev-发布记录)） |
 | 测试 `apollo-test` | `0bf9ceab-b2aa-430e-9a47-9583adc27998` | 已发布（`b76c3b95…`） | 已按执行清单执行（含 `0039` 摘要对齐，**待只读复核**） | **已发布（含 BFF nonce 修复）**；登录验收与发布后终态核对待回填 |
 | 本地 `local` | `998b79c4…`（127.0.0.1） | 2026-10-11 完整候选 `apollo-user-iam.yaml` 已同步本机 Nacos | 0052 已同步本地演练环境 | **2026-10-11 已完成 `local` 激活演练**（落点三分支、受控异常页、Passkey 注册、协议错误状态码；证据见[多前端落点计划](../implementation-plans/028-multi-frontend-landing-and-deployment-contract-plan-20261010.md) §13）。本机结论不替代目标环境验收 |
-| 生产 | 待确认 | 未变更 | 未执行 | 未发版 |
+| 生产 | 待确认 | 已发布（含 OSS Nacos 快照；2026-12-10 用户确认，版本/证据待回填） | 已执行（含 OSS 相关表；2026-12-10 用户确认，留证待补录） | 已发版（release-20261115，含 OSS；2026-12-10 确认） |
 
 > **2026-10-12 说明**：上表 SQL 列为旧回填值。用户报告开发/测试环境的实际执行进度为 **`0045`**（`0046`–`0052` 待执行，
 > `0049` 为本地一次性脚本不重放），
@@ -49,6 +50,17 @@
 2. 发布单必须包含：发布物清单（构件提交 + 脚本 SHA-256 + 配置差异）、注意事项、分阶段实施步骤、验收标准、回滚方案、角色签字。
 3. 发布完成后回填状态到本 README 的「环境与状态速查」，并把一次性证据归档到 [../implementation-plans/](../implementation-plans/) 的证据文档中。
 4. 文档中不得出现未取证即宣称「已完成/已验收」的表述；未验证项须显式标注。
+
+## 签名密钥文件模式发布检查单（2026-12-10 阶段 0 后）
+
+每次发布 spark-iam-server（含仅改配置、仅换镜像的发布）前逐项核对并留证。当前生产为**文件模式**（`managed.enabled=false`，文件模式为唯一签名源）。2026-12-10 0006 阶段 0 已预置引导代码与部署物料 `bootstrap` 配置段（`managed=false` 下零行为）；四项全部通过才可发布，任一不符立即停止并按 [003 runbook](../implementation-plans/003-spark-iam-productization-kt1-signing-key-runbook-20260815.md)「文件模式（当前态）」处理。设计依据见 [pending/0006](../implementation-plans/pending/0006-signing-key-bootstrap-and-convergence-plan-20261209.md) 第 9 节。
+
+- [ ] **1. jwks.json SHA-256 与基线一致**：对本次制品内 `json/jwks.json`（或已迁移的外部挂载文件）执行 `shasum -a 256 json/jwks.json`，结果与发布单登记基线一致；不一致即构建漂移或误替换，禁止发布。
+- [ ] **2. 首键 kid 与基线一致且含私钥**：`jq -r '.keys[0].kid' json/jwks.json` 与基线一致；`jq -r '.keys[0].d != null' json/jwks.json` 输出 `true`（文件模式要求首键为活动签名私钥，缺 `d` 启动即失败）。
+- [ ] **3. managed.enabled=false**：目标环境 Nacos 配置 `spark.iam.authorization-server.signing-key.managed.enabled` 为 `false`（grep 配置导出确证）；任何环境不得在本次发布中改为 `true`。
+- [ ] **4. 未启用受管密钥**：目标环境 `managed.enabled` 仍为 `false`（第 3 项已核），且 `bootstrap.source` 保持 `auto` 预置形态、`bootstrap.jwk-file` 为空占位；阶段 1 无痕切换的发布单另行编制（须含 `managed.enabled=true` 与检查点记录），不在本检查单范围内。
+
+留证：把四项命令输出（摘要、kid、配置行、grep 结果）贴入发布单对应小节。
 
 ## 部署契约与多前端落点
 

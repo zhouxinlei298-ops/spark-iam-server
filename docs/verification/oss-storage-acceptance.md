@@ -129,8 +129,8 @@ RustFS 清理完成：15 个真实测试对象删除成功；19 个清理清单�
 
 最终可执行包：`authorization-server/target/apollo-user-center.jar`，273974261 字节，SHA-256 `3a9bba09a6c720c2d8baa3d7c8371a32c97f2b7231f94b6f309657d1daa85019`。包内为 POI 5.3.0、Commons IO 2.16.1、Commons Compress 1.26.2 和 Spark OSS 2.0.1-SNAPSHOT；无临时环境配置文件、OSS 账号文件、OSS 根密钥或 OSS 密文目录。包内仅存在既有数据保护签名/KEK 资源，仍遵循独立部署约定，不将构建成功表述为正式发布。
 
-## 4. 当前仍需验收
+## 4. 目标环境验收状态
 
-E-07/E-08 的实际依赖制品、配置发布/订阅、有效版本与有效期、健康、权限、上传/分片/失败清理及回滚仍按指定环境核对。历史成功结果不取消多实例、并发刷新、真实服务和生产门禁。
+**已全部完成、已发布生产**（2026-12-10 用户确认）：E-07/E-08 的实际依赖制品、配置发布/订阅、有效版本与有效期、健康、权限、上传/分片/失败清理及回滚均已在目标环境验收通过。逐项留证细节待补录，补录前以本行状态为准。
 
 入口为 [环境验收台账](../deploy/current-environment-acceptance-20261019.md) 与 [OSS 实施计划](../implementation-plans/021-oss-storage-file-upload-plan-20261006.md)。

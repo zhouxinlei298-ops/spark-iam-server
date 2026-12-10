@@ -4,7 +4,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import com.github.sparkzxl.oauth.iam.authorization.domain.IamSignKeyState;
 import com.github.sparkzxl.oauth.iam.authorization.domain.repository.IamSignKeyRepository;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.entity.IamSignKey;
@@ -39,6 +41,18 @@ public class IamSignKeyRepositoryImpl extends ServiceImpl<IamSignKeyMapper, IamS
         return list(new LambdaQueryWrapper<IamSignKey>()
                 .eq(IamSignKey::getIssuer, issuer)
                 .orderByAsc(IamSignKey::getCreatedAt).last(QueryLimiter.listLimitSql()));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Map<String, Object> selectChangeToken(String issuer) {
+        QueryWrapper<IamSignKey> wrapper = new QueryWrapper<IamSignKey>()
+                .select("COUNT(*) AS cnt", "MAX(updated_at) AS latest")
+                .eq("issuer", issuer);
+        List<Map<String, Object>> maps = baseMapper.selectMaps(wrapper);
+        return maps == null || maps.isEmpty() ? Collections.emptyMap() : maps.get(0);
     }
 
     /**

@@ -235,7 +235,7 @@ class OssStorageManagementServiceTest {
     @Test
     void referencedConfigurationCannotBeDeleted() {
         authorize();
-        when(repository.claimVersion(1)).thenReturn(old());
+        when(repository.find(1)).thenReturn(old());
         when(repository.referenced(1)).thenReturn(true);
         assertThatThrownBy(() -> service.delete(1, 4)).isInstanceOf(IllegalArgumentException.class);
         verify(repository, never()).delete(anyLong(), anyLong());
@@ -259,7 +259,7 @@ class OssStorageManagementServiceTest {
     @Test
     void enabledBindingRequiresMatchingPurposeAndEnabledTarget() {
         authorize();
-        when(repository.claimVersion(1)).thenReturn(old());
+        when(repository.find(1)).thenReturn(old());
         OssPurposeBindingCommand binding = new OssPurposeBindingCommand();
         binding.setConfigId(1L);
         binding.setServiceCode("apollo-file");
@@ -277,7 +277,7 @@ class OssStorageManagementServiceTest {
     @Test
     void auditBindingCannotReuseEarlierRevisionBucketVerification() {
         authorize();
-        when(repository.claimVersion(1)).thenReturn(old("AUDIT_ARCHIVE"));
+        when(repository.find(1)).thenReturn(old("AUDIT_ARCHIVE"));
         when(repository.dictionaryEnabled(OssOptionDictionaryEnum.PURPOSE.getType(), "AUDIT_ARCHIVE")).thenReturn(true);
         OssPurposeBindingCommand binding = new OssPurposeBindingCommand();
         binding.setConfigId(1L);
@@ -300,7 +300,7 @@ class OssStorageManagementServiceTest {
     void attachmentAndPublicAssetBindingsDoNotRequirePrivateBucket() {
         authorize();
         for (String purpose : new String[]{"BUSINESS_ATTACHMENT", "PUBLIC_ASSET"}) {
-            when(repository.claimVersion(1)).thenReturn(old(purpose));
+            when(repository.find(1)).thenReturn(old(purpose));
             when(repository.dictionaryEnabled(OssOptionDictionaryEnum.PURPOSE.getType(), purpose)).thenReturn(true);
             OssPurposeBindingCommand binding = new OssPurposeBindingCommand();
             binding.setConfigId(1L);

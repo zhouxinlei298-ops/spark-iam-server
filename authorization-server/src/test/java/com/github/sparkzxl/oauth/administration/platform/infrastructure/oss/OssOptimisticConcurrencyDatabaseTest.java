@@ -82,9 +82,9 @@ class OssOptimisticConcurrencyDatabaseTest {
             return null;
         });
         assertThat(scalar("SELECT version FROM sys_oss_storage_config WHERE id=1")).isEqualTo(4);
-        tx.execute(status -> { repository.claimVersion(1); repository.delete(1,4); status.setRollbackOnly(); return null; });
+        tx.execute(status -> { repository.delete(1,4); status.setRollbackOnly(); return null; });
         assertThat(scalar("SELECT version FROM sys_oss_storage_config WHERE id=1")).isEqualTo(4);
-        tx.execute(status -> { repository.claimVersion(1); repository.delete(1,4); return null; });
+        tx.execute(status -> { repository.delete(1,4); return null; });
         assertThat(scalar("SELECT COUNT(*) FROM sys_oss_storage_config")).isZero();
     }
 

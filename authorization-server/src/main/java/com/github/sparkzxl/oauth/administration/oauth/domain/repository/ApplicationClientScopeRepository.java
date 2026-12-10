@@ -49,6 +49,16 @@ public interface ApplicationClientScopeRepository extends IService<ApplicationCl
     void removeByAppId(String appId);
 
     /**
+     * 失效单条关联写入后的协议查询缓存。
+     *
+     * <p>UI 的单条保存、更新和删除也会改变同意策略；写库成功后必须立即失效，
+     * 失效失败不得静默吞掉，避免运行时继续消费旧授权策略。</p>
+     *
+     * @param appId 应用标识
+     */
+    void evictProtocolCacheByAppId(String appId);
+
+    /**
      * 查询Distinct作用域编码列表（按租户ID）。
      *
      * @param tenantId 租户ID

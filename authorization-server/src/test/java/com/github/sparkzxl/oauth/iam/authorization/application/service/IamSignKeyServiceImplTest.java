@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyLifecycleCommand;
+import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyLifecycleVO;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyPublishCommand;
 import com.github.sparkzxl.oauth.iam.authorization.domain.IamSignKeyState;
 import com.github.sparkzxl.oauth.iam.authorization.domain.repository.IamSignKeyRepository;
@@ -27,6 +28,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -90,20 +92,26 @@ class IamSignKeyServiceImplTest {
 
         TransactionSynchronizationManager.initSynchronization();
         try {
-            service(repository, mock(IamAuditEventPublisher.class), runtime)
+            IamSignKeyLifecycleVO vo = service(repository, mock(IamAuditEventPublisher.class), runtime)
                     .publish(publish("refreshed", key.toJSONString(), "KEY_PUBLISHED"), "actor-1", "corr-1");
             verifyNoInteractions(runtime);
             for (TransactionSynchronization synchronization : TransactionSynchronizationManager.getSynchronizations()) {
                 synchronization.afterCommit();
             }
             verify(runtime).refresh();
+            assertNotNull(vo.getRuntimeRefresh());
+            assertTrue(vo.getRuntimeRefresh().isRefreshed());
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }
     }
 
+    /**
+     * 0006 第 5.4 节裁决 B：提交后刷新失败不改变业务结果（事务已提交），管理请求正常返回，
+     * 失败以稳定错误类型写入响应体 runtimeRefresh 字段；定时收敛兜底本节点失败。
+     */
     @Test
-    void refreshFailureAfterCommitIsNotSwallowed() {
+    void refreshFailureAfterCommitIsContainedInRuntimeRefreshField() {
         IamSignKeyRepository repository = mock(IamSignKeyRepository.class);
         when(repository.getById(9L)).thenReturn(key(9L, "candidate", IamSignKeyState.PUBLISHED, 0));
         when(repository.findActive(anyString(), anyString())).thenReturn(null);
@@ -113,11 +121,15 @@ class IamSignKeyServiceImplTest {
 
         TransactionSynchronizationManager.initSynchronization();
         try {
-            service(repository, mock(IamAuditEventPublisher.class), runtime)
+            IamSignKeyLifecycleVO vo = service(repository, mock(IamAuditEventPublisher.class), runtime)
                     .activate(9L, lifecycle(0, "KEY_ROTATION"), null, null);
+            assertEquals("ACTIVE", vo.getState());
             for (TransactionSynchronization synchronization : TransactionSynchronizationManager.getSynchronizations()) {
-                assertThrows(IllegalStateException.class, synchronization::afterCommit);
+                synchronization.afterCommit();
             }
+            assertNotNull(vo.getRuntimeRefresh());
+            assertFalse(vo.getRuntimeRefresh().isRefreshed());
+            assertEquals("IllegalStateException", vo.getRuntimeRefresh().getLastRefreshError());
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }
