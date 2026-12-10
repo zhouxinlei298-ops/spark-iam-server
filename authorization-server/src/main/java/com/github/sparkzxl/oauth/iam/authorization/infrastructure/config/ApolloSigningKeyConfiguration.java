@@ -18,6 +18,9 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import com.github.sparkzxl.core.spring.SpringContextUtils;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.ApplicationContextAware;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ResourceLoader;
@@ -45,7 +48,26 @@ import org.springframework.core.io.ResourceLoader;
  */
 @Configuration
 @ConditionalOnProperty(prefix = "spark-iam", name = "enabled", havingValue = "true")
-public class ApolloSigningKeyConfiguration {
+public class ApolloSigningKeyConfiguration implements ApplicationContextAware {
+
+    /**
+     * 提前绑定框架静态上下文。
+     *
+     * <p>数据库托管分支的引导在容器 refresh 中段产生写库副作用（0006 P0 装配期权衡），
+     * sparkzxl-mybatis 的 MetaDataHandler 会在 insert 填充期经 {@link SpringContextUtils}
+     * 懒取 UidGenerator；该静态上下文通常由自身 bean 回调延迟注入，早于本工厂时会导致
+     * 引导期 insert 抛 NullPointerException。Aware 回调先于工厂方法执行，此处幂等预绑定。</p>
+     *
+     * @param applicationContext 当前应用上下文
+     */
+    @Override
+    public void setApplicationContext(ApplicationContext applicationContext) {
+        // SpringContextUtils 的 setter 为实例方法（Aware 持有器）；静态字段一经绑定不再变更，此处幂等预绑定
+        if (SpringContextUtils.getApplicationContext() == null) {
+            new SpringContextUtils().setApplicationContext(applicationContext);
+        }
+    }
+
 
     /**
      * 非数据库托管模式下的文件密钥提供器。
