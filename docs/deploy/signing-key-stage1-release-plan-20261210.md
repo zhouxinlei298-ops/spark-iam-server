@@ -1,6 +1,8 @@
 # 发布单：签名密钥阶段 1 无痕切换（0006 阶段 1，managed 启用）
 
 > 状态：**预案，未执行**（2026-12-10 编制）。执行前提见 §2 前置确认；任一检查点失败即回滚（§8）。
+>
+> **dev 演练记录（2026-12-10）**：dev 已按本单完成切换——`sys_iam_sign_key` 出现 ACTIVE 行、登录闭环成功（授权码 + PKCE 签发正常，即引导与 DB 分支签名链路生效）；容器内挂载已确认。dev 操作环境无 kubectl 权限，Pod 日志与 Pod 重建持久性验证未现场采集：库行留证待补 SELECT 输出，持久性验证顺延至 dev 下次重启观察（预期 `bootstrap skipped`）。生产执行仍按本单全量留证。
 > 设计依据：[0006 签名密钥引导与收敛计划](../implementation-plans/pending/0006-signing-key-bootstrap-and-convergence-plan-20261209.md)第 9 节阶段 1 与 4.10；运维口径：[003 runbook「存量迁移（0006 阶段 1）」](../implementation-plans/003-spark-iam-productization-kt1-signing-key-runbook-20260815.md)。
 > 发布物提交：spark-iam-server `8cf6874`（阶段 0）、`4711f8b`（P1）、`2f81fa3`（集成修复）、`40f3749`（文档）。
 
