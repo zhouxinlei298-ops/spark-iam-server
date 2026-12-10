@@ -3,6 +3,7 @@ package com.github.sparkzxl.oauth.iam.authorization.domain.repository;
 import com.baomidou.mybatisplus.extension.service.IService;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import com.github.sparkzxl.oauth.iam.authorization.domain.IamSignKeyState;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.entity.IamSignKey;
 
@@ -32,6 +33,17 @@ public interface IamSignKeyRepository extends IService<IamSignKey> {
      * @return 受限的管理展示列表
      */
     List<IamSignKey> listForManagementByIssuer(String issuer);
+
+    /**
+     * 查询指定发行方的变更令牌（行数 + 最近更新时间），用于多节点运行期收敛的廉价短路。
+     *
+     * <p>SQL 仅使用 COUNT/MAX 聚合（MySQL/PostgreSQL 通用），不读取密钥材料；
+     * 令牌不变时收敛器整轮跳过，避免周期性读取私钥文件。</p>
+     *
+     * @param issuer IAM 发行方标识
+     * @return 含 {@code cnt} 与 {@code latest} 的聚合结果；无数据时 cnt=0
+     */
+    Map<String, Object> selectChangeToken(String issuer);
 
     /**
      * 查询指定发行方和算法当前的唯一 ACTIVE 签名密钥。

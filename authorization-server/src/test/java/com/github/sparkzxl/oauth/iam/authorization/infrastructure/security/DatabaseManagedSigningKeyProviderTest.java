@@ -20,6 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.mockito.Mockito;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -59,6 +62,65 @@ class DatabaseManagedSigningKeyProviderTest {
         assertThrows(IllegalStateException.class, provider::refresh);
         assertEquals("active", provider.loadJwkSet().keys().get(0).keyId());
         assertEquals("IllegalStateException", provider.lastRefreshError());
+    }
+
+    /**
+     * 并发压测（0006 第 8 节 P1 关键项）：N 线程持续 jwkSet() 读快照、1 线程反复 refresh()，
+     * 断言无异常、每次返回完整快照、无死锁——refresh 先完整校验再原子替换的语义验证。
+     */
+    @Test
+    void concurrentReadsAndRefreshesAlwaysExposeCompleteSnapshot() throws Exception {
+        IamSignKeyRepository repository = mock(IamSignKeyRepository.class);
+        RSAKey active = new RSAKeyGenerator(2048).keyID("active").algorithm(JWSAlgorithm.RS256).generate();
+        RSAKey retired = new RSAKeyGenerator(2048).keyID("retired").algorithm(JWSAlgorithm.RS256).generate();
+        java.util.List<IamSignKey> keys = java.util.Arrays.asList(
+                write(retired, IamSignKeyState.RETIRED), write(active, IamSignKeyState.ACTIVE));
+        Mockito.when(repository.listByIssuer("https://issuer.test")).thenReturn(keys);
+        DatabaseManagedSigningKeyProvider provider = new DatabaseManagedSigningKeyProvider(
+                repository, "https://issuer.test", directory.toString());
+
+        int readerCount = 4;
+        int refreshRounds = 40;
+        java.util.concurrent.atomic.AtomicInteger readFailures = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.CountDownLatch startLatch = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch doneLatch = new java.util.concurrent.CountDownLatch(readerCount + 1);
+        java.util.List<Throwable> errors = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        for (int i = 0; i < readerCount; i++) {
+            new Thread(() -> {
+                try {
+                    startLatch.await();
+                    for (int round = 0; round < 200; round++) {
+                        com.github.sparkzxl.iam.oidc.client.jwks.JwkSet snapshot = provider.loadJwkSet();
+                        if (snapshot == null || snapshot.keys() == null || snapshot.keys().size() != 2
+                                || !"active".equals(snapshot.keys().get(0).keyId())) {
+                            readFailures.incrementAndGet();
+                        }
+                    }
+                } catch (Throwable error) {
+                    errors.add(error);
+                } finally {
+                    doneLatch.countDown();
+                }
+            }).start();
+        }
+        Thread refresher = new Thread(() -> {
+            try {
+                startLatch.await();
+                for (int round = 0; round < refreshRounds; round++) {
+                    provider.refresh();
+                }
+            } catch (Throwable error) {
+                errors.add(error);
+            } finally {
+                doneLatch.countDown();
+            }
+        });
+        refresher.start();
+        startLatch.countDown();
+        assertTrue(doneLatch.await(30, java.util.concurrent.TimeUnit.SECONDS), "no deadlock");
+        assertTrue(errors.isEmpty(), () -> errors.get(0).toString());
+        assertEquals(0, readFailures.get());
+        assertEquals("active", provider.loadJwkSet().keys().get(0).keyId());
     }
 
     private IamSignKey write(RSAKey key, IamSignKeyState state) throws Exception {

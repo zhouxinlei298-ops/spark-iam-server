@@ -582,5 +582,3 @@ POST /admin/platform/signing-keys/runtime-refresh，@AdminPermission("platform:a
   - 审计失败：publisher 抛异常 → 启动失败，且库内 ACTIVE 保留（不静默回滚，错误信息含"审计失败"）；
   - 并发：捕获 `DataIntegrityViolationException` 后重读，kid 与状态吻合 → 判成功；重读结果 kid 不吻合 → 抛出（不误判）；
   - 权限：store 落盘后文件权限为 0400（POSIX 环境断言；非 POSIX 跳过）；
-  - generated：source=generated 且库空 → 生成、落盘、入库、审计，公钥可用于验签；
-  - auto 不生成：库空 + auto + 无 jwk-file + 未开 allow-classpath → DISABLED，且断言生成器从未被调用；

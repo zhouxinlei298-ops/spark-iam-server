@@ -199,7 +199,7 @@ managed mode 启动是 fail-closed：缺少 root、没有 `ACTIVE`、文件缺�
 3. 平台管理员执行发布，得到 `PUBLISHED` 元数据。响应和工单只记录元数据，不记录私钥。
 4. 应用运维确认新文件已进入所有节点的受限根目录，且没有孤立的旧临时文件。
 5. 在低流量窗口执行激活。事务内旧 `ACTIVE` 被条件更新为 `RETIRED`，新 Key 被条件更新为 `ACTIVE`，并写入两条状态审计事件。
-6. 立即执行本节点的多节点刷新编排。当前实现不会把数据库变更自动传播到其他节点；在专门的刷新通知实现前，需要封锁授权服务器公网流量或使用维护窗口，完成所有节点重启 / 刷新后再放行。
+6. 立即执行本节点的多节点刷新编排。管理请求所在节点已由 afterCommit 自动刷新（失败见响应体 runtimeRefresh 字段）；其余节点通过 `POST /admin/platform/signing-keys/runtime-refresh` 逐节点手动收敛，或开启定时收敛器（`refresh.enabled=true`）等待下一个轮询周期自动收敛。收敛器未开启且无法逐节点调用时，仍需封锁授权服务器公网流量或使用维护窗口，完成所有节点刷新后再放行。
 7. 验证每个节点 JWKS：新 `ACTIVE` public JWK 排在首位，旧 `RETIRED` Key 仍暴露 public JWK，`PUBLISHED` / `REVOKED` 不暴露。
 8. 验证新 token 使用新 `kid` 签发，旧 token 在重叠期内仍可验签。
 9. 保留 `RETIRED` 私钥文件直到 Token、ID Token 和业务验签重叠期结束；不要在轮换完成当天删除。
@@ -248,11 +248,11 @@ managed mode 启动是 fail-closed：缺少 root、没有 `ACTIVE`、文件缺�
 | 启动 / 刷新失败：digest mismatch | 恢复原文件，不允许修改数据库摘要迁就当前文件 |
 | 启动 / 刷新失败：metadata mismatch | 核对 `kid`、`kty`、`alg` 和私有性；必要时在审批后撤销错误 `PUBLISHED` Key 并重新发布新 `kid` |
 | 启动 / 刷新失败：classpath / 相对路径 / 越界 | 修正为受限根目录内绝对路径；这可能是数据或配置被误改的安全事件 |
-| after-commit refresh failure | 数据库状态已提交，运行时保留最后一次有效快照并记录稳定错误类型；立即封锁签发流量，确认 DB 终态与全节点文件后统一重启 / 刷新 |
+| after-commit refresh failure | 数据库状态已提交，管理请求仍返回 200；响应体 `runtimeRefresh.refreshed=false` 并携带稳定错误类型，运行时保留最后一次有效快照（0006 第 5.4 节收口）。处理：对本节点调用 runtime-refresh 或等定时收敛重试；全节点失败时封锁签发流量，确认 DB 终态与全节点文件后统一重启 / 刷新 |
 
-after-commit 刷新失败不是可重试的普通请求错误：激活请求重放会因目标已变为 `ACTIVE` 或版本变化被拒绝。处理目标是让所有节点加载同一已提交状态；如需反向状态，必须走受控回滚流程。
+after-commit 刷新失败不改变业务结果（0006 第 5.4 节裁决 B：管理请求返回 200，失败细节在响应体 `runtimeRefresh` 字段）：激活请求重放会因目标已变为 `ACTIVE` 或版本变化被拒绝。处理目标是让所有节点加载同一已提交状态——对本节点调用 `runtime-refresh`、依赖定时收敛器重试，或统一重启 / 刷新；如需反向状态，必须走受控回滚流程。
 
-当前没有专门的跨节点刷新 API、指标或健康端点。节点是否已刷新只能通过重启编排、JWKS / 签名验证和运维日志确认；补齐观测能力前，不能假设数据库状态即时生效。
+2026-12-10 0006 P1 交付后：新增手动收敛端点 `POST /admin/platform/signing-keys/runtime-refresh`（platform:admin，返回 refreshed/activeKid/keyCount/lastRefreshError，managed=false 返回 refreshed=false 而非 500），以及可选的定时收敛器 `spark.iam.authorization-server.signing-key.refresh.enabled=true`（默认关闭；开启后每 interval-millis 比较库内变更令牌，令牌变化时刷新本节点快照，失败保留旧快照并在下一轮重试）。收敛器灰度开启前，节点是否已刷新仍只能通过 runtime-refresh 调用、重启编排、JWKS / 签名验证和运维日志确认；不能假设数据库状态即时生效。
 
 ## 孤立私钥文件处理
 
