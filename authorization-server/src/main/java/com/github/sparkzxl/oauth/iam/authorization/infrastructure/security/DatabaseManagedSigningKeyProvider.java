@@ -3,13 +3,8 @@ package com.github.sparkzxl.oauth.iam.authorization.infrastructure.security;
 import com.github.sparkzxl.iam.oidc.client.jwks.Jwk;
 import com.github.sparkzxl.iam.oidc.client.jwks.JwkSet;
 import com.nimbusds.jose.jwk.JWK;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -100,7 +95,7 @@ public final class DatabaseManagedSigningKeyProvider implements RefreshableManag
             }
         }
         if (activeKeys.isEmpty()) {
-            throw new IllegalStateException("no ACTIVE managed signing key is available");
+            throw new IllegalStateException("no ACTIVE managed signing key is available; if bootstrap was intended, check spark.iam.authorization-server.signing-key.bootstrap.* (0006 P0 / 003 runbook)");
         }
         List<Jwk> keys = new ArrayList<Jwk>(activeKeys.size() + retiredKeys.size());
         keys.addAll(activeKeys);
@@ -109,33 +104,10 @@ public final class DatabaseManagedSigningKeyProvider implements RefreshableManag
     }
 
     private Jwk read(IamSignKey key, boolean requirePrivate) {
-        String location = requireText(key.getPrivateKeyLocation(), "private_key_location");
-        if (location.startsWith("classpath:")) {
-            throw new IllegalStateException("managed signing key cannot use classpath location");
-        }
-        Path path = Paths.get(location);
-        if (!path.isAbsolute()) {
-            throw new IllegalStateException("managed signing key location must be absolute");
-        }
-        path = path.normalize();
-        if (!path.startsWith(root)) {
-            throw new IllegalStateException("managed signing key location is outside configured root");
-        }
-        try {
-            byte[] content = Files.readAllBytes(path);
-            if (!sha256(content).equalsIgnoreCase(requireText(key.getContentSha256(), "content_sha256"))) {
-                throw new IllegalStateException("managed signing key digest does not match");
-            }
-            JWK parsed = JWK.parse(new String(content, java.nio.charset.StandardCharsets.UTF_8));
-            if (!key.getKeyId().equals(parsed.getKeyID()) || !key.getKeyType().equals(parsed.getKeyType().getValue())
-                    || !key.getAlgorithm().equals(parsed.getAlgorithm() == null ? null : parsed.getAlgorithm().getName())
-                    || (requirePrivate && !parsed.isPrivate())) {
-                throw new IllegalStateException("managed signing key metadata does not match file");
-            }
-            return Jwk.fromNimbus(requirePrivate ? parsed : parsed.toPublicJWK());
-        } catch (IOException | java.text.ParseException exception) {
-            throw new IllegalStateException("managed signing key file is invalid", exception);
-        }
+        // 与引导器共用同一校验器（0006 P0 Q4），保证 root/摘要/元数据口径一致；异常类型保持
+        // IllegalStateException 语义（NotFound/Conflict 为其子类型），行为不变
+        JWK parsed = SigningKeyMaterialValidator.loadVerifiedKeyMaterial(root, key, requirePrivate);
+        return Jwk.fromNimbus(requirePrivate ? parsed : parsed.toPublicJWK());
     }
 
     private IamSignKeyState state(IamSignKey key) {
@@ -153,16 +125,4 @@ public final class DatabaseManagedSigningKeyProvider implements RefreshableManag
         return value.trim();
     }
 
-    private static String sha256(byte[] value) {
-        try {
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest(value);
-            StringBuilder result = new StringBuilder(hash.length * 2);
-            for (byte item : hash) {
-                result.append(String.format("%02x", item & 0xff));
-            }
-            return result.toString();
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-256 is unavailable", exception);
-        }
-    }
 }

@@ -4,6 +4,8 @@
 > 当前事实见 [基线核对](../verification/current-document-baseline-20261019.md)，环境门禁见 [验收台账](../deploy/current-environment-acceptance-20261019.md)。
 >
 > **2026-12-09 更新（文件模式当前态）**：用户裁决生产**长期保持文件模式**（`managed.enabled=false`，文件模式为唯一签名源）；本文「文件模式（当前态）」与「一次性迁移为外部挂载文件」两章为当前执行口径。设计权威与触发条件见 [0006 签名密钥引导与收敛计划（pending）](pending/0006-signing-key-bootstrap-and-convergence-plan-20261209.md)，决策记录见 [ADR-0019](../knowledge-base/oauth-server-ddd/adr/0019-signing-key-bootstrap-and-file-mode-retirement.md)；本文与 0006 重复的轮换步骤以本文为唯一执行口径。
+>
+> **2026-12-10 更新（0006 阶段 0 已实施）**：用户确认触发条件满足并下达启动指令，签名密钥引导代码与部署物料 `bootstrap` 配置段已预置（`managed=false` 下引导器不装配、零行为）。后续切换按下方「存量迁移（0006 阶段 1）」与「新环境部署（0006 阶段 3）」执行；本文受管 Key 各章在 managed 启用后生效。
 
 > 说明：本文档写在服务独立拆分之前，正文中的 `scripts/sql/spark-iam-migration/**`（0019–0049 等旧编号）已随旧脚本集废弃；当前脚本口径为 `scripts/sql/v1/`（执行顺序见 `scripts/sql/v1/execution-manifest.json`），Kingbase 库由 MySQL 结构一次性重建，不再维护第二方言脚本。
 
@@ -28,7 +30,7 @@ Active。本文描述 Apollo User Center 受管签名密钥的最小生产闭环
 
 ## 文件模式（当前态）
 
-2026-12-09 用户裁决：生产**长期保持文件模式**——`spark.iam.authorization-server.signing-key.managed.enabled=false`，签名密钥唯一来源是 `jwk-set-file`（当前为 `classpath:json/jwks.json`，或经 `APOLLO_SIGNING_JWK_FILE` 注入的外部挂载文件）。managed 切换、签名密钥引导（bootstrap）与运行期收敛（0006 阶段 0–3 及 4.10–4.12）全部暂缓，触发条件见 0006 第 9 节。**文件模式期间，本文受管 Key 的 DDL 执行、publish/activate、常规轮换、受控回滚与撤销章节均不适用**，仅作 managed 启用后的执行口径保留。
+2026-12-09 用户裁决：生产**长期保持文件模式**——`spark.iam.authorization-server.signing-key.managed.enabled=false`，签名密钥唯一来源是 `jwk-set-file`（当前为 `classpath:json/jwks.json`，或经 `APOLLO_SIGNING_JWK_FILE` 注入的外部挂载文件）。2026-12-10 用户触发 0006 实施后，阶段 0 引导代码与 `bootstrap` 配置段已预置（`managed=false` 下零行为）；后续切换见本文「存量迁移（0006 阶段 1）」与「新环境部署（0006 阶段 3）」。**managed 启用前，本文受管 Key 的 DDL 执行、publish/activate、常规轮换、受控回滚与撤销章节均不适用**，仅作 managed 启用后的执行口径保留。
 
 > **前缀说明**：本文既有正文中的 `apollo.authorization-server.signing-key.*` 是历史写法。按 0006 §1.1，宿主签名密钥配置键实际为 `spark.iam.authorization-server.signing-key.*`（yaml 层级 `spark:` → `iam:` → `authorization-server:`，见 iam-deploy 三环境 `spark-user-iam.yaml`），与 SparkIAM 框架属性 `spark-iam.authorization-server.*` 是两组不同前缀；既有正文的旧前缀待 0006 P0 文档同步阶段统一纠正，执行时以部署物料中的实际键为准。
 
@@ -39,7 +41,7 @@ Active。本文描述 Apollo User Center 受管签名密钥的最小生产闭环
 3. **轮换口径**：未迁移时轮换只能发版——重新打包（新私钥放 `keys[0]`、旧公钥追加并存于 `keys[1..]`）→ 全量重建实例；禁止只替换部分实例的文件制造跨实例密钥不一致。迁移为外部挂载后改为原子替换挂载文件热轮换，无需发版（见下节）。旧公钥保留到最大 token TTL（建议 2 倍余量），旧私钥视为废弃并按敏感文件流程销毁。
 4. **同环境同镜像**：未迁移时，同一环境所有实例必须使用同一镜像（同一把 key），滚动升级期间禁止更换 key，否则跨实例验签失败。dev / local / prod 三环境各自独立密钥，禁止跨环境复用制品内私钥。
 5. **启动失败不兜底**：文件缺失、首键无私钥参数、JSON 损坏时保持现有 fail-closed 直接启动失败；禁止用程序生成密钥（generated）、临时密钥或自动回退兜底——任何兜底都等价于静默换 key，使已签发 token 与依赖方验签集体失效。
-6. **开关保持关闭**：`spark.iam.authorization-server.signing-key.managed.enabled=false` 保持不变；`spark.iam.authorization-server.signing-key.bootstrap.*` 与 `allow-classpath-source` 一律不配置。发布单与部署清单写明「文件模式，未启用受管密钥」。2026-12-10 核对：iam-deploy 三环境均为 `managed.enabled=false`、无 bootstrap 段、无 `allow-classpath-source`；其中 local/dev 挂在代码读取的 `spark.iam.authorization-server.signing-key.*` 前缀下，prod 现行文件仍挂在旧顶层 `apollo:` 下（`apollo.authorization-server.signing-key.*`，当前代码不读取该前缀，属待迁移遗留；已迁移版本见同目录 `spark-user-iam.migrated.yaml`，同为文件模式）。核对结论已注释在各环境 yaml 的 `signing-key` 段。
+6. **开关保持关闭**：`spark.iam.authorization-server.signing-key.managed.enabled=false` 保持不变。2026-12-10 0006 阶段 0 后，`bootstrap` 配置段（`source=auto` + `allow-classpath-source=true` + `jwk-file` 占位）已按存量迁移形态预置到 iam-deploy 三环境（含 prod migrated 与 prod 旧前缀段）——`managed=false` 下引导器不装配、该段零行为；发布单仍必须写明「文件模式，未启用受管密钥」，且在阶段 1 无痕切换前禁止把 `managed.enabled` 改为 `true`。local/dev 挂在代码读取的 `spark.iam.authorization-server.signing-key.*` 前缀下，prod 现行文件仍挂在旧顶层 `apollo:` 下（不被读取的遗留段，bootstrap 与迁移版本同形态），已迁移版本见同目录 `spark-user-iam.migrated.yaml`。
 
 ## 一次性迁移为外部挂载文件（文件模式内升级）
 
@@ -80,6 +82,30 @@ Active。本文描述 Apollo User Center 受管签名密钥的最小生产闭环
 - 去掉 `APOLLO_SIGNING_JWK_FILE` 环境变量或改回 `classpath:json/jwks.json`（classpath 文件保留期内有效），逐节点重启即回到制品内文件；
 - 迁移不涉及数据库，回滚无密钥变化：`kid`/公钥不变，旧 token 仍可验；
 - 不支持项：单文件 bind mount 形态不支持热替换（退化为重启级轮换），不作为迁移目标形态。
+
+## 存量迁移（0006 阶段 1，无痕切换）
+
+> 执行条件：0006 第 9 节触发条件全部满足（持久 private-key-root、逐实例摘流量能力或业务书面接受停服窗口、`sys_iam_sign_key` 已建且 issuer 未变），且阶段 0 代码已上线并观察一个业务窗口。设计细节见 0006 4.10 与第 9 节阶段 1。
+
+1. 基线采集：JWKS 规范化 JSON 的 SHA-256、首键 kid、一个已签发 token 样本、登录成功率；
+2. 按 4.6 拓扑准备 `private-key-root`（单机本地持久目录 / 多机共享存储 / 多机本地盘 + 分发 / 容器持久卷；容器化先确认卷持久，无卷则不做 managed）；
+3. 逐节点：摘流量 → `managed.enabled=true` 重启（bootstrap.source=auto + allow-classpath-source=true 预置形态）→ 检查点 → 放回；
+4. 每节点检查点（全部通过才继续）：启动日志 `signing-key bootstrap created`（首节点）或 `skipped`（其余）；库内仅一条 ACTIVE；JWKS 规范化 JSON 与基线一致；切换前 token 仍可验、新签发 token kid 与基线一致；完整授权码 + PKCE 登录闭环；
+5. 任一检查点失败 → 该节点改回 `managed=false` 重启（同一把 key，无痕回退）并停止推进，记录证据；
+6. 全量后观察一个业务窗口：登录成功率、401/403 比例、验签失败告警、JWKS 请求成功率无异常；库内 ACTIVE 仍唯一；
+7. **一个发布周期内完成轮换**：管理面 publish 新私钥 → activate（旧键自动 RETIRED，公钥保留）→ JWKS 变为「新 ACTIVE 公钥 + 旧公钥」→ 旧 token 全部过期后 revoke 旧键；
+8. 轮换完成且旧 token 过期后，按 0006 4.10 裁决废止文件模式回退：删除制品内 `json/jwks.json` 私钥材料、置空 `jwk-set-file` 默认值，并在本 runbook 与发布清单登记「文件模式回退已废止」。废止前必须确认所有环境已迁移。
+
+## 新环境部署（0006 阶段 3）
+
+> 适用：全新环境（无历史 token）。设计细节见 0006 4.11 与 4.12。
+
+1. 生成环境专属私钥（RSA 2048+ 或 EC P-256），kid 建议 `iam-<env>-rs256-<yyyyMM>`，use sig；单键私有 JWK 文件由密钥管理系统注入（`APOLLO_SIGNING_BOOTSTRAP_JWK_FILE`），权限 0400 只读挂载；**禁止开启 `allow-classpath-source`**（防止复用制品内私钥造成跨环境 token 互验）；
+2. 配置：`managed.enabled=true`、`bootstrap.source=jwk-file`、`bootstrap.jwk-file=<绝对路径>`、`allow-classpath-source=false`（默认）；
+3. 单副本启动并验证：日志 `bootstrap created`；库内一行 ACTIVE；JWKS 首键 kid 等于该环境 kid；现场签发并验签一次；确认公钥与存量环境不同；
+4. 无法预置材料时改用 `bootstrap.source=generated`（程序生成），前提是 private-key-root 为持久卷且多副本共享；合规要求 HSM/KMS 的环境禁用 generated；
+5. 滚动其余副本（引导自动 SKIPPED）；引导成功后从部署清单移除引导文件引用（副本留在 KMS）；
+6. 进入常规运维：后续轮换全部走管理面 publish → activate → revoke。
 
 ## 角色与变更窗口
 

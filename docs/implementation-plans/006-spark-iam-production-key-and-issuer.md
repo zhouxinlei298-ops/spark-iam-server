@@ -36,7 +36,7 @@ spark:
         jwk-set-file: ${OAUTH_SERVER_JWK_SET_FILE}
 ```
 
-`OAUTH_SERVER_ISSUER` 与 `OAUTH_SERVER_JWK_SET_FILE` 必须由部署环境注入。前者是非敏感的固定地址；后者仅是只读 secret volume 的绝对路径，不是 JWK 内容。宿主签名密钥配置使用 `spark.iam.authorization-server.signing-key.*` 命名空间（yaml 层级 `spark:` → `iam:` → `authorization-server:`，为宿主 spark-iam-server 私有键，不在 SparkIAM 框架属性模型内）；SparkIAM 框架属性仍使用 `spark-iam.authorization-server.*`（见上方 yaml）。发布前必须把旧 `oauth-server.*` 与旧 `apollo.authorization-server.signing-key.*` 键一次性迁移到新命名空间并删除旧键，应用不提供旧键兼容读取。**当前生产未启用 managed（`spark.iam.authorization-server.signing-key.managed.enabled=false`），文件模式为唯一签名源，并长期保持**；文件模式运维口径见 [003 runbook](003-spark-iam-productization-kt1-signing-key-runbook-20260815.md)「文件模式（当前态）」，设计依据与外部挂载迁移见 [pending/0006](pending/0006-signing-key-bootstrap-and-convergence-plan-20261209.md) 第 9 节。
+`OAUTH_SERVER_ISSUER` 与 `OAUTH_SERVER_JWK_SET_FILE` 必须由部署环境注入。前者是非敏感的固定地址；后者仅是只读 secret volume 的绝对路径，不是 JWK 内容。宿主签名密钥配置使用 `spark.iam.authorization-server.signing-key.*` 命名空间（yaml 层级 `spark:` → `iam:` → `authorization-server:`，为宿主 spark-iam-server 私有键，不在 SparkIAM 框架属性模型内）；SparkIAM 框架属性仍使用 `spark-iam.authorization-server.*`（见上方 yaml）。发布前必须把旧 `oauth-server.*` 与旧 `apollo.authorization-server.signing-key.*` 键一次性迁移到新命名空间并删除旧键，应用不提供旧键兼容读取。**当前生产未启用 managed（`spark.iam.authorization-server.signing-key.managed.enabled=false`），文件模式为唯一签名源；2026-12-10 用户裁决触发 [pending/0006](pending/0006-signing-key-bootstrap-and-convergence-plan-20261209.md) 实施，阶段 0 已预置签名密钥引导代码与部署物料的 `bootstrap` 配置段（`managed=false` 下引导器不装配、该段零行为），生产切换按其第 9 节阶段 1 逐节点执行**；文件模式运维口径见 [003 runbook](003-spark-iam-productization-kt1-signing-key-runbook-20260815.md)「文件模式（当前态）」与「存量迁移」，设计依据与外部挂载迁移见 pending/0006 第 9 节。
 
 `spark-iam.flow.session.storage-mode=redis` 显式启用 SparkIAM 共享 `FlowSessionStore`。会话按部署键前缀写入 Redis 并使用短 TTL；resume 使用 Lua GET+DEL 原子消费，Redis 异常直接向调用方传播，禁止回退进程内存。
 
@@ -48,7 +48,7 @@ spark:
 
 ## 2. 受管 JWK Set
 
-> **当前态标注（2026-12-09 裁决）**：当前生产**未启用 managed**（`spark.iam.authorization-server.signing-key.managed.enabled=false`），本节所述 `jwk-set-file` JWK Set 文件模式是唯一签名源，且**长期保持**；切换受管密钥的阶段 0–3 暂缓，触发条件见 [pending/0006](pending/0006-signing-key-bootstrap-and-convergence-plan-20261209.md) 第 9 节。本节内容描述文件模式的材料与轮换要求，不构成启用 managed 的指令。
+> **当前态标注（2026-12-10 更新）**：当前生产**未启用 managed**（`spark.iam.authorization-server.signing-key.managed.enabled=false`），本节所述 `jwk-set-file` JWK Set 文件模式是唯一签名源；2026-12-10 用户裁决触发 [pending/0006](pending/0006-signing-key-bootstrap-and-convergence-plan-20261209.md) 实施，阶段 0（引导代码 + bootstrap 配置预置）已完成，阶段 1–3 在前置条件核验后按第 9 节执行。本节内容描述文件模式的材料与轮换要求，不构成启用 managed 的指令。
 
 1. 在企业密钥管理系统生成新的 RSA 签名 key，并分配新的 `kid`。当前仓库内的 JAP classpath 私钥应视为已泄露，不能复用。
 2. 将**含私钥参数**的 JWK Set 写入 secret manager，并以只读文件挂载到应用容器；文件所有者应为运行用户、权限应限制为 `0400` 或更严格。不得写入 Git、Nacos、环境变量、日志或 ConfigMap。
