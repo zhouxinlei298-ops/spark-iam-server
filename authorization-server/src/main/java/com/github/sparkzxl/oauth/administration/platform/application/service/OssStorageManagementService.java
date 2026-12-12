@@ -158,10 +158,8 @@ public class OssStorageManagementService {
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public OssPublicationReceipt save(OssStorageChangeCommand command) {
         String actor = ossPlatformManagementAccess.requiredActor();
-        OssStorageDefinition old = command.getId() == null ? null : required(command.getId());
-        if (old != null && old.getVersion() != command.getVersion()) {
-            throw new IllegalArgumentException("配置已变化，请刷新");
-        }
+        // 管理面低频配置不设乐观锁抢占：直接读取现有定义做校验与增量修订。
+        OssStorageDefinition old = command.getId() == null ? null : findExisting(command.getId());
         if (old == null) {
             if (!ossManagementRepository.dictionaryEnabled(
                     OssOptionDictionaryEnum.PURPOSE.getType(), command.getPurpose())) {
@@ -187,9 +185,10 @@ public class OssStorageManagementService {
                         .name(command.getName())
                         .purpose(old == null ? command.getPurpose() : old.getPurpose())
                         .clientType(command.getClientType())
-                        .endpoint(command.getEndpoint())
-                        .region(command.getRegion())
-                        .domain(command.getDomain())
+                        // 地址类字段先去除首尾空白：粘贴常带入空格/换行，URI 校验对空白零容忍。
+                        .endpoint(trimToNull(command.getEndpoint()))
+                        .region(trimToNull(command.getRegion()))
+                        .domain(trimToNull(command.getDomain()))
                         .bucketName(command.getBucketName())
                         .objectPrefix(command.getObjectPrefix())
                         .secretRef(ref)
@@ -199,7 +198,7 @@ public class OssStorageManagementService {
                         .fileFormat(OssUploadFormatPolicy.normalize(command.getFileFormat()))
                         .revision(old == null ? 1 : Math.addExact(old.getRevision(), 1))
                         .locationRevision(old == null ? 1 : old.getLocationRevision())
-                        .version(old == null ? 0 : Math.addExact(old.getVersion(), 1))
+                        .version(old == null ? 0 : old.getVersion())
                         .build();
         OssStoragePolicy.validate(next);
         if (next.isWriteEnabled() && next.getFileFormat().isEmpty()) {
@@ -239,22 +238,21 @@ public class OssStorageManagementService {
     }
 
     /**
-     * 仅在版本匹配时删除尚未引用的配置。
+     * 删除尚未被引用的配置。
      *
-     * @param id      受控记录主键
-     * @param version 调用方持有的乐观锁版本
+     * @param id 受控记录主键
      * @return 删除配置后的发布回执
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public OssPublicationReceipt delete(long id, long version) {
+    public OssPublicationReceipt delete(long id) {
         OssStorageDefinition old = ossManagementRepository.find(id);
         if (old == null) {
             throw new IllegalArgumentException("配置不存在");
         }
-        if (old.getVersion() != version || ossManagementRepository.referenced(id)) {
-            throw new IllegalArgumentException("已引用或已变化的配置不可删除");
+        if (ossManagementRepository.referenced(id)) {
+            throw new IllegalArgumentException("已引用的配置不可删除");
         }
-        ossManagementRepository.delete(id, version);
+        ossManagementRepository.delete(id);
         return OssPublicationReceipt.batch(Collections.emptyList());
     }
 
@@ -472,8 +470,16 @@ public class OssStorageManagementService {
         return OssPublicationReceipt.batch(result);
     }
 
-    private OssStorageDefinition required(long id) {
-        OssStorageDefinition value = ossManagementRepository.claimVersion(id);
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private OssStorageDefinition findExisting(long id) {
+        OssStorageDefinition value = ossManagementRepository.find(id);
         if (value == null) {
             throw new IllegalArgumentException("配置不存在");
         }

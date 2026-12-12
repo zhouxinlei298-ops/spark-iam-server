@@ -793,7 +793,7 @@ POST /admin/platform/signing-keys/runtime-refresh，@AdminPermission("platform:a
 16. **单文件 bind mount 热替换失效**（新增，外部挂载迁移的关键坑）：`-v /host/jwks.json:/app/jwks.json` 绑定 inode，宿主替换文件后容器内仍读旧内容；必须挂**目录**。否则"迁移后热轮换"不成立，退化为重启级轮换。
 17. **Secret/ConfigMap 更新延迟**（新增）：K8s 目录挂载通过 symlink 原子切换，更新有分钟级延迟；热轮换后各 Pod 生效时间不同，需按"双键并存 + 观察 kid 变化"验收，不能假设即时一致。
 18. **启动期写库依赖静态上下文**（2026-12-10 集成新发现，已修复）：装配期引导早于 SpringContextUtils 静态上下文绑定时，sparkzxl-mybatis MetaDataHandler 的 UidGenerator 懒取抛 NPE；已由 ApolloSigningKeyConfiguration 实现 ApplicationContextAware 幂等预绑定解决。
-19. **协议面表的租户拦截豁免**（2026-12-10 集成新发现，已修复）：sys_iam_sign_key 无 tenant_id 列，Mapper 必须声明 @InterceptorIgnore(tenantLine) 才能承受启动期无请求上下文的 insert/查询；新增同类协议面表时同样适用。
+19. **协议面表的租户拦截豁免**（2026-12-10 集成新发现；2026-12-12 修正口径）：sys_iam_sign_key 无 tenant_id 列，租户拦截豁免的权威机制是 bootstrap-mybatis.yaml 的 mybatis-plus.data.ignore-table（该表自仓库初始化提交即在清单中），Mapper 不声明 @InterceptorIgnore(tenantLine)——当初集成时冗余补加的类级注解已于 2026-12-12 移除。新增同类协议面全局表：登记 ignore-table（带管理入口的还需同步 GlobalTableRegistry 与 GlobalTableRegistryArchitectureTest），不用注解豁免。
 
 ## 12. 修订记录
 
@@ -814,3 +814,4 @@ POST /admin/platform/signing-keys/runtime-refresh，@AdminPermission("platform:a
 - 2026-12-10 P1 实施（同批）：新增 IamSignKeyRepository.selectChangeToken（COUNT/MAX 聚合，MySQL/PostgreSQL 通用）、SigningKeyRefreshScheduler（infrastructure/job；refresh.enabled 默认 false，令牌短路 + 防重入 + 失败不推进令牌 + success/failure/skipped 指标）、SigningKeyRefreshProperties、IamSignKeyServiceImpl 提交后刷新收口（5.4 裁决 B：失败写响应体 runtimeRefresh，不再 500）与 runtimeRefresh 方法、POST /admin/platform/signing-keys/runtime-refresh（platform:admin）。测试：令牌短路/失败重试/防重入并发、afterCommit 收口契约、runtime-refresh 契约、N 读 + 1 刷新并发压测。
 - 2026-12-10 双实例真库集成（第 8 节 Q7 必做项完成，本地环境）：8702/8703 两实例连同一库与同一 root 并发冷启动——引导 A created / B skipped、sys_iam_sign_key 仅一条 ACTIVE、root 单文件、双实例 JWKS 首键一致；随后模拟激活第二把键，两实例在 ≤3 个收敛周期（interval=5s）内 JWKS 首键切换且双键并存，新签发 token 使用新 kid。演练数据（2 行库记录 / root 文件 / Nacos 临时配置）已全部回收。集成暴露并修复两个真库缺陷：① IamSignKeyMapper 未声明租户拦截豁免——sys_iam_sign_key 无 tenant_id 列且启动期无请求上下文，insert 被 TenantLine 插件干扰（按项目惯例补类级 @InterceptorIgnore(tenantLine)）；② ApolloSigningKeyConfiguration 装配期引导早于 SpringContextUtils 静态上下文绑定，sparkzxl-mybatis MetaDataHandler 的 UidGenerator 懒取抛 NPE（配置类实现 ApplicationContextAware 幂等预绑定）。
 - 2026-12-10 文档版本修复：工作区的本文件曾被并行任务覆盖为旧版截断稿（缺第 9–13 节与修订记录尾部）并随 8cf6874/4711f8b 误入提交；本版依设计原文与各轮修订完整重建，并以 2f81fa3 及本提交修复历史。
+- 2026-12-12 口径修正（用户裁决）：sys_iam_sign_key 的租户拦截豁免权威机制是 bootstrap-mybatis.yaml 的 mybatis-plus.data.ignore-table，该登记自仓库初始化提交即存在；2026-12-10 冗余补加的 IamSignKeyMapper 类级 @InterceptorIgnore(tenantLine) 已移除，第 11 节第 19 条同步改为表级豁免口径；AGENTS.md「多租户与隐式租户条件」与 engineering-baseline.md「多租户实现机制」补充两级豁免机制。

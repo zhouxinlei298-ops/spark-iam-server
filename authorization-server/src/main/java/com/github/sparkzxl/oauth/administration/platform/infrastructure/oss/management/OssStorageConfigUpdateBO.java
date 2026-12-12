@@ -87,11 +87,6 @@ public class OssStorageConfigUpdateBO {
     private Integer retired;
 
     /**
-     * 保存后的乐观锁版本。
-     */
-    private Long version;
-
-    /**
      * 记录更新时间。
      */
     private LocalDateTime updatedAt;
@@ -105,9 +100,4 @@ public class OssStorageConfigUpdateBO {
      * 全局存储配置主键。
      */
     private Long configId;
-
-    /**
-     * 调用方持有的旧版本。
-     */
-    private Long previousVersion;
 }

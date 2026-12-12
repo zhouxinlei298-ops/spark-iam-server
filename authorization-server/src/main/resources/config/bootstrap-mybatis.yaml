@@ -12,7 +12,6 @@ mybatis-plus:
     max-limit: 100
     ignore-table:
       - auto_segment_sequence
-      - oauth_client_detail
       - sys_sms_record
       - sys_area
       - sys_dict_category

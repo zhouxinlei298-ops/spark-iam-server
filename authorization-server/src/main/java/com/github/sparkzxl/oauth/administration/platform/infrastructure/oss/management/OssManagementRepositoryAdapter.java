@@ -20,7 +20,6 @@ import com.github.sparkzxl.oauth.administration.platform.domain.repository.OssCo
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssConfigPublication;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageConfig;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.exception.OssConcurrentModificationException;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.*;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.bucket.OssStorageCheckStatementState;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.file.OssUploadFormatCodec;
@@ -104,27 +103,6 @@ public class OssManagementRepositoryAdapter implements OssManagementRepository {
     public OssStorageDefinition find(long id) {
         List<OssStorageConfig> rows = mapper.findManagementById(id);
         return rows.isEmpty() ? null : definition(rows.get(0));
-    }
-
-    /**
-     * 通过版本 CAS 取得配置事务修改权；调用方必须保持到事务结束。
-     *
-     * @param id 受控记录主键
-     * @return 原版本配置快照，配置不存在时返回null
-     */
-    public OssStorageDefinition claimVersion(long id) {
-        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
-                || org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
-            throw new IllegalStateException("configuration claim requires a writable transaction");
-        }
-        List<OssStorageConfig> rows = mapper.findManagementById(id);
-        if (rows.isEmpty()) { return null; }
-        OssStorageConfig previous = rows.get(0);
-        if (mapper.advanceConfigurationVersion(id, previous.getVersion()) != 1) {
-            throw new OssConcurrentModificationException();
-        }
-        // 返回原版本供管理命令校验；数据库已预留 version+1，提交业务变更时复用该版本。
-        return definition(previous);
     }
 
     /**
@@ -294,11 +272,9 @@ public class OssManagementRepositoryAdapter implements OssManagementRepository {
                         .setWriteEnabled(entity.getWriteEnabled())
                         .setReadEnabled(entity.getReadEnabled())
                         .setRetired(entity.getRetired())
-                        .setVersion(value.getVersion())
                         .setUpdatedAt(now)
                         .setActor(actor)
-                        .setConfigId(value.getId())
-                        .setPreviousVersion(value.getVersion()))
+                        .setConfigId(value.getId()))
                 != 1) {
             throw new IllegalArgumentException("配置已变化");
         }
@@ -306,13 +282,12 @@ public class OssManagementRepositoryAdapter implements OssManagementRepository {
     }
 
     /**
-     * 仅在版本匹配时删除尚未引用的配置。
+     * 删除尚未引用的配置。
      *
-     * @param id      受控记录主键
-     * @param version 调用方持有的乐观锁版本
+     * @param id 受控记录主键
      */
-    public void delete(long id, long version) {
-        if (mapper.deleteConfigurationVersion(id, version) != 1) {
+    public void delete(long id) {
+        if (mapper.deleteConfiguration(id) != 1) {
             throw new IllegalArgumentException("配置已变化");
         }
     }

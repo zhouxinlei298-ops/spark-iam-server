@@ -133,8 +133,10 @@ public class DatabaseOssBucketCheckQueue implements OssBucketCheckQueue {
             return null;
         }
         OssStorageCheckTask task = tasks.get(0);
-        // 独立事务内仅构造固定快照；远端请求在事务外运行。
-        OssStorageDefinition configuration = configurations.claimVersion(task.getConfigId());
+        // 独立事务内读取固定快照；远端请求在事务外运行。
+        // 同配置执行权由 countOtherRunningChecks + startCheck 的 fencing token CAS 仲裁，
+        // 不再抢占配置乐观锁 version（避免后台轮询与用户编辑保存的 CAS 并发撞车报 409）。
+        OssStorageDefinition configuration = configurations.find(task.getConfigId());
         if (configuration == null || configuration.getRevision() != task.getConfigRevision()) {
             mapper.rejectChangedConfiguration(
                     utc(now), task.getId(), task.getFencingToken(), OssStorageCheckStatementState.defaults());

@@ -30,10 +30,6 @@
         FROM sys_oss_storage_config
         WHERE id=#{configId}
     </select>
-    <update id="advanceConfigurationVersion">
-        UPDATE sys_oss_storage_config SET version=version+1
-        WHERE id=#{configId} AND version=#{version} AND version &lt; 9223372036854775807
-    </update>
     <select id="countById" resultType="java.lang.Long">
         SELECT COUNT(*)
         FROM sys_oss_storage_config
@@ -55,13 +51,12 @@
             write_enabled=#{bo.writeEnabled},
             read_enabled=#{bo.readEnabled},
             retired=#{bo.retired},
-            version=#{bo.version},
             updated_at=#{bo.updatedAt},
             updated_by=#{bo.actor}
-        WHERE id=#{bo.configId} AND version=#{bo.previousVersion}
+        WHERE id=#{bo.configId}
     </update>
-    <delete id="deleteConfigurationVersion">
+    <delete id="deleteConfiguration">
         DELETE FROM sys_oss_storage_config
-        WHERE id=#{configId} AND version=#{version}
+        WHERE id=#{configId}
     </delete>
 </mapper>

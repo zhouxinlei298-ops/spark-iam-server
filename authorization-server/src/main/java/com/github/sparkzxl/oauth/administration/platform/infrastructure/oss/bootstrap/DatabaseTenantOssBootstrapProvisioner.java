@@ -173,7 +173,7 @@ public class DatabaseTenantOssBootstrapProvisioner implements TenantOssBootstrap
             throw new ArgumentException("OSS目标租户范围初始化失败");
         }
 
-        validateConfig(repository.claimVersion(request.getConfigId()), request.getPurpose());
+        validateConfig(repository.find(request.getConfigId()), request.getPurpose());
     }
 
     private void validateConfig(OssStorageDefinition config, String purpose) {

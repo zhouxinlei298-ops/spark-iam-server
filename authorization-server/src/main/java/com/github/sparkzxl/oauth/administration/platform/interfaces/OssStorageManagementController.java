@@ -156,16 +156,14 @@ public class OssStorageManagementController {
     @DeleteMapping("/delete")
     @SensitiveOperationGuarded("OSS_STORAGE_CONFIG_DELETE")
     @AdminPermission("platform:admin")
-    public OssPublicationReceiptVO deleteOssStorageConfig(
-            @RequestParam("id") Long id, @RequestParam("version") Long version) {
-        // 廉价校验前置：存在性在证据消费前确认（版本冲突/被引用校验在服务内，消费后失败=重新验证，已记录）。
+    public OssPublicationReceiptVO deleteOssStorageConfig(@RequestParam("id") Long id) {
+        // 廉价校验前置：存在性在证据消费前确认（被引用校验在服务内，消费后失败=重新验证，已记录）。
         ArgumentAssert.notNull(ossStorageManagementService.getById(id), "配置不存在");
         java.util.Map<String, String> params = new java.util.LinkedHashMap<>();
         params.put("id", String.valueOf(id));
-        params.put("version", String.valueOf(version));
         SensitiveOperationExecutionTicket ticket = sensitiveOperationGuard.requireExecutionPermission(
                 SensitiveOperationGuardPort.OSS_STORAGE_CONFIG_DELETE, String.valueOf(id), params);
-        return sensitiveOperationGuard.executeAndReport(ticket, () -> receipt(ossStorageManagementService.delete(id, version)));
+        return sensitiveOperationGuard.executeAndReport(ticket, () -> receipt(ossStorageManagementService.delete(id)));
     }
 
     /**
