@@ -233,6 +233,26 @@ class OssStorageManagementServiceTest {
     }
 
     @Test
+    void addressFieldsAreTrimmedBeforeValidation() {
+        authorize();
+        when(repository.find(1)).thenReturn(old());
+        OssStorageChangeCommand command = command();
+        command.setId(1L);
+        command.setVersion(4);
+        // 粘贴带入的首尾空格与换行应在校验前去除，避免「存储地址非法」。
+        command.setEndpoint("  http://10.11.21.222:9000  ");
+        command.setDomain("  https://tzhy-gccg.zjnjzx.com/os\n");
+        service.save(command);
+        verify(repository)
+                .save(
+                        argThat(
+                                c ->
+                                        "http://10.11.21.222:9000".equals(c.getEndpoint())
+                                                && "https://tzhy-gccg.zjnjzx.com/os".equals(c.getDomain())),
+                        eq("42"));
+    }
+
+    @Test
     void referencedConfigurationCannotBeDeleted() {
         authorize();
         when(repository.find(1)).thenReturn(old());
