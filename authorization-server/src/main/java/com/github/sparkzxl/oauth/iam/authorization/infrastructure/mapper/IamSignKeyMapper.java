@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.iam.authorization.infrastructure.mapper;
 
-import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import java.time.LocalDateTime;
 import org.apache.ibatis.annotations.Mapper;
@@ -14,14 +13,14 @@ import com.github.sparkzxl.oauth.iam.authorization.infrastructure.entity.IamSign
  * </p>
  *
  * <p>sys_iam_sign_key 表无 tenant_id 列，属于 issuer 维度的协议运行面：启动期引导与
- * provider 加载均无请求租户上下文，管理面也按 issuer 全局维度操作，因此整个 Mapper
- * 声明租户拦截豁免（可信查找键为 issuer/key_id 等显式谓词）。</p>
+ * provider 加载均无请求租户上下文，管理面也按 issuer 全局维度操作。租户拦截豁免不走
+ * Mapper 注解，由 {@code config/bootstrap-mybatis.yaml} 的 {@code mybatis-plus.data.ignore-table}
+ * 登记本表承担（可信查找键为 issuer/key_id 等显式谓词）。</p>
  *
  * @author zhouxinlei
  * @since 2026-08-15 17:11:38
  */
 @Mapper
-@InterceptorIgnore(tenantLine = "true")
 public interface IamSignKeyMapper extends BaseMapper<IamSignKey> {
 
     /**
