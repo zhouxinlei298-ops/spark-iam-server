@@ -14,6 +14,9 @@ import com.github.sparkzxl.oauth.administration.oauth.application.service.Applic
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationResourceRepository;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.bo.ApplicationResourceBO;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * <p>
@@ -36,7 +39,7 @@ public class ApplicationResourceServiceImpl implements ApplicationResourceServic
      */
     @Override
     public ApplicationResourceVO getApplicationResource(String appId, String menuType) {
-        ApplicationResourceBO applicationResourceBo = applicationResourceRepository.getApplicationResource(appId);
+        ApplicationResourceBO applicationResourceBo = applicationResourceRepository.getApplicationResource(appId, menuType);
         List<MenuInfoTree> treeList = TreeUtils.buildTree(MenuSnapshotViewAssembler.toViews(
                 menuResourceSnapshotPort.findMenus(menuType)));
         ApplicationResourceVO applicationResourceVo = ApplicationResourceConvert.INSTANCE.convertApplicationResourceVO(applicationResourceBo);
@@ -48,8 +51,10 @@ public class ApplicationResourceServiceImpl implements ApplicationResourceServic
      * {@inheritDoc}
      */
     @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public boolean saveApplicationResourceBatch(ApplicationResourceSaveDTO applicationResourceSaveDto) {
         return applicationResourceRepository.saveApplicationResourceBatch(applicationResourceSaveDto.getAppId(),
+                applicationResourceSaveDto.getMenuType(),
                 applicationResourceSaveDto.getResourceIds(),
                 applicationResourceSaveDto.getMenuIds());
     }

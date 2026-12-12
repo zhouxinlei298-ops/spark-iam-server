@@ -35,7 +35,11 @@ public class Application implements Serializable {
     @TableField("app_id")
     private String appId;
 
-    @ApiModelProperty("应用秘钥")
+    /**
+     * 当前有效客户端密钥的明文镜像（ADR-0018）：仅供详情页展示与附件下载，不参与认证；
+     * 认证事实源是 {@code sys_application_client_secret.secret_hash}。
+     */
+    @ApiModelProperty("当前有效客户端密钥的明文镜像（仅展示/下载，不参与认证）")
     @TableField("app_secret")
     private String appSecret;
 

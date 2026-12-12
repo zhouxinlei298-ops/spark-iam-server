@@ -6,19 +6,16 @@ import com.github.sparkzxl.iam.core.oauth2.OAuth2Grant;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2PkceMethods;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ResponseTypes;
 import com.github.sparkzxl.iam.core.oauth2.OidcScopes;
-import com.github.sparkzxl.iam.core.util.DigestAlgorithm;
 import com.github.sparkzxl.iam.spring.web.server.configuration.AuthorizationServerEndpointSettings;
 import com.github.sparkzxl.iam.spring.web.server.configuration.AuthorizationServerWebSettings;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.*;
 
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationEndpointVO;
+import com.github.sparkzxl.oauth.administration.oauth.domain.model.ClientSecretHashes;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.Application;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClient;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClientSecret;
@@ -269,17 +266,13 @@ public class ApplicationProvisioningPolicy {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
+    /**
+     * 计算客户端密钥哈希；格式由 {@link ClientSecretHashes} 唯一定义，与轮换签发保持逐字节一致。
+     *
+     * @param value 密钥明文
+     * @return {@code {sha256}} 前缀的小写十六进制摘要
+     */
     private String sha256Verifier(String value) {
-        try {
-            byte[] digest = MessageDigest.getInstance(DigestAlgorithm.SHA_256.jcaName())
-                    .digest(value.getBytes(StandardCharsets.UTF_8));
-            StringBuilder result = new StringBuilder("{sha256}");
-            for (byte item : digest) {
-                result.append(String.format("%02x", item & 0xff));
-            }
-            return result.toString();
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-256 must be available", exception);
-        }
+        return ClientSecretHashes.sha256(value);
     }
 }

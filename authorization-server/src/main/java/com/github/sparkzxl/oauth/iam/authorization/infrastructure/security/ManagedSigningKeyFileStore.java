@@ -9,7 +9,11 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.text.ParseException;
+import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * <p>
@@ -23,6 +27,7 @@ import java.text.ParseException;
  * @version 1.0
  * @since 2026-08-15
  */
+@Slf4j
 public final class ManagedSigningKeyFileStore {
 
     private final Path rootDirectory;
@@ -73,6 +78,7 @@ public final class ManagedSigningKeyFileStore {
             } finally {
                 Files.deleteIfExists(temporary);
             }
+            restrictPermissions(target);
             return new StoredSigningKey(target.toString(), sha256(content), keyType(jwk), jwk.getAlgorithm() == null
                     ? null : jwk.getAlgorithm().getName());
         } catch (IOException exception) {
@@ -94,13 +100,21 @@ public final class ManagedSigningKeyFileStore {
         if (!target.getParent().equals(rootDirectory)) {
             throw new IllegalArgumentException("keyId resolves outside root directory");
         }
+        byte[] content;
         try {
-            byte[] content = Files.readAllBytes(target);
+            content = Files.readAllBytes(target);
+        } catch (IOException exception) {
+            throw new ManagedSigningKeyFileNotFoundException(
+                    "managed signing key file is not readable", exception);
+        }
+        try {
             JWK jwk = parsePrivateJwk(new String(content, StandardCharsets.UTF_8), expectedKeyId);
             return new StoredSigningKey(target.toString(), sha256(content), keyType(jwk), jwk.getAlgorithm() == null
                     ? null : jwk.getAlgorithm().getName());
-        } catch (IOException exception) {
-            throw new IllegalStateException("managed signing key file is not readable", exception);
+        } catch (IllegalArgumentException exception) {
+            // 文件存在但 kid 不匹配、材料非私钥或 JSON 无效：一律按冲突处理，不允许覆盖
+            throw new ManagedSigningKeyFileConflictException(
+                    "managed signing key file conflicts with the requested key", exception);
         }
     }
 
@@ -125,6 +139,25 @@ public final class ManagedSigningKeyFileStore {
             Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException exception) {
             Files.move(source, target);
+        }
+    }
+
+    /**
+     * 落盘后尽力把私钥文件权限收敛为 0400（仅属主可读）。
+     *
+     * <p>非 POSIX 文件系统或权限设置失败只记录告警，不改变保存结果（F5 裁决：
+     * 权限收敛是 best-effort，存储成功与否由原子移动决定）。</p>
+     *
+     * @param target 已落盘的私钥文件
+     */
+    private static void restrictPermissions(Path target) {
+        try {
+            Set<PosixFilePermission> ownerReadOnly = PosixFilePermissions.fromString("r--------");
+            Files.setPosixFilePermissions(target, ownerReadOnly);
+        } catch (UnsupportedOperationException exception) {
+            log.warn("managed signing key file permissions were not restricted: POSIX attributes unsupported");
+        } catch (IOException exception) {
+            log.warn("managed signing key file permissions were not restricted", exception);
         }
     }
 

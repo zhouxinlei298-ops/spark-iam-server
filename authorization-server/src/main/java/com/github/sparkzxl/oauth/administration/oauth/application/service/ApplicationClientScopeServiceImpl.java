@@ -260,7 +260,11 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
         saveCheck(applicationClientScopeSaveDto);
         ApplicationClientScope applicationClientScope = convertApplicationClientScopeSaveModel(applicationClientScopeSaveDto);
         applicationClientScope.setTenantId(requireApplication(applicationClientScope.getAppId()).getTenantId());
-        return applicationClientScopeRepository.save(applicationClientScope);
+        boolean saved = applicationClientScopeRepository.save(applicationClientScope);
+        if (saved) {
+            applicationClientScopeRepository.evictProtocolCacheByAppId(applicationClientScope.getAppId());
+        }
+        return saved;
     }
 
     /**
@@ -298,15 +302,18 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public boolean updateById(ApplicationClientScopeUpdateDTO applicationClientScopeUpdateDto) {
-        updateCheck(applicationClientScopeUpdateDto);
+        ApplicationClientScope existing = updateCheck(applicationClientScopeUpdateDto);
         ApplicationClientScope applicationClientScope = convertUpdateApplicationClientScopeModel(applicationClientScopeUpdateDto);
-        ApplicationClientScope existing = applicationClientScopeRepository.getById(applicationClientScope.getId());
         applicationClientScope.setAppId(existing.getAppId());
         applicationClientScope.setScopeCode(existing.getScopeCode());
         applicationClientScope.setTenantId(existing.getTenantId());
         LambdaUpdateWrapper<ApplicationClientScope> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(applicationClientScope, lambdaUpdateWrapper);
-        return applicationClientScopeRepository.update(applicationClientScope, lambdaUpdateWrapper);
+        boolean updated = applicationClientScopeRepository.update(applicationClientScope, lambdaUpdateWrapper);
+        if (updated) {
+            applicationClientScopeRepository.evictProtocolCacheByAppId(existing.getAppId());
+        }
+        return updated;
     }
 
     /**
@@ -316,7 +323,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
      * @author zhouxinlei
      * @since 2026-07-26 10:32:38
      */
-    private void updateCheck(ApplicationClientScopeUpdateDTO applicationClientScopeUpdateDto) {
+    private ApplicationClientScope updateCheck(ApplicationClientScopeUpdateDTO applicationClientScopeUpdateDto) {
         ArgumentAssert.notNull(applicationClientScopeUpdateDto.getId(), "ID不能为空");
         ApplicationClientScope existing = applicationClientScopeRepository.getById(applicationClientScopeUpdateDto.getId());
         ArgumentAssert.notNull(existing, "客户端Scope关联不存在");
@@ -327,6 +334,7 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
                         || StringUtils.equals(existing.getScopeCode(), applicationClientScopeUpdateDto.getScopeCode()),
                 "客户端Scope关联不允许变更Scope");
         validateActiveScope(existing.getScopeCode());
+        return existing;
     }
 
     /**
@@ -366,8 +374,13 @@ public class ApplicationClientScopeServiceImpl implements ApplicationClientScope
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        ArgumentAssert.notNull(applicationClientScopeRepository.getById(id), "客户端Scope关联不存在");
-        return applicationClientScopeRepository.removeById(id);
+        ApplicationClientScope existing = applicationClientScopeRepository.getById(id);
+        ArgumentAssert.notNull(existing, "客户端Scope关联不存在");
+        boolean deleted = applicationClientScopeRepository.removeById(id);
+        if (deleted) {
+            applicationClientScopeRepository.evictProtocolCacheByAppId(existing.getAppId());
+        }
+        return deleted;
     }
 
     private Application requireApplication(String appId) {

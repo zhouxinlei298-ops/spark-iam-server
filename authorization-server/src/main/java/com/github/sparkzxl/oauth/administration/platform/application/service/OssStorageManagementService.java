@@ -247,7 +247,10 @@ public class OssStorageManagementService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public OssPublicationReceipt delete(long id, long version) {
-        OssStorageDefinition old = required(id);
+        OssStorageDefinition old = ossManagementRepository.find(id);
+        if (old == null) {
+            throw new IllegalArgumentException("配置不存在");
+        }
         if (old.getVersion() != version || ossManagementRepository.referenced(id)) {
             throw new IllegalArgumentException("已引用或已变化的配置不可删除");
         }
@@ -267,7 +270,10 @@ public class OssStorageManagementService {
         if (command == null || command.getConfigId() == null || command.getVersion() < 0) {
             throw new IllegalArgumentException("绑定参数非法");
         }
-        OssStorageDefinition target = required(command.getConfigId());
+        OssStorageDefinition target = ossManagementRepository.find(command.getConfigId());
+        if (target == null) {
+            throw new IllegalArgumentException("配置不存在");
+        }
         // 消费服务口径与 targetOptions 同源：字典启用项 ∪ 本进程服务身份，
         // 两处不一致时本进程将无法为自己的目标启用绑定。
         if (command.isEnabled() && !ossManagementEnvironment.targetOptions().getServices().contains(command.getServiceCode())) {

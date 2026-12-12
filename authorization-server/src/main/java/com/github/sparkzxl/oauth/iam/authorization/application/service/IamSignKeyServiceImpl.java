@@ -2,6 +2,7 @@ package com.github.sparkzxl.oauth.iam.authorization.application.service;
 
 import com.github.sparkzxl.iam.core.audit.*;
 import com.github.sparkzxl.iam.core.observability.CorrelationContext;
+import com.github.sparkzxl.iam.oidc.client.jwks.JwkSet;
 import com.github.sparkzxl.iam.spring.boot.autoconfigure.server.IamAuthorizationServerProperties;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -9,12 +10,14 @@ import java.util.List;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyLifecycleCommand;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyLifecycleVO;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyPublishCommand;
+import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyRuntimeRefreshVO;
 import com.github.sparkzxl.oauth.iam.authorization.domain.IamSignKeyState;
 import com.github.sparkzxl.oauth.iam.authorization.domain.repository.IamSignKeyRepository;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.entity.IamSignKey;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.ManagedSigningKeyFileStore;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.ManagedSigningKeyProperties;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.RefreshableManagedAuthorizationServerJwkProvider;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +37,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * @version 1.0
  * @since 2026-08-15
  */
+@Slf4j
 @Service
 public class IamSignKeyServiceImpl implements IamSignKeyService {
 
@@ -92,8 +96,9 @@ public class IamSignKeyServiceImpl implements IamSignKeyService {
             throw new IllegalStateException("signing key metadata insert failed");
         }
         audit(key, null, IamSignKeyState.PUBLISHED, command.getReasonCode(), actorRef, correlationId);
-        refreshRuntimeAfterCommit();
-        return IamSignKeyLifecycleVO.from(key);
+        IamSignKeyLifecycleVO vo = IamSignKeyLifecycleVO.from(key);
+        refreshRuntimeAfterCommit(vo);
+        return vo;
     }
 
     /**
@@ -127,8 +132,9 @@ public class IamSignKeyServiceImpl implements IamSignKeyService {
         target.setState(IamSignKeyState.ACTIVE.name()).setStateVersion(stateVersion + 1).setActiveKeyMarker("ACTIVE")
                 .setActivatedAt(changedAt).setUpdatedAt(changedAt);
         audit(target, previous, IamSignKeyState.ACTIVE, reasonCode, actorRef, correlationId);
-        refreshRuntimeAfterCommit();
-        return IamSignKeyLifecycleVO.from(target);
+        IamSignKeyLifecycleVO vo = IamSignKeyLifecycleVO.from(target);
+        refreshRuntimeAfterCommit(vo);
+        return vo;
     }
 
     /**
@@ -169,8 +175,9 @@ public class IamSignKeyServiceImpl implements IamSignKeyService {
         key.setState(IamSignKeyState.REVOKED.name()).setStateVersion(stateVersion + 1).setRevokedAt(changedAt)
                 .setUpdatedAt(changedAt);
         audit(key, previous, IamSignKeyState.REVOKED, command.getReasonCode(), actorRef, correlationId);
-        refreshRuntimeAfterCommit();
-        return IamSignKeyLifecycleVO.from(key);
+        IamSignKeyLifecycleVO vo = IamSignKeyLifecycleVO.from(key);
+        refreshRuntimeAfterCommit(vo);
+        return vo;
     }
 
     /**
@@ -218,22 +225,71 @@ public class IamSignKeyServiceImpl implements IamSignKeyService {
                 .attribute(IamAuditAttribute.REASON_CODE, requireText(reasonCode, "reasonCode")).build());
     }
 
-    private void refreshRuntimeAfterCommit() {
+    /**
+     * 提交后本节点运行期刷新（0006 第 5.4 节裁决 B：收口）。
+     *
+     * <p>数据库状态已在事务提交时生效，刷新失败不改变业务结果、不冒泡到管理请求：
+     * 失败记录告警并把稳定错误类型写入响应体的 runtimeRefresh 字段；P1 定时收敛
+     * （SigningKeyRefreshScheduler）兜底本节点失败。managed=false（provider 缺席）时
+     * 返回 refreshed=false。</p>
+     *
+     * @param vo 事务方法返回的响应对象；afterCommit 回调完成时回填 runtimeRefresh
+     */
+    private void refreshRuntimeAfterCommit(IamSignKeyLifecycleVO vo) {
         final RefreshableManagedAuthorizationServerJwkProvider provider =
                 runtimeProviders == null ? null : runtimeProviders.getIfAvailable();
         if (provider == null) {
+            vo.setRuntimeRefresh(IamSignKeyLifecycleVO.RuntimeRefreshVO.failed(null));
             return;
         }
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            provider.refresh();
+            vo.setRuntimeRefresh(doRuntimeRefresh(provider));
             return;
         }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                provider.refresh();
+                vo.setRuntimeRefresh(doRuntimeRefresh(provider));
             }
         });
+    }
+
+    private IamSignKeyLifecycleVO.RuntimeRefreshVO doRuntimeRefresh(
+            RefreshableManagedAuthorizationServerJwkProvider provider) {
+        try {
+            provider.refresh();
+            return IamSignKeyLifecycleVO.RuntimeRefreshVO.refreshed();
+        } catch (RuntimeException exception) {
+            log.warn("signing-key runtime refresh failed after commit; last valid snapshot retained error={}",
+                    exception.getClass().getSimpleName());
+            return IamSignKeyLifecycleVO.RuntimeRefreshVO.failed(exception.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public IamSignKeyRuntimeRefreshVO runtimeRefresh() {
+        RefreshableManagedAuthorizationServerJwkProvider provider =
+                runtimeProviders == null ? null : runtimeProviders.getIfAvailable();
+        if (provider == null) {
+            return IamSignKeyRuntimeRefreshVO.notRefreshed(null);
+        }
+        try {
+            provider.refresh();
+        } catch (RuntimeException exception) {
+            return IamSignKeyRuntimeRefreshVO.notRefreshed(exception.getClass().getSimpleName());
+        }
+        IamSignKeyRuntimeRefreshVO vo = new IamSignKeyRuntimeRefreshVO();
+        vo.setRefreshed(true);
+        JwkSet snapshot = provider.loadJwkSet();
+        if (snapshot != null && snapshot.keys() != null && !snapshot.keys().isEmpty()) {
+            vo.setActiveKid(snapshot.keys().get(0).keyId());
+            vo.setKeyCount(snapshot.keys().size());
+        }
+        vo.setLastRefreshError(provider.lastRefreshError());
+        return vo;
     }
 
     private String requireText(String value, String name) {

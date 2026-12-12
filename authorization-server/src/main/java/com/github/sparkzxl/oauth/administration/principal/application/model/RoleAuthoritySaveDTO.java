@@ -4,6 +4,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
 import java.util.Set;
+import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -30,6 +31,7 @@ public class RoleAuthoritySaveDTO implements Serializable {
     @ApiModelProperty("角色id")
     private Long roleId;
 
+    @NotBlank(message = "菜单类型不能为空")
     @ApiModelProperty("菜单类型（PC,H5）")
     private String menuType;
 

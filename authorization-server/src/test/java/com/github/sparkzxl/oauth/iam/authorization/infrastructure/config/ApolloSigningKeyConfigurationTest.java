@@ -17,6 +17,7 @@ import com.github.sparkzxl.oauth.iam.authorization.infrastructure.entity.IamSign
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.DatabaseManagedSigningKeyProvider;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.FileManagedAuthorizationServerJwkProvider;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.ManagedSigningKeyProperties;
+import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.SigningKeyBootstrapProperties;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -44,6 +45,7 @@ class ApolloSigningKeyConfigurationTest {
             .withUserConfiguration(
                     ApolloSigningKeyConfiguration.class,
                     IamAuthorizationServerPropertiesConfiguration.class)
+            .withBean(SigningKeyBootstrapProperties.class)
             .withPropertyValues(
                     "spark-iam.enabled=true",
                     "spark-iam.authorization-server.key-mode=provided",
@@ -110,6 +112,44 @@ class ApolloSigningKeyConfigurationTest {
                 .run(context -> {
                     assertThat(context).hasFailed();
                     assertThat(context.getStartupFailure()).hasMessageContaining("no ACTIVE managed signing key");
+                    assertThat(context.getStartupFailure()).hasMessageContaining("bootstrap.jwk-file");
+                });
+    }
+
+    @Test
+    void managedModeEnabledBootstrapsFromClasspathJwkSetWhenExplicitlyAllowed() {
+        java.util.concurrent.atomic.AtomicReference<com.github.sparkzxl.oauth.iam.authorization.infrastructure.entity.IamSignKey> savedKey =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        IamSignKeyRepository repository = mock(IamSignKeyRepository.class);
+        when(repository.save(org.mockito.ArgumentMatchers.any(
+                com.github.sparkzxl.oauth.iam.authorization.infrastructure.entity.IamSignKey.class)))
+                .thenAnswer(invocation -> {
+                    savedKey.set(invocation.getArgument(0));
+                    return true;
+                });
+        when(repository.findActive(ISSUER, "RS256")).thenReturn(null);
+        when(repository.listByIssuer(ISSUER)).thenAnswer(invocation -> savedKey.get() == null
+                ? Collections.emptyList()
+                : java.util.Collections.singletonList(savedKey.get()));
+
+        contextRunner
+                .withPropertyValues(
+                        "spark.iam.authorization-server.signing-key.managed.enabled=true",
+                        "spark.iam.authorization-server.signing-key.managed.private-key-root=" + privateKeyRoot,
+                        "spark.iam.authorization-server.signing-key.bootstrap.source=jwk-set-file",
+                        "spark.iam.authorization-server.signing-key.bootstrap.allow-classpath-source=true")
+                .withBean(IamSignKeyRepository.class, () -> repository)
+                .withBean(ManagedSigningKeyProperties.class, this::properties)
+                .run(context -> {
+                    assertThat(context).hasSingleBean(DatabaseManagedSigningKeyProvider.class);
+                    assertThat(context).hasSingleBean(AuthorizationServerJwkSource.class);
+                    AuthorizationServerJwkSource source = context.getBean(AuthorizationServerJwkSource.class);
+                    assertThat(source.jwkSet().keys().get(0).keyId()).isEqualTo("apollo-resource-20260815-01");
+                    org.mockito.ArgumentCaptor<com.github.sparkzxl.oauth.iam.authorization.infrastructure.entity.IamSignKey> saved =
+                            org.mockito.ArgumentCaptor.forClass(
+                                    com.github.sparkzxl.oauth.iam.authorization.infrastructure.entity.IamSignKey.class);
+                    org.mockito.Mockito.verify(repository).save(saved.capture());
+                    assertThat(saved.getValue().getState()).isEqualTo("ACTIVE");
                 });
     }
 

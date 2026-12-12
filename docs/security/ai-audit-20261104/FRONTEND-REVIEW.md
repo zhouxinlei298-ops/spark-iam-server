@@ -107,10 +107,19 @@ add_header X-Content-Type-Options nosniff always;
 add_header X-Frame-Options DENY always;                     # 或 CSP frame-ancestors 'none'
 add_header Referrer-Policy no-referrer always;              # 认证页尤其重要
 add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;  # 仅 HTTPS
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-<inline-theme-hash>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+# 请求体上限：默认 1MiB 会把分片/大文件 413 在代理层，需 ≥ 后端 multipart 限额
+client_max_body_size 200m;
 ```
 
-`index.html` 的内联主题脚本需要 hash 或 nonce；不能直接 `'unsafe-inline'` 了事。
+**CSP 下发方式变更（2026-12-02 定案）**：CSP 不再由 nginx/ingress 下发，改由**前端 `index.html` 的
+`<meta http-equiv="Content-Security-Policy">`** 随构建下发——与代码同仓同版，运维覆写 nginx 配置
+不会丢失或静默破坏策略（此前 worker-src 丢失曾致分片上传被拦）。要点：
+
+- `script-src` 需固化内联主题脚本哈希 `'sha256-<inline-theme-hash>'`（不能 `'unsafe-inline'`）；
+- **`worker-src 'self' blob:` 必须保留**：分片上传组件经 `?worker&inline` 以 blob: URL 创建
+  Worker，缺省回落 script-src 被 `'self'` 拦死；
+- **nginx/ingress 不得再重复下发 CSP 头**：双源并存时浏览器取交集，等于没修；
+- frame-ancestors 在 meta 中被浏览器忽略，点击劫持防护由 `X-Frame-Options: DENY` 承担。
 
 ---
 

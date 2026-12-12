@@ -22,7 +22,7 @@ public interface ApplicationResourceRepository extends IService<ApplicationResou
      * @param appId 应用ID
      * @return ApplicationResourceBO
      */
-    ApplicationResourceBO getApplicationResource(String appId);
+    ApplicationResourceBO getApplicationResource(String appId, String menuType);
 
     /**
      * 根据应用ID查询应用菜单资源列表
@@ -36,11 +36,12 @@ public interface ApplicationResourceRepository extends IService<ApplicationResou
      * 批量保存应用菜单资源
      *
      * @param appId       应用ID
+     * @param menuType    菜单类型
      * @param resourceIds 菜单资源ID列表
      * @param menuIds     菜单ID列表
      * @return boolean
      */
-    boolean saveApplicationResourceBatch(String appId, Set<Long> resourceIds, Set<Long> menuIds);
+    boolean saveApplicationResourceBatch(String appId, String menuType, Set<Long> resourceIds, Set<Long> menuIds);
 
     /**
      * 根据应用ID删除应用菜单资源

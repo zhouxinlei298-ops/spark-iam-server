@@ -118,7 +118,8 @@ public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict> 
         }
         dictList.forEach(dict -> {
             OssPurposeDictionaryPolicy.assertCreatable(dict.getDataType());
-            ApplicationTypeDictionaryPolicy.assertCreatable(dict.getDataType(), dict.getDataCode(), dict.getDataValue());
+            ApplicationTypeDictionaryPolicy.assertCreatable(dict.getDataType(), dict.getDataCode(),
+                    dict.getDataValue());
         });
         boolean saved = super.saveBatch(dictList);
         if (saved) {
@@ -139,11 +140,13 @@ public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict> 
     public boolean updateById(Dict dict) {
         Dict originalDict = getById(dict.getId());
         ArgumentAssert.notNull(originalDict, "字典项为空");
-        ArgumentAssert.isTrue(StringUtils.equals(originalDict.getDataType(), dict.getDataType()), "字典类别不能变更");
+        ArgumentAssert.isTrue(StringUtils.equals(originalDict.getDataType(), dict.getDataType()),
+                "字典类别不能变更");
         OssPurposeDictionaryPolicy.assertIdentityUnchanged(originalDict.getDataType(), originalDict.getDataCode(),
                 originalDict.getDataValue(), dict.getDataType(), dict.getDataCode(), dict.getDataValue());
-        ApplicationTypeDictionaryPolicy.assertMirrorIdentityUnchanged(originalDict.getDataType(), originalDict.getDataCode(),
-                originalDict.getDataValue(), dict.getDataType(), dict.getDataCode(), dict.getDataValue());
+        ApplicationTypeDictionaryPolicy.assertMirrorIdentityUnchanged(originalDict.getDataType(),
+                originalDict.getDataCode(), originalDict.getDataValue(), dict.getDataType(), dict.getDataCode(),
+                dict.getDataValue());
         boolean updateBool = super.updateById(dict);
         CacheKey cacheKey = new DictDataTypeCacheKeyBuilder().key(originalDict.getDataType());
         delCache(cacheKey);

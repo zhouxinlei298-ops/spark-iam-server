@@ -10,6 +10,7 @@ target/
 
 # 本地运行日志目录（含按天滚动的 .log.gz）与审计证据快照：只用于本地排查，不入库
 logs/
+logs-nacos
 docs/implementation-plans/artifacts/
 
 # BlueJ files
@@ -48,6 +49,8 @@ docs/implementation-plans/artifacts/
 # Local/dev/test security environment: never packaged or committed.
 /security/
 /.local-security/
+.zcode
+.claude
 
 *.tsv
 # 本地发版物料（SQL 脚本、环境配置、校验和），不入库

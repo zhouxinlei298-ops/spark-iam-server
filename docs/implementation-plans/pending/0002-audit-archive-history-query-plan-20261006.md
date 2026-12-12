@@ -13,8 +13,8 @@
 
 > **现状校准（2026-11-15，对照最新实现）**
 >
-> 1. **OSS 门禁口径**：021 现状态 =「源码与本地联调完成，目标环境有效快照/完整上传/故障恢复**验收待执行**」——§9 原稿「OSS 基础设施已经完成验收」仅指本地联调，A0 门禁仍未通过，本计划继续后置。
-> 2. **迁移编号**：§9 原稿「当前源码已有 0045」过期——现行序列为 `scripts/sql/v2/{mysql,postgresql}` 双方言（增量已至 0012，基线整库脚本内联至 0012），本计划新表从 **v2/0013 起编号**。
+> 1. **OSS 门禁口径（2026-12-10 更新）**：021 目标环境验收（有效快照/完整上传/故障恢复）**已完成、已发布生产**（2026-12-10 用户确认；O-01~O-06 留证细节待补录）。A0 门禁已满足，本计划可启动。
+> 2. **迁移编号**：§9 原稿「当前源码已有 0045」过期——现行序列为 `scripts/sql/v2/{mysql,postgresql}` 双方言（增量已至 0013，基线整库脚本内联至 0013），本计划新表从 **v2/0014 起编号**（2026-12-10 再校准：0013 已被 tenant-bootstrap-template 占用）。
 > 3. **0041 契约引用失效**：§3「tenant_id 按 0041 后契约」所指 0041（里程碑 M0 契约）已随里程碑组退役删除；tenant_id 语义以 `sys_iam_audit_record` 现行表结构为准。
 > 4. **归档范围补评估**：`sys_client_auth_attempt`（凭据尝试防护，2026-10-06 后成为高频表）不在原稿 §3 范围表内，A1 冻结范围时补评估归档或留存清理归属（清理侧与 [0001 审计留存](0001-audit-retention-implementation-plan.md)衔接）。
 > 5. **与 0001 的归档边界**：0001 Phase 1 用数据库归档表、Phase 2 P2-4 才切对象存储且明确以本计划为准——两份计划不重复建 OSS 归档；实施顺序上 0001 Phase 1 可独立先行。
@@ -41,6 +41,132 @@ OSS计划O6完成并满足其第10节后启动A0。门禁未通过时，不实�
 归档字段分别说明clientId为原固定客户端、Bucket/对象键为原位置、SHA-256为压缩字节摘要、record_count为记录条数、size_bytes为压缩字节数；租约token为防过期持有者提交的递增令牌；retain_until为保留至时间，expires_at为临时结果到期时间。完整字段结构按后续章节在A1冻结，不能用本段替代SQL逐字段注释。
 
 A1先交付SQL、索引约束、生成包路径/范围及冲突清单；A1b由用户安排建表并亲自执行生成器，用户确认后再实现。代理不得运行生成器或手写同等骨架绕过交接，内部任务表不得生成公开通用CRUD。
+
+### 2.1 A1 建表字段级草案（评审用，A1 冻结时定案）
+
+> 2026-12-10 补充：字段级草案并入本计划，不另立 SQL 文件；A1 冻结时按本表产出正式双方言 SQL。
+> 约定：主键为应用层雪花 ID（BIGINT，无自增）；时间统一 TIMESTAMP(3)（时区语义见冻结点 1）；
+> 布尔字段方言隔离（MySQL TINYINT(1) / PostgreSQL BOOLEAN）；Kingbase 需单独验证，不自动等同 PostgreSQL；
+> 迁移编号从 **v2/0014** 起。
+
+**sys_audit_archive_batch（审计数据归档批次）**
+
+| 字段 | 类型 | 中文注释要点 |
+| --- | --- | --- |
+| id | BIGINT | 主键（应用层雪花ID） |
+| tenant_id | VARCHAR(64) | 租户领域隔离标识；平台级全局批次用平台租户标记 |
+| category | VARCHAR(64) | 归档类别（security-audit-record / operate-log / login-log 等） |
+| data_range_start / data_range_end | TIMESTAMP(3) | 数据范围起始（含）/ 截止快照（不含，原始事件时间） |
+| snapshot_rule | TEXT | 可复现快照：确定成员集合的选取规则，不能仅存 MAX(id) |
+| selection_rule | VARCHAR(255) | 选取规则摘要（类别/租户/日期分组、按字节拆分） |
+| record_count | BIGINT | 记录条数 |
+| manifest_sha256 | CHAR(64) | manifest 摘要（SHA-256，覆盖记录键与内容摘要） |
+| archive_status | VARCHAR(16) | PREPARING/UPLOADING/VERIFYING/VERIFIED/FAILED |
+| cleanup_status | VARCHAR(16) | NOT_STARTED/RUNNING/COMPLETE/FAILED |
+| retry_count | INT | 重试次数 |
+| lease_token | BIGINT | 租约递增 fencing token（更新/提交必须匹配） |
+| created_at / updated_at / completed_at | TIMESTAMP(3) | 时间戳 |
+
+索引：(archive_status, cleanup_status)、(tenant_id, category, data_range_start)。
+
+**sys_audit_archive_object（审计归档文件清单）**
+
+| 字段 | 类型 | 中文注释要点 |
+| --- | --- | --- |
+| id | BIGINT | 主键 |
+| batch_id | BIGINT | 所属归档批次 |
+| client_id | VARCHAR(128) | 原固定客户端标识 |
+| config_id | VARCHAR(128) | OSS 配置引用 |
+| location_revision | VARCHAR(64) | 位置 revision（原位置读取校验；是否保留见冻结点 3） |
+| bucket / object_key | VARCHAR(255/512) | 桶名 / 对象键（原位置；对象键不含账号或姓名） |
+| format_version | VARCHAR(16) | 归档文件格式版本（UTF-8 JSON Lines + gzip） |
+| size_bytes | BIGINT | 压缩字节数 |
+| sha256 | CHAR(64) | 压缩字节摘要（SHA-256） |
+| record_count | BIGINT | 记录条数 |
+| version_id | VARCHAR(128) | 对象版本ID（供应商支持时） |
+| retain_until | TIMESTAMP(3) | 保留至时间（到期删除前检查冻结与在途查询引用） |
+| frozen | 布尔 | 冻结状态（冻结对象不参与到期删除） |
+| verify_status / verified_at | VARCHAR(16) / TIMESTAMP(3) | PENDING/VERIFIED/FAILED / 校验通过时间 |
+| created_at / updated_at | TIMESTAMP(3) | 时间戳 |
+
+唯一 (bucket, object_key)；索引：batch_id、retain_until、verify_status。
+
+**sys_audit_job_lease（审计后台任务执行租约）**
+
+| 字段 | 类型 | 中文注释要点 |
+| --- | --- | --- |
+| id | BIGINT | 主键 |
+| lock_name | VARCHAR(128) | 租约名称（区分归档/清理/查询等任务类型，唯一） |
+| holder | VARCHAR(128) | 持有者（实例标识） |
+| expires_at | TIMESTAMP(3) | 到期时间（到期自动释放） |
+| fencing_token | BIGINT | 递增 fencing token（防过期持有者提交） |
+| created_at / updated_at | TIMESTAMP(3) | 时间戳 |
+
+**sys_audit_history_query_task（已归档审计数据查询任务）**
+
+| 字段 | 类型 | 中文注释要点 |
+| --- | --- | --- |
+| id | BIGINT | 主键 |
+| tenant_id | VARCHAR(64) | 租户领域隔离标识（跨租户平台查询单独授权） |
+| subject_id | VARCHAR(64) | 提交主体引用（脱敏） |
+| category | VARCHAR(64) | 归档类别（必选） |
+| condition_json / condition_version | TEXT / VARCHAR(16) | 有类型查询条件 JSON（禁任意表达式/SQL/不受限正则）/ 结构版本 |
+| range_start / range_end | TIMESTAMP(3) | 查询时间范围起始（含）/ 截止（不含） |
+| progress | INT | 扫描进度（语义见冻结点 4） |
+| status | VARCHAR(16) | 任务状态（枚举见冻结点 4，须含 RUNNING/SUCCEEDED/PARTIAL/FAILED/CANCELLED/TRUNCATED） |
+| partial / truncated | 布尔 | PARTIAL（须标识未扫描范围）/ TRUNCATED（超限，要求缩小范围） |
+| timeout_at | TIMESTAMP(3) | 超时时间 |
+| error_code | VARCHAR(64) | 错误码 |
+| result_count | BIGINT | 结果数 |
+| unscanned_scope | TEXT | 未扫描范围（PARTIAL 时标识） |
+| expires_at | TIMESTAMP(3) | 任务过期时间 |
+| lease_token | BIGINT | 租约递增 fencing token |
+| created_at / updated_at / completed_at | TIMESTAMP(3) | 时间戳 |
+
+索引：(tenant_id, created_at)、status、expires_at。
+
+**sys_audit_history_query_file（历史审计查询候选文件快照）**
+
+| 字段 | 类型 | 中文注释要点 |
+| --- | --- | --- |
+| id | BIGINT | 主键 |
+| query_task_id | BIGINT | 所属查询任务 |
+| archive_object_id | BIGINT | 归档对象引用（任务创建时快照） |
+| object_key | VARCHAR(512) | 快照时的对象键 |
+| sha256 | CHAR(64) | 快照时的压缩字节摘要 |
+| scan_status | VARCHAR(16) | 扫描状态（枚举见冻结点 4） |
+| error_message | VARCHAR(512) | 扫描错误信息（损坏/缺失等） |
+| created_at | TIMESTAMP(3) | 时间戳 |
+
+唯一 (query_task_id, archive_object_id)。
+
+**sys_audit_history_query_result（历史审计查询临时结果）**
+
+| 字段 | 类型 | 中文注释要点 |
+| --- | --- | --- |
+| id | BIGINT | 主键 |
+| query_task_id | BIGINT | 所属查询任务 |
+| stable_record_key | VARCHAR(255) | 稳定记录键（源类别 + 源主键，唯一去重；构成规则见冻结点 5） |
+| tenant_id | VARCHAR(64) | 租户领域隔离标识 |
+| category | VARCHAR(64) | 源归档类别 |
+| occurred_at | TIMESTAMP(3) | 原始事件发生时间（排序字段） |
+| payload_json / payload_version | TEXT / VARCHAR(16) | 版本化脱敏 payload（不复制凭据和内部密钥引用）/ 结构版本 |
+| expires_at | TIMESTAMP(3) | 临时结果到期时间（TTL 清理） |
+| created_at | TIMESTAMP(3) | 时间戳 |
+
+唯一 (query_task_id, stable_record_key)；索引：(query_task_id, occurred_at, id)、expires_at。
+
+**A1 冻结点清单**
+
+1. 时间字段时区语义：无时区 + 显式 UTC 记录，还是带时区（§4「时间明确时区/偏移」要求）。
+2. 布尔字段方言：MySQL TINYINT(1) / PostgreSQL BOOLEAN，确认实体映射与生成器输出一致。
+3. `location_revision` 是否保留：取决于 OSS 配置模型是否暴露位置 revision，不支持则删。
+4. `progress` / `status` / `scan_status` 完整状态机枚举（查询任务须含 PARTIAL/TRUNCATED 语义）。
+5. `stable_record_key` 构成规则：按类别定义「源类别 + 源主键」稳定键格式。
+6. 租户语义：跨租户/平台批次与查询的 tenant_id 标记方式（平台租户标记 vs 空）。
+7. `snapshot_rule` / `manifest_sha256` 序列化形态：可复现快照与 manifest 的具体结构。
+8. 索引精确形态：按真实查询模式复核草案默认索引。
+9. `condition_json` 有类型条件 schema：按归档类别定义，禁任意表达式/SQL/正则。
 
 ## 3. 归档范围与保留策略
 
@@ -162,10 +288,10 @@ pnpm build
 
 ## 9. 迁移、灰度与回退
 
-- 迁移编号在实施时从最新索引分配；现行序列为 `scripts/sql/v2/{mysql,postgresql}` 双方言、增量已至 0012，本计划新表从 **v2/0013 起**编号（2026-11-15 校准，原「0045」为旧编号系列）。同步 MySQL 与 PostgreSQL/Kingbase 脚本、README、预检/后验和必要回滚资产。
+- 迁移编号在实施时从最新索引分配；现行序列为 `scripts/sql/v2/{mysql,postgresql}` 双方言、增量已至 0013，本计划新表从 **v2/0014 起**编号（2026-11-15 校准，原「0045」为旧编号系列；2026-12-10 再校准：0013 已被 tenant-bootstrap-template 占用）。同步 MySQL 与 PostgreSQL/Kingbase 脚本、README、预检/后验和必要回滚资产。
 - 建表 SQL 必须包含完整中文表/字段注释，先交付用户审阅及代码生成清单；代码生成由用户亲自执行，生成完成后继续实现。
 - 增量建表、初始化内置字典及权限；不改写原审计表历史值、不迁移明文凭据。表结构与字典唯一性需按实际库验证。
-- OSS 基础设施源码与本地联调已完成；目标环境验收（有效快照、完整上传、故障恢复）待执行（见 [021](../021-oss-storage-file-upload-plan-20261006.md) 状态行与 §1 门禁），通过后本任务只确认实际依赖和绑定后启用归档。新归档/查询/源清理分别有开关，源清理默认关闭。
+- OSS 基础设施源码与本地联调已完成，目标环境验收（有效快照、完整上传、故障恢复）已完成、已发布生产（2026-12-10 用户确认，见 [021](../021-oss-storage-file-upload-plan-20261006.md) 状态行与 §1 门禁；留证细节待补录），本任务确认实际依赖和绑定后即可启用归档。新归档/查询/源清理分别有开关，源清理默认关闭。
 - 对 sys_iam_event 等已存在直接清理任务，在归档切换前确认部署配置并暂停相应删除；回退不得自动重新启用直接删除。
 - 先小时间范围只归档，人工比对和真实下载查询通过后，允许该类别清理。限制每次清理数量与时间，不执行全表删除。
 - 回退时停止新任务和源清理，保留表、归档对象、配置引用及结果。已经清理的源记录不会因回退应用自动恢复；恢复需从验证过的文件在隔离环境重建，评审后再处理原表。

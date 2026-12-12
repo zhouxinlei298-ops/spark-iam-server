@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
 import java.util.Set;
 import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.NotBlank;
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -29,6 +30,10 @@ public class ApplicationResourceSaveDTO implements Serializable {
     @NotEmpty(message = "应用ID不能为空")
     @ApiModelProperty("应用ID")
     private String appId;
+
+    @NotBlank(message = "菜单类型不能为空")
+    @ApiModelProperty("菜单类型")
+    private String menuType;
 
     @ApiModelProperty("资源id列表")
     private Set<Long> resourceIds;

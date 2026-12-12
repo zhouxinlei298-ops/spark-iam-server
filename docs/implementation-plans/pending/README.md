@@ -2,15 +2,16 @@
 
 本目录收纳**未开工、草案或设计待评审**的实施计划。目录内使用独立编号 **0001 起连续编号**；原计划编号保留在「原编号」列，便于与历史文档、提交记录对照。
 
-## 当前清单（5 份）
+## 当前清单（6 份）
 
 | 编号 | 原编号 | 文档 | 当前状态 | 前置 / 触发条件 | 涉及仓库 |
 | --- | --- | --- | --- | --- | --- |
 | 0001 | 020 | [审计留存周期实施计划](0001-audit-retention-implementation-plan.md) | 设计完成、待实施；2026-11-15 按最新实现校准（手动删入口已下线、补 sys_client_auth_attempt、与 0002 归档边界衔接） | 优先级低于真机演练与开发/测试环境部署 | spark-iam-server |
-| 0002 | 023 | [审计归档与历史查询实施计划](0002-audit-archive-history-query-plan-20261006.md) | 后置待启动；2026-11-15 校准（v2/0013 起编号、0041 契约引用失效、OSS 门禁口径） | [021 OSS 闭环](../021-oss-storage-file-upload-plan-20261006.md)验收通过 | spark-iam-server |
+| 0002 | 023 | [审计归档与历史查询实施计划](0002-audit-archive-history-query-plan-20261006.md) | 门禁已满足、待启动；2026-12-10 更新（021 OSS 目标环境验收已完成、已发布生产；v2/0014 起编号、0041 契约引用失效） | [021 OSS 闭环](../021-oss-storage-file-upload-plan-20261006.md)已验收 | spark-iam-server |
 | 0003 | 052 | [平台级密钥管理（内部消费）设计方案](0003-platform-managed-key-plan-20261101.md)（重排前 0009） | 设计定稿待评审、未实施；2026-11-15 校准（包根 com.github.sparkzxl、058 新增成对凭据实证、051 基数 27） | 用户裁决暂缓（当前改动过大） | spark-iam-server / spark-user-web |
 | 0004 | — | [登录防滥用、CAPTCHA 与高风险 Step-up 实施方案](0004-login-abuse-captcha-risk-stepup-plan-20261110.md)（重排前 0014） | 评审稿、未实施；**实施任务书已定稿**（[0004-AGENT-TASK](0004-AGENT-TASK.md)，整体式 P0–P6，2026-11-15）；**实施时机=release-20261115 发到生产后空闲再启动**；2026-11-17 三轮评审定案 D30–D34（策略配置第 9 张表、ALTCHA 进 P3 等，见方案 §19） | 阈值命中立即锁定；风险阈值采用规则行配置；单账号锁需补充 IP / 子网 / 全局防滥用；高风险 Step-up 按 Profile 分离，Apollo/G 端排除 TOTP 并优选 SMS OTP；CAPTCHA 评估复用 data-gateway 图形验证码模式；内网 / 隔离部署默认观察不阻断；2026-11-14 二轮影响分析固化 §18（无条件生效项、灰度前置核对、集群前提、异步化硬要求、独立分支开发） | spark-iam-server / spark-user-web |
 | 0005 | — | [Maven 私服换址实施计划：t.cngongbao.com:10003 → nexus.xianeyun.com:8081](0005-nexus-migration-plan-20261123.md) | 实施计划已定稿待执行；settings×3 换址（mirror url + nexus.base 两处地址 + 4 server 凭据）+ 第一方制品重发 6 件（sparkzxl 2.0.1 / phoenix 1.0.6 / spark-iam 0.1.0 / data-protection 1.0 / server 1.0.0 / spark-signature 1.0.0-SNAPSHOT 现行流转版本）+ 第三方私有 jar deploy-file（dbwrap4j 3.1.0 / kingbase8 8.6.0 / tongweb 三构件，新 Nexus 命中 0）+ 仓内 settings.xml ×12 仓 master 换址并补凭据段（新 Nexus 拒绝匿名读 401 实测；裁决统一切 master，部署线分支运维自理）；pom 零改动；约 0.5~1 人日 | work 全景 + spark 侧 |
+| 0006 | — | [签名密钥首次引导（bootstrap）与运行期收敛实施计划](0006-signing-key-bootstrap-and-convergence-plan-20261209.md) | 设计定稿、**2026-12-09 裁决暂不实施**（生产长期保持文件模式，允许一次性迁移为外部挂载文件、仍不启用 managed；阶段 0–3 与 4.10–4.12 待基础设施到位后触发，触发条件见第 9 节；文件模式长期运维要求与外部挂载迁移方案已列；ADR 0019 已立、状态暂缓；[实施任务书](0006-AGENT-TASK.md)：任务 A 当前可执行、任务 B 触发后执行） | 需确认生产部署形态（裸进程 / Docker 有无持久卷 / 多机共享存储或本地盘 / K8s）；容器无持久卷则维持文件模式、不做 managed；无痕切换需先采集 JWKS 与 token 基线 | spark-iam-server / spark-user-web（仅 P2 文案） |
 
 ## 里程碑组退役记录（2026-11-15）
 

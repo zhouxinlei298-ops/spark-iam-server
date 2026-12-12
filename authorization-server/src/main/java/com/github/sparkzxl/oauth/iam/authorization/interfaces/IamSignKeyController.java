@@ -10,12 +10,14 @@ import com.github.sparkzxl.oauth.iam.telemetry.infrastructure.security.SecurityA
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyLifecycleCommand;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyLifecycleVO;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyPublishCommand;
+import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyRuntimeRefreshVO;
 import com.github.sparkzxl.oauth.iam.authorization.application.port.CurrentActorProvider;
 import com.github.sparkzxl.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import com.github.sparkzxl.oauth.administration.shared.application.port.SensitiveOperationExecutionTicket;
 import com.github.sparkzxl.oauth.sharedkernel.security.AdminPermission;
 import com.github.sparkzxl.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.IamSignKeyService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.*;
  * @version 1.0
  * @since 2026-08-15
  */
+@Slf4j
 @ResponseResult
 @RestController
 @RequestMapping("/admin/platform/signing-keys")
@@ -160,6 +163,27 @@ public class IamSignKeyController {
         return sensitiveOperationGuard.executeAndReport(ticket, () -> service.revoke(id, command, actorReference(), CorrelationContext.current()));
     }
 
+
+    /**
+     * 手动刷新本节点运行期签名密钥快照。
+     *
+     * <p>0006 第 5.3 节：无状态变更、不写审计；managed=false 或刷新失败返回
+     * refreshed=false 而非 500。多副本下只影响接收本请求的节点，其余节点由
+     * 定时收敛器（refresh.enabled=true 时）或逐节点调用收敛。</p>
+     *
+     * @return 收敛结果，不含密钥材料
+     */
+    @ApiOperation("刷新本节点签名密钥运行时")
+    @HttpRequestLog("刷新本节点签名密钥运行时")
+    @PostMapping("/runtime-refresh")
+    @AdminPermission("platform:admin")
+    public IamSignKeyRuntimeRefreshVO runtimeRefresh() {
+        IamSignKeyRuntimeRefreshVO result = service.runtimeRefresh();
+        log.info("signing-keys runtime-refresh invoked actor={} refreshed={} activeKid={} keyCount={} lastRefreshError={}",
+                actorReference(), result.isRefreshed(), result.getActiveKid(), result.getKeyCount(),
+                result.getLastRefreshError());
+        return result;
+    }
 
     /**
      * 列表。

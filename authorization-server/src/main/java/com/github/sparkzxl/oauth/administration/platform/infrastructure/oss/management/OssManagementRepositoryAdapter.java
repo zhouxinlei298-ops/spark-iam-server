@@ -20,6 +20,7 @@ import com.github.sparkzxl.oauth.administration.platform.domain.repository.OssCo
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssConfigPublication;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageConfig;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.exception.OssConcurrentModificationException;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.*;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.bucket.OssStorageCheckStatementState;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.file.OssUploadFormatCodec;
@@ -120,7 +121,7 @@ public class OssManagementRepositoryAdapter implements OssManagementRepository {
         if (rows.isEmpty()) { return null; }
         OssStorageConfig previous = rows.get(0);
         if (mapper.advanceConfigurationVersion(id, previous.getVersion()) != 1) {
-            throw new IllegalStateException("配置并发变更，请刷新后重试");
+            throw new OssConcurrentModificationException();
         }
         // 返回原版本供管理命令校验；数据库已预留 version+1，提交业务变更时复用该版本。
         return definition(previous);
@@ -311,7 +312,7 @@ public class OssManagementRepositoryAdapter implements OssManagementRepository {
      * @param version 调用方持有的乐观锁版本
      */
     public void delete(long id, long version) {
-        if (mapper.deleteConfigurationVersion(id, Math.addExact(version, 1L)) != 1) {
+        if (mapper.deleteConfigurationVersion(id, version) != 1) {
             throw new IllegalArgumentException("配置已变化");
         }
     }

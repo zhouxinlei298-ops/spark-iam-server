@@ -12,6 +12,7 @@ import com.github.sparkzxl.oauth.iam.telemetry.infrastructure.security.SecurityA
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyLifecycleCommand;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyLifecycleVO;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyPublishCommand;
+import com.github.sparkzxl.oauth.iam.authorization.application.model.IamSignKeyRuntimeRefreshVO;
 import com.github.sparkzxl.oauth.administration.shared.application.port.SensitiveOperationGuardPort;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.IamSignKeyService;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.RequestContextActorProvider;
@@ -23,7 +24,9 @@ import org.springframework.beans.factory.ObjectProvider;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -91,6 +94,35 @@ class IamSignKeyControllerContractTest {
                 provider(SecurityAuditReferenceHasher.NO_OP), new RequestContextActorProvider(), recordingGuard());
 
         assertThrows(IllegalStateException.class, () -> controller.publish(new IamSignKeyPublishCommand()));
+    }
+
+    /**
+     * runtime-refresh 契约：透传 service 结果；managed=false（refreshed=false）不是错误。
+     */
+    @Test
+    void runtimeRefreshPassesThroughServiceResultIncludingDisabledState() {
+        OauthContextHolder.bindDirect(adminContext("platform-operator-under-test"));
+        IamSignKeyService service = mock(IamSignKeyService.class);
+        IamSignKeyController controller = new IamSignKeyController(service,
+                provider(SecurityAuditReferenceHasher.NO_OP), new RequestContextActorProvider(), recordingGuard());
+        IamSignKeyRuntimeRefreshVO refreshed = new IamSignKeyRuntimeRefreshVO();
+        refreshed.setRefreshed(true);
+        refreshed.setActiveKid("kid-1");
+        refreshed.setKeyCount(2);
+        org.mockito.Mockito.when(service.runtimeRefresh()).thenReturn(refreshed);
+
+        IamSignKeyRuntimeRefreshVO result = controller.runtimeRefresh();
+
+        verify(service).runtimeRefresh();
+        assertTrue(result.isRefreshed());
+        assertEquals("kid-1", result.getActiveKid());
+        assertEquals(Integer.valueOf(2), result.getKeyCount());
+
+        IamSignKeyRuntimeRefreshVO disabled = IamSignKeyRuntimeRefreshVO.notRefreshed(null);
+        org.mockito.Mockito.when(service.runtimeRefresh()).thenReturn(disabled);
+        IamSignKeyRuntimeRefreshVO disabledResult = controller.runtimeRefresh();
+        assertFalse(disabledResult.isRefreshed());
+        assertNull(disabledResult.getActiveKid());
     }
 
     /**
