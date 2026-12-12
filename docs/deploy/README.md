@@ -22,6 +22,7 @@
 | 为敏感操作 MFA 二次验证（enforce-only）发布做前后端同批、配置、覆盖率与验收核对 | [敏感操作 MFA 发布核对单](sensitive-operation-stepup-release-checklist-20261031.md) |
 | 查看用户分页 RBAC 查询与返回的 SDK 调用方式 | [用户分页 RBAC 查询与返回 SDK 指南](../guides/administration-user-page-rbac-sdk.md) |
 | 发布 spark-iam-server 前核对签名密钥文件模式四项（jwks SHA-256、首键 kid、managed=false、未启用受管密钥） | [签名密钥文件模式发布检查单](#签名密钥文件模式发布检查单2026-12-10-阶段-0-后) |
+| 执行 release-20261130 部署线并入生产的发布（基线 22616140 → ed614c6：SQL 0013、seata 移除预检、验收与回滚） | [release-20261130 部署线更新发布单](release-20261130-merge-release-plan-20261212.md) |
 
 ## 环境与状态速查
 
