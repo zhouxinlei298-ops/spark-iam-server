@@ -184,7 +184,7 @@ class OssStorageManagementServiceTest {
     @Test
     void publishedLocationAndIdentityAreImmutable() {
         authorize();
-        when(repository.claimVersion(1)).thenReturn(old());
+        when(repository.find(1)).thenReturn(old());
         when(repository.referenced(1)).thenReturn(true);
         OssStorageChangeCommand command = command();
         command.setId(1L);
@@ -210,7 +210,7 @@ class OssStorageManagementServiceTest {
     @Test
     void credentialRotationIncrementsConfigVersionAndPreservesPosition() {
         authorize();
-        when(repository.claimVersion(1)).thenReturn(old());
+        when(repository.find(1)).thenReturn(old());
         when(repository.referenced(1)).thenReturn(true);
         when(environment.saveCredentials("new-access", "new-secret"))
                 .thenReturn("sealed:0123456789abcdef0123456789abcdef");
@@ -226,7 +226,7 @@ class OssStorageManagementServiceTest {
                                 c ->
                                         c.getRevision() == 8
                                                 && c.getLocationRevision() == 2
-                                                && c.getVersion() == 5
+                                                && c.getVersion() == 4
                                                 && c.getSecretRef().startsWith("sealed:")),
                         eq("42"));
         verify(queue).enqueue(eq(target), anyString(), eq("42"));
@@ -237,15 +237,15 @@ class OssStorageManagementServiceTest {
         authorize();
         when(repository.find(1)).thenReturn(old());
         when(repository.referenced(1)).thenReturn(true);
-        assertThatThrownBy(() -> service.delete(1, 4)).isInstanceOf(IllegalArgumentException.class);
-        verify(repository, never()).delete(anyLong(), anyLong());
+        assertThatThrownBy(() -> service.delete(1)).isInstanceOf(IllegalArgumentException.class);
+        verify(repository, never()).delete(anyLong());
         verifyNoInteractions(queue);
     }
 
     @Test
     void disabledPurposeDoesNotPreventExistingReadPolicyMaintenance() {
         authorize();
-        when(repository.claimVersion(1)).thenReturn(old());
+        when(repository.find(1)).thenReturn(old());
         OssStorageChangeCommand command = command();
         command.setId(1L);
         command.setVersion(4);

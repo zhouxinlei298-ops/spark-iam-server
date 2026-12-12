@@ -70,21 +70,21 @@ class OssOptimisticConcurrencyDatabaseTest {
     }
 
     @ParameterizedTest @ValueSource(strings = {"mysql", "postgresql"})
-    void configurationClaimSaveDeleteAndRollbackUseOneVersion(String product) throws Exception {
+    void configurationSaveDeleteAndRollbackWithoutVersionPreemption(String product) throws Exception {
         initialize(product);
         OssStorageConfigMapper mapper = sessions.getMapper(OssStorageConfigMapper.class);
         OssManagementRepositoryAdapter repository = new OssManagementRepositoryAdapter(mapper,null,null,null,null,null,null,null,null);
         tx.execute(status -> {
-            OssStorageDefinition old = repository.claimVersion(1);
+            OssStorageDefinition old = repository.find(1);
             assertThat(old.getVersion()).isEqualTo(3);
-            assertThat(mapper.advanceConfigurationVersion(1L,3)).isZero();
-            repository.save(OssStorageDefinition.builder().id(1L).version(4).revision(5).locationRevision(1).name("updated").build(),"test");
+            // 管理面保存不再抢占乐观锁版本：version 保持 3，仅修订 revision。
+            repository.save(OssStorageDefinition.builder().id(1L).version(3).revision(5).locationRevision(1).name("updated").build(),"test");
             return null;
         });
-        assertThat(scalar("SELECT version FROM sys_oss_storage_config WHERE id=1")).isEqualTo(4);
-        tx.execute(status -> { repository.delete(1,4); status.setRollbackOnly(); return null; });
-        assertThat(scalar("SELECT version FROM sys_oss_storage_config WHERE id=1")).isEqualTo(4);
-        tx.execute(status -> { repository.delete(1,4); return null; });
+        assertThat(scalar("SELECT version FROM sys_oss_storage_config WHERE id=1")).isEqualTo(3);
+        tx.execute(status -> { repository.delete(1); status.setRollbackOnly(); return null; });
+        assertThat(scalar("SELECT version FROM sys_oss_storage_config WHERE id=1")).isEqualTo(3);
+        tx.execute(status -> { repository.delete(1); return null; });
         assertThat(scalar("SELECT COUNT(*) FROM sys_oss_storage_config")).isZero();
     }
 
@@ -147,20 +147,17 @@ class OssOptimisticConcurrencyDatabaseTest {
     }
 
     @ParameterizedTest @ValueSource(strings = {"mysql", "postgresql"})
-    void taskFenceAndConfigurationClaimExcludeOtherTasks(String product) throws Exception {
+    void taskFenceExcludesOtherTasks(String product) throws Exception {
         initialize(product);
-        OssStorageConfigMapper configs=sessions.getMapper(OssStorageConfigMapper.class);
         OssStorageCheckTaskMapper tasks=sessions.getMapper(OssStorageCheckTaskMapper.class);
         OssStorageCheckStatementState state=OssStorageCheckStatementState.defaults();
         LocalDateTime now=LocalDateTime.of(2026,10,20,0,0);
         tx.execute(status -> {
-            assertThat(configs.advanceConfigurationVersion(1L,3)).isEqualTo(1);
             assertThat(tasks.startCheck(now,"a",now.plusSeconds(120),1L,1L,state)).isEqualTo(1);
             assertThat(tasks.startCheck(now,"b",now.plusSeconds(120),1L,1L,state)).isZero();
             return null;
         });
         tx.execute(status -> {
-            assertThat(configs.advanceConfigurationVersion(1L,4)).isEqualTo(1);
             assertThat(tasks.countOtherRunningChecks(1L,2L,now,state)).isEqualTo(1);
             assertThat(tasks.findNextCheck(now,now,state)).isEmpty();
             assertThat(tasks.rejectChangedConfiguration(now,1L,0,state)).isZero();
@@ -172,16 +169,13 @@ class OssOptimisticConcurrencyDatabaseTest {
     @ParameterizedTest @ValueSource(strings = {"mysql", "postgresql"})
     void differentTasksOnSameConfigCannotBothStart(String product) throws Exception {
         initialize(product);
-        OssStorageConfigMapper configs = sessions.getMapper(OssStorageConfigMapper.class);
         OssStorageCheckTaskMapper tasks = sessions.getMapper(OssStorageCheckTaskMapper.class);
         CyclicBarrier snapshots = new CyclicBarrier(2);
         ExecutorService workers = Executors.newFixedThreadPool(2);
         LocalDateTime now = LocalDateTime.of(2026,10,20,0,0);
         try {
             java.util.function.Function<Long,Callable<Integer>> claim = task -> () -> tx.execute(status -> {
-                long version = configs.findManagementById(1L).get(0).getVersion();
                 try { snapshots.await(10,TimeUnit.SECONDS); } catch (Exception e) { throw new IllegalStateException(e); }
-                if (configs.advanceConfigurationVersion(1L,version) != 1) return 0;
                 OssStorageCheckStatementState state = OssStorageCheckStatementState.defaults();
                 if (tasks.countOtherRunningChecks(1L,task,now,state) > 0) return 0;
                 return tasks.startCheck(now,"worker-"+task,now.plusSeconds(120),1L,task,state);

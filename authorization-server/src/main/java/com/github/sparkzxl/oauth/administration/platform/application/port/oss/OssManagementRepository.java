@@ -33,14 +33,6 @@ public interface OssManagementRepository {
     OssStorageDefinition find(long id);
 
     /**
-     * 以原版本 CAS 取得管理配置修改权，必须参与当前可写事务。
-     *
-     * @param id 全局存储配置主键
-     * @return 原版本定义（数据库已预留下一版本），记录不存在时返回null
-     */
-    OssStorageDefinition claimVersion(long id);
-
-    /**
      * 检查配置是否存在历史记录或任务引用。
      *
      * @param id 全局存储配置主键
@@ -84,12 +76,11 @@ public interface OssManagementRepository {
     OssStorageDefinition save(OssStorageDefinition definition, String actor);
 
     /**
-     * 按调用方持有的版本删除尚未引用的配置。
+     * 删除尚未引用的配置。
      *
-     * @param id      全局存储配置主键
-     * @param version 调用方持有的乐观锁版本
+     * @param id 全局存储配置主键
      */
-    void delete(long id, long version);
+    void delete(long id);
 
     /**
      * 分页读取管理面服务及作用域绑定。

@@ -36,7 +36,7 @@ class DatabaseOssBucketCheckQueueTest {
     @Test
     void changedRevisionIsRejectedBeforeProviderExecution() {
         OssStorageCheckTaskMapper mapper = mapper(Collections.singletonList(task()), 0L, 1);
-        when(configurations.claimVersion(2)).thenReturn(OssStorageDefinition.builder().revision(4).build());
+        when(configurations.find(2)).thenReturn(OssStorageDefinition.builder().revision(4).build());
         assertThat(new DatabaseOssBucketCheckQueue(mapper, configurations).claim("worker", now))
                 .isNull();
         assertThat(mockingDetails(mapper).getInvocations())
@@ -49,7 +49,7 @@ class DatabaseOssBucketCheckQueueTest {
     @Test
     void existingValidLeaseForSameConfigPreventsSecondClaim() {
         OssStorageCheckTaskMapper mapper = mapper(Collections.singletonList(task()), 1L, 1);
-        when(configurations.claimVersion(2)).thenReturn(OssStorageDefinition.builder().revision(3).build());
+        when(configurations.find(2)).thenReturn(OssStorageDefinition.builder().revision(3).build());
         assertThat(new DatabaseOssBucketCheckQueue(mapper, configurations).claim("worker", now))
                 .isNull();
         assertThat(mockingDetails(mapper).getInvocations())
@@ -62,7 +62,7 @@ class DatabaseOssBucketCheckQueueTest {
         OssStorageCheckTaskMapper mapper = mapper(Collections.singletonList(task()), 0L, 1);
         OssStorageDefinition definition =
                 OssStorageDefinition.builder().revision(3).clientId("fixed").build();
-        when(configurations.claimVersion(2)).thenReturn(definition);
+        when(configurations.find(2)).thenReturn(definition);
         OssBucketCheckAttempt attempt =
                 new DatabaseOssBucketCheckQueue(mapper, configurations).claim("worker", now);
         assertThat(attempt.getConfiguration()).isSameAs(definition);
