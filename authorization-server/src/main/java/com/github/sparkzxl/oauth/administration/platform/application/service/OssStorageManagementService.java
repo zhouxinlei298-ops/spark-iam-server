@@ -185,9 +185,10 @@ public class OssStorageManagementService {
                         .name(command.getName())
                         .purpose(old == null ? command.getPurpose() : old.getPurpose())
                         .clientType(command.getClientType())
-                        .endpoint(command.getEndpoint())
-                        .region(command.getRegion())
-                        .domain(command.getDomain())
+                        // 地址类字段先去除首尾空白：粘贴常带入空格/换行，URI 校验对空白零容忍。
+                        .endpoint(trimToNull(command.getEndpoint()))
+                        .region(trimToNull(command.getRegion()))
+                        .domain(trimToNull(command.getDomain()))
                         .bucketName(command.getBucketName())
                         .objectPrefix(command.getObjectPrefix())
                         .secretRef(ref)
@@ -467,6 +468,14 @@ public class OssStorageManagementService {
                             receipt.getPublicationStatus()));
         }
         return OssPublicationReceipt.batch(result);
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private OssStorageDefinition findExisting(long id) {
