@@ -22,7 +22,6 @@
 | 为敏感操作 MFA 二次验证（enforce-only）发布做前后端同批、配置、覆盖率与验收核对 | [敏感操作 MFA 发布核对单](sensitive-operation-stepup-release-checklist-20261031.md) |
 | 查看用户分页 RBAC 查询与返回的 SDK 调用方式 | [用户分页 RBAC 查询与返回 SDK 指南](../guides/administration-user-page-rbac-sdk.md) |
 | 发布 spark-iam-server 前核对签名密钥文件模式四项（jwks SHA-256、首键 kid、managed=false、未启用受管密钥） | [签名密钥文件模式发布检查单](#签名密钥文件模式发布检查单2026-12-10-阶段-0-后) |
-| 执行 release-20261130 部署线并入生产的发布（基线 22616140 → ed614c6：SQL 0013、seata 移除预检、验收与回滚） | [release-20261130 部署线更新发布单](release-20261130-merge-release-plan-20261212.md) |
 
 ## 环境与状态速查
 
@@ -31,7 +30,7 @@
 | 开发 `apollo-dev` | `998b79c4-8597-47ac-851b-b459f2428ad6` | 已发布（`55dace41…`；2026-10-15 用户确认开发环境已再次发布） | 0020–0038 已执行；摘要已对齐；后续实际版本按环境只读核对 | **已发布并验证**（2026-10-15 用户确认；历史验证：BFF Redis 会话存储漏存 OIDC nonce 的缺陷修复后重建发布，登录成功，见发布文档 §2.8）；**2026-11-04** 051 敏感操作 MFA 前后端同批已发布（发布后验收待回填，见 [051 核对单 §7.5](sensitive-operation-stepup-release-checklist-20261031.md#75-dev-发布记录)） |
 | 测试 `apollo-test` | `0bf9ceab-b2aa-430e-9a47-9583adc27998` | 已发布（`b76c3b95…`） | 已按执行清单执行（含 `0039` 摘要对齐，**待只读复核**） | **已发布（含 BFF nonce 修复）**；登录验收与发布后终态核对待回填 |
 | 本地 `local` | `998b79c4…`（127.0.0.1） | 2026-10-11 完整候选 `apollo-user-iam.yaml` 已同步本机 Nacos | 0052 已同步本地演练环境 | **2026-10-11 已完成 `local` 激活演练**（落点三分支、受控异常页、Passkey 注册、协议错误状态码；证据见[多前端落点计划](../implementation-plans/028-multi-frontend-landing-and-deployment-contract-plan-20261010.md) §13）。本机结论不替代目标环境验收 |
-| 生产 | 待确认 | 已发布（含 OSS Nacos 快照；2026-12-10 用户确认，版本/证据待回填） | 已执行（含 OSS 相关表；2026-12-10 用户确认，留证待补录） | 已发版（release-20261115，含 OSS；2026-12-10 确认） |
+| 生产 | 待确认 | 已发布（含 OSS Nacos 快照；2026-12-10 用户确认，版本/证据待回填） | v2 `0013-tenant-bootstrap-template` 已随本次发布执行（2026-12-12 用户确认已发布完；gate 留证待补录）；**KB 环境需单独核对**——2026-12-12 曾报 `tenant_bootstrap_template` 不存在，按 [0013 PG 脚本](../../scripts/sql/v2/postgresql/0013-tenant-bootstrap-template.sql) 执行（URL 带 `currentSchema=public,sys_catalog`；种子 `status=1`，曾误为 2 的行需 UPDATE 修正） | **已发版**（`master-localization-platform`，含 release-20261130 合并；2026-12-12 用户确认已发布完）。本次基线 `20261119153617-master-localization-platform-22616140`（`2261614`）→ 含 `fa81a79` 租户豁免收口等 69 提交；发布时构建提交与验收留证待回填。发布前预案（SQL/seata 预检/回滚口径）见 2026-12-12 编制记录，预案文件未入库 |
 
 > **2026-10-12 说明**：上表 SQL 列为旧回填值。用户报告开发/测试环境的实际执行进度为 **`0045`**（`0046`–`0052` 待执行，
 > `0049` 为本地一次性脚本不重放），
