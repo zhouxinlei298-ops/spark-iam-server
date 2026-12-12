@@ -200,7 +200,7 @@ class SensitiveOperationP0GuardCoverageTest {
         when(service.getById(anyLong())).thenReturn(new OssStorageConfigVO());
         OssStorageManagementController controller =
                 new OssStorageManagementController(service, null, guard);
-        assertRequired(() -> controller.deleteOssStorageConfig(1L, 3L));
+        assertRequired(() -> controller.deleteOssStorageConfig(1L));
     }
 
     @Test

@@ -70,7 +70,7 @@
         {
           "step": 13,
           "file": "mysql/0013-tenant-bootstrap-template.sql",
-          "gate": "入口关闭；核对目标与执行记录；表不存在（幂等脚本可重跑）；执行后核对 tenant_bootstrap_template 建表与 standard 种子行（content 非 0 字节）及全部列注释"
+          "gate": "入口关闭；核对目标与执行记录；表不存在（幂等脚本可重跑）；执行后核对 tenant_bootstrap_template 建表与 standard 种子行（status=1 且 content 非 0 字节）及全部列注释"
         }
       ]
     },
@@ -140,7 +140,7 @@
         {
           "step": 13,
           "file": "postgresql/0013-tenant-bootstrap-template.sql",
-          "gate": "入口关闭；核对目标与执行记录；表不存在（幂等脚本可重跑）；执行后核对 tenant_bootstrap_template 建表与 standard 种子行（content 非 0 字节）及全部列注释"
+          "gate": "入口关闭；核对目标与执行记录；表不存在（幂等脚本可重跑）；金仓执行需 URL 带 currentSchema=public,sys_catalog；执行后核对 tenant_bootstrap_template 建表与 standard 种子行（status=1 且 content 非 0 字节）及全部列注释"
         }
       ]
     }

@@ -39,7 +39,7 @@ public class OssBucketManagementService {
             long configId, long expectedRevision, String operationType) {
         String actor = access.requiredActor();
         OssStorageCheckOperationEnum.fromCode(operationType);
-        OssStorageDefinition configuration = configurations.claimVersion(configId);
+        OssStorageDefinition configuration = configurations.find(configId);
         if (configuration == null || configuration.getRevision() != expectedRevision) {
             throw new IllegalArgumentException("配置不存在或版本已经变化");
         }

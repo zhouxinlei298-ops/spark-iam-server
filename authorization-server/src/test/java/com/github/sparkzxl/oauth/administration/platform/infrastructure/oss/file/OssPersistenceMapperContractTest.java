@@ -82,13 +82,13 @@ class OssPersistenceMapperContractTest {
         assertThat(sql(configuration, "OssStorageCheckTaskMapper.findLatestBucketCheck"))
                 .contains("config_revision=?", "operation_type IN", "ORDER BY id DESC LIMIT 1");
         assertThat(sql(configuration, "OssStorageConfigMapper.updateConfigurationVersion"))
-                .contains("WHERE id=? AND version=?");
+                .contains("WHERE id=?");
         BoundSql configurationUpdate =
                 configuration
                         .getMappedStatement(
                                 NAMESPACE + "OssStorageConfigMapper.updateConfigurationVersion")
                         .getBoundSql(new OssStorageConfigUpdateBO());
-        assertThat(configurationUpdate.getParameterMappings()).hasSize(19);
+        assertThat(configurationUpdate.getParameterMappings()).hasSize(17);
         assertThat(configurationUpdate.getParameterMappings())
                 .allSatisfy(parameter -> assertThat(parameter.getProperty()).startsWith("bo."));
         assertThat(sql(configuration, "OssPublicationTargetMapper.updateManagedTarget"))

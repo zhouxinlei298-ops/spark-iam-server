@@ -6,7 +6,6 @@ import com.github.sparkzxl.iam.webauthn.WebAuthnProtocolException;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssErrorCodeEnum;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.exception.FlowGraphContractUpgradeRequiredException;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.exception.OssConcurrentModificationException;
 import com.github.sparkzxl.oauth.administration.shared.domain.exception.CreationRequestConflictException;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.file.OssUploadContentVerifier;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.secret.OssCredentialException;
@@ -156,20 +155,6 @@ public class GlobalExceptionHandler implements Ordered {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(R.fail(HttpStatus.CONFLICT.value(), exception.getMessage())
                         .setErrorCode(FlowGraphContractUpgradeRequiredException.CODE));
-    }
-
-    /**
-     * 将 OSS 配置乐观锁抢占冲突映射为稳定的 409 响应。
-     *
-     * @param exception 配置并发变更异常
-     * @return 409 响应、稳定错误码与刷新提示
-     */
-    @ExceptionHandler(OssConcurrentModificationException.class)
-    public ResponseEntity<R<?>> handleOssConcurrentModificationException(
-            OssConcurrentModificationException exception) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(R.fail(HttpStatus.CONFLICT.value(), exception.getMessage())
-                        .setErrorCode(OssConcurrentModificationException.CODE));
     }
 
     /**

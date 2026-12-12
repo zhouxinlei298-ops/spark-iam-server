@@ -130,8 +130,8 @@ class TenantOssBootstrapProvisionerTest {
         when(targetTenantMapper.countByTargetIdAndTenantId(TARGET_ID, TENANT_ID)).thenReturn(0L, 1L);
         when(targetTenantMapper.insertRelation(anyLong(), eq(TARGET_ID), eq(TENANT_ID), any(), eq(ACTOR)))
                 .thenReturn(1);
-        when(repository.claimVersion(CONFIG_ID)).thenReturn(config());
-        when(repository.claimVersion(12L)).thenReturn(configBuilder().id(12L).purpose("PUBLIC_ASSET").build());
+        when(repository.find(CONFIG_ID)).thenReturn(config());
+        when(repository.find(12L)).thenReturn(configBuilder().id(12L).purpose("PUBLIC_ASSET").build());
         when(repository.dictionaryEnabled("oss_purpose", "PUBLIC_ASSET")).thenReturn(true);
         when(bindingMapper.countBindingIdentity(eq("apollo-file"), eq("TENANT"), eq(TENANT_ID),
                 anyString())).thenReturn(0L);
@@ -157,7 +157,7 @@ class TenantOssBootstrapProvisionerTest {
         when(targetTenantMapper.countByTargetIdAndTenantId(TARGET_ID, TENANT_ID)).thenReturn(0L);
         when(targetTenantMapper.insertRelation(anyLong(), eq(TARGET_ID), eq(TENANT_ID), any(), eq(ACTOR)))
                 .thenReturn(1);
-        when(repository.claimVersion(CONFIG_ID)).thenReturn(
+        when(repository.find(CONFIG_ID)).thenReturn(
                 configBuilder().writeEnabled(false).build());
 
         assertThatThrownBy(() -> provisioner.provision(TENANT_ID, plan(binding())))
@@ -174,7 +174,7 @@ class TenantOssBootstrapProvisionerTest {
         when(targetTenantMapper.countByTargetIdAndTenantId(TARGET_ID, TENANT_ID)).thenReturn(0L);
         when(targetTenantMapper.insertRelation(anyLong(), eq(TARGET_ID), eq(TENANT_ID), any(), eq(ACTOR)))
                 .thenReturn(1);
-        when(repository.claimVersion(CONFIG_ID)).thenReturn(configBuilder().retired(true).build());
+        when(repository.find(CONFIG_ID)).thenReturn(configBuilder().retired(true).build());
 
         assertThatThrownBy(() -> provisioner.provision(TENANT_ID, plan(binding())))
                 .isInstanceOf(ArgumentException.class)
@@ -191,7 +191,7 @@ class TenantOssBootstrapProvisionerTest {
         when(targetTenantMapper.countByTargetIdAndTenantId(TARGET_ID, TENANT_ID)).thenReturn(0L);
         when(targetTenantMapper.insertRelation(anyLong(), eq(TARGET_ID), eq(TENANT_ID), any(), eq(ACTOR)))
                 .thenReturn(1);
-        when(repository.claimVersion(CONFIG_ID)).thenReturn(config());
+        when(repository.find(CONFIG_ID)).thenReturn(config());
 
         assertThatThrownBy(() -> provisioner.provision(TENANT_ID, plan(binding())))
                 .isInstanceOf(ArgumentException.class)
@@ -207,7 +207,7 @@ class TenantOssBootstrapProvisionerTest {
         when(targetTenantMapper.countByTargetIdAndTenantId(TARGET_ID, TENANT_ID)).thenReturn(0L);
         when(targetTenantMapper.insertRelation(anyLong(), eq(TARGET_ID), eq(TENANT_ID), any(), eq(ACTOR)))
                 .thenReturn(1);
-        when(repository.claimVersion(CONFIG_ID)).thenReturn(config());
+        when(repository.find(CONFIG_ID)).thenReturn(config());
         when(bindingMapper.countBindingIdentity("apollo-file", "TENANT", TENANT_ID,
                 "BUSINESS_ATTACHMENT")).thenReturn(1L);
 
@@ -228,7 +228,7 @@ class TenantOssBootstrapProvisionerTest {
         when(targetTenantMapper.countByTargetIdAndTenantId(TARGET_ID, TENANT_ID)).thenReturn(0L);
         when(targetTenantMapper.insertRelation(anyLong(), eq(TARGET_ID), eq(TENANT_ID), any(), eq(ACTOR)))
                 .thenReturn(1);
-        when(repository.claimVersion(CONFIG_ID)).thenReturn(configBuilder().purpose("AUDIT_ARCHIVE").build());
+        when(repository.find(CONFIG_ID)).thenReturn(configBuilder().purpose("AUDIT_ARCHIVE").build());
         when(repository.privateBucketVerified(CONFIG_ID, 3)).thenReturn(false);
 
         assertThatThrownBy(() -> provisioner.provision(TENANT_ID, plan(auditBinding)))

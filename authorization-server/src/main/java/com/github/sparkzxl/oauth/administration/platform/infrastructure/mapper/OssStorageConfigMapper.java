@@ -39,15 +39,6 @@ public interface OssStorageConfigMapper extends BaseMapper<OssStorageConfig> {
     List<OssStorageConfig> findManagementById(@Param("configId") Long configId);
 
     /**
-     * 以读取版本原子取得当前事务的配置修改权。
-     *
-     * @param configId 全局存储配置主键
-     * @param version 读取到的原版本
-     * @return 成功为1，冲突、耗尽或不存在为0
-     */
-    int advanceConfigurationVersion(@Param("configId") Long configId, @Param("version") long version);
-
-    /**
      * 统计全局存储配置主键。
      *
      * @param configId 全局存储配置主键
@@ -64,12 +55,11 @@ public interface OssStorageConfigMapper extends BaseMapper<OssStorageConfig> {
     int updateConfigurationVersion(@Param("bo") OssStorageConfigUpdateBO bo);
 
     /**
-     * 按版本删除尚未引用的配置。
+     * 删除尚未引用的配置。
      *
      * @param configId 全局存储配置主键
-     * @param version  预期的乐观锁版本
-     * @return 实际影响行数；条件更新返回0表示版本、状态或租约不匹配
+     * @return 实际影响行数；返回0表示记录不存在
      */
-    int deleteConfigurationVersion(@Param("configId") Long configId, @Param("version") Long version);
+    int deleteConfiguration(@Param("configId") Long configId);
 
 }
