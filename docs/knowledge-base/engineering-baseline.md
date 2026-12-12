@@ -120,9 +120,18 @@ Dubbo 适配位于 `authorization-server` 的接口层；对外调用方必须�
 - `RequestLocalContextHolder.getTenantId()` 获取租户上下文
 - Header 传递 `BaseContextConstants.TENANT_ID`
 
-MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId()` 的 `ThreadLocal` 读取租户并追加
-`tenant_id` 条件。OAuth/OIDC 协议端点通常没有 Apollo 请求租户上下文，因此不能依赖该隐式条件完成按全局
-`app_id` 查找注册客户端之类的查询；这类查询的强制写法见 [`AGENTS.md`](../../AGENTS.md) 的「多租户与隐式租户条件」。
+MyBatis-Plus 租户拦截器（`sparkzxl-mybatis-starter` 的 `GlobalLineHandlerInterceptor`，`enable-tenant: true`）
+会隐式从 `RequestLocalContextHolder.getTenantId()` 的 `ThreadLocal` 读取租户并追加 `tenant_id` 条件。
+OAuth/OIDC 协议端点通常没有 Apollo 请求租户上下文，因此不能依赖该隐式条件完成按全局 `app_id` 查找注册客户端
+之类的查询。隐式条件的豁免分两级，强制写法见 [`AGENTS.md`](../../AGENTS.md) 的「多租户与隐式租户条件」：
+
+- **表级豁免（默认）**：登记在 `authorization-server/src/main/resources/config/bootstrap-mybatis.yaml` 的
+  `mybatis-plus.data.ignore-table`，拦截器按表名跳过拼接，覆盖启动期无请求上下文的读写
+  （如 `tenant_info`、`sys_iam_sign_key`、`sys_social_provider`）。带管理入口的全局表按 A-11 同步登记
+  `GlobalTableRegistry` 与 `GlobalTableRegistryArchitectureTest`，写操作由
+  `GlobalTableWriteGuardInterceptor` 限制为平台管理员。
+- **方法级豁免（例外）**：特定 Mapper 方法声明 `@InterceptorIgnore(tenantLine = "true")`，仅用于表带
+  `tenant_id` 而查询必须跳过隐式条件的场景，登记评审并保留显式 `tenant_id` 谓词。
 
 ## 关联
 

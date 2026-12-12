@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.iam.telemetry.infrastructure.mapper;
 
-import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import java.time.LocalDateTime;
 import org.apache.ibatis.annotations.Mapper;
@@ -22,8 +21,9 @@ public interface IamObservabilityRetentionLeaseMapper extends BaseMapper<IamObse
     /**
      * 以条件更新抢占租约：仅当未被持有或租约已过期时更新成功。
      *
-     * <p>该表是全局单行租约，没有 {@code tenant_id} 列，必须跳过租户插件，
-     * 否则会被追加不存在的租户条件。</p>
+     * <p>该表是全局单行租约，没有 {@code tenant_id} 列；表级豁免由
+     * {@code config/bootstrap-mybatis.yaml} 的 {@code ignore-table} 登记承担，
+     * 拦截器不会追加不存在的租户条件。</p>
      *
      * @param lockName    租约名称
      * @param instanceId  当前实例标识
@@ -31,7 +31,6 @@ public interface IamObservabilityRetentionLeaseMapper extends BaseMapper<IamObse
      * @param lockedUntil 新租约到期时间
      * @return 更新行数，1 表示抢到租约
      */
-    @InterceptorIgnore(tenantLine = "true")
     @Update("UPDATE sys_iam_event_retention_lease SET locked_by = #{instanceId}, "
             + "locked_until = #{lockedUntil}, updated_at = #{now} WHERE lock_name = #{lockName} "
             + "AND (locked_until IS NULL OR locked_until < #{now})")
@@ -51,7 +50,6 @@ public interface IamObservabilityRetentionLeaseMapper extends BaseMapper<IamObse
      * @param now        当前时间
      * @return 更新行数
      */
-    @InterceptorIgnore(tenantLine = "true")
     @Update("UPDATE sys_iam_event_retention_lease SET locked_by = NULL, locked_until = #{now}, "
             + "updated_at = #{now} WHERE lock_name = #{lockName} AND locked_by = #{instanceId}")
     int release(@Param("lockName") String lockName,

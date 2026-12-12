@@ -235,9 +235,23 @@ iam 侧登记豁免 `SmsCodeServiceImpl`/`V2FlowSelectionResolver`、离线工�
 
 MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId()` 的 `ThreadLocal` 读取租户并追加
 `tenant_id` 条件。OAuth/OIDC 协议端点通常没有 Apollo 请求租户上下文，不能把该隐式条件用于按全局 `app_id`
-查找注册客户端。这类查询必须在 Mapper 方法上使用 `@InterceptorIgnore(tenantLine = "true")`，并在 SQL 中明确
-其可信查找键和逻辑删除条件；不要只在 Service 方法上标注该注解。实现机制见
-[多租户实现机制](docs/knowledge-base/engineering-baseline.md#多租户实现机制)。
+查找注册客户端。租户拦截豁免按两级机制表达，新增豁免不得引入注解旁路：
+
+- **表级豁免（默认）**：无 `tenant_id` 列的协议面表与平台级全局表，豁免统一登记在
+  `authorization-server/src/main/resources/config/bootstrap-mybatis.yaml` 的
+  `mybatis-plus.data.ignore-table`（如 `tenant_info`、`sys_iam_sign_key`、`sys_social_provider`），拦截器按表名跳过拼接，
+  启动期无请求上下文的读写同样安全；**不得用 Mapper 类型级 `@InterceptorIgnore(tenantLine = "true")`
+  表达表级豁免**——它绕开登记治理，且被 `AuthenticationMapperTenantContractTest` 对 0020 表明文禁止。
+  带管理入口的全局表按 A-11 同步三处：`ignore-table`、`GlobalTableRegistry`、
+  `GlobalTableRegistryArchitectureTest`，写守卫由 `GlobalTableWriteGuardInterceptor` 承担
+  （master 租户 + `userType=master`）。
+- **方法级豁免（例外）**：表带 `tenant_id` 而特定查询必须跳过隐式条件（全局唯一键回查、步进因子按主体
+  归属租户访问等）时，才允许 Mapper 方法级 `@InterceptorIgnore(tenantLine = "true")`，并按 0020 契约
+  （`AuthenticationMapperTenantContractTest`）登记白名单评审；豁免方法自身的 SQL 仍要写明可信查找键和
+  逻辑删除条件，不要只在 Service 方法上标注该注解。存量 oauth 域按全局 `app_id` 查找注册客户端的
+  方法级豁免由既有测试锁定，待专项收敛，不作为新增豁免的范例。
+
+实现机制见 [多租户实现机制](docs/knowledge-base/engineering-baseline.md#多租户实现机制)。
 
 ### 数据库查询约束
 
