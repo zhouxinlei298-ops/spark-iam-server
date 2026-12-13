@@ -682,7 +682,7 @@ class ManagedOssFileStorageTest {
             query.put(pair[0], pair[1]);
         }
         assertThat(
-                        com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.access
+                        com.github.sparkzxl.oauth.administration.platform.infrastructure.oss
                                 .OssAttachmentAccessTicketSigner.verify(
                                 55L,
                                 Long.parseLong(query.get("expires")),

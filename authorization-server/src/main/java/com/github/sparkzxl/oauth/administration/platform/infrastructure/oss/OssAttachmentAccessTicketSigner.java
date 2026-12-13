@@ -1,4 +1,4 @@
-package com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.access;
+package com.github.sparkzxl.oauth.administration.platform.infrastructure.oss;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

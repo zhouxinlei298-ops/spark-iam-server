@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import com.github.sparkzxl.oauth.administration.platform.application.model.OssAttachmentAccessVO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.OssDownloadInfo;
 import com.github.sparkzxl.oauth.administration.platform.application.service.FileOperateService;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.access.OssAttachmentAccessTicketSigner;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.OssAttachmentAccessTicketSigner;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
