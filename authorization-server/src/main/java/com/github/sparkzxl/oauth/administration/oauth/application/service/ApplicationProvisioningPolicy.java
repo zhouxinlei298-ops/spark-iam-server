@@ -40,13 +40,18 @@ public class ApplicationProvisioningPolicy {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final String PUBLIC_GRANT_TYPES = OAuth2Grant.AUTHORIZATION_CODE.value();
     /**
-     * server 应用默认授权方式与 0002 迁移取值对齐：不含 client_credentials，也不含 authorization_code。
+     * server 应用默认授权方式：不含 client_credentials，也不含 authorization_code。
      *
      * <p>不含授权码意味着不写回调字段；管理员需要浏览器回调时在客户端配置中按需勾选授权码。</p>
+     *
+     * <p>Password Grant（{@code extension_password}）是 AGENTS.md 约束下隔离的迁移兼容能力，
+     * 不得用于新客户端（0008-F-1 裁决，2026-12-13）：自本次起新建 SERVER 应用默认授予不再写入，
+     * 存量使用方按 018 计划「存量 Password Grant 白名单」登记并由用户裁决保留/清理；
+     * 历史默认值 {@code refresh_token extension_password extension_ca} 仅作为 0002 迁移口径的
+     * 存量基线保留在库内数据中。</p>
      */
     private static final String SERVER_GRANT_TYPES = String.join(" ",
             OAuth2Grant.REFRESH_TOKEN.value(),
-            ExtensionOAuth2Grant.EXTENSION_PASSWORD.value(),
             ExtensionOAuth2Grant.EXTENSION_CA.value());
 
     private final AuthorizationServerWebSettings webSettings;
