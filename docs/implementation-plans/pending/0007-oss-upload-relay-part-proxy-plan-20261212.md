@@ -83,13 +83,13 @@ URL」的既有逻辑完全复用；服务端所有 MinIO 签名在内网闭环�
 
 1. 流程图（relay 主线 + direct 旁路，含失败矩阵 400/403/404/409）：
 
-   ![双路径流程](../../diagrams/process/oss-upload-dual-part-proxy-workflow/oss-upload-dual-part-proxy-workflow.svg)
+   ![双路径流程](../../diagrams/process/oss/oss-upload-part-proxy/oss-upload-dual-part-proxy-workflow.svg)
 
    [交互版 HTML](../../diagrams/process/oss-upload-dual-part-proxy-workflow/oss-upload-dual-part-proxy-workflow.html)
 
 2. 时序图（初始化 → 分片上传 → 合并 → 访问地址 → 过期刷新）：
 
-   ![调用时序](../../diagrams/process/oss-upload-transfer-sequence-20261213/oss-upload-transfer-sequence-20261213.svg)
+   ![调用时序](../../diagrams/process/oss/oss-upload-transfer-sequence/oss-upload-transfer-sequence-20261213.svg)
 
    [交互版 HTML](../../diagrams/process/oss-upload-transfer-sequence-20261213/oss-upload-transfer-sequence-20261213.html)
 
@@ -101,7 +101,7 @@ URL」的既有逻辑完全复用；服务端所有 MinIO 签名在内网闭环�
 
 3. 分层架构（门面共性 + 直连/中继两套 gateway）：
 
-   ![传输策略分层](../../diagrams/process/oss-upload-transfer-strategy-20261213/oss-upload-transfer-strategy-20261213.svg)
+   ![传输策略分层](../../diagrams/process/oss/oss-upload-transfer-strategy/oss-upload-transfer-strategy-20261213.svg)
 
    [交互版 HTML](../../diagrams/process/oss-upload-transfer-strategy-20261213/oss-upload-transfer-strategy-20261213.html)
 

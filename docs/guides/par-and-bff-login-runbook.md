@@ -3,7 +3,7 @@
 回答一个问题：**浏览器地址栏里的授权请求参数怎么变成只剩 `client_id + request_uri`**，
 以及出问题时怎么判断、怎么退。
 
-机制图：[par-request-uri-flow.drawio](../diagrams/par-request-uri-flow.drawio)
+机制图：[par-request-uri-flow.drawio](../diagrams/process/oauth/par-request-uri/par-request-uri-flow.svg)
 （`../diagrams/par-request-uri-flow.png` 可直接预览）：上半部分是 PAR 签发（恢复预算在此消费、不返还），
 下半部分是 `/authorize` 只消费引用，失败出口集中在 `invalid_request` 与存储故障两类。
 

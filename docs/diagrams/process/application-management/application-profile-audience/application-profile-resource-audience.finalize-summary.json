@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/workflow-app-profile-audience-20261212-154200/candidate.json",
+    "sha256": "c1ff8106cac2578f41c61b07e16ad90eeadfc8b9e9042c2da0c22a1572b2db08",
+    "bytes": 4489
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/application-profile-resource-audience/application-profile-resource-audience.html",
+    "sha256": "92d2baf21e8386bdfdf0ec82b26b81fe8a10e74269e7713161e7df4b5b82759e",
+    "bytes": 939495
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/application-profile-resource-audience/application-profile-resource-audience.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/application-profile-resource-audience/application-profile-resource-audience.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/application-profile-resource-audience/application-profile-resource-audience.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1667,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

@@ -3,7 +3,7 @@
 回答两个问题：**能力开关放哪里**（部署级在 Nacos，应用级在数据库，密钥不落配置中心），
 以及**一次不一致的配置会让进程怎么死**（启动期拒绝，而不是运行期分叉）。
 
-机制图：[protocol-plane-configuration-sources.drawio](../diagrams/protocol-plane-configuration-sources.drawio)
+机制图：[protocol-plane-configuration-sources.drawio](../diagrams/process/oauth/protocol-plane-configuration/protocol-plane-configuration-sources.svg)
 （`../diagrams/protocol-plane-configuration-sources.png` 可直接预览）。
 
 ## 1. 分层事实来源

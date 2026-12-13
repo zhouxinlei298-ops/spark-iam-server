@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f9b175d7-2420-4614-8166-c92c17f20564",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-app-capability-20261212-152400/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/application-management/application-capability-overview/图1-应用能力管理整体架构.html",
+  "specification": {
+    "sha256": "040426aa46eab437923d957d63654c782ece392cb169278951e09556a5784a8b",
+    "bytes": 10088
+  },
+  "artifact": {
+    "sha256": "575578773ea8d572f403691bc232d170e6af98794a5cdb39d512afd562cc7f91",
+    "bytes": 963268
+  }
+}

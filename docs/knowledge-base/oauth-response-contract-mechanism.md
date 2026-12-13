@@ -157,4 +157,4 @@ Guard 不处理 `Error`，不猜 4xx，不写 HTTP。已知异常只在产生业
 - [实施计划 048](../implementation-plans/048-oauth-host-failure-contract-plan-20261022.md)
 - [使用与配置指南](../guides/oauth-failure-contract-implementation-guide.md)
 - [中间件故障演练](../guides/oauth-middleware-failure-drill.md)
-- [流程图](../diagrams/oauth-host-failure-contract-flow-20261022.drawio)
+- [流程图](../diagrams/process/oauth/oauth-host-failure-contract/oauth-host-failure-contract-flow-20261022.svg)

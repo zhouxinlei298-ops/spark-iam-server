@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "bcd8f610-f095-474d-9bfa-10634de5fa6f",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-user-plaintext-reveal-20261212-152352/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/user-plaintext-reveal-flow-20261027/user-plaintext-reveal-flow-20261027.html",
+  "specification": {
+    "sha256": "ece917539b5b6732d3355b517b14d747b39c057c44047e7d4277360e24d00e09",
+    "bytes": 3496
+  },
+  "artifact": {
+    "sha256": "588eeecd312db61456eeea3373d1a950aebf4a65fd1b680f9c0c54285983bb49",
+    "bytes": 931681
+  }
+}

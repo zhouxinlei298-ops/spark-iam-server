@@ -20,9 +20,9 @@ SMS 不是当前业务登录需求。本阶段不为未来需求预建登录端�
 
 ## 2. 当前链路
 
-![密码与 CA 扩展授权](../diagrams/password-ca-extension-grant-flow.png)
+![密码与 CA 扩展授权](../diagrams/process/oauth/password-ca-extension-grant/password-ca-extension-grant-flow.svg)
 
-可编辑源文件见[draw.io 图表](../diagrams/password-ca-extension-grant-flow.drawio)。
+可编辑源文件见[draw.io 图表](../diagrams/process/oauth/password-ca-extension-grant/password-ca-extension-grant-flow.svg)。
 
 | 登录方式 | 扩展 `grant_type` | 授权服务器处理器 | BFF 请求类型 |
 | --- | --- | --- | --- |

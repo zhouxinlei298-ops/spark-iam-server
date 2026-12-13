@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "lifecycle",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/lifecycle-flow-resolution-and-lifecycle-20261212-152508/candidate.json",
+    "sha256": "c34031ca476a9b5485a9c2a3f2f8ce971638c16dfe3872b57eaa6a5e6460fe9e",
+    "bytes": 6423
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/lifecycle/flow-resolution-and-lifecycle/flow-resolution-and-lifecycle.html",
+    "sha256": "507cdc87531dbaeff9b434d112d20999ec88183e24a1feac67554b6352a7116c",
+    "bytes": 944732
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/lifecycle/flow-resolution-and-lifecycle/flow-resolution-and-lifecycle.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/lifecycle/flow-resolution-and-lifecycle/flow-resolution-and-lifecycle.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/lifecycle/flow-resolution-and-lifecycle/flow-resolution-and-lifecycle.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1851,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "t-selection-custom",
+            "from": "selection",
+            "to": "custom_release",
+            "label": "CUSTOM",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "right": {
+            "id": "t-default-notfound",
+            "from": "default_release",
+            "to": "not_found",
+            "label": "",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "point": [
+            510.00000000000006,
+            125.99999999999997
+          ]
+        },
+        {
+          "left": {
+            "id": "t-custom-fail",
+            "from": "custom_release",
+            "to": "fail_closed",
+            "label": "缺失/禁用/无效",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "right": {
+            "id": "t-notfound-builtin",
+            "from": "not_found",
+            "to": "builtin",
+            "label": "是",
+            "collectionIndex": 8,
+            "artifactIndex": 9
+          },
+          "point": [
+            613.7999999999997,
+            282
+          ]
+        }
+      ],
+      "detours": [],
+      "truncated": false
+    },
+    "repair": "Advisory only: this mode places or routes these relationships itself. Report them; do not remove relationships or meaning to reduce crossings."
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/workflow-self-service-registration-20261212-154800/candidate.json",
+    "sha256": "6cdedd34b34459a63aceffca19dab7711d1da51b5e34cf11e3c6433a3f68985c",
+    "bytes": 6024
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/self-service-registration-flow/self-service-registration-flow.html",
+    "sha256": "185beca1228e3b4d3d37def01438d3b61f63c3da30b278f04e2a5a476a841464",
+    "bytes": 950490
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/self-service-registration-flow/self-service-registration-flow.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/self-service-registration-flow/self-service-registration-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/self-service-registration-flow/self-service-registration-flow.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1781,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

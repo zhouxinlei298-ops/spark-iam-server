@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-mfa-strategy-and-scope-acr-model-20261212-153000/candidate.json",
+    "sha256": "2a4d430a90b923e231e28fc29d1b980a791213f39eb57062615a1adbd874ca2f",
+    "bytes": 6369
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/mfa-strategy-and-scope-acr-model/mfa-strategy-and-scope-acr-model.html",
+    "sha256": "33a1650fc9002b5625eee655f14ff7220d34b8576fa54fa82c0d083d7303f497",
+    "bytes": 953373
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-mfa-strategy-and-scope-acr-model-20261212-153000/review-2/mfa-strategy-and-scope-acr-model.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-mfa-strategy-and-scope-acr-model-20261212-153000/review-2/mfa-strategy-and-scope-acr-model.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-mfa-strategy-and-scope-acr-model-20261212-153000/review-2/mfa-strategy-and-scope-acr-model.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2489,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

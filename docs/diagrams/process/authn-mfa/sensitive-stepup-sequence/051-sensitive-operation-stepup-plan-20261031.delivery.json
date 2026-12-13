@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "35956d19-98a1-4495-84c6-31f3c95fedd4",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-051-stepup-20261212-152352/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/051-sensitive-operation-stepup-plan-20261031/051-sensitive-operation-stepup-plan-20261031.html",
+  "specification": {
+    "sha256": "ff953e3f7e7c38b27b38e537d2ae6e8e72cfbd374fd770429727b4a2c0d8fbb9",
+    "bytes": 7778
+  },
+  "artifact": {
+    "sha256": "8f71e2924220568b460a8a961d55d2332af65a076d6a598bc0a346c6360033d1",
+    "bytes": 945085
+  }
+}

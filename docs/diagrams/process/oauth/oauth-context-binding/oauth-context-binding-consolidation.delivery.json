@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "b6b521b2-afe7-430f-8d6e-d48d0e6670b8",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-oauth-context-binding-consolidation-20261212-154000/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/oauth-context-binding-consolidation/oauth-context-binding-consolidation.html",
+  "specification": {
+    "sha256": "7d17694dbc046d9b4b36550230fbaa708f41bccdd291b8dff719875d558d65af",
+    "bytes": 8096
+  },
+  "artifact": {
+    "sha256": "88d204a3694933abfa97cd3ffa60b1c1318ad794c33b3ba2aaa80433698b8727",
+    "bytes": 957683
+  }
+}

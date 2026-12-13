@@ -19,7 +19,7 @@
   与新的 `sys_social_user` 是两个概念：前者是 BinHub 专用运行时表，不迁移、不承接、不保留通用 CRUD；
   仅保留 BinHub 侧调用契约与数据持久化，不纳入标准社交 cleanup。
 
-![标准社交登录直连流程](../diagrams/social-login-direct-flow.svg)
+![标准社交登录直连流程](../diagrams/process/identity-provider/provider-config-login-loop/供应商配置到登录闭环.svg)
 
 > 2026-08-16 执行边界：上图与下文早期“直连 flow / `/social-login/*`”设计仅保留为历史实施记录。
 > 当前有效实现不保留旧标准直连门户 API 和独立回调；社交登录必须先创建 authorization interaction，
@@ -120,9 +120,9 @@ issuer 非 HTTPS（本地开发例外）或回调 URI 与供应商登记值不�
 
 ## 目标数据模型
 
-![标准社交登录数据模型](../diagrams/social-login-data-model.png)
+![标准社交登录数据模型](../diagrams/process/identity-provider/social-login-data-model/social-login-data-model.svg)
 
-可编辑源文件见[draw.io 图表](../diagrams/social-login-data-model.drawio)。
+可编辑源文件见[draw.io 图表](../diagrams/process/identity-provider/social-login-data-model/social-login-data-model.svg)。
 
 ### `sys_social_provider`
 

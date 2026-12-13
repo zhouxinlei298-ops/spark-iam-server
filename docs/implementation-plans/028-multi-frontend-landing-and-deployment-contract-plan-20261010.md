@@ -18,7 +18,7 @@
 | 本计划负责 | 部署级地址/issuer 契约（`apollo.deployment` 三属性）、由前端登记表与租户绑定决定的**页面落点**、Passkey 归属与域名约束、以及这些改动的分阶段实施与回滚 |
 | 本计划不负责 | 租户身份解析与租户一致性校验、租户认证页与管理端的请求边界与错误恢复、注册/找回事务闭环、**多租户多应用端到端验收**——均以[租户认证与管理端边界改造实施计划](025-tenant-auth-management-boundary-plan-20261007.md)为准（见 §1.4） |
 | 关联文档 | [租户认证与管理端边界实施计划](025-tenant-auth-management-boundary-plan-20261007.md)、[租户认证页品牌与样式定制设计](../architecture/application-capability-management/租户认证页品牌与样式定制设计.md)、[部署可信域统一与 Passkey RP 配置实施计划](016-passkey-rp-config-and-trusted-domain-plan.md)、[部署可信域 Runbook](../deploy/passkey-rp-config-and-trusted-domain-runbook-20260918.md) |
-| 关联图 | [交互页前端解析流程](../diagrams/multi-frontend-interaction-page-routing.drawio)、[部署视图](../diagrams/multi-frontend-deployment-20261010.drawio) |
+| 关联图 | [交互页前端解析流程](../diagrams/process/bff/multi-frontend-interaction-routing/multi-frontend-interaction-page-routing.svg)、[部署视图](../diagrams/process/bff/multi-frontend-deployment/multi-frontend-deployment-20261010.svg) |
 | 交付边界 | 本文档只定义部署级配置契约、前端登记与租户绑定模型、分阶段实施与验收；`platform-web` 仍属后续交付；不含租户自定义域名 |
 
 ## 0. 最终配置职责收敛决策（2026-10-10，已实施）

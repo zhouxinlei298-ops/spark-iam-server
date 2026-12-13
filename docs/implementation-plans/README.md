@@ -96,13 +96,13 @@
 
 | 编号 | 文档 | 当前用途 / 限制 |
 | --- | --- | --- |
-| 048 | [OAuth/OIDC 宿主异常与响应契约统一实施方案](048-oauth-host-failure-contract-plan-20261022.md) | 本地实施完成；定义一次翻译、一次渲染、一次写出，宿主 SPI 失败契约、局部 catch 白名单、架构门禁与自动化中间件故障注入；真实 Redis/数据库停机演练待目标环境窗口；配套 [流程图](../diagrams/oauth-host-failure-contract-flow-20261022.drawio)。 |
+| 048 | [OAuth/OIDC 宿主异常与响应契约统一实施方案](048-oauth-host-failure-contract-plan-20261022.md) | 本地实施完成；定义一次翻译、一次渲染、一次写出，宿主 SPI 失败契约、局部 catch 白名单、架构门禁与自动化中间件故障注入；真实 Redis/数据库停机演练待目标环境窗口；配套 [流程图](../diagrams/process/oauth/oauth-host-failure-contract/oauth-host-failure-contract-flow-20261022.svg)。 |
 
 ## 051：敏感操作 MFA 二次验证
 
 | 编号 | 文档 | 当前用途 / 限制 |
 | --- | --- | --- |
-| 051 | [敏感操作 MFA 二次验证闭环方案](051-sensitive-operation-stepup-plan-20261031.md) | M1+M2+M3 已实施并验收；enforce-only 已固化（缺证据一律 403）；2026-11-01 修复后真机演练通过（§17）；**2026-11-04 已随 spark-user-web 同批发布至开发环境，§4 发布后验收待回填**；跨仓影响 spark-user-web；配套 [闭环时序图](../diagrams/051-sensitive-operation-stepup-plan-20261031.drawio) 与 [交互状态机](../diagrams/051-sensitive-operation-stepup-interaction-20261031.drawio)。 |
+| 051 | [敏感操作 MFA 二次验证闭环方案](051-sensitive-operation-stepup-plan-20261031.md) | M1+M2+M3 已实施并验收；enforce-only 已固化（缺证据一律 403）；2026-11-01 修复后真机演练通过（§17）；**2026-11-04 已随 spark-user-web 同批发布至开发环境，§4 发布后验收待回填**；跨仓影响 spark-user-web；配套 [闭环时序图](../diagrams/process/authn-mfa/sensitive-stepup-sequence/051-sensitive-operation-stepup-plan-20261031.svg) 与 [交互状态机](../diagrams/process/authn-mfa/sensitive-stepup-interaction/051-sensitive-operation-stepup-interaction-20261031.svg)。 |
 
 ## 053：AI 对抗式代码审计
 

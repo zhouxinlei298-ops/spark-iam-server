@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "50b56b1a-e8e4-4f8f-8c91-3df953ab6a04",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-bff-resource-api-flow-20261212-152432/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/bff/bff-resource-boundary/bff-resource-api-flow.html",
+  "specification": {
+    "sha256": "2f43c6ecfe62ec71103bfab10ad26ef70b11a4bd98da3b2fac5ba8ccd202b087",
+    "bytes": 3852
+  },
+  "artifact": {
+    "sha256": "92b02db38f99028b07e9e008f8413696ae4282593c72063901317fabd6162d7b",
+    "bytes": 931297
+  }
+}

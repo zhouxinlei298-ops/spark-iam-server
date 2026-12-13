@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/workflow-otel-standard-access-20261212-152636/candidate.json",
+    "sha256": "8efc90e3cd9c762ea167b502d2d034a4c6758fea6dc8ed76e4c584820fa722d7",
+    "bytes": 6453
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.html",
+    "sha256": "edb0cde8406c49e2335049ba8928060065f028b4bd2b812145b42b69aaf6430f",
+    "bytes": 949044
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1683,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

@@ -2,7 +2,7 @@
 
 回答一个问题：**托管部署下怎么把 Nacos 里的 `oss.configs` 与占位凭据彻底删掉**，同时不新增任何绕过发布快照的路径。
 
-机制图：[oss-register-none-startup-order.drawio](../diagrams/oss-register-none-startup-order.drawio)
+机制图：[oss-register-none-startup-order.drawio](../diagrams/process/oss/oss-register-none-startup/oss-register-none-startup-order.svg)
 （`../diagrams/oss-register-none-startup-order.png` 可直接预览）。
 方案细节与逐条证据见 [../implementation-plans/035-oss-register-none-managed-only-handoff-20261015.md](../implementation-plans/035-oss-register-none-managed-only-handoff-20261015.md)（方案 A 定稿）。
 

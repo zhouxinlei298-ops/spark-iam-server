@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-reset-flow-20261212-152352/candidate.json",
+    "sha256": "b53cab6ea69267c589912ce432bd6ff6b6c60142524eb944bcae7dbac8ea907b",
+    "bytes": 3843
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/public-registration-security-03-reset-flow/public-registration-security-03-reset-flow.html",
+    "sha256": "cb52545d59a77aea8214a5fb3e3e04f985ea94a8939788b3c1db5c799ed4db06",
+    "bytes": 933029
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/public-registration-security-03-reset-flow/public-registration-security-03-reset-flow.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/public-registration-security-03-reset-flow/public-registration-security-03-reset-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/public-registration-security-03-reset-flow/public-registration-security-03-reset-flow.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1665,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

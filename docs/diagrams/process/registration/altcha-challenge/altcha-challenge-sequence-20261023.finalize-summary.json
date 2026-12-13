@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-altcha-challenge-sequence-20261023-20261212-152503/candidate.json",
+    "sha256": "dfcf4184af59816ca56b870ea165de8ebaea0bb2c366d667017ee385eadcfa70",
+    "bytes": 4752
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/altcha-challenge-sequence-20261023/altcha-challenge-sequence-20261023.html",
+    "sha256": "b298c22d9d62bae8a52c04011ef22c6cf020df8d4366e4c74bf1efb5f0a20d24",
+    "bytes": 937612
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/altcha-challenge-sequence-20261023/altcha-challenge-sequence-20261023.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/altcha-challenge-sequence-20261023/altcha-challenge-sequence-20261023.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/altcha-challenge-sequence-20261023/altcha-challenge-sequence-20261023.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1643,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

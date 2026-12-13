@@ -57,7 +57,7 @@
 
 ## 3. 总体方案
 
-数据流分三面（见图 [docs/diagrams/050-introspection-scope-registration-plan-20261029.drawio](../diagrams/050-introspection-scope-registration-plan-20261029.drawio)）：
+数据流分三面（见图 [050-introspection-scope-registration-plan-20261029.svg](../diagrams/process/oauth/introspection-scope-registration/050-introspection-scope-registration-plan-20261029.svg)）：
 
 - **管理面**：spark-user-web 协议档案模块 → BFF → `ApplicationResourceCatalogController` 新端点 → `sys_application_protocol_profile` 两列（CAS `profile_version` 递增，`updated_by` 审计）。
 - **运行面**：内省端点 → `ApolloTenantIntrospectionScopePolicy` / `ApolloIntrospectionFieldContributor` 判定链不变，受信判定与目标放行判定的数据源从 `ApolloIntrospectionScopeProperties` 清单切换为协议档案快照（`ApplicationProtocolProfileQuery.findByAppId`，fail-closed：profile 行缺失/停用/租户非法 → 视为不信任/不可内省）。

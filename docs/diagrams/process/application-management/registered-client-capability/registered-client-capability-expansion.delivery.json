@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "db1c9160-222c-4cbf-9fdf-ef47334f9fc3",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-registered-client-expansion-20261212-152400/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/registered-client-capability-expansion/registered-client-capability-expansion.html",
+  "specification": {
+    "sha256": "8fb199b7769e96ff5c665dd8854db13bda7302a54b51d93d419b9cf60b507942",
+    "bytes": 9748
+  },
+  "artifact": {
+    "sha256": "8a7d9f274477ad6f85bec869c610a902f6ff681b2a8af5321abe0aad1a39bbc8",
+    "bytes": 956891
+  }
+}

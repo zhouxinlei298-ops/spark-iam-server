@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-par-request-uri-20261212-152352/candidate.json",
+    "sha256": "f327826e007263b6d7dbc5d61a3b5510a9ed4bf24d69082629e20b5f3675b9b5",
+    "bytes": 3932
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/par-request-uri-flow/par-request-uri-flow.html",
+    "sha256": "b45729cd45094a2d2e308973e916e6a5017faebc1380bcf1f095bb5e80fd612d",
+    "bytes": 935049
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/par-request-uri-flow/par-request-uri-flow.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/par-request-uri-flow/par-request-uri-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/par-request-uri-flow/par-request-uri-flow.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2060,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

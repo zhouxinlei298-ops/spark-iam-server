@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-registered-client-expansion-20261212-152400/candidate.json",
+    "sha256": "e298de9e4a07c3cd9a05a73cb613d7c69de34f678393eb509cb151255aeb2abb",
+    "bytes": 8612
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/registered-client-capability-expansion/registered-client-capability-expansion.html",
+    "sha256": "b9340e2086eb9d0c89d9801f0e7b0798aa84152525eef7ffd2663c2a609827bd",
+    "bytes": 955783
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/registered-client-capability-expansion/registered-client-capability-expansion.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/registered-client-capability-expansion/registered-client-capability-expansion.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/registered-client-capability-expansion/registered-client-capability-expansion.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1933,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

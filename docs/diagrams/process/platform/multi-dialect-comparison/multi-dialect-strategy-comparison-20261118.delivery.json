@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "fba1d6a4-13ef-441c-8b89-06f939c47213",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-multi-dialect-strategy-20261212-152817/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/multi-dialect-strategy-comparison-20261118/multi-dialect-strategy-comparison-20261118.html",
+  "specification": {
+    "sha256": "0d3437b2a250d8931d2d33338c3c839fafa68f87ee0b695c44988713cefa4bb7",
+    "bytes": 7787
+  },
+  "artifact": {
+    "sha256": "811d46cf9bd431a854e5a64945ae8aaaa3866e19c6b34edf68d7eff7553f81cb",
+    "bytes": 947990
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-administration-invocation-context-binding-20261212-152503/candidate.json",
+    "sha256": "ce72f489a160883d7bb730454e51a730c66bad7cfe1385ef9bb8a29f1fa60f29",
+    "bytes": 3392
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/administration-invocation-context-binding/administration-invocation-context-binding.html",
+    "sha256": "d6f6c69ee6c271894848c032975ab956cc1db417e3113e88bc5863d280e7bda0",
+    "bytes": 931433
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-administration-invocation-context-binding-20261212-152503/review-1/administration-invocation-context-binding.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-administration-invocation-context-binding-20261212-152503/review-1/administration-invocation-context-binding.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-administration-invocation-context-binding-20261212-152503/review-1/administration-invocation-context-binding.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1740,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

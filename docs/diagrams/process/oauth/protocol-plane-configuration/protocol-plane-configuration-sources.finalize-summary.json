@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-protocol-plane-configuration-sources-20261212-152500/candidate.json",
+    "sha256": "daa0e053e7045cc8dbd6c3aee13bb2095f7392541d09d8ca5c14d59fa17f0f3a",
+    "bytes": 4365
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/protocol-plane-configuration-sources/protocol-plane-configuration-sources.html",
+    "sha256": "2d5847586476a1f91e924438575d29aab0b1146426b7375a2239a5abf241aa7f",
+    "bytes": 942118
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/protocol-plane-configuration-sources/protocol-plane-configuration-sources.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/protocol-plane-configuration-sources/protocol-plane-configuration-sources.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/protocol-plane-configuration-sources/protocol-plane-configuration-sources.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2181,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

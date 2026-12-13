@@ -3,7 +3,7 @@
 回答一个问题：**某个应用能拿到的 token 受众（`aud`）由谁说了算**。答案只有一处：服务端的登记数据。
 浏览器参数、前端常量、管理界面的本地状态都不参与判定。
 
-机制图：[application-profile-resource-audience.drawio](../diagrams/application-profile-resource-audience.drawio)
+机制图：[application-profile-resource-audience.drawio](../diagrams/process/application-management/application-profile-audience/application-profile-resource-audience.svg)
 （`../diagrams/application-profile-resource-audience.png` 可直接预览）。
 
 ## 1. 前置条件

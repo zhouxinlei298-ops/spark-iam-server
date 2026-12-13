@@ -19,15 +19,15 @@
 
 | 计划项 | 指南 | 机制图 |
 | --- | --- | --- |
-| SP9-1 应用 profile + resource/audience | [application-profile-and-resource-catalog.md](application-profile-and-resource-catalog.md) | [application-profile-resource-audience.drawio](../diagrams/application-profile-resource-audience.drawio) |
-| SP9-2 PAR 宿主 + BFF 登录/恢复 | [par-and-bff-login-runbook.md](par-and-bff-login-runbook.md) | [par-request-uri-flow.drawio](../diagrams/par-request-uri-flow.drawio) |
-| SP9-3 受信 introspection | [trusted-introspection.md](trusted-introspection.md) | [trusted-introspection-decision.drawio](../diagrams/trusted-introspection-decision.drawio) |
-| SP9-4 协议面能力与受众 | [protocol-plane-and-audience.md](protocol-plane-and-audience.md) | [protocol-plane-configuration-sources.drawio](../diagrams/protocol-plane-configuration-sources.drawio) |
-| SP9-5 `oss.register: none` | [oss-register-none.md](oss-register-none.md) | [oss-register-none-startup-order.drawio](../diagrams/oss-register-none-startup-order.drawio) |
+| SP9-1 应用 profile + resource/audience | [application-profile-and-resource-catalog.md](application-profile-and-resource-catalog.md) | [application-profile-resource-audience.drawio](../diagrams/process/application-management/application-profile-audience/application-profile-resource-audience.svg) |
+| SP9-2 PAR 宿主 + BFF 登录/恢复 | [par-and-bff-login-runbook.md](par-and-bff-login-runbook.md) | [par-request-uri-flow.drawio](../diagrams/process/oauth/par-request-uri/par-request-uri-flow.svg) |
+| SP9-3 受信 introspection | [trusted-introspection.md](trusted-introspection.md) | [trusted-introspection-decision.drawio](../diagrams/process/oauth/trusted-introspection/trusted-introspection-decision.svg) |
+| SP9-4 协议面能力与受众 | [protocol-plane-and-audience.md](protocol-plane-and-audience.md) | [protocol-plane-configuration-sources.drawio](../diagrams/process/oauth/protocol-plane-configuration/protocol-plane-configuration-sources.svg) |
+| SP9-5 `oss.register: none` | [oss-register-none.md](oss-register-none.md) | [oss-register-none-startup-order.drawio](../diagrams/process/oss/oss-register-none-startup/oss-register-none-startup-order.svg) |
 | SP9-6 通用故障排查与错误码矩阵 | [error-matrix-and-troubleshooting.md](error-matrix-and-troubleshooting.md) | — |
 | Administration 用户分页 RBAC SDK | [administration-user-page-rbac-sdk.md](administration-user-page-rbac-sdk.md) | — |
-| OAuth 失败契约使用/配置 | [oauth-failure-contract-implementation-guide.md](oauth-failure-contract-implementation-guide.md) | [oauth-host-failure-contract-flow-20261022.drawio](../diagrams/oauth-host-failure-contract-flow-20261022.drawio) |
-| Redis/数据库故障演练 | [oauth-middleware-failure-drill.md](oauth-middleware-failure-drill.md) | [oauth-host-failure-contract-flow-20261022.drawio](../diagrams/oauth-host-failure-contract-flow-20261022.drawio) |
+| OAuth 失败契约使用/配置 | [oauth-failure-contract-implementation-guide.md](oauth-failure-contract-implementation-guide.md) | [oauth-host-failure-contract-flow-20261022.drawio](../diagrams/process/oauth/oauth-host-failure-contract/oauth-host-failure-contract-flow-20261022.svg) |
+| Redis/数据库故障演练 | [oauth-middleware-failure-drill.md](oauth-middleware-failure-drill.md) | [oauth-host-failure-contract-flow-20261022.drawio](../diagrams/process/oauth/oauth-host-failure-contract/oauth-host-failure-contract-flow-20261022.svg) |
 | 三方应用接入标准 OIDC 退出 | [third-party-oidc-logout-integration.md](third-party-oidc-logout-integration.md) | — |
 | 标准 OIDC 退出本地真机演练 | [local-logout-rehearsal-20261110.md](local-logout-rehearsal-20261110.md) | — |
 

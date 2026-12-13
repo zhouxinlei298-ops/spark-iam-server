@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "656efde1-7268-4e3d-b76e-831d087d84a4",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-ddd-and-module-boundaries-20261212-152315/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/ddd-and-module-boundaries/ddd-and-module-boundaries.html",
+  "specification": {
+    "sha256": "629e8d1f9384942aa35b5332ccc9d27b418e7565042eaa41ab86092f60a9f81e",
+    "bytes": 4641
+  },
+  "artifact": {
+    "sha256": "81e47b1d4c5c5e1d6b4c96429529a754378e6907642e5f8ae2c507a1d555c1f8",
+    "bytes": 937448
+  }
+}

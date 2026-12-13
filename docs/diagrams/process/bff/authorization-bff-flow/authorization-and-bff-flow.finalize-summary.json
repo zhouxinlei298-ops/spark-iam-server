@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-authorization-and-bff-flow-20261212-152432/candidate.json",
+    "sha256": "7d4a6d8fce5a9ccf5ea4a2357bc1577886393afe986013b1ccad0cba91be341d",
+    "bytes": 4812
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/authorization-and-bff-flow/authorization-and-bff-flow.html",
+    "sha256": "27d38de38453666df8491cf46d309af5de83632afef075882be082e6c2611cb8",
+    "bytes": 936142
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/authorization-and-bff-flow/authorization-and-bff-flow.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/authorization-and-bff-flow/authorization-and-bff-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/authorization-and-bff-flow/authorization-and-bff-flow.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1666,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

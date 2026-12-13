@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-data-protection-architecture-20261212-152315/candidate.json",
+    "sha256": "b0817300fb03986a1efd3070b44c352d7ce61c1cdbe5b43515f3d60fd2513866",
+    "bytes": 3487
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/data-protection-architecture/data-protection-architecture.html",
+    "sha256": "323efa614ca9c020df3b4565cc3a86a8f3ebc42ae77255ac1583c89353244ee8",
+    "bytes": 941000
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/data-protection-architecture/data-protection-architecture.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/data-protection-architecture/data-protection-architecture.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/data-protection-architecture/data-protection-architecture.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1955,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
