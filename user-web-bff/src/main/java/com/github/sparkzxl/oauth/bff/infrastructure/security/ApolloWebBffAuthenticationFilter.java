@@ -172,7 +172,8 @@ public final class ApolloWebBffAuthenticationFilter implements Filter {
         }
         HttpServletRequest request = (HttpServletRequest) servletRequest;
         HttpServletResponse response = (HttpServletResponse) servletResponse;
-        if (BffPartUploadPathPolicy.isPartUpload(request.getRequestURI(), request.getContextPath())) {
+        if (BffPartUploadPathPolicy.isPartUpload(
+                request.getMethod(), request.getRequestURI(), request.getContextPath())) {
             if (!processPartUpload(request, response)) {
                 return;
             }

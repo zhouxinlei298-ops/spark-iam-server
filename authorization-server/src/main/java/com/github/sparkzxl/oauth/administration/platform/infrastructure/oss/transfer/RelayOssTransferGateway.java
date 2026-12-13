@@ -2,7 +2,6 @@ package com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.tra
 
 import cn.hutool.core.util.IdUtil;
 import com.github.sparkzxl.oss.executor.OssExecutor;
-import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssUploadTransferEnum;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.access.OssAttachmentAccessTicketSigner;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.relay.OssUploadRelayUrlBuilder;
 import java.util.ArrayList;
@@ -24,14 +23,6 @@ public final class RelayOssTransferGateway implements OssUploadTransferGateway {
      * 服务端附件访问相对路径（inline 预览语义，票据过期/篡改由访问端点拒绝）。
      */
     private static final String ATTACHMENT_ACCESS_PATH = "/bff/admin/platform/attachments/download";
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public OssUploadTransferEnum transfer() {
-        return OssUploadTransferEnum.RELAY;
-    }
 
     /**
      * {@inheritDoc}

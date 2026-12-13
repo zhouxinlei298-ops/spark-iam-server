@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer;
 
-import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssUploadTransferEnum;
 import java.util.List;
 import lombok.Getter;
 
@@ -17,13 +16,6 @@ import lombok.Getter;
  * @since 2026-12-13
  */
 public interface OssUploadTransferGateway {
-
-    /**
-     * 当前实现承担的传输方式编码。
-     *
-     * @return 传输方式编码
-     */
-    OssUploadTransferEnum transfer();
 
     /**
      * 初始化上传：创建供应商会话（如需要）并返回对外短期上传地址。

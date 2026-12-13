@@ -43,6 +43,7 @@ import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.rela
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.runtime.OssPublishedRuntime;
 import com.github.sparkzxl.oauth.administration.shared.application.port.AuthenticatedUserContext;
 import com.github.sparkzxl.core.entity.UploadFileModel;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.web.servlet.MultipartProperties;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
@@ -56,6 +57,7 @@ import org.springframework.transaction.annotation.Transactional;
  * @see OssFileStorage
  * @since 2026-10-07
  */
+@Slf4j
 @Component
 @Conditional(ApolloOssProperties.RuntimeEnabled.class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -226,13 +228,15 @@ public class ManagedOssFileStorage implements OssFileStorage, OssPartRelayPort {
         if (OssUploadSessionStatusEnum.UPLOADING.getCode().equals(row.getStatus())) {
             return renew(row);
         }
+        OssUploadTransferGateway initializedGateway = null;
+        UploadTicket initializedTicket = null;
         try (OssOperationContextScope scope = open(row, OssPublishedRuntime.Access.WRITE)) {
             requireRevision(scope, row.getUploadPolicyRevision());
             OssRuntimeSnapshot.Target bound = resolveTransfer(row);
-            OssUploadTransferGateway gateway = gateways.resolve(bound);
-            UploadTicket ticket = gateway.initialize(uploadContext(scope, row));
+            initializedGateway = gateways.resolve(bound);
+            initializedTicket = initializedGateway.initialize(uploadContext(scope, row));
             if (sessions.markInitialized(
-                    ticket.getProviderUploadId(),
+                    initializedTicket.getProviderUploadId(),
                     LocalDateTime.now(ZoneOffset.UTC).plusMinutes(62),
                     row.getSessionId(),
                     STATEMENT_STATE)
@@ -240,10 +244,41 @@ public class ManagedOssFileStorage implements OssFileStorage, OssPartRelayPort {
                 throw new IllegalStateException("上传初始化状态冲突");
             }
             // 供应商ID仅持久化在服务端，浏览器得到服务端会话标识。
-            return new OssUploadTicket(row.getSessionId(), ticket.getUrls());
+            return new OssUploadTicket(row.getSessionId(), initializedTicket.getUrls());
         } catch (RuntimeException e) {
+            abortInitializedProviderSession(row, initializedGateway, initializedTicket);
             failedInitialization(row);
             throw e;
+        }
+    }
+
+    /**
+     * 初始化失败后尽力释放已经创建的供应商 multipart 会话。
+     *
+     * <p>供应商会话没有 TTL：若仅标记服务端会话失败便会长期占用分片存储与配额，
+     * 因此按「已选策略 + 已返回票据 + 多分片」判定存在会话后显式 abort；
+     * 释放失败只记录告警，不覆盖原始初始化异常。</p>
+     *
+     * @param row     上传会话行
+     * @param gateway 已选传输策略；创建会话前失败为空
+     * @param ticket  已返回的上传票据；创建会话前失败为空
+     */
+    private void abortInitializedProviderSession(
+            OssUploadSession row, OssUploadTransferGateway gateway, UploadTicket ticket) {
+        if (!shouldAbortProviderSession(gateway, ticket, row.getExpectedPartCount())) {
+            return;
+        }
+        try (OssOperationContextScope scope = open(row, OssPublishedRuntime.Access.WRITE)) {
+            scope.getHandle()
+                    .executor()
+                    .abortMultipartUpload(
+                            row.getBucketName(), row.getObjectName(), ticket.getProviderUploadId());
+        } catch (RuntimeException cleanupFailure) {
+            log.warn(
+                    "OSS 初始化失败后释放供应商会话未成功 | session={} providerUploadId={} reason={}",
+                    row.getSessionId(),
+                    ticket.getProviderUploadId(),
+                    cleanupFailure.getMessage());
         }
     }
 
@@ -737,8 +772,7 @@ public class ManagedOssFileStorage implements OssFileStorage, OssPartRelayPort {
             String objectName) {
         gateways.resolve(target)
                 .accessUrl(
-                        new OssAccessTransferContext(
-                                model, scope, bucketName, objectName, null));
+                        new OssAccessTransferContext(model, scope, bucketName, objectName));
     }
 
     /**
@@ -763,7 +797,7 @@ public class ManagedOssFileStorage implements OssFileStorage, OssPartRelayPort {
             // 中继票据本地签发，无需打开 OSS 句柄。
             gateway.accessUrl(
                     new OssAccessTransferContext(
-                            result, null, record.getFileBucket(), record.getObjectName(), null));
+                            result, null, record.getFileBucket(), record.getObjectName()));
             return result;
         }
         // 直连签名直链需要只读操作域。
@@ -775,9 +809,28 @@ public class ManagedOssFileStorage implements OssFileStorage, OssPartRelayPort {
                              OssPublishedRuntime.Access.READ)) {
             gateway.accessUrl(
                     new OssAccessTransferContext(
-                            result, scope, record.getFileBucket(), record.getObjectName(), null));
+                            result, scope, record.getFileBucket(), record.getObjectName()));
         }
         return result;
+    }
+
+    /**
+     * 判断初始化失败时是否需要释放供应商 multipart 会话。
+     *
+     * <p>只有「已选出策略 + 已返回票据 + 多分片」才说明供应商侧真实创建了会话：
+     * 单分片（含 relay 的占位标识）与直接预签名不产生供应商 multipart 会话。</p>
+     *
+     * @param gateway    已选传输策略；创建会话前失败为空
+     * @param ticket     已返回的上传票据；创建会话前失败为空
+     * @param partCount  会话声明的分片总数
+     * @return 需要释放返回 true
+     */
+    static boolean shouldAbortProviderSession(
+            OssUploadTransferGateway gateway, UploadTicket ticket, int partCount) {
+        return gateway != null
+                && ticket != null
+                && ticket.getProviderUploadId() != null
+                && partCount > 1;
     }
 
     /**

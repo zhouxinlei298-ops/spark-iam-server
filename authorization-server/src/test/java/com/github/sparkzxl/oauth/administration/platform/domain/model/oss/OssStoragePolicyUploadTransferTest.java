@@ -91,6 +91,23 @@ class OssStoragePolicyUploadTransferTest {
     }
 
     /**
+     * IPv6 唯一本地（fc00::/7）与链路本地（fe80::/10）判定为中转，公网 IPv6 走直传。
+     */
+    @Test
+    void privateIpv6AddressesResolveToRelay() {
+        assertThat(OssStoragePolicy.resolveUploadTransfer(
+                "auto", "http://[fd00::10]:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+        assertThat(OssStoragePolicy.resolveUploadTransfer(
+                "auto", "http://[fc12:3456::1]:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+        assertThat(OssStoragePolicy.resolveUploadTransfer(
+                "auto", "http://[fe80::1]:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+        assertThat(OssStoragePolicy.resolveUploadTransfer(
+                "auto", "http://[fe9a::2]:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+        assertThat(OssStoragePolicy.resolveUploadTransfer(
+                "auto", "http://[2001:db8::1]:9000")).isEqualTo(OssUploadTransferEnum.DIRECT);
+    }
+
+    /**
      * 未知编码拒绝。
      */
     @Test

@@ -276,6 +276,7 @@ if (transfer == OssUploadTransfer.RELAY) {
 | relay | 服务端中继票据地址 `/bff/admin/platform/attachments/download?id=&expires=&sig=&disposition=inline` | 300s；端点校验签名，过期/篡改返回 403 |
 
 不带票据的 `/attachments/download?id=` 保持附件下载语义（登录态 + 归属鉴权），前端零改动。
+注意：带票据的访问**同样要求登录态与归属**，票据只提供短期时效与防篡改（用于管理端同源渲染），不用于匿名分享或外链分发。
 
 ### 4.8 性能评估
 
