@@ -116,11 +116,11 @@ SMS 不是当前业务登录需求。本阶段不为未来需求预建登录端�
 | 限流 | Token 端点按客户端的限流阈值与观察指标 |
 | 退出计划 | 替代方案（Authorization Code + PKCE 或 `ca`）、迁移里程碑、关闭开关演练窗口 |
 
-- **裁决状态**：待用户在盘点结果上裁决保留/清理；未裁决前不动存量数据。
+- **裁决结果（2026-12-13，用户裁决）**：**dev/test 无存量条目，白名单登记为空**。dev/test（apollo-test 集群）以本地导出副本 `apollo_local_iam` 实测为据（副本数据锚点 2026-12-03：`sys_application_client` 共 12 行，`grant_types` 仅 `authorization_code refresh_token` ×6 与 `client_credentials` ×1，含 `extension_password` 为 0 行；SECTION 3 三条不变量全部 0 行）。016 计划记载的「28 行 `refresh_token extension_password extension_ca`」为 2026-09-18 历史快照，该形态在副本中已不存在。**prod 未盘点**：发布窗口由运维对 prod 库执行 0015 只读复核，确认 0 行后方可进入 §7.4 关闭面。
 
 ### 7.4 退出计划（T1.3 产出，触发条件=T1.3 裁决完成）
 
-1. **冻结面**：新建客户端默认不授予（已落地）；装配开关可全局关闭（已落地）。
+1. **冻结面**：新建客户端默认不授予（已落地）；装配开关可全局关闭（已落地）。dev/test 存量复核已满足（2026-12-13 实测 0 条目，见 §7.3）。
 2. **收敛面**：按白名单裁决结果，对清理项由管理员在客户端配置中移除 `extension_password`（管理面操作，非直接改库）；对保留项按模板补最小 Scope 与限流。
 3. **关闭面**：全部存量条目退出后，三环境将 `spark-iam.authorization-server.extension-password.enabled` 切 `false` 并保留一轮发布周期观察，再移除 `ExtensionAuthorizationPasswordGrantHandler` 装配（本节即退出计划登记处，关闭动作回写本节状态）。
 4. **验证口径**：每次收敛动作后回归「未登记客户端用 `extension_password` 应拒绝」的 grant 校验失败路径与客户端供给策略用例。
