@@ -249,7 +249,8 @@ public class OssManagementRepositoryAdapter implements OssManagementRepository {
                         .setReadEnabled(value.isReadEnabled() ? 1 : 0)
                         .setRetired(value.isRetired() ? 1 : 0)
                         .setVersion(value.getVersion())
-                        .setFileFormat(OssUploadFormatCodec.encode(value.getFileFormat()));
+                        .setFileFormat(OssUploadFormatCodec.encode(value.getFileFormat()))
+                        .setUploadTransfer(value.getUploadTransfer());
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         if (value.getId() == null) {
             entity.setCreatedAt(now).setCreatedBy(actor);
@@ -259,6 +260,7 @@ public class OssManagementRepositoryAdapter implements OssManagementRepository {
         } else if (mapper.updateConfigurationVersion(
                 new OssStorageConfigUpdateBO()
                         .setFileFormat(OssUploadFormatCodec.encode(value.getFileFormat()))
+                        .setUploadTransfer(value.getUploadTransfer())
                         .setName(value.getName())
                         .setClientType(value.getClientType())
                         .setEndpoint(value.getEndpoint())
@@ -415,6 +417,7 @@ public class OssManagementRepositoryAdapter implements OssManagementRepository {
                 .retired(e.getRetired() == 1)
                 .version(e.getVersion())
                 .fileFormat(OssUploadFormatCodec.parse(e.getFileFormat()))
+                .uploadTransfer(e.getUploadTransfer())
                 .build();
     }
 }

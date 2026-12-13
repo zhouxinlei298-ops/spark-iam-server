@@ -146,7 +146,6 @@ public class OssStorageManagementController {
      * 删除版本匹配且未被引用的存储配置。
      *
      * @param id      记录主键
-     * @param version 当前记录或任务的乐观锁版本
      * @return 删除后的发布回执
      */
     @ApiOperation(

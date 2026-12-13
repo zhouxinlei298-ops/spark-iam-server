@@ -73,6 +73,9 @@ public class OssStorageConfigVO implements Serializable {
     @ApiModelProperty("格式白名单")
     private List<String> fileFormat = new ArrayList<>();
 
+    @ApiModelProperty("上传传输方式（auto自动判定/relay服务端中转/direct浏览器直传）")
+    private String uploadTransfer;
+
     @ApiModelProperty("是否已配置凭据")
     private Boolean credentialsConfigured;
 
@@ -101,6 +104,7 @@ public class OssStorageConfigVO implements Serializable {
                 .setReadEnabled(definition.isReadEnabled())
                 .setRetired(definition.isRetired())
                 .setFileFormat(new ArrayList<>(definition.getFileFormat()))
+                .setUploadTransfer(definition.getUploadTransfer())
                 .setCredentialsConfigured(definition.getSecretRef() != null);
     }
 }

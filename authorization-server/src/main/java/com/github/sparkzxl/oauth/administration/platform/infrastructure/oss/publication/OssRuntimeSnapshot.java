@@ -234,6 +234,11 @@ public final class OssRuntimeSnapshot {
         private final boolean writeEnabled;
 
         /**
+         * 上传传输方式编码（auto/relay/direct），历史文档缺省按 auto。
+         */
+        private final String uploadTransfer;
+
+        /**
          * 授权消费服务的不可变集合。
          */
         private final Set<String> authorizedServices;
@@ -258,8 +263,14 @@ public final class OssRuntimeSnapshot {
                 long locationRevision,
                 boolean readEnabled,
                 boolean writeEnabled,
+                String uploadTransfer,
                 Collection<String> services,
                 Collection<String> formats) {
+            this.uploadTransfer = uploadTransfer == null || uploadTransfer.isEmpty()
+                    ? com.github.sparkzxl.oauth.administration.platform.domain.model.oss
+                    .OssUploadTransferEnum.AUTO
+                    .getCode()
+                    : uploadTransfer;
             this.fileFormat = Collections.unmodifiableSet(new LinkedHashSet<>(formats));
             this.configId = configId;
             this.clientId = clientId;

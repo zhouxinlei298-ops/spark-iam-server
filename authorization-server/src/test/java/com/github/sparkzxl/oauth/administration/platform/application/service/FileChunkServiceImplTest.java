@@ -32,6 +32,64 @@ class FileChunkServiceImplTest {
     private RedisOps redisOps;
 
     @Test
+    void uploadPartBindsDtoToRelayPort() {
+        com.github.sparkzxl.oauth.administration.platform.application.port.oss.OssPartRelayPort relay =
+                mock(
+                        com.github.sparkzxl.oauth.administration.platform.application.port.oss
+                                .OssPartRelayPort.class);
+        // 供应商客户端会真实消费字节流后再返回 ETag。
+        org.mockito.Mockito.doAnswer(
+                        call -> {
+                            java.io.InputStream body = call.getArgument(4);
+                            byte[] buffer = new byte[8192];
+                            while (body.read(buffer) > 0) {
+                                // 消费完整分片
+                            }
+                            return "etag-part";
+                        })
+                .when(relay)
+                .uploadPart(
+                        org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.anyInt(),
+                        org.mockito.ArgumentMatchers.anyLong(),
+                        org.mockito.ArgumentMatchers.anyString(),
+                        any(java.io.InputStream.class),
+                        org.mockito.ArgumentMatchers.anyLong());
+        org.springframework.beans.factory.ObjectProvider<
+                        com.github.sparkzxl.oauth.administration.platform.application.port.oss
+                                .OssPartRelayPort>
+                provider = mock(org.springframework.beans.factory.ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(relay);
+        FileChunkServiceImpl service =
+                new FileChunkServiceImpl(
+                        ossUploadRecordRepository,
+                        mock(org.springframework.beans.factory.ObjectProvider.class),
+                        provider,
+                        mock(
+                                com.github.sparkzxl.oauth.administration.shared.application.port
+                                        .AuthenticatedUserContext.class));
+        com.github.sparkzxl.oauth.administration.platform.application.model.UploadPartDTO request =
+                new com.github.sparkzxl.oauth.administration.platform.application.model.UploadPartDTO()
+                        .setSession("0123456789abcdef0123456789abcdef")
+                        .setPart(2)
+                        .setExpires(1797065000000L)
+                        .setSig("signature");
+        byte[] payload = new byte[64];
+        String etag =
+                service.uploadPart(
+                        request, new java.io.ByteArrayInputStream(payload), payload.length);
+        assertEquals("etag-part", etag);
+        verify(relay, times(1))
+                .uploadPart(
+                        org.mockito.ArgumentMatchers.eq("0123456789abcdef0123456789abcdef"),
+                        org.mockito.ArgumentMatchers.eq(2),
+                        org.mockito.ArgumentMatchers.eq(1797065000000L),
+                        org.mockito.ArgumentMatchers.eq("signature"),
+                        any(java.io.InputStream.class),
+                        org.mockito.ArgumentMatchers.eq(64L));
+    }
+
+    @Test
     void mapsPersistenceRecordsToStableViews() {
         OssUploadRecord record =
                 new OssUploadRecord()
@@ -56,6 +114,8 @@ class FileChunkServiceImplTest {
         FileChunkServiceImpl service =
                 new FileChunkServiceImpl(
                         ossUploadRecordRepository,
+                        org.mockito.Mockito.mock(
+                                org.springframework.beans.factory.ObjectProvider.class),
                         org.mockito.Mockito.mock(
                                 org.springframework.beans.factory.ObjectProvider.class),
                         identity);

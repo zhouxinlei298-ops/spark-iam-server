@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-oss-transfer-20261213/candidate.json",
+    "sha256": "2966a30fef8d3d1eab6cdc44be184ee50885810be0b567b2e3ff92ee0e6d0866",
+    "bytes": 8784
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/oss-upload-transfer-sequence-20261213/oss-upload-transfer-sequence-20261213.html",
+    "sha256": "e5feed5df596b9fb8f49d48b4cf8b213045ce70d7f0ad0506d8176bc8c156d83",
+    "bytes": 958077
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/oss-upload-transfer-sequence-20261213/oss-upload-transfer-sequence-20261213.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/oss-upload-transfer-sequence-20261213/oss-upload-transfer-sequence-20261213.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/oss-upload-transfer-sequence-20261213/oss-upload-transfer-sequence-20261213.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-13T00:34:45.305Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1670,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

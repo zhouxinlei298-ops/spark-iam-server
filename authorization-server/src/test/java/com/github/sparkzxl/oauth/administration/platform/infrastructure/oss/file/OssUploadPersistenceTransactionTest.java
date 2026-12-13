@@ -213,7 +213,9 @@ class OssUploadPersistenceTransactionTest {
         ManagedOssFileStorage target =
                 new ManagedOssFileStorage(
                         null, null, null, null, null, null,
-                        multipartProperties(org.springframework.util.unit.DataSize.ofBytes(1024L)));
+                        multipartProperties(org.springframework.util.unit.DataSize.ofBytes(1024L)),
+                        new com.github.sparkzxl.oauth.administration.platform.infrastructure.oss
+                                .transfer.OssTransferGateways());
         ProxyFactory factory = new ProxyFactory(target);
         factory.addAdvice(
                 new TransactionInterceptor(manager, new AnnotationTransactionAttributeSource()));

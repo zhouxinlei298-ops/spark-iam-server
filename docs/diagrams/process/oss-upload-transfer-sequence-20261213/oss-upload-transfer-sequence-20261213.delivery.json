@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ef016ccd-7254-43e0-ad59-1804d4cb0b9c",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-oss-transfer-20261213/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/oss-upload-transfer-sequence-20261213/oss-upload-transfer-sequence-20261213.html",
+  "specification": {
+    "sha256": "2966a30fef8d3d1eab6cdc44be184ee50885810be0b567b2e3ff92ee0e6d0866",
+    "bytes": 8784
+  },
+  "artifact": {
+    "sha256": "e5feed5df596b9fb8f49d48b4cf8b213045ce70d7f0ad0506d8176bc8c156d83",
+    "bytes": 958077
+  }
+}

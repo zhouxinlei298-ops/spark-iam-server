@@ -330,7 +330,8 @@ class RestTemplateBffAdminApiClientTest {
     }
 
     private RestTemplateBffAdminApiClient client(RestTemplate restTemplate) {
-        return new RestTemplateBffAdminApiClient(restTemplate, URI.create("https://admin.example.test"),
+        return new RestTemplateBffAdminApiClient(restTemplate, restTemplate,
+                URI.create("https://admin.example.test"),
                 com.github.sparkzxl.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET), objectMapper);
     }
 

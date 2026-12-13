@@ -174,6 +174,28 @@ public final class OssPublishedRuntime {
     }
 
     /**
+     * 按历史固定位置读取发布目标，与 {@link #openForLocation} 同一解析路径。
+     *
+     * <p>用于上传会话的传输方式判定：会话初始化后位置冻结，不重新经用途绑定解析。</p>
+     *
+     * @param tenant           可信业务租户ID
+     * @param clientId         固定客户端标识
+     * @param locationRevision 存储位置版本
+     * @return 历史固定位置目标（含上传传输方式）
+     * @author zhouxinlei
+     * @since 2026-12-12
+     */
+    public synchronized OssRuntimeSnapshot.Target targetForLocation(
+            String tenant, String clientId, long locationRevision) {
+        current().assertTenant(service, tenant);
+        OssRuntimeSnapshot.Target target = current().target(clientId);
+        if (target == null || target.getLocationRevision() != locationRevision) {
+            throw new IllegalStateException("Historical OSS target is unavailable");
+        }
+        return target;
+    }
+
+    /**
      * 获取当前生效的发布版本
      *
      * @return 当前生效的发布版本

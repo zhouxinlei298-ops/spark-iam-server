@@ -6,10 +6,12 @@ import com.github.sparkzxl.iam.core.observability.IamEventCategory;
 import com.github.sparkzxl.iam.core.observability.IamEventResult;
 import com.github.sparkzxl.iam.core.observability.IamObservabilityEvents;
 import com.github.sparkzxl.iam.core.observability.IamObservabilityEventListener;
+import com.github.sparkzxl.iam.spring.web.bff.BffAuthenticationRejection;
 import com.github.sparkzxl.iam.spring.web.bff.BffServletAuthenticationFlow;
 import com.github.sparkzxl.oauth.bff.application.service.BffSessionRefreshResult;
 import com.github.sparkzxl.oauth.bff.application.service.BffTokenApplicationService;
 import com.github.sparkzxl.oauth.bff.domain.policy.BffObservabilityOperation;
+import com.github.sparkzxl.oauth.bff.domain.policy.BffPartUploadPathPolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.StringUtils;
@@ -156,6 +158,11 @@ public final class ApolloWebBffAuthenticationFilter implements Filter {
         this.observabilityListener = listener == null ? IamObservabilityEventListener.NO_OP : listener;
     }
 
+    /**
+     * 服务端接片请求豁免 CSRF 头校验，但保持完整 BFF 会话契约：
+     * 会话读取、按需刷新、请求属性绑定与 401 拒绝与通用流程一致。
+     * 豁免依据见 {@link BffPartUploadPathPolicy}（签名即凭据，S3 预签名同语义）。
+     */
     @Override
     public void doFilter(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain chain)
             throws IOException, ServletException {
@@ -165,9 +172,46 @@ public final class ApolloWebBffAuthenticationFilter implements Filter {
         }
         HttpServletRequest request = (HttpServletRequest) servletRequest;
         HttpServletResponse response = (HttpServletResponse) servletResponse;
+        if (BffPartUploadPathPolicy.isPartUpload(request.getRequestURI(), request.getContextPath())) {
+            if (!processPartUpload(request, response)) {
+                return;
+            }
+            chain.doFilter(request, response);
+            return;
+        }
         if (!flow.process(request, response)) {
             return;
         }
         chain.doFilter(request, response);
+    }
+
+    /**
+     * 处理接片请求的会话契约；返回 false 表示已写出 401 拒绝响应。
+     *
+     * @param request  HTTP请求
+     * @param response HTTP响应
+     * @return 继续过滤链返回 true
+     * @throws IOException 写拒绝响应失败
+     */
+    private boolean processPartUpload(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+        Optional<String> sessionId = cookieService.readSessionId(request);
+        Optional<BffSession> session = sessionId.flatMap(sessionStore::findSession);
+        if (sessionId.isPresent() && !session.isPresent()) {
+            log.warn("BFF session cookie references no active session | path={} method={}",
+                    request.getRequestURI(), request.getMethod());
+        }
+        if (!session.isPresent()) {
+            BffAuthenticationRejection.reject(response, BffAuthenticationFailure.SESSION_UNAUTHORIZED);
+            return false;
+        }
+        BffSessionRefreshResult refreshed = tokenApplicationService.refreshIfNecessary(session.get());
+        if (refreshed.shouldClearSessionCookie()) {
+            cookieService.clear(response);
+        }
+        BffSession current = refreshed.session().orElse(session.get());
+        request.setAttribute(BFF_SESSION_ATTRIBUTE, current);
+        request.setAttribute(BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE, current.identity());
+        return true;
     }
 }

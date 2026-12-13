@@ -1,5 +1,6 @@
 package com.github.sparkzxl.oauth.bff.application.service;
 
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import com.github.sparkzxl.oauth.bff.domain.policy.BffConsolePathPolicy;
@@ -75,6 +76,26 @@ public class AdminApiProxyApplicationService {
             return new ResponseEntity<>(null, downstreamResponse.getHeaders(), downstreamResponse.getStatusCode());
         }
         return downstreamResponse;
+    }
+
+    /**
+     * 流式转发：请求体不经全量缓冲直传下游，供服务端接片等大请求使用。
+     *
+     * @param session       会话参数
+     * @param requestUri    请求URI参数
+     * @param contextPath   上下文Path参数
+     * @param method        HTTP方法
+     * @param query         查询参数
+     * @param headers       请求头参数
+     * @param body          请求体流；由调用方关闭
+     * @param contentLength 请求体声明长度
+     * @return 下游响应
+     */
+    public ResponseEntity<?> forwardStreaming(BffSession session, String requestUri, String contextPath,
+                                              HttpMethod method, String query, HttpHeaders headers,
+                                              InputStream body, long contentLength) {
+        return adminApiClient.forwardStreaming(method, adminPath(requestUri, contextPath),
+                query, headers, body, contentLength, session);
     }
 
     /**

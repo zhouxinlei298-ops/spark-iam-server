@@ -88,7 +88,7 @@ class OssPersistenceMapperContractTest {
                         .getMappedStatement(
                                 NAMESPACE + "OssStorageConfigMapper.updateConfigurationVersion")
                         .getBoundSql(new OssStorageConfigUpdateBO());
-        assertThat(configurationUpdate.getParameterMappings()).hasSize(17);
+        assertThat(configurationUpdate.getParameterMappings()).hasSize(18);
         assertThat(configurationUpdate.getParameterMappings())
                 .allSatisfy(parameter -> assertThat(parameter.getProperty()).startsWith("bo."));
         assertThat(sql(configuration, "OssPublicationTargetMapper.updateManagedTarget"))

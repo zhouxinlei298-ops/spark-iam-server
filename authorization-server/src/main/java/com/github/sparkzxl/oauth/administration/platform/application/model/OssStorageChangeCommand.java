@@ -91,6 +91,11 @@ public class OssStorageChangeCommand {
     private List<String> fileFormat = new ArrayList<>();
 
     /**
+     * 上传传输方式编码（auto/relay/direct），空白按 auto 判定。
+     */
+    private String uploadTransfer;
+
+    /**
      * 乐观锁版本，更新时提交读取版本。
      */
     private long version;

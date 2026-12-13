@@ -102,4 +102,9 @@ public class OssStorageDefinition {
 
     @Singular("format")
     private final List<String> fileFormat;
+
+    /**
+     * 上传传输方式编码（auto/relay/direct），空白按 auto 判定。
+     */
+    private final String uploadTransfer;
 }

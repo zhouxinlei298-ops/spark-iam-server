@@ -17,6 +17,10 @@ import com.github.sparkzxl.iam.oidc.client.OidcLoginRoute;
 import com.github.sparkzxl.iam.oidc.client.flow.OidcClientRegistrationRepository;
 import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.client.config.RequestConfig;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClients;
+import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
 import com.github.sparkzxl.oauth.bff.application.service.*;
 import com.github.sparkzxl.iam.bff.BffLogoutTransactionStore;
 import com.github.sparkzxl.oauth.bff.infrastructure.api.BffAdminApiClient;
@@ -46,6 +50,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
+import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.StringHttpMessageConverter;
@@ -60,6 +65,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Collections;
+import java.util.concurrent.TimeUnit;
 import java.util.List;
 
 /**
@@ -88,6 +94,21 @@ public class BffRuntimeConfiguration {
      * 同时保证授权服务器异常时请求线程不会被无限占用。
      */
     static final int OUTBOUND_READ_TIMEOUT_MILLIS = 5_000;
+
+    /**
+     * 服务端接片流式转发的读取超时：覆盖单片转发与供应商上传链路。
+     */
+    static final int OUTBOUND_STREAMING_READ_TIMEOUT_MILLIS = 120_000;
+
+    /**
+     * 接片流式连接池总连接上限。
+     */
+    static final int OUTBOUND_STREAMING_MAX_TOTAL = 200;
+
+    /**
+     * 接片流式连接池单路由（同一管理面地址）连接上限。
+     */
+    static final int OUTBOUND_STREAMING_MAX_PER_ROUTE = 100;
 
     /**
      * BFFOIDC回调服务。
@@ -463,6 +484,7 @@ public class BffRuntimeConfiguration {
                                                BffTenantContextSigner signer) {
         RestTemplate restTemplate = configuredRestTemplate(objectMapper);
         return new RestTemplateBffAdminApiClient(restTemplate,
+                streamingOutboundRestTemplate(),
                 contract.internalBaseUri(),
                 signer,
                 objectMapper);
@@ -491,6 +513,37 @@ public class BffRuntimeConfiguration {
         requestFactory.setConnectTimeout(OUTBOUND_CONNECT_TIMEOUT_MILLIS);
         requestFactory.setReadTimeout(OUTBOUND_READ_TIMEOUT_MILLIS);
         return new RestTemplate(requestFactory);
+    }
+
+    /**
+     * 创建服务端接片流式出站 RestTemplate。
+     *
+     * <p>关闭请求体缓冲（{@code bufferRequestBody=false}），分片字节按流直传下游，
+     * 内存占用不随分片大小增长；读取超时放宽到分片转发与供应商上传链路的实际耗时，
+     * 避免慢客户端单片转发被通用出站超时截断。</p>
+     *
+     * @return 流式 RestTemplate
+     */
+    static RestTemplate streamingOutboundRestTemplate() {
+        // 池化 Apache HttpClient：接片/下载同源路径复用长连接，消除每请求建连开销；
+        // 连接获取超时与建连超时一致，避免前端 PUT 在连接耗尽时无限等待。
+        PoolingHttpClientConnectionManager connectionManager = new PoolingHttpClientConnectionManager();
+        connectionManager.setMaxTotal(OUTBOUND_STREAMING_MAX_TOTAL);
+        connectionManager.setDefaultMaxPerRoute(OUTBOUND_STREAMING_MAX_PER_ROUTE);
+        RequestConfig requestConfig =
+                RequestConfig.custom()
+                        .setConnectTimeout(OUTBOUND_CONNECT_TIMEOUT_MILLIS)
+                        .setSocketTimeout(OUTBOUND_STREAMING_READ_TIMEOUT_MILLIS)
+                        .setConnectionRequestTimeout(OUTBOUND_CONNECT_TIMEOUT_MILLIS)
+                        .build();
+        CloseableHttpClient httpClient =
+                HttpClients.custom()
+                        .setConnectionManager(connectionManager)
+                        .setDefaultRequestConfig(requestConfig)
+                        .evictExpiredConnections()
+                        .evictIdleConnections(30, TimeUnit.SECONDS)
+                        .build();
+        return new RestTemplate(new HttpComponentsClientHttpRequestFactory(httpClient));
     }
 
     /**

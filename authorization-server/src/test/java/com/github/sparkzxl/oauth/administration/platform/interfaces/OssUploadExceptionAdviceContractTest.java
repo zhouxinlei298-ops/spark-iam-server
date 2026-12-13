@@ -3,6 +3,7 @@ package com.github.sparkzxl.oauth.administration.platform.interfaces;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
+import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssPartRelayRejectException;
 import com.github.sparkzxl.oauth.bootstrap.support.advice.OssUploadExceptionAdvice;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -30,6 +31,7 @@ class OssUploadExceptionAdviceContractTest {
         assertThat(handledTypes)
                 .containsExactlyInAnyOrder(
                         SecurityException.class,
+                        OssPartRelayRejectException.class,
                         MaxUploadSizeExceededException.class,
                         MultipartException.class);
     }

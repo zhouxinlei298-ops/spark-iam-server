@@ -72,6 +72,11 @@ public class OssStorageConfigUpdateBO {
     private Long locationRevision;
 
     /**
+     * 上传传输方式编码（auto/relay/direct）。
+     */
+    private String uploadTransfer;
+
+    /**
      * 新写入开关。
      */
     private Integer writeEnabled;

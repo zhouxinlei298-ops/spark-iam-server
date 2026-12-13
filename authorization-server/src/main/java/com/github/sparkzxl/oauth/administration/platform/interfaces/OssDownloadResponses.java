@@ -24,11 +24,53 @@ final class OssDownloadResponses {
     private OssDownloadResponses() {
     }
 
+    /**
+     * 写出附件下载响应（attachment 语义，浏览器触发下载）。
+     *
+     * @param info 附件可信信息
+     * @param input 字节流
+     * @param request HTTP请求
+     * @param response HTTP响应
+     */
     static void write(
             OssDownloadInfo info,
             InputStream input,
             HttpServletRequest request,
             HttpServletResponse response) {
+        write(info, input, request, response, false);
+    }
+
+    /**
+     * 写出附件内联访问响应（inline 语义，供图片/PDF 预览，支持 Range）。
+     *
+     * @param info 附件可信信息
+     * @param input 字节流
+     * @param request HTTP请求
+     * @param response HTTP响应
+     */
+    static void writeInline(
+            OssDownloadInfo info,
+            InputStream input,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        write(info, input, request, response, true);
+    }
+
+    /**
+     * 按处置语义写出单区间附件响应；支持 Range 206 与越界 416。
+     *
+     * @param info     附件可信信息
+     * @param input    字节流
+     * @param request  HTTP请求
+     * @param response HTTP响应
+     * @param inline   true 为内联预览语义，false 为附件下载语义
+     */
+    private static void write(
+            OssDownloadInfo info,
+            InputStream input,
+            HttpServletRequest request,
+            HttpServletResponse response,
+            boolean inline) {
         long size = info.getSize(), start = 0, end = size - 1;
         String range = request.getHeader("Range");
         response.setHeader("Accept-Ranges", "bytes");
@@ -53,12 +95,11 @@ final class OssDownloadResponses {
         }
         response.setContentType(
                 info.getMediaType() == null ? "application/octet-stream" : info.getMediaType());
-        response.setHeader(
-                "Content-Disposition",
-                ContentDisposition.attachment()
+        ContentDisposition disposition =
+                (inline ? ContentDisposition.inline() : ContentDisposition.attachment())
                         .filename(info.getFileName(), StandardCharsets.UTF_8)
-                        .build()
-                        .toString());
+                        .build();
+        response.setHeader("Content-Disposition", disposition.toString());
         response.setContentLengthLong(end - start + 1);
         try {
             long skip = start;
