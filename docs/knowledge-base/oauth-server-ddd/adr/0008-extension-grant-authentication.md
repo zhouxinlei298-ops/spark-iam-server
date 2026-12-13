@@ -4,6 +4,8 @@
 
 已接受并完成实施，2026-07-21 修订：SMS 登录不纳入本决策和阶段 7 范围。
 
+2026-12-13 修订（0008-F-1）：`extension_password` 新增独立关闭开关（装配期层级门控 `spark-iam.authorization-server.extension-password.enabled`，missing=禁用）；新建 SERVER 应用默认授予不再写入 `extension_password`；存量使用方按 [018 计划 §7「存量 Password Grant 白名单与治理」](../../../implementation-plans/018-password-ca-extension-grant-production-validation.md) 登记并由用户裁决保留/清理。本 ADR 的协议语义（可信机密客户端 + 标准 Token 端点 + Grant 白名单）不变。
+
 ## 背景
 
 `apollo-auth-server` 服务于直接提交账号密码或 CA 证书身份的独立前端。Token 仍必须由 `apollo-user-center` 统一签发，但 OAuth 2.1 不允许新增 Resource Owner Password Credentials Grant。
