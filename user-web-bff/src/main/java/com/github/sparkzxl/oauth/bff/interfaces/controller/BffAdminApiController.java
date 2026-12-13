@@ -104,10 +104,8 @@ public class BffAdminApiController {
                     request.getRequestURI(), request.getMethod());
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
+        // 上游可能以 chunked 传输（无 Content-Length）：-1 交由下游接片接口按会话声明与流计数校验。
         long contentLength = request.getContentLengthLong();
-        if (contentLength < 0) {
-            throw new ResponseStatusException(HttpStatus.LENGTH_REQUIRED);
-        }
         try (InputStream body = request.getInputStream()) {
             return adminApiProxyService.forwardStreaming((BffSession) sessionAttribute,
                     request.getRequestURI(), request.getContextPath(), HttpMethod.PUT,

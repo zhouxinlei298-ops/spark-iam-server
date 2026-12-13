@@ -60,6 +60,6 @@ public enum OssUploadTransferEnum {
                 return value;
             }
         }
-        throw new IllegalArgumentException("不支持的OSS契约编码：OssUploadTransferEnum");
+        throw new IllegalArgumentException("不支持的上传传输方式编码：" + normalized);
     }
 }

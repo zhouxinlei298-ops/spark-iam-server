@@ -13,6 +13,7 @@ import com.github.sparkzxl.oauth.sharedkernel.deployment.DeploymentContract;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -50,7 +51,7 @@ class ApplicationProvisioningPolicyTest {
     }
 
     @Test
-    void serverApplicationDefaultsAlignWithMigrationAndWriteNoCallbackFields() {
+    void serverApplicationDefaultsExcludeExtensionPasswordAndWriteNoCallbackFields() {
         ApplicationProvisioningPolicy policy = policy(webSettings("https://iam.example.com"),
                 "https://console.example.com");
         Application application = application("AP1", "tenant-a");
@@ -58,7 +59,9 @@ class ApplicationProvisioningPolicyTest {
 
         ApplicationClient client = policy.defaultClient(application);
 
-        assertEquals("refresh_token extension_password extension_ca", client.getGrantTypes());
+        // 0008-F-1：Password Grant 不得用于新客户端，新建 SERVER 应用默认授予不含 extension_password
+        assertEquals("refresh_token extension_ca", client.getGrantTypes());
+        assertFalse(client.getGrantTypes().contains("extension_password"));
         assertEquals("", client.getRedirectUri());
         assertEquals("", client.getLogoutRedirectUri());
     }

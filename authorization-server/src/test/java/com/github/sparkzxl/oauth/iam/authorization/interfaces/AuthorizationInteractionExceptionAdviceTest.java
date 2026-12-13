@@ -2,12 +2,17 @@ package com.github.sparkzxl.oauth.iam.authorization.interfaces;
 
 import com.github.sparkzxl.iam.core.exception.DefaultIamFailureClassifier;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
+import com.github.sparkzxl.iam.core.response.IamResponse;
+import com.github.sparkzxl.iam.core.response.IamResponseHeaders;
+import com.github.sparkzxl.iam.core.response.IamResponseSnapshots;
 import com.github.sparkzxl.iam.core.response.contract.IamErrorStatusPolicy;
 import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
+import com.github.sparkzxl.iam.core.response.render.ProtocolResponseBodyBuilder;
 import com.github.sparkzxl.iam.core.util.JsonUtils;
 import com.github.sparkzxl.iam.server.user.UserIdentityNotFoundException;
 import com.github.sparkzxl.iam.spring.web.failure.IamFailureEventPublisher;
 import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRenderer;
+import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRendererContract;
 import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
 import java.util.Map;
 import javax.servlet.http.HttpServletRequest;
@@ -22,7 +27,12 @@ import org.springframework.web.servlet.HandlerMapping;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**

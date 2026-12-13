@@ -53,7 +53,8 @@ public class OssAttachmentAccessController {
      *
      * <p>同一端点承接两种语义：默认 {@code attachment}（显式下载）；{@code disposition=inline}
      * 为内联访问（图片/PDF 预览，支持 Range），供 {@code access-url} 返回的访问地址使用。
-     * 两者共用同一鉴权与流式转发链路。</p>
+     * 两者共用同一鉴权与流式转发链路，且**都要求登录态与附件归属**：票据（expires+sig）
+     * 只提供短期时效与防篡改，用于管理端同源渲染；不用于匿名分享或外链分发。</p>
      *
      * @param id          附件ID
      * @param disposition 处置语义：attachment（默认）或 inline

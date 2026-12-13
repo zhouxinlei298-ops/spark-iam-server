@@ -114,7 +114,10 @@ public final class RestTemplateBffAdminApiClient implements BffAdminApiClient {
                                               long contentLength,
                                               BffSession session) {
         HttpHeaders headers = outboundHeaders(requestHeaders, session, adminPath);
-        headers.setContentLength(contentLength);
+        // chunked 上游（长度 -1）不设长度，由出站客户端按 chunked 转发，与接片接口声明校验对齐。
+        if (contentLength >= 0) {
+            headers.setContentLength(contentLength);
+        }
         try {
             return streamingRestTemplate.execute(
                     targetUri(adminPath, rawQuery),

@@ -4,7 +4,6 @@ import com.github.sparkzxl.oss.entity.FileUploadInfo;
 import com.github.sparkzxl.oss.entity.UploadUrlsInfo;
 import com.github.sparkzxl.oss.executor.OssExecutor;
 import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssPartRelayRejectException;
-import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssUploadTransferEnum;
 
 /**
  * 直连传输策略：浏览器直连供应商预签名 URL。
@@ -21,14 +20,6 @@ public final class DirectOssTransferGateway implements OssUploadTransferGateway 
      * 短期签名直链有效期，单位为秒。
      */
     private static final int READ_URL_VALIDITY_SECONDS = 300;
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public OssUploadTransferEnum transfer() {
-        return OssUploadTransferEnum.DIRECT;
-    }
 
     /**
      * {@inheritDoc}

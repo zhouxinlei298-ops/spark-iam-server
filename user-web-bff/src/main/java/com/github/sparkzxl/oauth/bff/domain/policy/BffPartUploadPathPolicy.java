@@ -18,17 +18,29 @@ public final class BffPartUploadPathPolicy {
      */
     private static final String PART_PATH = "/bff/admin/file_chunk/multipart/part";
 
+    /**
+     * 接片接口方法：分片上传固定为 PUT。
+     */
+    private static final String PART_METHOD = "PUT";
+
     private BffPartUploadPathPolicy() {
     }
 
     /**
-     * 判断请求是否命中接片路径（精确匹配，查询串不参与）。
+     * 判断请求是否命中接片入口（精确路径 + PUT 方法，查询串不参与）。
      *
-     * @param requestUri 请求URI（含 contextPath）
+     * <p>方法参与判定：CSRF 豁免只覆盖「以签名为凭据的分片上传」这一语义，
+     * 同路径的其他方法不得继承豁免。</p>
+     *
+     * @param method      请求方法（HTTP）
+     * @param requestUri  请求URI（含 contextPath）
      * @param contextPath 应用上下文路径，可为空
-     * @return 命中接片路径返回 true
+     * @return 命中接片入口返回 true
      */
-    public static boolean isPartUpload(String requestUri, String contextPath) {
+    public static boolean isPartUpload(String method, String requestUri, String contextPath) {
+        if (method == null || !PART_METHOD.equalsIgnoreCase(method)) {
+            return false;
+        }
         String prefix = (contextPath == null ? "" : contextPath) + PART_PATH;
         return requestUri != null && requestUri.equals(prefix);
     }

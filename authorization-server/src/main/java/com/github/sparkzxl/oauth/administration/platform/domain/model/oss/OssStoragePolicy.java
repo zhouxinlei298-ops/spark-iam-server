@@ -181,6 +181,16 @@ public final class OssStoragePolicy {
         if ("::1".equals(lower) || "0:0:0:0:0:0:0:1".equals(lower)) {
             return true;
         }
+        // IPv6 私网与链路本地：fc00::/7（含 fd00::/8 唯一本地）与 fe80::/10 均不可直连。
+        if (lower.indexOf(':') >= 0
+                && (lower.startsWith("fc")
+                        || lower.startsWith("fd")
+                        || lower.startsWith("fe8")
+                        || lower.startsWith("fe9")
+                        || lower.startsWith("fea")
+                        || lower.startsWith("feb"))) {
+            return true;
+        }
         if (lower.startsWith("172.")) {
             int second = secondOctet(lower);
             return second >= 16 && second <= 31;

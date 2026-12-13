@@ -34,29 +34,21 @@ public final class OssAccessTransferContext {
     private final String objectName;
 
     /**
-     * 对象媒体类型。
-     */
-    private final String mediaType;
-
-    /**
      * 创建访问上下文。
      *
      * @param model      附件模型
      * @param scope      操作域；可为空（中继签发不需要）
      * @param bucketName 对象所在桶
      * @param objectName 对象键
-     * @param mediaType  对象媒体类型
      */
     public OssAccessTransferContext(
             UploadFileModel model,
             OssOperationContextScope scope,
             String bucketName,
-            String objectName,
-            String mediaType) {
+            String objectName) {
         this.model = model;
         this.scope = scope;
         this.bucketName = bucketName;
         this.objectName = objectName;
-        this.mediaType = mediaType;
     }
 }

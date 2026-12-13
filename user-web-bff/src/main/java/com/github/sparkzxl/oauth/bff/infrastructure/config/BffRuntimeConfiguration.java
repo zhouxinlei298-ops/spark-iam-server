@@ -481,10 +481,11 @@ public class BffRuntimeConfiguration {
      */
     @Bean
     public BffAdminApiClient bffAdminApiClient(DeploymentContract contract, ObjectMapper objectMapper,
-                                               BffTenantContextSigner signer) {
+                                               BffTenantContextSigner signer,
+                                               RestTemplate streamingBffRestTemplate) {
         RestTemplate restTemplate = configuredRestTemplate(objectMapper);
         return new RestTemplateBffAdminApiClient(restTemplate,
-                streamingOutboundRestTemplate(),
+                streamingBffRestTemplate,
                 contract.internalBaseUri(),
                 signer,
                 objectMapper);
@@ -516,17 +517,15 @@ public class BffRuntimeConfiguration {
     }
 
     /**
-     * 创建服务端接片流式出站 RestTemplate。
+     * 接片流式出站连接池：池化 Apache HttpClient，接片/下载同源路径复用长连接。
      *
-     * <p>关闭请求体缓冲（{@code bufferRequestBody=false}），分片字节按流直传下游，
-     * 内存占用不随分片大小增长；读取超时放宽到分片转发与供应商上传链路的实际耗时，
-     * 避免慢客户端单片转发被通用出站超时截断。</p>
+     * <p>由容器管理生命周期（destroyMethod=close），进程关闭时一并停止空闲连接
+     * 驱逐线程并释放连接；连接获取超时与建连超时一致，避免前端 PUT 在连接耗尽时无限等待。</p>
      *
-     * @return 流式 RestTemplate
+     * @return 可关闭的流式出站客户端
      */
-    static RestTemplate streamingOutboundRestTemplate() {
-        // 池化 Apache HttpClient：接片/下载同源路径复用长连接，消除每请求建连开销；
-        // 连接获取超时与建连超时一致，避免前端 PUT 在连接耗尽时无限等待。
+    @Bean(destroyMethod = "close")
+    public CloseableHttpClient streamingBffHttpClient() {
         PoolingHttpClientConnectionManager connectionManager = new PoolingHttpClientConnectionManager();
         connectionManager.setMaxTotal(OUTBOUND_STREAMING_MAX_TOTAL);
         connectionManager.setDefaultMaxPerRoute(OUTBOUND_STREAMING_MAX_PER_ROUTE);
@@ -536,14 +535,27 @@ public class BffRuntimeConfiguration {
                         .setSocketTimeout(OUTBOUND_STREAMING_READ_TIMEOUT_MILLIS)
                         .setConnectionRequestTimeout(OUTBOUND_CONNECT_TIMEOUT_MILLIS)
                         .build();
-        CloseableHttpClient httpClient =
-                HttpClients.custom()
-                        .setConnectionManager(connectionManager)
-                        .setDefaultRequestConfig(requestConfig)
-                        .evictExpiredConnections()
-                        .evictIdleConnections(30, TimeUnit.SECONDS)
-                        .build();
-        return new RestTemplate(new HttpComponentsClientHttpRequestFactory(httpClient));
+        return HttpClients.custom()
+                .setConnectionManager(connectionManager)
+                .setDefaultRequestConfig(requestConfig)
+                .evictExpiredConnections()
+                .evictIdleConnections(30, TimeUnit.SECONDS)
+                .build();
+    }
+
+    /**
+     * 创建服务端接片流式出站 RestTemplate。
+     *
+     * <p>关闭请求体缓冲（{@code bufferRequestBody=false}），分片字节按流直传下游，
+     * 内存占用不随分片大小增长；读取超时放宽到分片转发与供应商上传链路的实际耗时，
+     * 避免慢客户端单片转发被通用出站超时截断。</p>
+     *
+     * @param streamingBffHttpClient 容器管理的流式出站客户端
+     * @return 流式 RestTemplate
+     */
+    @Bean
+    public RestTemplate streamingBffRestTemplate(CloseableHttpClient streamingBffHttpClient) {
+        return new RestTemplate(new HttpComponentsClientHttpRequestFactory(streamingBffHttpClient));
     }
 
     /**
