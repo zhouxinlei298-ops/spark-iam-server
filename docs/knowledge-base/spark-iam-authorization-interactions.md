@@ -42,6 +42,8 @@
 
 密码和 CA 不使用已移除的标准 `password` grant，也不通过 Dubbo 登录兼容层。受信机密客户端向标准 Token 端点请求命名扩展授权：`extension_password` 或 `ca`。
 
+2026-12-13 起（0008-F-1）：新建 SERVER 应用默认授予不含 `extension_password`（Password Grant 不得用于新客户端），存量使用方按 018 计划 §7 白名单治理；装配受独立开关 `spark-iam.authorization-server.extension-password.enabled` 控制（缺失即禁用，止血切 `false`）。
+
 ![密码与 CA 扩展授权](../diagrams/process/oauth/password-ca-extension-grant/password-ca-extension-grant-flow.svg)
 
 租户只从已认证 `RegisteredClient.attributes.tenant_id` 推导，调用方不得传递可信 `tenant_id`。SMS 仅用于 MFA、注册、找回密码与验证码发送，不构成登录 Grant。详细约束见[ADR-0008](oauth-server-ddd/adr/0008-extension-grant-authentication.md)。

@@ -403,3 +403,6 @@ authorization-server/com/github/sparkzxl/oauth/administration/principal/applicat
 authorization-server/com/github/sparkzxl/oauth/administration/principal/infrastructure/entity/TenantBootstrapTemplate.java
 authorization-server/com/github/sparkzxl/oauth/administration/principal/infrastructure/repository/TenantBootstrapTemplateRepositoryImpl.java
 authorization-server/com/github/sparkzxl/oauth/iam/authorization/infrastructure/job/SigningKeyRefreshScheduler.java
+
+# 0007 OSS（35c5ca4）：ManagedOssFileStorage 新增超长行；断行为后续债务
+authorization-server/com/github/sparkzxl/oauth/administration/platform/infrastructure/oss/file/ManagedOssFileStorage.java

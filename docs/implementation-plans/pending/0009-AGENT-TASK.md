@@ -40,8 +40,8 @@
 
 ### 任务
 
-- **T3.0 产品裁决（阻塞项，先做）**：确认失败态交互预期——A=停留弹窗展示 failed 态并可重新发起；B=toast 后关闭（维持现状、清理死代码）。
-- **T3.1-A 方案 A（停留可重试）**：失败分支保留弹窗（visible=true、loading=false、phase='failed'）但立即以失败语义释放调用方 promise，避免 await 挂起；将 `finishFlow` 的「关闭弹窗」与「释放 promise」拆分；「重新发起」复用 `openChallenge`；核对取消/手动关闭路径同样释放 promise；补 failed 态可达性与重试交互测试。
+- **T3.0 产品裁决（阻塞项，先做）**：确认失败态交互预期——A=停留弹窗展示 failed 态并可重新发起；B=toast 后关闭（维持现状、清理死代码）。**✅ 已裁决（2026-12-13）：方案 A**。
+- **T3.1-A 方案 A（停留可重试）✅ 已实施（2026-12-13，spark-user-web `2c8fe00`）**：失败分支保留弹窗（visible=true、loading=false、phase='failed'）但立即以失败语义释放调用方 promise，避免 await 挂起；将 `finishFlow` 的「关闭弹窗」与「释放 promise」拆分（`releaseFlow`/`finishFlow`）；「重新发起」复用 `openChallenge`（新增 `handleFailedRetry`，Modal failed 主按钮改「重新发起」派发 failedRetry，13 个使用点补绑）；取消/手动关闭路径维持 `finishFlow` 释放 promise；补 failed 态可达性与重试交互测试（spec 新增 4 例，9 例全绿；vue-tsc/vite build 通过）。
 - **T3.1-B 方案 B（toast 后关闭）**：删除 `MfaVerifyModal` failed 态死代码与不可达提示，保留 useMfaAction 失败分支注释说明理由，同步 051 前端交互描述。
 - **回归**：按 package.json 命令做 typecheck/build；051 敏感操作弹窗手工演练一轮（成功、业务失败、取消、重试）。
 

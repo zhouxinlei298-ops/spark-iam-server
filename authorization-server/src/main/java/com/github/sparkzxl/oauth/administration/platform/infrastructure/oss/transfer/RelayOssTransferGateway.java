@@ -2,7 +2,7 @@ package com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.tra
 
 import cn.hutool.core.util.IdUtil;
 import com.github.sparkzxl.oss.executor.OssExecutor;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.access.OssAttachmentAccessTicketSigner;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.OssAttachmentAccessTicketSigner;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.relay.OssUploadRelayUrlBuilder;
 import java.util.ArrayList;
 import java.util.List;

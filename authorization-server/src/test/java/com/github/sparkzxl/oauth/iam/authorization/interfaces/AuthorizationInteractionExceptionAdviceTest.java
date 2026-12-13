@@ -4,9 +4,9 @@ import com.github.sparkzxl.iam.core.exception.DefaultIamFailureClassifier;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.core.response.IamResponse;
 import com.github.sparkzxl.iam.core.response.IamResponseHeaders;
-import com.github.sparkzxl.iam.core.response.IamResponseSnapshots;
 import com.github.sparkzxl.iam.core.response.contract.IamErrorStatusPolicy;
 import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
+import com.github.sparkzxl.iam.core.response.render.IamResponseSnapshots;
 import com.github.sparkzxl.iam.core.response.render.ProtocolResponseBodyBuilder;
 import com.github.sparkzxl.iam.core.util.JsonUtils;
 import com.github.sparkzxl.iam.server.user.UserIdentityNotFoundException;
@@ -142,5 +142,64 @@ class AuthorizationInteractionExceptionAdviceTest {
         Map<String, Object> body = JsonUtils.parseMap(response.getContentAsString());
         assertEquals("server_error", body.get("error"));
         assertFalse(body.containsKey("iam_error_code"));
+    }
+
+    @Test
+    void firstFailureRendersOnceAndMarksTheReportedAttribute() throws Exception {
+        // 048 §113：首次失败正常渲染，且渲染前登记已上报标记（供 Boundary Filter 幂等判定）
+        IamProtocolFailureRendererContract renderer = mock(IamProtocolFailureRendererContract.class);
+        when(renderer.render(any(), any())).thenReturn(reportedFailureResponse());
+        AuthorizationInteractionExceptionAdvice guarded =
+                new AuthorizationInteractionExceptionAdvice(renderer, new IamResponseWriter());
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        guarded.handle(AuthorizationInteractionException.invalidCredentials(), request, response);
+
+        verify(renderer, times(1)).render(any(), any());
+        verify(request).setAttribute(eq(IamProtocolFailureRenderer.REPORTED_REQUEST_ATTRIBUTE),
+                eq(Boolean.TRUE));
+        assertEquals(400, response.getStatus());
+        assertTrue(response.getContentAsString().contains("\"error\":\"invalid_grant\""));
+    }
+
+    @Test
+    void alreadyReportedReentryDoesNotRenderAgain() throws Exception {
+        // 048 §113：请求属性已上报（上游已渲染）时再入 Advice 不重复渲染（重复日志/事件消除）
+        when(request.getAttribute(IamProtocolFailureRenderer.REPORTED_REQUEST_ATTRIBUTE))
+                .thenReturn(Boolean.TRUE);
+        IamProtocolFailureRendererContract renderer = mock(IamProtocolFailureRendererContract.class);
+        AuthorizationInteractionExceptionAdvice guarded =
+                new AuthorizationInteractionExceptionAdvice(renderer, new IamResponseWriter());
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        guarded.handle(AuthorizationInteractionException.invalidCredentials(), request, response);
+
+        verify(renderer, never()).render(any(), any());
+        assertEquals("", response.getContentAsString());
+    }
+
+    @Test
+    void committedResponseIsNotWrittenAgain() throws Exception {
+        // 048 §113：响应已提交后无法重写，Advice 直接返回，不再渲染写出
+        IamProtocolFailureRendererContract renderer = mock(IamProtocolFailureRendererContract.class);
+        AuthorizationInteractionExceptionAdvice guarded =
+                new AuthorizationInteractionExceptionAdvice(renderer, new IamResponseWriter());
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        response.setCommitted(true);
+
+        guarded.handle(AuthorizationInteractionException.invalidCredentials(), request, response);
+
+        verify(renderer, never()).render(any(), any());
+        assertEquals("", response.getContentAsString());
+    }
+
+    private IamResponse reportedFailureResponse() {
+        IamResponsePolicies policies = new IamResponsePolicies(
+                new ApolloProtocolFailureRenderingConfiguration().apolloProtocolErrorCatalog(),
+                IamErrorStatusPolicy.standard(),
+                null);
+        return IamResponseSnapshots.error(400, IamResponseHeaders.builder().build(),
+                ProtocolResponseBodyBuilder.protocolError(
+                        policies.errorCatalog().descriptor(OAuth2ErrorCodes.INVALID_GRANT)).build());
     }
 }
