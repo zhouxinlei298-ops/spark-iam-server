@@ -103,31 +103,30 @@ SMS 不是当前业务登录需求。本阶段不为未来需求预建登录端�
 
 `ApplicationProvisioningPolicy.SERVER_GRANT_TYPES` 移除 `EXTENSION_PASSWORD`（保留 `refresh_token` + `extension_ca`），`defaultGrantTypes` 经引用自动联动；PUBLIC 分支（`authorization_code` + PKCE S256）不变。与 AGENTS.md「存量 Password Grant 不得用于新客户端」约束对齐；历史默认值 `refresh_token extension_password extension_ca` 仅作为存量基线保留在库内数据中。
 
-### 7.3 存量盘点与白名单（T1.3，盘点脚本已落地、清单待用户裁决）
+### 7.3 存量盘点与白名单（T1.3，✅ 已完成：无存量条目，白名单登记为空）
 
-- **盘点脚本**：`scripts/sql/v2/mysql/0015-password-grant-inventory.sql` 与 `scripts/sql/v2/postgresql/0015-password-grant-inventory.sql`（只读；已登记 v2 manifest step 15；0014 已被 0007 OSS 上传传输方式脚本占用，故顺延编号）。SECTION 1 产出存量 `grant_types` 含 `extension_password` 的客户端清单（含 app_type、protocol、auth method、scope 集合、可用密钥到期）；SECTION 2 产出最小 Scope 核对输入；SECTION 3 三条不变量（公共客户端持有、死客户端持有、无可用密钥持有）期望全为 0 行。**禁止直接修改存量数据**。
-- **白名单登记模板**（每个保留条目逐项填写，由用户裁决后登记到本节表格）：
+- **盘点与裁决（2026-12-13，用户裁决）**：**三环境（dev/test/prod）均无存量 `extension_password` 客户端，白名单登记为空**。dev/test（apollo-test 集群）以本地导出副本 `apollo_local_iam` 实测为据（副本数据锚点 2026-12-03：`sys_application_client` 共 12 行，`grant_types` 仅 `authorization_code refresh_token` ×6 与 `client_credentials` ×1，含 `extension_password` 为 0 行；不变量检查三条全 0 行）；prod 由用户裁决确认同样不存在存量。016 计划记载的「28 行 `refresh_token extension_password extension_ca`」为 2026-09-18 历史快照，该形态已不存在。
+- **盘点脚本按裁决删除**：临时盘点 SQL（曾登记 v2 manifest step 15）随裁决完成移除，v2 manifest 回到 0014 收尾；未来若需重新盘点，按本节记录的口径重建只读查询（SECTION 1 存量清单 / SECTION 2 最小 Scope 输入 / SECTION 3 三条不变量：公共客户端持有、死客户端持有、无可用密钥持有，均期望 0 行），**禁止直接修改存量数据**。
+- **白名单登记模板**（留档备用，当前无条目；未来若发现存量按此登记）：
 
 | 字段 | 口径 |
 | --- | --- |
 | 客户端 | `app_id` + `tenant_id` + `protocol`，必须是机密客户端（`client_secret_post`/`client_secret_basic`） |
 | 保留理由 | 接入方系统名、业务依赖说明、无替代方案论证 |
-| 最小 Scope | 实际使用面必需集合（对照盘点 SECTION 2 收窄，超出部分移除） |
+| 最小 Scope | 实际使用面必需集合（对照实际使用收窄，超出部分移除） |
 | 限流 | Token 端点按客户端的限流阈值与观察指标 |
 | 退出计划 | 替代方案（Authorization Code + PKCE 或 `ca`）、迁移里程碑、关闭开关演练窗口 |
 
-- **裁决结果（2026-12-13，用户裁决）**：**dev/test 无存量条目，白名单登记为空**。dev/test（apollo-test 集群）以本地导出副本 `apollo_local_iam` 实测为据（副本数据锚点 2026-12-03：`sys_application_client` 共 12 行，`grant_types` 仅 `authorization_code refresh_token` ×6 与 `client_credentials` ×1，含 `extension_password` 为 0 行；SECTION 3 三条不变量全部 0 行）。016 计划记载的「28 行 `refresh_token extension_password extension_ca`」为 2026-09-18 历史快照，该形态在副本中已不存在。**prod 未盘点**：发布窗口由运维对 prod 库执行 0015 只读复核，确认 0 行后方可进入 §7.4 关闭面。
+### 7.4 退出计划（T1.3 产出；✅ 2026-12-13 起关闭面前置已全部满足）
 
-### 7.4 退出计划（T1.3 产出，触发条件=T1.3 裁决完成）
-
-1. **冻结面**：新建客户端默认不授予（已落地）；装配开关可全局关闭（已落地）。dev/test 存量复核已满足（2026-12-13 实测 0 条目，见 §7.3）。
-2. **收敛面**：按白名单裁决结果，对清理项由管理员在客户端配置中移除 `extension_password`（管理面操作，非直接改库）；对保留项按模板补最小 Scope 与限流。
-3. **关闭面**：全部存量条目退出后，三环境将 `spark-iam.authorization-server.extension-password.enabled` 切 `false` 并保留一轮发布周期观察，再移除 `ExtensionAuthorizationPasswordGrantHandler` 装配（本节即退出计划登记处，关闭动作回写本节状态）。
+1. **冻结面**：新建客户端默认不授予（已落地）；装配开关可全局关闭（已落地）。三环境存量复核已满足（2026-12-13 裁决 0 条目，见 §7.3）。
+2. **收敛面**：无存量条目，无需收敛动作；白名单登记模板留档备用（见 §7.3）。
+3. **关闭面**：按发布节奏将三环境 `spark-iam.authorization-server.extension-password.enabled` 切 `false`（当前开关与新建代码同批首发，保留 `true` 一轮发布周期观察后切换），再移除 `ExtensionAuthorizationPasswordGrantHandler` 装配（本节即退出计划登记处，关闭动作回写本节状态）。由于无任何客户端登记 `extension_password`，当前 `true` 状态下 Grant 白名单同样拒绝全部 `extension_password` 请求，切换 `false` 仅为装配面收敛、不改变协议行为。
 4. **验证口径**：每次收敛动作后回归「未登记客户端用 `extension_password` 应拒绝」的 grant 校验失败路径与客户端供给策略用例。
 
 ### 7.5 0002 迁移口径核对（T1.4）
 
-历史「应用类型迁移与受信客户端白名单合并执行」口径由旧脚本集 `0002-spark-iam-integration-{mysql,kingbase}.sql` 承载，该脚本集已随 `scripts/sql/spark-iam-migration/**` 废弃（见文档头部说明），当前脚本口径为 `scripts/sql/v1/`（冻结）与 `scripts/sql/v2/`（现行增量）。016 计划记载的存量基线「28 行 `refresh_token extension_password extension_ca`」由此前的 0002 迁移写入，7.2 之后新默认不再产生该形态；两套口径通过 7.3 盘点脚本衔接，不修改 v1/v2 历史脚本。
+历史「应用类型迁移与受信客户端白名单合并执行」口径由旧脚本集 `0002-spark-iam-integration-{mysql,kingbase}.sql` 承载，该脚本集已随 `scripts/sql/spark-iam-migration/**` 废弃（见文档头部说明），当前脚本口径为 `scripts/sql/v1/`（冻结）与 `scripts/sql/v2/`（现行增量）。016 计划记载的存量基线「28 行 `refresh_token extension_password extension_ca`」由此前的 0002 迁移写入，7.2 之后新默认不再产生该形态；该形态经 7.3 盘点裁决确认已在三环境消亡，不修改 v1/v2 历史脚本。
 
 ## 8. 验证与退出条件
 

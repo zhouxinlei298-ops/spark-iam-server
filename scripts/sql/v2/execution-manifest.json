@@ -76,11 +76,6 @@
           "step": 14,
           "file": "mysql/0014-oss-upload-transfer.sql",
           "gate": "0007 发布前置：确认 sys_oss_storage_config 尚无 upload_transfer 列；执行后核对列类型 VARCHAR(16)、默认值 'auto'、NOT NULL 与中文注释完整；auto/relay/direct 三值语义见 0007 任务书，不由应用自动执行"
-        },
-        {
-          "step": 15,
-          "file": "mysql/0015-password-grant-inventory.sql",
-          "gate": "0008-F-1 白名单裁决输入（只读盘点，任何环境可执行；禁止修改存量数据）：SECTION 1 产出存量 extension_password 客户端清单交用户裁决保留/清理；SECTION 3 三个不变量期望全为 0 行，非 0 行先人工核对再裁决；结果含 secret_hint，不回显 hash 或明文"
         }
       ]
     },
@@ -156,11 +151,6 @@
           "step": 14,
           "file": "postgresql/0014-oss-upload-transfer.sql",
           "gate": "同 MySQL 版 0014（0007 发布前置，金仓执行需 URL 带 currentSchema=public,sys_catalog）；执行后核对 upload_transfer 列类型、默认值 'auto'、NOT NULL 与注释完整"
-        },
-        {
-          "step": 15,
-          "file": "postgresql/0015-password-grant-inventory.sql",
-          "gate": "同 MySQL 版 0015：0008-F-1 白名单裁决输入（只读盘点，禁止修改存量数据）；金仓执行需 URL 带 currentSchema=public,sys_catalog；SECTION 3 三个不变量期望全为 0 行"
         }
       ]
     }
