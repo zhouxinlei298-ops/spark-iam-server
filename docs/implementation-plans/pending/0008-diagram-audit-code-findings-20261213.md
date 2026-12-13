@@ -25,7 +25,7 @@
 - **现象**：`useMfaAction.ts:218-224` 在业务失败分支赋 `flow.phase='failed'` 后立即 `Message.error(...)` + `finishFlow(undefined)` 关闭弹窗，导致 `MfaVerifyModal` 的 failed 状态页与「重新发起需再次验证」提示实际不可达。
 - **证据**：`spark-user-web/src/composables/useMfaAction.ts:218-224,182-193`；`spark-user-web/src/components/MfaVerifyModal/index.vue:126-135`。
 - **修复方向**：产品确认失败态交互预期（停留弹窗展示可重试 vs toast 后关闭）；若按原设计应停留，则移除失败分支的立即 finishFlow，补交互测试。
-- **⛔ 阻塞（2026-12-13）**：T3.0 产品裁决未定（A=停留弹窗可重试 / B=toast 后关闭），spark-user-web 本次未改动；裁决后按 [0009 任务书](0009-AGENT-TASK.md) T3.1-A/T3.1-B 执行。
+- **✅ 已修复（2026-12-13，方案 A 裁决后）**：T3.0 裁决取 A=停留弹窗可重试；`useMfaAction` 拆分 `releaseFlow`/`finishFlow`，失败分支保留弹窗并立即以失败语义释放 promise（消除 await 挂起），新增 `handleFailedRetry` 复用 `openChallenge`；`MfaVerifyModal` failed 主按钮改「重新发起」，13 个使用点补绑 `@failed-retry`；spec 新增 4 例共 9 例全绿。spark-user-web 提交 `2c8fe00`。
 
 ---
 关联审计明细：`.archify/audit/audit-a.md`（051-interaction 节）、`.archify/audit/audit-e.md`（oauth-host 节）。

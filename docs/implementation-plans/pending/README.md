@@ -14,7 +14,7 @@
 | 0006 | — | [签名密钥首次引导（bootstrap）与运行期收敛实施计划](0006-signing-key-bootstrap-and-convergence-plan-20261209.md) | 设计定稿、**2026-12-09 裁决暂不实施**（生产长期保持文件模式，允许一次性迁移为外部挂载文件、仍不启用 managed；阶段 0–3 与 4.10–4.12 待基础设施到位后触发，触发条件见第 9 节；文件模式长期运维要求与外部挂载迁移方案已列；ADR 0019 已立、状态暂缓；[实施任务书](0006-AGENT-TASK.md)：任务 A 当前可执行、任务 B 触发后执行） | 需确认生产部署形态（裸进程 / Docker 有无持久卷 / 多机共享存储或本地盘 / K8s）；容器无持久卷则维持文件模式、不做 managed；无痕切换需先采集 JWKS 与 token 基线 | spark-iam-server / spark-user-web（仅 P2 文案） |
 | 0007 | — | [OSS 分片上传接片中转实施计划（前端零改动）](0007-oss-upload-relay-part-proxy-plan-20261212.md) | 设计定稿；**2026-12-12 拷问定案（Q1–Q12 + 改名 `OssUploadTransfer`/`upload_transfer` + 密钥代码常量写死），[实施任务书](0007-AGENT-TASK.md)（P0–P4）已定稿** | 前置：确认 sparkzxl-oss SDK 源码仓（T0.1，2.0.1-SNAPSHOT 线已定）；按任务书 P0 → P4 执行 | spark-iam-server / sparkzxl-oss SDK / spark-user-web（业务页表单改动，组件库零改动） |
 | 0008 | — | [图表审计代码问题登记](0008-diagram-audit-code-findings-20261213.md) | **2026-12-13 状态回写：F-1 ✅ 已修复（白名单清单待用户裁决）、F-2 ✅ 已修复、F-3 ⛔ 阻塞（T3.0 产品裁决未定）**；登记来源为 52 图审计（AUDIT-REPORT.md）三项发现，修复任务书见 0009 | F-1 清单裁决与 F-3 T3.0 裁决后按 0009 执行剩余项 | spark-iam-server / spark-user-web |
-| 0009 | — | [图表审计代码问题修复实施任务书](0009-AGENT-TASK.md) | **2026-12-13 F-1 / F-2 已执行**（T1.1–T1.2/T1.4、T2.1–T2.3 落地；T1.3 盘点脚本落地、清单待用户裁决）；F-3 未执行，T3.0 产品裁决先行 | F-1 剩余：用户按 018 §7.3 盘点结果裁决保留/清理；F-3 剩余：T3.0 裁决后执行 T3.1-A/B | spark-iam-server / spark-user-web |
+| 0009 | — | [图表审计代码问题修复实施任务书](0009-AGENT-TASK.md) | **2026-12-13 三项全部执行**：F-1 / F-2 落 spark-iam-server（T1.3 白名单清单待用户裁决）；F-3 经 T3.0 裁决取方案 A，T3.1-A 落 spark-user-web `2c8fe00` | F-1 剩余：用户按 018 §7.3 盘点结果裁决保留/清理 | spark-iam-server / spark-user-web |
 
 ## 里程碑组退役记录（2026-11-15）
 
