@@ -274,10 +274,17 @@ if (transfer == OssUploadTransfer.RELAY) {
 | 传输方式 | accessUrl 形态 | 有效期与校验 |
 | --- | --- | --- |
 | direct | 供应商短期签名直链（SDK `getObjectUrl`，浏览器直连公网 OSS） | 300s；供应商侧签名失效即拒绝 |
-| relay | 服务端中继票据地址 `/bff/admin/platform/attachments/download?id=&expires=&sig=&disposition=inline` | 300s；端点校验签名，过期/篡改返回 403 |
+| relay | 服务端中继票据访问地址 `/api/bff/admin/platform/attachments/access?id=&expires=&sig=`（**绝对 URL**） | 300s；端点校验签名，过期/篡改返回 403 |
 
-不带票据的 `/attachments/download?id=` 保持附件下载语义（登录态 + 归属鉴权），前端零改动。
-注意：带票据的访问**同样要求登录态与归属**，票据只提供短期时效与防篡改（用于管理端同源渲染），不用于匿名分享或外链分发。
+**访问地址与下载地址分离（2026-12-14 修正）**：
+- 访问地址（accessUrl / merge 返回的 fileUrl / `@RefreshAttachmentUrls` 刷新目标）指向
+  `/attachments/access`：内联语义、支持 Range，用于 `<img>`/预览；**返回绝对 URL**，
+  基址取部署契约 `spark.iam.deployment.browser-origin`（缺失时退回请求 Host/X-Forwarded-*），
+  调用方可直接粘贴访问，不再依赖页面同源解析。
+- 下载地址为 `/attachments/download`（attachment 语义，浏览器触发保存；保留 `disposition=inline`
+  兼容历史地址）；前端显式下载不变。
+- 两者共用同一鉴权与流式转发链路：带票据校验签名与时效，**同样要求登录态与归属**，
+  票据只提供短期时效与防篡改，不用于匿名分享或外链分发。
 
 **URL 前缀口径（2026-12-14 最终定案）**：接片 URL 与附件访问地址由后端**直接写死**
 `/api/bff/admin/**`（含部署侧 `/api` 前缀），与前端既有请求形态一致；部署侧反代

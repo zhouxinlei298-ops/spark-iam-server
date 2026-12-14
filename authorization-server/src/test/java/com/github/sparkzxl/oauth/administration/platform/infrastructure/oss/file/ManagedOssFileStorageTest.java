@@ -671,9 +671,8 @@ class ManagedOssFileStorageTest {
         com.github.sparkzxl.oauth.administration.platform.application.model.OssAttachmentAccessVO result =
                 storage.accessUrl(55L);
         assertThat(result.getUrl())
-                .startsWith("/api/bff/admin/platform/attachments/download?id=55&expires=")
-                .contains("&sig=")
-                .endsWith("&disposition=inline");
+                .startsWith("/api/bff/admin/platform/attachments/access?id=55&expires=")
+                .contains("&sig=");
         assertThat(result.getExpiresAt()).isGreaterThan(System.currentTimeMillis());
         java.util.Map<String, String> query = new java.util.LinkedHashMap<>();
         for (String entry :

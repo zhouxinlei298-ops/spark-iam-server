@@ -20,10 +20,10 @@ import java.util.List;
 public final class RelayOssTransferGateway implements OssUploadTransferGateway {
 
     /**
-     * 服务端附件访问相对路径（与接片 URL 同口径，含部署侧 /api 前缀）。
+     * 服务端附件访问相对路径（访问语义端点，与下载端点分离；含部署侧 /api 前缀）。
      */
     private static final String ATTACHMENT_ACCESS_PATH =
-            "/api/bff/admin/platform/attachments/download";
+            "/api/bff/admin/platform/attachments/access";
 
     /**
      * {@inheritDoc}
@@ -105,8 +105,7 @@ public final class RelayOssTransferGateway implements OssUploadTransferGateway {
                         ATTACHMENT_ACCESS_PATH
                                 + "?id=" + context.getModel().getFileId()
                                 + "&expires=" + expiresAt
-                                + "&sig=" + signature
-                                + "&disposition=inline");
+                                + "&sig=" + signature);
         context.getModel().setFileUrlExpiresAt(expiresAt);
     }
 

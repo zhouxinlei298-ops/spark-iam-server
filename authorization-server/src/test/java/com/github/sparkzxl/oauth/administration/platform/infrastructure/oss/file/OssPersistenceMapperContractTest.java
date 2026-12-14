@@ -187,7 +187,10 @@ class OssPersistenceMapperContractTest {
                 com.github.sparkzxl.oauth.administration.platform.interfaces.FileChunkController.class;
         assertThat(
                 controller
-                        .getMethod("checkFileByMd5", String.class)
+                        .getMethod(
+                                "checkFileByMd5",
+                                String.class,
+                                javax.servlet.http.HttpServletRequest.class)
                         .getAnnotation(
                                 org.springframework.web.bind.annotation.GetMapping.class)
                         .value())
