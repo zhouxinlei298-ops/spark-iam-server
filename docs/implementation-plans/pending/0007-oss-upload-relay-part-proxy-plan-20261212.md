@@ -108,14 +108,14 @@ URL」的既有逻辑完全复用；服务端所有 MinIO 签名在内网闭环�
 ### 4.2 接片接口契约
 
 ```text
-PUT /api/bff/admin/file_chunk/multipart/part
-  （前端统一形态：/api 前缀由部署侧反代剥离后到达后端 /bff/admin/...）
+PUT /bff/admin/file_chunk/multipart/part
+  （后端契约路径；浏览器同源可达由前端反代的 location /bff 提供，后端不感知前缀）
   ?session={sessionId}&part={n}&expires={epochMs}&sig={signature}
 Body: application/octet-stream（单片原始字节）
 响应: { "etag": "..." }
 ```
 
-- 路径走 `/api/bff/admin/**` 相对路径（与前端既有请求形态一致，`VITE_APP_BASE_API=/api`）：与页面同源，浏览器 PUT 自动携带 BFF 会话 Cookie，
+- 路径走 `/bff/admin/**` 后端相对路径：与页面同源（前端反代提供 location /bff），浏览器 PUT 自动携带 BFF 会话 Cookie，
   BFF 按既有 `BffConsolePathPolicy` 转发并注入 Bearer（后端 `/admin/**` 拦截链不变）；
 - **CSRF 豁免落点（定案）**：豁免落在 BFF 的路径白名单（`/bff/admin/file_chunk/multipart/part` 免 CSRF 头校验，
   与 `BffConsolePathPolicy` 同机制）；接片**仍要求 BFF 会话**（同源 Cookie 自动携带）；
@@ -214,7 +214,7 @@ if (transfer == OssUploadTransfer.RELAY) {
 - **单片大小前置校验（定案）**：`initialize` 增加「多分片且单片 < 5MB（末片除外）→ 拒绝」的显式校验，
   把 S3 约束前置到 init 报错（避免到 MinIO 侧才失败）；
 - `OssUploadTicket.urls` 结构不变（仍是字符串列表），前端无感知；
-- URL 形态：默认相对路径 `/api/bff/admin/file_chunk/multipart/part?...`（浏览器按页面源同源解析，
+- URL 形态：默认相对路径 `/bff/admin/file_chunk/multipart/part?...`（浏览器按页面源同源解析，
   生产即 `oauth-admin.zjnjzx.com`，无需任何 host 配置）；预留独立配置
   `spark.iam.oss.upload-relay.base` 仅在「脱离页面源消费」时覆盖为绝对地址；
   **不复用 `spark.iam.deployment.browser-origin`**（其职责是 OAuth redirect 准入 / Cookie 安全 / 部署契约校验的
@@ -224,7 +224,7 @@ if (transfer == OssUploadTransfer.RELAY) {
 
 - 原链路：`getObjectUrl` 生成短期签名 URL 存入 `fileUrl`，浏览器直连 MinIO；
 - 新链路（生成方式）：登记上传记录时**由宿主拼接相对路径**
-  `/api/bff/admin/platform/attachments/download?id={id}`（与接片 URL 同口径，SDK 不再参与 fileUrl 生成）；
+  `/bff/admin/platform/attachments/download?id={id}`（与接片 URL 同口径，SDK 不再参与 fileUrl 生成）；
   浏览器经服务端下载接口取回，服务端调 SDK `getObject` 流式转发（内网 SigV4，支持 Range）；
 - **`fileUrlExpiresAt` 语义（定案 Q9）**：保留写入（62 分钟策略）**仅展示**，下载接口鉴权不读它——
   鉴权以登录态 + 附件归属为准（`OssAttachmentAccessController.download` 既有链路），URL 本身不过期；
@@ -274,18 +274,23 @@ if (transfer == OssUploadTransfer.RELAY) {
 | 传输方式 | accessUrl 形态 | 有效期与校验 |
 | --- | --- | --- |
 | direct | 供应商短期签名直链（SDK `getObjectUrl`，浏览器直连公网 OSS） | 300s；供应商侧签名失效即拒绝 |
-| relay | 服务端中继票据地址 `/api/bff/admin/platform/attachments/download?id=&expires=&sig=&disposition=inline` | 300s；端点校验签名，过期/篡改返回 403 |
+| relay | 服务端中继票据地址 `/bff/admin/platform/attachments/download?id=&expires=&sig=&disposition=inline` | 300s；端点校验签名，过期/篡改返回 403 |
 
 不带票据的 `/attachments/download?id=` 保持附件下载语义（登录态 + 归属鉴权），前端零改动。
 注意：带票据的访问**同样要求登录态与归属**，票据只提供短期时效与防篡改（用于管理端同源渲染），不用于匿名分享或外链分发。
 
-**URL 前缀口径（2026-12-14 修正）**：浏览器 URL 由两段拼成——后端契约路径
-`/bff/admin/**`（不感知部署）+ **部署侧浏览器 API 前缀**。前缀属于前端与反代的部署契约，
-由 `spark.iam.deployment.browser-api-prefix` 显式声明：dev/prod 配 `/api`（nginx/vite 剥离后
-到后端 `/bff/**`），默认空表示直连后端形态。后端只拼接、不硬编码 `/api`；非法值（不以 `/`
-开头、以 `/` 结尾、含 `?`/`#`/重复斜杠）在启动期拒绝。此前生成裸 `/bff/**` 且无反代层，
-dev 表现为接片 PUT 405；修复后部署侧只需保留 `location /api`（剥前缀 + 流式转发），
-**不得为 `/bff` 另配直连**。
+**URL 前缀口径（2026-12-14 修正，最终口径）**：后端只产出**后端契约路径**
+`/bff/admin/**`（接片 URL 与附件访问地址），不感知、不配置任何浏览器前缀——前缀属于
+**前端自己的部署契约**。浏览器可达性由前端反代提供两条同源入口：
+
+| 入口 | 用途 | 转发方式 |
+| --- | --- | --- |
+| `/api` | axios 业务请求（前端 baseURL = `VITE_APP_BASE_API=/api`） | 剥掉 `/api` 前缀后到后端 |
+| `/bff` | 后端下发的接片 URL 与附件访问地址（`/bff/admin/**`） | 原样转发，不 rewrite |
+
+两条都必须存在：缺 `/bff` 时接片 PUT 直接 405（曾发生在 dev）；缺 `/api` 时业务请求整体失败。
+两者都涉及流式大请求（关闭请求/响应缓冲、300s 超时、body ≥ 200m）。实现落点：前端
+`default.conf.template`（生产）与 `vite.config.dev.mts`（开发），后端不参与。
 
 ### 4.8 性能评估
 

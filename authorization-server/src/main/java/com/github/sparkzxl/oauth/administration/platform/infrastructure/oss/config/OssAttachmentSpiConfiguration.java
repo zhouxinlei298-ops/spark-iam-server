@@ -25,20 +25,16 @@ public class OssAttachmentSpiConfiguration {
     /**
      * 传输方式策略解析器：直连/中继两套实现，按发布目标的传输方式选择。
      *
-     * <p>对外 URL 的浏览器前缀取自部署配置 {@code spark.iam.deployment.browser-api-prefix}：
-     * 该前缀属于部署侧反代契约（例如 {@code /api}），后端只拼接、不硬编码；默认空表示
-     * 直连后端形态。</p>
+     * <p>对外 URL 只包含后端契约路径（{@code /bff/admin/**}）；浏览器可达性由前端
+     * 自己的反代契约负责，后端不读取、也不配置任何浏览器前缀。</p>
      *
-     * @param deploymentProperties 部署级地址契约配置
      * @return 传输方式策略解析器
      */
     @Bean
     public com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer
-            .OssTransferGateways ossTransferGateways(
-                    com.github.sparkzxl.oauth.administration.shared.infrastructure.config
-                            .ApolloDeploymentProperties deploymentProperties) {
+            .OssTransferGateways ossTransferGateways() {
         return new com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer
-                .OssTransferGateways(deploymentProperties.getBrowserApiPrefix());
+                .OssTransferGateways();
     }
 
     /**

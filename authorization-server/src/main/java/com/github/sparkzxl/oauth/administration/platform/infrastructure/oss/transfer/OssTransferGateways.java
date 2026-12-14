@@ -23,23 +23,7 @@ public final class OssTransferGateways {
     /**
      * 中继传输策略。
      */
-    private final OssUploadTransferGateway relay;
-
-    /**
-     * 创建解析器（无部署前缀形态：对外 URL 为后端相对路径）。
-     */
-    public OssTransferGateways() {
-        this("");
-    }
-
-    /**
-     * 创建解析器。
-     *
-     * @param browserApiPrefix 部署侧浏览器 API 前缀（如 {@code /api}），可为空
-     */
-    public OssTransferGateways(String browserApiPrefix) {
-        this.relay = new RelayOssTransferGateway(browserApiPrefix);
-    }
+    private final OssUploadTransferGateway relay = new RelayOssTransferGateway();
 
     /**
      * 按发布目标的传输方式解析策略。
