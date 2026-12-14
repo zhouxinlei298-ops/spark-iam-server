@@ -277,10 +277,12 @@ if (transfer == OssUploadTransfer.RELAY) {
 | relay | 服务端中继票据访问地址 `/api/bff/admin/platform/attachments/access?id=&expires=&sig=`（**绝对 URL**） | 300s；端点校验签名，过期/篡改返回 403 |
 
 **访问地址与下载地址分离（2026-12-14 修正）**：
+- 地址形态由传输方式决定：**直连**输出供应商签名直链（绝对，SDK 生成）；**中继**输出服务端
+  票据访问地址，由 `RelayOssTransferGateway` 按部署契约 `spark.iam.deployment.browser-origin`
+  拼成**绝对 URL**（未配置时保持相对）。控制层不做统一改写，避免侵入直连模式。
 - 访问地址（accessUrl / merge 返回的 fileUrl / `@RefreshAttachmentUrls` 刷新目标）指向
-  `/attachments/access`：内联语义、支持 Range，用于 `<img>`/预览；**返回绝对 URL**，
-  基址取部署契约 `spark.iam.deployment.browser-origin`（缺失时退回请求 Host/X-Forwarded-*），
-  调用方可直接粘贴访问，不再依赖页面同源解析。
+  `/attachments/access`：内联语义、支持 Range，用于 `<img>`/预览；接片 URL 仍为相对路径
+  （浏览器按页面源解析）。
 - 下载地址为 `/attachments/download`（attachment 语义，浏览器触发保存；保留 `disposition=inline`
   兼容历史地址）；前端显式下载不变。
 - 两者共用同一鉴权与流式转发链路：带票据校验签名与时效，**同样要求登录态与归属**，
