@@ -28,19 +28,16 @@ public class OssAttachmentSpiConfiguration {
      * <p>地址形态由传输方式决定：直连输出供应商签名直链；中继输出服务端票据访问地址，
      * 并按部署契约 {@code spark.iam.deployment.browser-origin} 拼成绝对 URL（调用方可直接访问）。</p>
      *
-     * @param deploymentProperties 部署级地址契约配置（提供浏览器可达 origin）
+     * @param deploymentContract 部署契约（提供已归一的浏览器可达 origin）
      * @return 传输方式策略解析器
      */
     @Bean
     public com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer
             .OssTransferGateways ossTransferGateways(
-                    com.github.sparkzxl.oauth.administration.shared.infrastructure.config
-                            .ApolloDeploymentProperties deploymentProperties) {
-        String browserOrigin = deploymentProperties.getBrowserOrigin() == null
+                    com.github.sparkzxl.oauth.sharedkernel.deployment.DeploymentContract deploymentContract) {
+        String browserOrigin = deploymentContract.browserOrigin() == null
                 ? ""
-                : deploymentProperties.getBrowserOrigin().getScheme()
-                        + "://"
-                        + deploymentProperties.getBrowserOrigin().getAuthority();
+                : deploymentContract.browserOrigin().toString();
         return new com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer
                 .OssTransferGateways(browserOrigin);
     }
