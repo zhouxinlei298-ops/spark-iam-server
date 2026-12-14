@@ -20,10 +20,24 @@ import java.util.List;
 public final class RelayOssTransferGateway implements OssUploadTransferGateway {
 
     /**
-     * 服务端附件访问相对路径（inline 预览语义，票据过期/篡改由访问端点拒绝）。
+     * 服务端附件访问后端相对路径（不含部署前缀；票据过期/篡改由访问端点拒绝）。
      */
     private static final String ATTACHMENT_ACCESS_PATH =
-            "/api/bff/admin/platform/attachments/download";
+            "/bff/admin/platform/attachments/download";
+
+    /**
+     * 部署侧浏览器 API 前缀（如 {@code /api}，默认空）；只影响对外 URL，不影响后端路由。
+     */
+    private final String browserApiPrefix;
+
+    /**
+     * 创建中继传输策略。
+     *
+     * @param browserApiPrefix 部署侧浏览器 API 前缀，可为空，非法值启动期拒绝
+     */
+    public RelayOssTransferGateway(String browserApiPrefix) {
+        this.browserApiPrefix = OssUploadRelayUrlBuilder.normalizePrefix(browserApiPrefix);
+    }
 
     /**
      * {@inheritDoc}
@@ -102,7 +116,8 @@ public final class RelayOssTransferGateway implements OssUploadTransferGateway {
         String signature = OssAttachmentAccessTicketSigner.sign(context.getModel().getFileId(), expiresAt);
         context.getModel()
                 .setFileUrl(
-                        ATTACHMENT_ACCESS_PATH
+                        browserApiPrefix
+                                + ATTACHMENT_ACCESS_PATH
                                 + "?id=" + context.getModel().getFileId()
                                 + "&expires=" + expiresAt
                                 + "&sig=" + signature
@@ -117,10 +132,10 @@ public final class RelayOssTransferGateway implements OssUploadTransferGateway {
      * @param partCount 分片总数
      * @return 每片一个相对路径接片 URL
      */
-    private static List<String> partUrls(String sessionId, int partCount) {
+    private List<String> partUrls(String sessionId, int partCount) {
         List<String> urls = new ArrayList<>(partCount);
         for (int part = 1; part <= partCount; part++) {
-            urls.add(OssUploadRelayUrlBuilder.buildPartUrl(sessionId, part));
+            urls.add(OssUploadRelayUrlBuilder.buildPartUrl(browserApiPrefix, sessionId, part));
         }
         return urls;
     }

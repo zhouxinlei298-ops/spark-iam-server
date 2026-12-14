@@ -41,6 +41,15 @@ public class ApolloDeploymentProperties {
     private URI issuer;
 
     /**
+     * 浏览器访问后端 API 时的部署侧路径前缀（如 {@code /api}），默认空表示直连后端形态。
+     *
+     * <p>该前缀属于前端与反代的部署契约，不是后端路由：后端对外 URL 只做拼接，
+     * 反代负责剥离前缀（{@code /api/bff/...} → 后端 {@code /bff/...}）。非空值必须形如
+     * {@code /api}，由 OSS 传输策略在启动期校验，非法即失败。</p>
+     */
+    private String browserApiPrefix = "";
+
+    /**
      * 部署级 SSO 安全配置。该配置只约束本部署内的租户会话策略，不属于 SparkIAM 通用配置。
      */
     private final Sso sso = new Sso();
