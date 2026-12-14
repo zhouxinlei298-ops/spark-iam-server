@@ -1,0 +1,1662 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "startedAt": "2026-12-12T07:26:41.157Z",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/workflow-otel-standard-access-20261212-152636/candidate.json",
+    "sha256": "8efc90e3cd9c762ea167b502d2d034a4c6758fea6dc8ed76e4c584820fa722d7",
+    "bytes": 6453
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.html",
+    "sha256": "edb0cde8406c49e2335049ba8928060065f028b4bd2b812145b42b69aaf6430f",
+    "bytes": 949044
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/Users/zhouxinlei/.nvm/versions/node/v24.13.0/bin/node",
+        "/Users/zhouxinlei/.cc-switch/skills/archify/bin/archify.mjs",
+        "deliver",
+        "workflow",
+        "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/workflow-otel-standard-access-20261212-152636/candidate.json",
+        "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "8efc90e3cd9c762ea167b502d2d034a4c6758fea6dc8ed76e4c584820fa722d7",
+          "bytes": 6453
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 249,
+      "command": [
+        "/Users/zhouxinlei/.nvm/versions/node/v24.13.0/bin/node",
+        "/Users/zhouxinlei/.cc-switch/skills/archify/bin/archify.mjs",
+        "deliver",
+        "workflow",
+        "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/workflow-otel-standard-access-20261212-152636/candidate.json",
+        "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "d3e02c96-0943-4191-a762-2c49f6e438b5",
+        "ok": true,
+        "command": "deliver",
+        "type": "workflow",
+        "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/workflow-otel-standard-access-20261212-152636/candidate.json",
+        "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.html",
+        "specification": {
+          "sha256": "8efc90e3cd9c762ea167b502d2d034a4c6758fea6dc8ed76e4c584820fa722d7",
+          "bytes": 6453
+        },
+        "artifact": {
+          "sha256": "edb0cde8406c49e2335049ba8928060065f028b4bd2b812145b42b69aaf6430f",
+          "bytes": 949044
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 99,
+      "command": [
+        "/Users/zhouxinlei/.nvm/versions/node/v24.13.0/bin/node",
+        "/Users/zhouxinlei/.cc-switch/skills/archify/bin/archify.mjs",
+        "check",
+        "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.html",
+        "artifact": {
+          "sha256": "edb0cde8406c49e2335049ba8928060065f028b4bd2b812145b42b69aaf6430f",
+          "bytes": 949044
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 0,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 47.5,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 6.2568807339449535,
+            "maxBends": 0,
+            "routesOverSuggestedBends": 0,
+            "maxStretch": 1,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 8,
+            "minInteriorSegmentPx": null,
+            "shortSegmentCount": 1,
+            "shortEndpointSegmentCount": 1,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [],
+            "detours": []
+          },
+          "leadingSpace": {
+            "measured": false,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": null,
+            "requestedTargetMet": null,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "ops-template"
+            },
+            "minimumSourceTextPx": 6.6,
+            "minimumProjectedTextPx": 6.2568807339449535,
+            "semanticTextCount": 29
+          },
+          "issues": []
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "d3e02c96-0943-4191-a762-2c49f6e438b5"
+      }
+    },
+    "browser-check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 1173,
+      "command": [
+        "/Users/zhouxinlei/.nvm/versions/node/v24.13.0/bin/node",
+        "/Users/zhouxinlei/.cc-switch/skills/archify/bin/archify.mjs",
+        "browser-check",
+        "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "pass",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "d3e02c96-0943-4191-a762-2c49f6e438b5",
+        "artifact": {
+          "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.html",
+          "sha256": "edb0cde8406c49e2335049ba8928060065f028b4bd2b812145b42b69aaf6430f",
+          "bytes": 949044
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        },
+        "diagnostics": [],
+        "containment": {
+          "status": "pass",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1178,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "diagramType": "workflow",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 1010,
+                "cardsPx": 0,
+                "viewBoxHeight": 736
+              },
+              "viewBoxWidth": 981,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 250,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "collector",
+                    "oap"
+                  ],
+                  "nodeSpanPx": 198,
+                  "spaceAboveNodesPx": 47,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 145,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "ops-template",
+                    "init-container"
+                  ],
+                  "nodeSpanPx": 93,
+                  "spaceAboveNodesPx": 47,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 145,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "jvm-load",
+                    "agent-read",
+                    "export-span"
+                  ],
+                  "nodeSpanPx": 93,
+                  "spaceAboveNodesPx": 47,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 145,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "app-ready",
+                    "http-entry",
+                    "span-mdc",
+                    "logback"
+                  ],
+                  "nodeSpanPx": 93,
+                  "spaceAboveNodesPx": 47,
+                  "spaceBelowNodesPx": 5
+                }
+              ],
+              "minimumProjectedNodeTextPx": 6.6,
+              "minimumProjectedNonEdgeTextPx": 6.6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "声明 agent 镜像 / tag",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "ops-template"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1338,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "diagramType": "workflow",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1536,
+              "diagramWidth": 1471.5,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1104,
+                "cardsPx": 0,
+                "viewBoxHeight": 736
+              },
+              "viewBoxWidth": 981,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 273,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "collector",
+                    "oap"
+                  ],
+                  "nodeSpanPx": 216,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 159,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "ops-template",
+                    "init-container"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 159,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "jvm-load",
+                    "agent-read",
+                    "export-span"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 159,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "app-ready",
+                    "http-entry",
+                    "span-mdc",
+                    "logback"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                }
+              ],
+              "minimumProjectedNodeTextPx": 6.6,
+              "minimumProjectedNonEdgeTextPx": 6.6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "声明 agent 镜像 / tag",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "ops-template"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1338,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "diagramType": "workflow",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1856,
+              "diagramWidth": 1471.5,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1104,
+                "cardsPx": 0,
+                "viewBoxHeight": 736
+              },
+              "viewBoxWidth": 981,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 273,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "collector",
+                    "oap"
+                  ],
+                  "nodeSpanPx": 216,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 159,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "ops-template",
+                    "init-container"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 159,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "jvm-load",
+                    "agent-read",
+                    "export-span"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 159,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "app-ready",
+                    "http-entry",
+                    "span-mdc",
+                    "logback"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                }
+              ],
+              "minimumProjectedNodeTextPx": 6.6,
+              "minimumProjectedNonEdgeTextPx": 6.6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "声明 agent 镜像 / tag",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "ops-template"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1356,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "diagramType": "workflow",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1920,
+              "diagramWidth": 1471.5,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 1104,
+                "cardsPx": 0,
+                "viewBoxHeight": 736
+              },
+              "viewBoxWidth": 981,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 273,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "collector",
+                    "oap"
+                  ],
+                  "nodeSpanPx": 216,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 159,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "ops-template",
+                    "init-container"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 159,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "jvm-load",
+                    "agent-read",
+                    "export-span"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 159,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "app-ready",
+                    "http-entry",
+                    "span-mdc",
+                    "logback"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                }
+              ],
+              "minimumProjectedNodeTextPx": 6.6,
+              "minimumProjectedNonEdgeTextPx": 6.6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "声明 agent 镜像 / tag",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "ops-template"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "themeStates": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            }
+          ]
+        },
+        "readability": {
+          "status": "pass",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1178,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "diagramType": "workflow",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 1010,
+                "cardsPx": 0,
+                "viewBoxHeight": 736
+              },
+              "viewBoxWidth": 981,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 250,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "collector",
+                    "oap"
+                  ],
+                  "nodeSpanPx": 198,
+                  "spaceAboveNodesPx": 47,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 145,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "ops-template",
+                    "init-container"
+                  ],
+                  "nodeSpanPx": 93,
+                  "spaceAboveNodesPx": 47,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 145,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "jvm-load",
+                    "agent-read",
+                    "export-span"
+                  ],
+                  "nodeSpanPx": 93,
+                  "spaceAboveNodesPx": 47,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 145,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "app-ready",
+                    "http-entry",
+                    "span-mdc",
+                    "logback"
+                  ],
+                  "nodeSpanPx": 93,
+                  "spaceAboveNodesPx": 47,
+                  "spaceBelowNodesPx": 5
+                }
+              ],
+              "minimumProjectedNodeTextPx": 6.6,
+              "minimumProjectedNonEdgeTextPx": 6.6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "声明 agent 镜像 / tag",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "ops-template"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1338,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "diagramType": "workflow",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1536,
+              "diagramWidth": 1471.5,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1104,
+                "cardsPx": 0,
+                "viewBoxHeight": 736
+              },
+              "viewBoxWidth": 981,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 273,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "collector",
+                    "oap"
+                  ],
+                  "nodeSpanPx": 216,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 159,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "ops-template",
+                    "init-container"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 159,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "jvm-load",
+                    "agent-read",
+                    "export-span"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 159,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "app-ready",
+                    "http-entry",
+                    "span-mdc",
+                    "logback"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                }
+              ],
+              "minimumProjectedNodeTextPx": 6.6,
+              "minimumProjectedNonEdgeTextPx": 6.6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "声明 agent 镜像 / tag",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "ops-template"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1338,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "diagramType": "workflow",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1856,
+              "diagramWidth": 1471.5,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1104,
+                "cardsPx": 0,
+                "viewBoxHeight": 736
+              },
+              "viewBoxWidth": 981,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 273,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "collector",
+                    "oap"
+                  ],
+                  "nodeSpanPx": 216,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 159,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "ops-template",
+                    "init-container"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 159,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "jvm-load",
+                    "agent-read",
+                    "export-span"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 159,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "app-ready",
+                    "http-entry",
+                    "span-mdc",
+                    "logback"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                }
+              ],
+              "minimumProjectedNodeTextPx": 6.6,
+              "minimumProjectedNonEdgeTextPx": 6.6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "声明 agent 镜像 / tag",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "ops-template"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1356,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "diagramType": "workflow",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1920,
+              "diagramWidth": 1471.5,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 1104,
+                "cardsPx": 0,
+                "viewBoxHeight": 736
+              },
+              "viewBoxWidth": 981,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 273,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "collector",
+                    "oap"
+                  ],
+                  "nodeSpanPx": 216,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 159,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "ops-template",
+                    "init-container"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 159,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "jvm-load",
+                    "agent-read",
+                    "export-span"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 159,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "app-ready",
+                    "http-entry",
+                    "span-mdc",
+                    "logback"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                }
+              ],
+              "minimumProjectedNodeTextPx": 6.6,
+              "minimumProjectedNonEdgeTextPx": 6.6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "声明 agent 镜像 / tag",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "ops-template"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "viewerChrome": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1178,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "diagramType": "workflow",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 1010,
+                "cardsPx": 0,
+                "viewBoxHeight": 736
+              },
+              "viewBoxWidth": 981,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 250,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "collector",
+                    "oap"
+                  ],
+                  "nodeSpanPx": 198,
+                  "spaceAboveNodesPx": 47,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 145,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "ops-template",
+                    "init-container"
+                  ],
+                  "nodeSpanPx": 93,
+                  "spaceAboveNodesPx": 47,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 145,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "jvm-load",
+                    "agent-read",
+                    "export-span"
+                  ],
+                  "nodeSpanPx": 93,
+                  "spaceAboveNodesPx": 47,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 145,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "app-ready",
+                    "http-entry",
+                    "span-mdc",
+                    "logback"
+                  ],
+                  "nodeSpanPx": 93,
+                  "spaceAboveNodesPx": 47,
+                  "spaceBelowNodesPx": 5
+                }
+              ],
+              "minimumProjectedNodeTextPx": 6.6,
+              "minimumProjectedNonEdgeTextPx": 6.6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "声明 agent 镜像 / tag",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "ops-template"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1338,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "diagramType": "workflow",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1536,
+              "diagramWidth": 1471.5,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1104,
+                "cardsPx": 0,
+                "viewBoxHeight": 736
+              },
+              "viewBoxWidth": 981,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 273,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "collector",
+                    "oap"
+                  ],
+                  "nodeSpanPx": 216,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 159,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "ops-template",
+                    "init-container"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 159,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "jvm-load",
+                    "agent-read",
+                    "export-span"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 159,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "app-ready",
+                    "http-entry",
+                    "span-mdc",
+                    "logback"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                }
+              ],
+              "minimumProjectedNodeTextPx": 6.6,
+              "minimumProjectedNonEdgeTextPx": 6.6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "声明 agent 镜像 / tag",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "ops-template"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1338,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "diagramType": "workflow",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1856,
+              "diagramWidth": 1471.5,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1104,
+                "cardsPx": 0,
+                "viewBoxHeight": 736
+              },
+              "viewBoxWidth": 981,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 273,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "collector",
+                    "oap"
+                  ],
+                  "nodeSpanPx": 216,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 159,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "ops-template",
+                    "init-container"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 159,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "jvm-load",
+                    "agent-read",
+                    "export-span"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 159,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "app-ready",
+                    "http-entry",
+                    "span-mdc",
+                    "logback"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                }
+              ],
+              "minimumProjectedNodeTextPx": 6.6,
+              "minimumProjectedNonEdgeTextPx": 6.6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "声明 agent 镜像 / tag",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "ops-template"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1356,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "diagramType": "workflow",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1920,
+              "diagramWidth": 1471.5,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 1104,
+                "cardsPx": 0,
+                "viewBoxHeight": 736
+              },
+              "viewBoxWidth": 981,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 273,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "collector",
+                    "oap"
+                  ],
+                  "nodeSpanPx": 216,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 159,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "ops-template",
+                    "init-container"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 159,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "jvm-load",
+                    "agent-read",
+                    "export-span"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                },
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 159,
+                  "nodeCount": 4,
+                  "nodeIds": [
+                    "app-ready",
+                    "http-entry",
+                    "span-mdc",
+                    "logback"
+                  ],
+                  "nodeSpanPx": 102,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 6
+                }
+              ],
+              "minimumProjectedNodeTextPx": 6.6,
+              "minimumProjectedNonEdgeTextPx": 6.6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "声明 agent 镜像 / tag",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "ops-template"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "otel-standard-access-flow.browser-check.json",
+          "files": []
+        }
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "diagnostics": [],
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/workflow/otel-standard-access-flow-20261125/otel-standard-access-flow.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "finishedAt": "2026-12-12T07:26:42.841Z",
+  "durationMs": 1683,
+  "update": {
+    "status": "unavailable",
+    "installedVersion": null,
+    "availableVersion": null,
+    "releaseNotes": null,
+    "checkedAt": null,
+    "source": null,
+    "noticeRequired": false,
+    "noticeText": null,
+    "reason": "cache-unavailable"
+  }
+}

@@ -107,14 +107,14 @@ class BffRuntimeConfigurationTest {
     @Test
     void createsAdministrationApiClientFromTheDeploymentContract() {
         assertNotNull(configuration.bffAdminApiClient(deploymentContract(), new ObjectMapper(),
-                com.github.sparkzxl.oauth.keyringtest.KeyringTestSupport.bff("config-test")));
+                com.github.sparkzxl.oauth.keyringtest.KeyringTestSupport.bff("config-test"), new RestTemplate()));
     }
 
     @Test
     void boundsOutboundTimeoutsForAdministrationApiAndTokenRevocation() throws Exception {
         // 默认 RestTemplate 无连接/读取超时：授权服务器或管理面挂住会占死调用线程（撤销发生在同步路径上）。
         BffAdminApiClient adminApiClient = configuration.bffAdminApiClient(deploymentContract(),
-                new ObjectMapper(), com.github.sparkzxl.oauth.keyringtest.KeyringTestSupport.bff("config-test"));
+                new ObjectMapper(), com.github.sparkzxl.oauth.keyringtest.KeyringTestSupport.bff("config-test"), new RestTemplate());
         assertBoundedOutboundTimeouts(outboundRestTemplate(adminApiClient));
 
         BffProperties properties = new BffProperties();
@@ -128,7 +128,7 @@ class BffRuntimeConfigurationTest {
     @Test
     void forwardsBffAdminRoutesOverHttpToTheConfiguredAdministrationApi() throws Exception {
         BffAdminApiClient adminApiClient = configuration.bffAdminApiClient(deploymentContract(), new ObjectMapper(),
-                com.github.sparkzxl.oauth.keyringtest.KeyringTestSupport.bff("config-test"));
+                com.github.sparkzxl.oauth.keyringtest.KeyringTestSupport.bff("config-test"), new RestTemplate());
         assertInstanceOf(RestTemplateBffAdminApiClient.class, adminApiClient);
         RestTemplate restTemplate = outboundRestTemplate(adminApiClient);
         MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).build();
@@ -147,7 +147,8 @@ class BffRuntimeConfigurationTest {
     @Test
     void keepsTheAdministrationAccessPortOutOfHostOverrides() throws Exception {
         assertNull(method("bffAdminApiClient", com.github.sparkzxl.oauth.sharedkernel.deployment.DeploymentContract.class,
-                        ObjectMapper.class, com.github.sparkzxl.security.keyring.api.BffTenantContextSigner.class)
+                        ObjectMapper.class, com.github.sparkzxl.security.keyring.api.BffTenantContextSigner.class,
+                        RestTemplate.class)
                 .getAnnotation(ConditionalOnMissingBean.class));
     }
 

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "11270a75-5158-4bb7-9c00-9becf13a443b",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-oss-transfer-strategy-20261213/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/oss-upload-transfer-strategy-20261213/oss-upload-transfer-strategy-20261213.html",
+  "specification": {
+    "sha256": "6db7f3407e0d91313999f61647f6b7ac940e6ee877ea9356ebffa245eab0225f",
+    "bytes": 5216
+  },
+  "artifact": {
+    "sha256": "2f2b2bb6a6248f396d0234a0b73140c1c707e6a2127ce268f93c01a03689799f",
+    "bytes": 954407
+  }
+}

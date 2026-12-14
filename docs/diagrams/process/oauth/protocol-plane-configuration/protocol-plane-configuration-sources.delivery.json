@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ef3e8aab-7ed8-4d9b-8366-37407c7db726",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-protocol-plane-configuration-sources-20261212-152500/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/protocol-plane-configuration-sources/protocol-plane-configuration-sources.html",
+  "specification": {
+    "sha256": "daa0e053e7045cc8dbd6c3aee13bb2095f7392541d09d8ca5c14d59fa17f0f3a",
+    "bytes": 4365
+  },
+  "artifact": {
+    "sha256": "2d5847586476a1f91e924438575d29aab0b1146426b7375a2239a5abf241aa7f",
+    "bytes": 942118
+  }
+}

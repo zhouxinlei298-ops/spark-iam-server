@@ -46,6 +46,7 @@
             bucket_name=#{bo.bucketName},
             object_prefix=#{bo.objectPrefix},
             secret_ref=#{bo.secretRef},
+            upload_transfer=#{bo.uploadTransfer},
             revision=#{bo.revision},
             location_revision=#{bo.locationRevision},
             write_enabled=#{bo.writeEnabled},

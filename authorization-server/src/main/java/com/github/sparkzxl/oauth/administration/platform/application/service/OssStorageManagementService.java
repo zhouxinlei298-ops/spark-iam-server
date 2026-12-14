@@ -196,6 +196,7 @@ public class OssStorageManagementService {
                         .readEnabled(command.isReadEnabled())
                         .retired(command.isRetired())
                         .fileFormat(OssUploadFormatPolicy.normalize(command.getFileFormat()))
+                        .uploadTransfer(command.getUploadTransfer())
                         .revision(old == null ? 1 : Math.addExact(old.getRevision(), 1))
                         .locationRevision(old == null ? 1 : old.getLocationRevision())
                         .version(old == null ? 0 : old.getVersion())
@@ -228,6 +229,7 @@ public class OssStorageManagementService {
                                 .locationRevision(Math.addExact(old.getLocationRevision(), 1))
                                 .version(next.getVersion())
                                 .fileFormat(next.getFileFormat())
+                                .uploadTransfer(next.getUploadTransfer())
                                 .build();
             }
         }

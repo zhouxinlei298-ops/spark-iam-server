@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "dbaa431c-3c6b-4e4f-b393-215ee2ef9110",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-par-request-uri-20261212-152352/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/par-request-uri-flow/par-request-uri-flow.html",
+  "specification": {
+    "sha256": "f327826e007263b6d7dbc5d61a3b5510a9ed4bf24d69082629e20b5f3675b9b5",
+    "bytes": 3932
+  },
+  "artifact": {
+    "sha256": "b45729cd45094a2d2e308973e916e6a5017faebc1380bcf1f095bb5e80fd612d",
+    "bytes": 935049
+  }
+}

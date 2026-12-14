@@ -1,7 +1,7 @@
 # 应用客户端密钥（Client Secret）机制
 
 > 适用范围：服务端应用（`AppTypeEnum.SERVER`）的客户端密钥签发、轮换、吊销、到期整理与 OAuth 认证。
-> 流程与状态机图见 [client-secret-rotation-flow](../diagrams/client-secret-rotation-flow.drawio)。
+> 流程与状态机图见 [密钥轮换与认证](../diagrams/process/application-management/client-secret-rotation/client-secret-rotation-and-authentication.svg) 与 [密钥状态机](../diagrams/process/application-management/client-secret-rotation/client-secret-state-machine.svg)。
 > 相关架构决策：[ADR-0018](oauth-server-ddd/adr/0018-application-client-secret-plaintext-mirror.md)。
 
 ## 1. 结论

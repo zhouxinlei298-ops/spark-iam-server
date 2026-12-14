@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-oauth-scope-three-tier-20261212-152423/candidate.json",
+    "sha256": "d38f5af0ee7e512577a6ebea4e5cb67878aa9be3981da4254553cb45c0f28537",
+    "bytes": 5803
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/oauth-scope-three-tier-model/oauth-scope-three-tier-model.html",
+    "sha256": "2ea2e2e90e6bdef2c55c15f236b241ee810c2cc1a5b8ade716703c1c7489d0e0",
+    "bytes": 945872
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/oauth-scope-three-tier-model/oauth-scope-three-tier-model.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/oauth-scope-three-tier-model/oauth-scope-three-tier-model.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/oauth-scope-three-tier-model/oauth-scope-three-tier-model.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2015,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f4183b3c-11de-4a16-86be-019dfd640596",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/lifecycle-051-stepup-interaction-20261212-152508/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/authn-mfa/sensitive-stepup-interaction/051-sensitive-operation-stepup-interaction-20261031.html",
+  "specification": {
+    "sha256": "066055924e87d40f770f4910ddde0655c1dd43bfe1b697476712094805d4554f",
+    "bytes": 9622
+  },
+  "artifact": {
+    "sha256": "94d4ed2e2a9f8ef59d1599d8720c8c5665c992f333dcbd30955bec06662a3925",
+    "bytes": 959225
+  }
+}

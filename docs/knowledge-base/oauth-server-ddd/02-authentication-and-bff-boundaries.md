@@ -96,11 +96,11 @@ else if (存在 Bearer) 使用 Bearer
 
 ### 5.1 `spark-user-web`
 
-![BFF 管理 API 访问](../../diagrams/bff-resource-api-flow.png)
+![BFF 管理 API 访问](../../diagrams/process/bff/bff-resource-boundary/bff-resource-api-flow.svg)
 
 ### 5.2 外部客户端
 
-![外部 Bearer 客户端访问](../../diagrams/bff-resource-api-flow.png)
+![外部 Bearer 客户端访问](../../diagrams/process/bff/bff-resource-boundary/bff-resource-api-flow.svg)
 
 外部客户端不会调用 `/bff/**`，也不会创建、读取或刷新 BFF Session。
 
@@ -108,13 +108,13 @@ else if (存在 Bearer) 使用 Bearer
 
 ### 6.1 端到端流程
 
-![授权与 BFF 交互](../../diagrams/authorization-and-bff-flow.png)
+![授权与 BFF 交互](../../diagrams/process/bff/authorization-bff-flow/authorization-and-bff-flow.svg)
 
-可编辑源文件见[授权与 BFF 交互图](../../diagrams/authorization-and-bff-flow.drawio)。
+可编辑源文件见[授权与 BFF 交互图](../../diagrams/process/bff/authorization-bff-flow/authorization-and-bff-flow.svg)。
 
 ### 6.2 OIDC 登录与回调
 
-![OIDC 登录与回调](../../diagrams/authorization-and-bff-flow.png)
+![OIDC 登录与回调](../../diagrams/process/bff/authorization-bff-flow/authorization-and-bff-flow.svg)
 
 Web BFF 的 callback 以应用会话为终点：`OidcLoginCoordinator` 完成 state、PKCE、nonce 和 ID Token 校验，BFF 原子消费
 一次性 `ExternalLoginEvidence` 并创建 `BffSession`。它不得调用 `OAuth2ClientFlow`、`FlowResolver`、`FlowEngine` 或

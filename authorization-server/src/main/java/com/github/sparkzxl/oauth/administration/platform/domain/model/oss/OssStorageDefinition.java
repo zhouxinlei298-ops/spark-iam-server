@@ -102,4 +102,9 @@ public class OssStorageDefinition {
 
     @Singular("format")
     private final List<String> fileFormat;
+
+    /**
+     * 上传传输方式，取值由 OssUploadTransferEnum 固定，构建前 null 归一为 AUTO。
+     */
+    private final OssUploadTransferEnum uploadTransfer;
 }

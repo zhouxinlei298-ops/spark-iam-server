@@ -11,8 +11,8 @@
 
 配套流程图：
 
-- [OAuth 失败契约统一流程](../diagrams/oauth-host-failure-contract-flow-20261022.drawio)
-- [PNG 预览](../diagrams/oauth-host-failure-contract-flow-20261022.png)
+- [OAuth 失败契约统一流程](../diagrams/process/oauth/oauth-host-failure-contract/oauth-host-failure-contract-flow-20261022.svg)
+- [PNG 预览](../diagrams/process/oauth/oauth-host-failure-contract/oauth-host-failure-contract-flow-20261022.svg)
 
 ## 1. 背景与当前基线
 

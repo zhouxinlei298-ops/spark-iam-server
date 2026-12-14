@@ -40,11 +40,40 @@ class ApolloExtensionGrantConfigurationTest {
 
     @Test
     void registersExtensionGrantsWithoutTopLevelOrchestrator() {
+        contextRunner
+                .withPropertyValues("spark-iam.authorization-server.extension-password.enabled=true")
+                .run(context -> {
+                    assertThat(context)
+                            .hasSingleBean(ExtensionAuthorizationPasswordGrantHandler.class)
+                            .hasSingleBean(ExtensionAuthorizationCaGrantHandler.class)
+                            .hasBean("extensionPasswordLoginGrantFlow")
+                            .hasBean("extensionCaLoginGrantFlow");
+                });
+    }
+
+    @Test
+    void doesNotAssemblePasswordGrantWhenExplicitlyDisabled() {
+        // 止血开关：spark-iam.authorization-server.extension-password.enabled=false 时只关闭密码授权
+        contextRunner
+                .withPropertyValues("spark-iam.authorization-server.extension-password.enabled=false")
+                .run(context -> {
+                    assertThat(context)
+                            .doesNotHaveBean("extensionPasswordLoginGrantFlow")
+                            .doesNotHaveBean(ExtensionAuthorizationPasswordGrantHandler.class)
+                            .hasSingleBean(ExtensionAuthorizationCaGrantHandler.class)
+                            .hasBean("extensionCaLoginGrantFlow");
+                });
+    }
+
+    @Test
+    void doesNotAssemblePasswordGrantWhenSubCapabilityPropertyIsMissing() {
+        // 特性层 missing=禁用（框架 IamFeatureEnabledRule 对 enabledProperty 缺省取 false）：
+        // 未显式登记 true 时密码授权不装配，CA 授权不受影响
         contextRunner.run(context -> {
             assertThat(context)
-                    .hasSingleBean(ExtensionAuthorizationPasswordGrantHandler.class)
+                    .doesNotHaveBean("extensionPasswordLoginGrantFlow")
+                    .doesNotHaveBean(ExtensionAuthorizationPasswordGrantHandler.class)
                     .hasSingleBean(ExtensionAuthorizationCaGrantHandler.class)
-                    .hasBean("extensionPasswordLoginGrantFlow")
                     .hasBean("extensionCaLoginGrantFlow");
         });
     }

@@ -1,6 +1,7 @@
 package com.github.sparkzxl.oauth.bootstrap.support.advice;
 
 import com.github.sparkzxl.iam.core.response.IamResponse;
+import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRenderer;
 import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRendererContract;
 import com.github.sparkzxl.iam.spring.web.failure.IamWebFailureContext;
 import com.github.sparkzxl.iam.spring.web.failure.IamWebResponseContract;
@@ -10,6 +11,7 @@ import java.io.IOException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import com.github.sparkzxl.oauth.iam.authorization.interfaces.AuthorizationInteractionController;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -37,6 +39,7 @@ import org.springframework.web.servlet.HandlerMapping;
  */
 @RestControllerAdvice(assignableTypes = AuthorizationInteractionController.class)
 @Order(Ordered.HIGHEST_PRECEDENCE)
+@Slf4j
 public class AuthorizationInteractionExceptionAdvice {
 
     private final IamProtocolFailureRendererContract failureRenderer;
@@ -60,6 +63,14 @@ public class AuthorizationInteractionExceptionAdvice {
     /**
      * 处理。
      *
+     * <p>禁止二次渲染（048 计划 §113「写出唯一」）：前置检查 {@code response.isCommitted()} 与
+     * 请求属性已上报标记（权威常量为框架 {@link IamProtocolFailureRenderer#REPORTED_REQUEST_ATTRIBUTE}），
+     * 任一命中直接返回，与框架 {@code IamMvcFailureAdvice}、
+     * {@code IamProtocolFailureBoundaryFilter} 的守卫模式一致；
+     * 渲染前先登记已上报标记，防止同一请求经末端 {@link IamResponseWriter} 兜底后
+     * 被 Boundary Filter 重复渲染（重复日志/事件）。响应已提交或已上报时异常在
+     * Advice 层被消费，因此必须留下告警，避免失败完全静默。</p>
+     *
      * @param failure  失败参数
      * @param request  请求参数
      * @param response 响应参数
@@ -67,6 +78,16 @@ public class AuthorizationInteractionExceptionAdvice {
     @ExceptionHandler(Exception.class)
     public void handle(Exception failure, HttpServletRequest request, HttpServletResponse response)
             throws IOException {
+        if (response.isCommitted()) {
+            log.warn("IAM interaction failure advice skipped: response already committed | uri="
+                    + (request != null ? request.getRequestURI() : null), failure);
+            return;
+        }
+        if (Boolean.TRUE.equals(request.getAttribute(
+                IamProtocolFailureRenderer.REPORTED_REQUEST_ATTRIBUTE))) {
+            return;
+        }
+        request.setAttribute(IamProtocolFailureRenderer.REPORTED_REQUEST_ATTRIBUTE, Boolean.TRUE);
         IamWebFailureContext context = buildContext(request);
         IamResponse protocolResponse = failureRenderer.render(failure, context);
         responseWriter.write(response, protocolResponse);

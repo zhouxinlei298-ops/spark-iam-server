@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-oss-transfer-strategy-20261213/candidate.json",
+    "sha256": "6db7f3407e0d91313999f61647f6b7ac940e6ee877ea9356ebffa245eab0225f",
+    "bytes": 5216
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/oss-upload-transfer-strategy-20261213/oss-upload-transfer-strategy-20261213.html",
+    "sha256": "2f2b2bb6a6248f396d0234a0b73140c1c707e6a2127ce268f93c01a03689799f",
+    "bytes": 954407
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/oss-upload-transfer-strategy-20261213/oss-upload-transfer-strategy-20261213.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/oss-upload-transfer-strategy-20261213/oss-upload-transfer-strategy-20261213.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/oss-upload-transfer-strategy-20261213/oss-upload-transfer-strategy-20261213.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-13T00:34:45.305Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2254,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

@@ -7,17 +7,17 @@
 状态：**本地实现与本地演练完成，目标环境发布/验收待做**（2026-10-15 回填；其中“失效交互不得回退管理端 BFF 登录”的前端防护已在 `spark-user-web` 落地）。2026-10-11 与[多部署前端落点与部署级配置契约实施方案](028-multi-frontend-landing-and-deployment-contract-plan-20261010.md)完成对齐，并补入本轮决策与缺口清单，见 §11。2026-10-11 第二轮回填：Phase 4 放开 `prompt=consent`（§6）、边界断言可执行化（§11.4.1）、§5.1 / §5.2 / §5.5 / §11.4 口径收敛。
 范围：`apollo-user-center` 授权交互与 `user-web-bff` 边界、`spark-user-web` 管理端与租户认证页请求边界
 不含范围：**页面落点（某租户的认证交互页由哪个前端工程承载）与部署级地址/issuer 契约**由 [多部署前端落点与部署级配置契约实施方案](028-multi-frontend-landing-and-deployment-contract-plan-20261010.md) 负责；本计划的请求矩阵、租户一致性规则与多租户多应用验收在该方案下保持不变（两者从"同工程两模块"变为"两个前端工程"时边界更强，规则不变）。
-图表：[租户认证与管理端边界图](../diagrams/tenant-auth-management-boundary-20261007.drawio)、[交互与失效恢复时序图](../diagrams/tenant-auth-interaction-recovery-sequence-20261007.drawio)
+图表：[租户认证与管理端边界图](../diagrams/process/tenant/tenant-auth-boundary/tenant-auth-management-boundary-20261007.svg)、[交互与失效恢复时序图](../diagrams/process/tenant/tenant-auth-recovery-sequence/tenant-auth-interaction-recovery-sequence-20261007.svg)
 
 本次决策更新：保留 `/api/bff/**` 契约，取消 `/api/management/**` 改名方案。本次仅更新计划，不启动后续代码、代理、配置或数据库变更；前文已形成的未提交防护改动保持现状。
 
 **图表状态（2026-10-11 更新，两张图均已按当前契约重绘并重新导出 SVG / PNG）**：
 
-- [租户认证与管理端边界图](../diagrams/tenant-auth-management-boundary-20261007.drawio)（[SVG](../diagrams/tenant-auth-management-boundary-20261007.png) / [PNG](../diagrams/tenant-auth-management-boundary-20261007.png)）：管理端入口改为 `/api/bff/**`、
+- [租户认证与管理端边界图](../diagrams/process/tenant/tenant-auth-boundary/tenant-auth-management-boundary-20261007.svg)（[SVG](../diagrams/process/tenant/tenant-auth-boundary/tenant-auth-management-boundary-20261007.svg) / [PNG](../diagrams/process/tenant/tenant-auth-boundary/tenant-auth-management-boundary-20261007.svg)）：管理端入口改为 `/api/bff/**`、
   租户页集合改为 `login · register · forgot-password · consent · verification · logout-confirm`，并新增「交互失效受控恢复（Phase 4A，两段式）」面板
   （只读提示端点、出口 A/B、`recovery_token` 重启与预算）。2026-10-11 二次排版：画布加宽到 1900×1340、
   三个面板统一 1800 宽，面板内节点按宽版重排并拉开标签间隙（边界框 1860×1260，内容最右 1829、最下 1199，均在框内）。
-- [交互与失效恢复时序图](../diagrams/tenant-auth-interaction-recovery-sequence-20261007.drawio)（[SVG](../diagrams/tenant-auth-interaction-recovery-sequence-20261007.png) / [PNG](../diagrams/tenant-auth-interaction-recovery-sequence-20261007.png)）：已按 **ADR-0004 两段式** 重绘——
+- [交互与失效恢复时序图](../diagrams/process/tenant/tenant-auth-recovery-sequence/tenant-auth-interaction-recovery-sequence-20261007.svg)（[SVG](../diagrams/process/tenant/tenant-auth-recovery-sequence/tenant-auth-interaction-recovery-sequence-20261007.svg) / [PNG](../diagrams/process/tenant/tenant-auth-recovery-sequence/tenant-auth-interaction-recovery-sequence-20261007.svg)）：已按 **ADR-0004 两段式** 重绘——
   `GET /oauth/interactions/{id}/recovery` 只读提示 → 出口 A（`temporarily_unavailable` + 一次性 `recovery_token`）/ 出口 B（`/auth/error`）→
   原 Client 校验自身 state 后带 token 重发 → 授权端点原子消费（`GET`+`DEL`）并标记 `recovery_attempt=1` → 策略重评估；
   并标注预算（`attemptBudgetUsed`，每条链最多一次）与管理端链路（回调 `/api/bff/callback`）。原概念稿里的

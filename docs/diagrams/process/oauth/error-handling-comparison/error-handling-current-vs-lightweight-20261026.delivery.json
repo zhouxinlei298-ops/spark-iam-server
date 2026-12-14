@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "4676c3b3-116a-4a94-b207-5271fbdd0643",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-error-handling-comparison-20261212-152817/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/error-handling-current-vs-lightweight-20261026/error-handling-current-vs-lightweight-20261026.html",
+  "specification": {
+    "sha256": "1ca55521068288edd9f30e3db6bb255f4854cc06def332a374c247683fab41a6",
+    "bytes": 13030
+  },
+  "artifact": {
+    "sha256": "7aa8e20bb41881cfbd12646b85742c0026834f44b28540aa9d202e32a747509b",
+    "bytes": 965542
+  }
+}

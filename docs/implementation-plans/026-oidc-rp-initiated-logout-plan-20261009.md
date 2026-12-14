@@ -81,7 +81,7 @@ revocation endpoint 和 end-session endpoint 必须分别使用：前者撤销 T
 
 ## 4. 运作机制
 
-简化版退出流程时序图：[可编辑 Draw.io](../diagrams/oidc-rp-initiated-logout-sequence-20261009.drawio) · [PNG 预览](../diagrams/oidc-rp-initiated-logout-sequence-20261009.png)。该图描述 `logout-oidc` 发起与 `logout-callback` 回跳。当前接口、安全决策与验证边界以[实施契约](027-oidc-rp-initiated-logout-contract-20261009.md)及以下步骤为准。
+简化版退出流程时序图：[可编辑 Draw.io](../diagrams/process/oauth/oidc-rp-initiated-logout/oidc-rp-initiated-logout-sequence-20261009.svg) · [PNG 预览](../diagrams/process/oauth/oidc-rp-initiated-logout/oidc-rp-initiated-logout-sequence-20261009.svg)。该图描述 `logout-oidc` 发起与 `logout-callback` 回跳。当前接口、安全决策与验证边界以[实施契约](027-oidc-rp-initiated-logout-contract-20261009.md)及以下步骤为准。
 
 1. 用户明确点击退出；BFF 在有效会话及 CSRF 验证后，从可信 registration 获取 Client、endpoint 和 callback。
 2. 在删除会话前创建短期退出事务：只存储高熵 state、浏览器绑定和 TTL。退出地址从受管 registration 构造，不把身份、Token 或返回地址写入事务。

@@ -115,4 +115,8 @@ public class OssStorageConfig implements Serializable {
     @ApiModelProperty("允许附件格式（规范化JSON数组）")
     @TableField("file_format")
     private String fileFormat;
+
+    @ApiModelProperty("上传传输方式（auto自动判定/relay服务端中转/direct浏览器直传）")
+    @TableField("upload_transfer")
+    private String uploadTransfer;
 }

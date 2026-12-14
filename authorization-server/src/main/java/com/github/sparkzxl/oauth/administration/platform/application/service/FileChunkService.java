@@ -8,6 +8,7 @@ import com.github.sparkzxl.oauth.administration.platform.application.model.OssDo
 import com.github.sparkzxl.oauth.administration.platform.application.model.OssUploadRecordVO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.OssUploadRequest;
 import com.github.sparkzxl.oauth.administration.platform.application.model.OssUploadTicket;
+import com.github.sparkzxl.oauth.administration.platform.application.model.UploadPartDTO;
 import com.github.sparkzxl.core.entity.UploadFileModel;
 
 /**
@@ -41,6 +42,16 @@ public interface FileChunkService {
      * @return String
      */
     UploadFileModel mergeMultipartUpload(String md5);
+
+    /**
+     * 服务端接片：校验票据与分片声明后流式转发单片到内网OSS。
+     *
+     * @param request               接片请求参数（session/part/expires/sig 查询串）
+     * @param body                  分片字节流；由调用方关闭
+     * @param declaredContentLength 声明的分片字节数（chunked 上游为 -1）
+     * @return 供应商返回的 ETag
+     */
+    String uploadPart(UploadPartDTO request, InputStream body, long declaredContentLength);
 
     /**
      * 中止分片上传

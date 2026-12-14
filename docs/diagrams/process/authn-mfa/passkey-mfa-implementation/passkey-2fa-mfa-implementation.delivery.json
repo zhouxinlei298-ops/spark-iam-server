@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "b301fb6a-528c-494c-ac86-38c45590b8a4",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-passkey-2fa-mfa-implementation-20261212-153500/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/passkey-2fa-mfa-implementation/passkey-2fa-mfa-implementation.html",
+  "specification": {
+    "sha256": "37f71ab9f0267c068d519032121ac81af0167e797c4781fece67deb497cf5006",
+    "bytes": 13059
+  },
+  "artifact": {
+    "sha256": "91451fffd8dd9a038a5daba63d96fde3ae42701ea1c8fba14a28723256eefe7e",
+    "bytes": 973281
+  }
+}

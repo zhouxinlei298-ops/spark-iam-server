@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-passkey-2fa-mfa-implementation-20261212-153500/candidate.json",
+    "sha256": "ee16b78b71ce8c9de5b08bdbf95d094378aa894e510b7236f396ecc3c02d28d2",
+    "bytes": 9972
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/passkey-2fa-mfa-implementation/passkey-2fa-mfa-implementation.html",
+    "sha256": "eec1e495084f0ad936af9d13940e2439ca47b87bc360d56c92c7c33b224fdb4c",
+    "bytes": 964676
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/passkey-2fa-mfa-implementation/passkey-2fa-mfa-implementation.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/passkey-2fa-mfa-implementation/passkey-2fa-mfa-implementation.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/passkey-2fa-mfa-implementation/passkey-2fa-mfa-implementation.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1971,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

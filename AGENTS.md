@@ -301,10 +301,11 @@ MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId(
 
 ### 图表约束
 
-- 涉及架构图、流程图、时序图、对比图、泳道图或将设计说明可视化的任务，必须使用 `anthropic-diagram` 技能，输出可编辑 `.drawio` 源文件，需要预览时附 SVG/PNG。
-- 图表必须输出可编辑的 `.drawio` 源文件；用户需要直接预览时，同时提供 SVG 或 PNG。
-- 图表内容遵循用户使用的语言，并清晰标识系统边界、模块职责和关键数据/控制流。
-- **所有图表统一放在 `docs/diagrams/`**，不再散落到 `docs/architecture/`、`docs/knowledge-base/`、`docs/implementation-plans/` 等子目录；一组同名文件（`.drawio` + 可选 `.svg`/`.png`）视为一张图，目录索引见 `docs/diagrams/README.md`。
+- 涉及架构图、流程图、时序图、对比图、泳道图或将设计说明可视化的任务，必须使用 `archify` 技能产出交互式 HTML 作为图表权威源，统一放在 `docs/diagrams/process/<功能域>/<英文目录名>/` 下（按功能域归类，一源一目录；目录名用英文、不带日期）（2026-12-13 起 `.drawio` 源文件已废弃，历史版本见 git）。
+- 每张图交付时用 archify 导出同名 SVG（auto 双主题）放在 HTML 同目录，供 markdown 引用；不再维护顶层 `.png`/`.svg` 预览。
+- 图表内容遵循用户使用的语言，并清晰标识系统边界、模块职责和关键数据/控制流；「现状 + 规划」双层表达：未实现设计用虚线/「规划」标注保留语义，整图规划稿在副标题标注「【规划稿 · 大部分未实现】」。
+- 图表与实现的一致性以代码为准；设计稿内容入图须标注来源文档与实现状态。索引见 `docs/diagrams/README.md` 与 `docs/diagrams/process/README.md`，审计与裁决记录见 `docs/diagrams/process/AUDIT-REPORT.md`。
+- **所有图表统一放在 `docs/diagrams/process/`**，不再散落到 `docs/architecture/`、`docs/knowledge-base/`、`docs/implementation-plans/` 等子目录；目录索引见 `docs/diagrams/README.md`。
 
 ## 细节索引
 

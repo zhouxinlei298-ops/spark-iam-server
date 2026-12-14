@@ -2,10 +2,12 @@ package com.github.sparkzxl.oauth.bootstrap.support.advice;
 
 import com.github.sparkzxl.core.base.result.R;
 import lombok.extern.slf4j.Slf4j;
+import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssPartRelayRejectException;
 import com.github.sparkzxl.oauth.administration.platform.interfaces.FileChunkController;
 import com.github.sparkzxl.oauth.administration.platform.interfaces.FileOperateController;
 import com.github.sparkzxl.oauth.administration.platform.interfaces.OssAttachmentAccessController;
 import com.github.sparkzxl.oauth.administration.platform.interfaces.SelfAvatarController;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -40,6 +42,21 @@ public class OssUploadExceptionAdvice {
     public R<?> forbidden(SecurityException error) {
         log.warn("Attachment access denied: {}", error.getMessage());
         return R.failDetail("ATTACHMENT_FORBIDDEN", "无权访问该附件或上传会话");
+    }
+
+    /**
+     * 接片拒绝按固定 HTTP 语义映射（400/403/404/409）。
+     *
+     * <p>浏览器 PUT 分片 URL 只依据状态码重试，不解析响应体契约。</p>
+     *
+     * @param error 拒绝异常
+     * @return 固定状态码响应
+     */
+    @ExceptionHandler(OssPartRelayRejectException.class)
+    public ResponseEntity<R<?>> partRelayRejected(OssPartRelayRejectException error) {
+        log.warn("Part relay rejected: {} | {}", error.reason().code(), error.getMessage());
+        return ResponseEntity.status(error.reason().status())
+                .body(R.failDetail(error.reason().code(), error.getMessage()));
     }
 
     /**

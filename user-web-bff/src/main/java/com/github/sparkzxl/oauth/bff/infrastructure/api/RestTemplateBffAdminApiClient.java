@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -17,7 +18,9 @@ import com.github.sparkzxl.oauth.sharedkernel.security.SelfServiceTenantPolicy;
 import com.github.sparkzxl.oauth.sharedkernel.security.TenantContextSignature;
 import com.github.sparkzxl.security.keyring.api.BffTenantContextSigner;
 import org.springframework.http.*;
+import org.springframework.util.StreamUtils;
 import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.ResponseExtractor;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -44,6 +47,7 @@ public final class RestTemplateBffAdminApiClient implements BffAdminApiClient {
             HttpHeaders.SET_COOKIE, HttpHeaders.SET_COOKIE2, BffCorrelationFilter.HEADER_NAME)));
 
     private final RestTemplate restTemplate;
+    private final RestTemplate streamingRestTemplate;
     private final URI adminApiBaseUri;
     private final BffTenantContextSigner tenantContextSigner;
     private final ObjectMapper objectMapper;
@@ -51,16 +55,19 @@ public final class RestTemplateBffAdminApiClient implements BffAdminApiClient {
     /**
      * RestTemplateBffAdminApiClient构造器。
      *
-     * @param restTemplate        rest模板参数
-     * @param adminApiBaseUri     管理Api基础URI参数
-     * @param tenantContextSigner 租户上下文Signer参数
-     * @param objectMapper        objectMapper参数
+     * @param restTemplate          rest模板参数
+     * @param streamingRestTemplate 流式rest模板参数（关闭请求体缓冲）
+     * @param adminApiBaseUri       管理Api基础URI参数
+     * @param tenantContextSigner   租户上下文Signer参数
+     * @param objectMapper          objectMapper参数
      */
     public RestTemplateBffAdminApiClient(RestTemplate restTemplate,
+                                         RestTemplate streamingRestTemplate,
                                          URI adminApiBaseUri,
                                          BffTenantContextSigner tenantContextSigner,
                                          ObjectMapper objectMapper) {
         this.restTemplate = restTemplate;
+        this.streamingRestTemplate = streamingRestTemplate;
         this.adminApiBaseUri = adminApiBaseUri;
         this.tenantContextSigner = tenantContextSigner;
         this.objectMapper = objectMapper;
@@ -90,6 +97,55 @@ public final class RestTemplateBffAdminApiClient implements BffAdminApiClient {
             return response(exception.getResponseBodyAsByteArray(), exception.getResponseHeaders(),
                     HttpStatus.valueOf(exception.getRawStatusCode()));
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>请求体经关闭缓冲的流式工厂直传下游；响应仍按小型字节缓冲处理。
+     * 下游错误透传状态码与响应体，与 {@link #forward} 契约一致。</p>
+     */
+    @Override
+    public ResponseEntity<?> forwardStreaming(HttpMethod method,
+                                              String adminPath,
+                                              String rawQuery,
+                                              HttpHeaders requestHeaders,
+                                              InputStream body,
+                                              long contentLength,
+                                              BffSession session) {
+        HttpHeaders headers = outboundHeaders(requestHeaders, session, adminPath);
+        // chunked 上游（长度 -1）不设长度，由出站客户端按 chunked 转发，与接片接口声明校验对齐。
+        if (contentLength >= 0) {
+            headers.setContentLength(contentLength);
+        }
+        try {
+            return streamingRestTemplate.execute(
+                    targetUri(adminPath, rawQuery),
+                    method,
+                    request -> {
+                        request.getHeaders().addAll(headers);
+                        StreamUtils.copy(body, request.getBody());
+                    },
+                    streamingResponseExtractor());
+        } catch (RestClientResponseException exception) {
+            log.warn("BFF admin API streaming downstream error | method={} path={} downstreamStatus={}",
+                    method, adminPath, exception.getRawStatusCode());
+            return response(exception.getResponseBodyAsByteArray(), exception.getResponseHeaders(),
+                    HttpStatus.valueOf(exception.getRawStatusCode()));
+        }
+    }
+
+    /**
+     * 构造流式转发的响应提取器：响应体按小型字节缓冲处理，状态与响应头原样透传。
+     *
+     * @return 响应提取器
+     */
+    private ResponseExtractor<ResponseEntity<?>> streamingResponseExtractor() {
+        return clientResponse -> {
+            HttpHeaders source = clientResponse.getHeaders();
+            byte[] responseBody = StreamUtils.copyToByteArray(clientResponse.getBody());
+            return response(responseBody, source, HttpStatus.valueOf(clientResponse.getStatusCode().value()));
+        };
     }
 
     private ResponseEntity<?> response(byte[] body, HttpHeaders source, HttpStatus status) {

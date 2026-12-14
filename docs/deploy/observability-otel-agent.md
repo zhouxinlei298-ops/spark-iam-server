@@ -4,7 +4,7 @@
 
 状态：**草案，未在任何环境实施**。本文只定义标准，不构成环境变更授权；实施需按 [README](README.md) 的发布流程单独授权。
 
-配套文档：流程图 [otel-standard-access-flow-20261125](../diagrams/otel-standard-access-flow-20261125.drawio)（四阶段与三态矩阵）；密钥类运行期注入见 [security-image-mount-contract.md](security-image-mount-contract.md)。
+配套文档：流程图 [otel-standard-access-flow-20261125](../diagrams/process/platform/otel-standard-access/otel-standard-access-flow.svg)（四阶段与三态矩阵）；密钥类运行期注入见 [security-image-mount-contract.md](security-image-mount-contract.md)。
 
 ## 0. 待定项（不得默认为已确认）
 

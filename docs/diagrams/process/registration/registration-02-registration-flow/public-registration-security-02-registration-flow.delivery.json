@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "55cc1033-e5e7-45b5-bc38-b3d5663dc925",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-registration-flow-20261212-152352/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/registration/public-registration-security-02-registration-flow/public-registration-security-02-registration-flow.html",
+  "specification": {
+    "sha256": "9dbfd24790ce97a07a3de2af492a0ff216b186dd0d74216d354a5e662977c65b",
+    "bytes": 4421
+  },
+  "artifact": {
+    "sha256": "2cfd7e5c2f48ae246f4797e545deb0f4c477a1e8e7b1d52f75e2d8ac0b4796ad",
+    "bytes": 934053
+  }
+}

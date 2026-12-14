@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-app-capability-20261212-152400/candidate.json",
+    "sha256": "526729634afeddb7cd1d004e30bfe0a9ae0ec30c40dddc111db9f0b6f09ff937",
+    "bytes": 8724
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/图1-应用能力管理整体架构/图1-应用能力管理整体架构.html",
+    "sha256": "619055b6bd173400458554182d1c244d68c1f46d6e4f1ee7eb78d76d9a70be6f",
+    "bytes": 961359
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/图1-应用能力管理整体架构/图1-应用能力管理整体架构.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/图1-应用能力管理整体架构/图1-应用能力管理整体架构.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/图1-应用能力管理整体架构/图1-应用能力管理整体架构.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2118,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

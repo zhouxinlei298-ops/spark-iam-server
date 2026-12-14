@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "3ee1a985-9691-4e72-a95f-5e912d3e592b",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-oidc-rp-initiated-logout-sequence-20261009-20261212-152303/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/oidc-rp-initiated-logout-sequence-20261009/oidc-rp-initiated-logout-sequence-20261009.html",
+  "specification": {
+    "sha256": "39bf3a15a443c85d6d4ad769ca3e70ee618f90e77a023ad1cce86d9f8b01fc0d",
+    "bytes": 5409
+  },
+  "artifact": {
+    "sha256": "6fd3a1ce12c00e8e3a0b479da034ec74656ec00f73b499725c734b4ab1a74825",
+    "bytes": 937868
+  }
+}

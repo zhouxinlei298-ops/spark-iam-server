@@ -1,6 +1,7 @@
 package com.github.sparkzxl.oauth.bff.interfaces.controller;
 
 import java.io.IOException;
+import java.io.InputStream;
 import javax.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.bff.application.service.AdminApiProxyApplicationService;
@@ -79,6 +80,41 @@ public class BffAdminApiController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         } catch (IllegalArgumentException exception) {
             log.warn("BFF admin API rejected malformed admin path | requestUri={}", request.getRequestURI());
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    /**
+     * 服务端接片流式代理：请求体不经全量缓冲直传下游接片接口。
+     *
+     * <p>该精确路径在 BFF 认证过滤器内豁免 CSRF（签名即凭据），但会话契约与
+     * 通用代理一致；CSRF 豁免依据见 {@code BffPartUploadPathPolicy}。</p>
+     *
+     * @param request  请求参数
+     * @param headers  请求头参数
+     * @return 下游接片响应
+     * @throws IOException 读取请求体失败
+     */
+    @RequestMapping(value = "/admin/file_chunk/multipart/part", method = RequestMethod.PUT)
+    public ResponseEntity<?> forwardPartUpload(HttpServletRequest request, @RequestHeader HttpHeaders headers)
+            throws IOException {
+        Object sessionAttribute = request.getAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
+        if (!(sessionAttribute instanceof BffSession)) {
+            log.warn("BFF part upload accessed without valid session | path={} method={}",
+                    request.getRequestURI(), request.getMethod());
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        // 上游可能以 chunked 传输（无 Content-Length）：-1 交由下游接片接口按会话声明与流计数校验。
+        long contentLength = request.getContentLengthLong();
+        try (InputStream body = request.getInputStream()) {
+            return adminApiProxyService.forwardStreaming((BffSession) sessionAttribute,
+                    request.getRequestURI(), request.getContextPath(), HttpMethod.PUT,
+                    request.getQueryString(), headers, body, contentLength);
+        } catch (AdminApiProxyApplicationService.UnknownAdminRouteException exception) {
+            log.warn("BFF part upload rejected unregistered console path | requestUri={}", request.getRequestURI());
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        } catch (IllegalArgumentException exception) {
+            log.warn("BFF part upload rejected malformed admin path | requestUri={}", request.getRequestURI());
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
     }

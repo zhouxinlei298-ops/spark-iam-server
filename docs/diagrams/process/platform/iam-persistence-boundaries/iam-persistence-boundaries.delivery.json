@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "3f58f4cb-c3d5-4850-973a-cd3da5f2737b",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-iam-persistence-boundaries-20261212-152315/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/iam-persistence-boundaries/iam-persistence-boundaries.html",
+  "specification": {
+    "sha256": "ddeaf16eb025c49f41eb93d8edc82d37c4856e4c44d038e40eec9916a269050f",
+    "bytes": 7320
+  },
+  "artifact": {
+    "sha256": "57a7f0273f76cf73b5a71e79ebb6272ea6eb4eba98aa274b4f85ed36d95695f7",
+    "bytes": 956187
+  }
+}

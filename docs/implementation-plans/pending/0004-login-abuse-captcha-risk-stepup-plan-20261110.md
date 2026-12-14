@@ -13,7 +13,7 @@
   - ~~0008 风险观察与自适应认证实施计划~~（原 pending 0008，2026-11-15 随里程碑组整体退役删除，见 [pending/README 退役记录](README.md)）：长期风险引擎与自适应认证远景由本计划继承，近期落地面以本计划为权威；
   - [058 安全修复总计划](../058-security-remediation-plan-20261105.md)（原 pending/0011）：安全治理背景；
   - [047 公开注册、验证码与密码重置安全实施计划](../047-public-registration-security-plan-20261019.md)：已选定 ALTCHA 自托管挑战方案，可评估复用；
-  - [用户安全事件全生命周期与维度视图](../../diagrams/user-security-lifecycle-dimensions-20261111.drawio)：本方案的生命周期、维度、事件主账本与管理端关系；
+  - [用户安全事件全生命周期与维度视图](../../diagrams/process/platform/user-security-lifecycle/user-security-lifecycle-dimensions-20261111.svg)：本方案的生命周期、维度、事件主账本与管理端关系；
   - SparkIAM 登录锁定实现：宿主 `authorization-server` administration 域的 `CredentialAttemptProtectionPort` / `ApplicationCredentialAttemptProtector`（Redis 滑动窗口 + 锁，键 `spark_authorization:credential-attempt:{digest}:window|lock`）与消费方 `AdministrationCredentialVerificationAuthenticator`；框架侧仅有 `iam-authorization-server` 的 `CredentialVerificationAuthenticator` SPI（锁定语义由接入系统实现，`iam-web-core` / `iam-redis-spring-web` 无锁定代码）。
 
 > 本文是评审稿。文中所有表、字段、接口、配置键、Redis key 和前端契约都是方案草案，未冻结，不得直接作为实施依据。

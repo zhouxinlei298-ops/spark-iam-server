@@ -23,6 +23,18 @@ import org.springframework.context.annotation.Configuration;
 public class OssAttachmentSpiConfiguration {
 
     /**
+     * 传输方式策略解析器：直连/中继两套实现，按发布目标的传输方式选择。
+     *
+     * @return 传输方式策略解析器
+     */
+    @Bean
+    public com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer
+            .OssTransferGateways ossTransferGateways() {
+        return new com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer
+                .OssTransferGateways();
+    }
+
+    /**
      * 从管理面可信上下文读取当前身份。
      *
      * @return 当前身份；协议端点或后台线程无上下文时返回 null

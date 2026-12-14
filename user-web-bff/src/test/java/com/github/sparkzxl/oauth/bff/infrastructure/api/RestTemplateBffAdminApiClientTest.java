@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -73,6 +74,27 @@ class RestTemplateBffAdminApiClientTest {
                 response.getHeaders().getContentType());
         assertEquals("historical-protected-field-manual-corrections.xlsx",
                 response.getHeaders().getContentDisposition().getFilename());
+        server.verify();
+    }
+
+    @Test
+    void streamsPartUploadWithoutContentLengthWhenUpstreamIsChunked() {
+        RestTemplate restTemplate = new RestTemplate();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).build();
+        RestTemplateBffAdminApiClient client = client(restTemplate);
+        byte[] payload = {1, 2, 3};
+        server.expect(requestTo("https://admin.example.test/admin/file_chunk/multipart/part"
+                        + "?session=s&part=1&expires=1&sig=x"))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(headerDoesNotExist("Content-Length"))
+                .andRespond(withSuccess("{\"etag\":\"e1\"}".getBytes(StandardCharsets.UTF_8),
+                        MediaType.APPLICATION_JSON));
+
+        ResponseEntity<?> response = client.forwardStreaming(HttpMethod.PUT,
+                "/admin/file_chunk/multipart/part", "session=s&part=1&expires=1&sig=x",
+                new HttpHeaders(), new java.io.ByteArrayInputStream(payload), -1, session());
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
         server.verify();
     }
 
@@ -330,7 +352,8 @@ class RestTemplateBffAdminApiClientTest {
     }
 
     private RestTemplateBffAdminApiClient client(RestTemplate restTemplate) {
-        return new RestTemplateBffAdminApiClient(restTemplate, URI.create("https://admin.example.test"),
+        return new RestTemplateBffAdminApiClient(restTemplate, restTemplate,
+                URI.create("https://admin.example.test"),
                 com.github.sparkzxl.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET), objectMapper);
     }
 

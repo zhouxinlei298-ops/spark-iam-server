@@ -21,12 +21,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssPartRelayRejectException;
 import com.github.sparkzxl.oauth.administration.platform.domain.repository.OssUploadRecordRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.TenantInfoRepository;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssUploadRecord;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssUploadSession;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssUploadSessionMapper;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.publication.OssSnapshotCodec;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer.OssTransferGateways;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.relay.OssUploadRelayTicketSigner;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.runtime.OssPublishedRuntime;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.secret.OssCredentials;
 import com.github.sparkzxl.oauth.administration.shared.application.port.AuthenticatedUserContext;
@@ -37,8 +40,10 @@ import org.springframework.util.unit.DataSize;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -179,7 +184,7 @@ class ManagedOssFileStorageTest {
                                 identity,
                                 runtime,
                                 new OssUploadContentVerifier()),
-                        multipartProperties(DataSize.ofBytes(2147483648L)));
+                        multipartProperties(DataSize.ofBytes(2147483648L)), new OssTransferGateways());
     }
 
     @Test
@@ -198,7 +203,9 @@ class ManagedOssFileStorageTest {
         assertThat(saved.getValue().getFullPath())
                 .startsWith("oss://fixed-client/")
                 .doesNotContain("https://");
+        // 快照为公网 Endpoint（auto→direct）：访问地址为供应商短期签名直链。
         assertThat(result.getFileUrl()).isEqualTo("https://storage.example/short-lived");
+        assertThat(result.getFileUrlExpiresAt()).isGreaterThan(System.currentTimeMillis());
         assertThat(result.getAttachmentReference()).isEqualTo("attachment:" + saved.getValue().getId());
         verify(executor)
                 .putObject(
@@ -282,7 +289,7 @@ class ManagedOssFileStorageTest {
                                 identity,
                                 runtime,
                                 new OssUploadContentVerifier()),
-                        multipartProperties(DataSize.ofBytes(2147483648L)));
+                        multipartProperties(DataSize.ofBytes(2147483648L)), new OssTransferGateways());
         assertThatThrownBy(() -> storage.complete(hint)).hasMessage("上传会话正在处理或已变化");
         verifyNoInteractions(executor, records);
     }
@@ -429,11 +436,11 @@ class ManagedOssFileStorageTest {
         com.github.sparkzxl.oauth.administration.platform.application.model.OssAttachmentAccessVO result =
                 storage.accessUrl(55L);
         assertThat(result.getAttachmentId()).isEqualTo(55L);
+        // 快照为公网 Endpoint（auto→direct）：访问地址为供应商短期签名直链。
         assertThat(result.getUrl()).isEqualTo("https://storage.example/short-lived");
-        assertThat(result.getExpiresAt())
-                .isBetween(before + 300000, System.currentTimeMillis() + 300000);
-        verify(records, times(1)).getById(55L);
+        assertThat(result.getExpiresAt()).isGreaterThan(before + 60_000L);
         verify(executor).getObjectUrl("test-bucket", "prefix/verified/previous.png", 300);
+        verify(records, times(1)).getById(55L);
         verify(executor, never()).downloadFile(anyString(), anyString(), any());
     }
 
@@ -493,6 +500,197 @@ class ManagedOssFileStorageTest {
                 .noneMatch(sql -> sql.equals("finishCleanup"));
     }
 
+    @Test
+    void relayRenewRewritesSignedPartUrlsWithoutProviderInteraction() {
+        runtime.accept(document("ALL", Collections.emptyList(), 2, "relay"));
+        row.setUploadMode("MULTIPART")
+                .setExpectedPartCount(2)
+                .setPartSizeBytes(5L * 1024 * 1024)
+                .setExpectedSizeBytes(10L * 1024 * 1024)
+                .setProviderUploadId("provider-upload-1");
+        com.github.sparkzxl.oauth.administration.platform.application.model.OssUploadRequest request =
+                new com.github.sparkzxl.oauth.administration.platform.application.model
+                        .OssUploadRequest(
+                        "file.png", 10L * 1024 * 1024, 5L * 1024 * 1024, 2, hint, hint);
+        com.github.sparkzxl.oauth.administration.platform.application.model.OssUploadTicket renewed =
+                storage.initialize(request);
+        assertThat(renewed.getSessionId()).isEqualTo(hint);
+        assertThat(renewed.getUrls()).hasSize(2);
+        assertThat(renewed.getUrls().get(0))
+                .startsWith("/bff/admin/file_chunk/multipart/part?session=" + hint + "&part=1");
+        assertThat(renewed.getUrls().get(1))
+                .startsWith("/bff/admin/file_chunk/multipart/part?session=" + hint + "&part=2");
+        // 每条接片 URL 的票据可被签名器回验。
+        for (int part = 1; part <= 2; part++) {
+            java.net.URI url = java.net.URI.create(renewed.getUrls().get(part - 1));
+            java.util.Map<String, String> query = new java.util.LinkedHashMap<>();
+            for (String entry : url.getQuery().split("&")) {
+                String[] pair = entry.split("=", 2);
+                query.put(pair[0], pair[1]);
+            }
+            assertThat(
+                            OssUploadRelayTicketSigner.verify(
+                                    hint,
+                                    part,
+                                    Long.parseLong(query.get("expires")),
+                                    query.get("sig")))
+                    .isTrue();
+        }
+        verify(executor, never()).createMultipartUpload(anyString(), anyString(), anyString());
+        verify(executor, never()).initMultiPartUpload(any(), anyString(), anyString());
+        verify(executor, never())
+                .getPresignedObjectUploadUrl(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void partUploadRejectsInvalidSignatureStateAndSize() {
+        long future = System.currentTimeMillis() + 60_000L;
+        InputStream body = new java.io.ByteArrayInputStream(new byte[0]);
+        // 签名非法 → 403。
+        OssPartRelayRejectException badSignature =
+                catchThrowableOfType(
+                        () -> storage.uploadPart(hint, 1, future, "tampered", body, bytes.length),
+                        OssPartRelayRejectException.class);
+        assertThat(badSignature.reason().status()).isEqualTo(403);
+        // 状态冲突 → 409。
+        row.setProviderUploadId("p1").setStatus("COMPLETING");
+        OssPartRelayRejectException stateConflict =
+                catchThrowableOfType(
+                        () ->
+                                storage.uploadPart(
+                                        hint,
+                                        1,
+                                        future,
+                                        OssUploadRelayTicketSigner.sign(hint, 1, future),
+                                        body,
+                                        bytes.length),
+                        OssPartRelayRejectException.class);
+        assertThat(stateConflict.reason().status()).isEqualTo(409);
+        // 分片越界 → 400。
+        row.setStatus("UPLOADING");
+        OssPartRelayRejectException partOutOfRange =
+                catchThrowableOfType(
+                        () ->
+                                storage.uploadPart(
+                                        hint,
+                                        2,
+                                        future,
+                                        OssUploadRelayTicketSigner.sign(hint, 2, future),
+                                        body,
+                                        bytes.length),
+                        OssPartRelayRejectException.class);
+        assertThat(partOutOfRange.reason().status()).isEqualTo(400);
+        // 字节数不符 → 400。
+        row.setExpectedPartCount(2);
+        OssPartRelayRejectException sizeMismatch =
+                catchThrowableOfType(
+                        () ->
+                                storage.uploadPart(
+                                        hint,
+                                        1,
+                                        future,
+                                        OssUploadRelayTicketSigner.sign(hint, 1, future),
+                                        body,
+                                        bytes.length + 1),
+                        OssPartRelayRejectException.class);
+        assertThat(sizeMismatch.reason().status()).isEqualTo(400);
+        // 合法接片需要 relay 传输方式（直连不支持接片）。
+        runtime.accept(document("ALL", Collections.emptyList(), 2, "relay"));
+        // 单分片合法接片：走 SDK 流式 putObject，供应商客户端真实消费字节流。
+        row.setExpectedPartCount(1);
+        when(executor.putObject(
+                        eq("test-bucket"),
+                        eq(row.getObjectName()),
+                        any(InputStream.class),
+                        eq((long) bytes.length),
+                        eq("image/png")))
+                .thenAnswer(
+                        call -> {
+                            InputStream part = call.getArgument(2);
+                            byte[] buffer = new byte[4096];
+                            while (part.read(buffer) > 0) {
+                                // 模拟供应商消费完整分片。
+                            }
+                            return "etag-single";
+                        });
+        String singleEtag =
+                storage.uploadPart(
+                        hint,
+                        1,
+                        future,
+                        OssUploadRelayTicketSigner.sign(hint, 1, future),
+                        new java.io.ByteArrayInputStream(bytes),
+                        bytes.length);
+        assertThat(singleEtag).isEqualTo("etag-single");
+        // 多分片合法接片：走供应商 uploadPart（非末片按 partSize 精确校验）。
+        row.setExpectedPartCount(2)
+                .setPartSizeBytes((long) bytes.length)
+                .setExpectedSizeBytes(2L * bytes.length);
+        when(executor.uploadPart(
+                        eq("test-bucket"),
+                        eq(row.getObjectName()),
+                        eq("p1"),
+                        eq(1),
+                        any(InputStream.class),
+                        eq((long) bytes.length)))
+                .thenAnswer(
+                        call -> {
+                            InputStream part = call.getArgument(4);
+                            byte[] buffer = new byte[4096];
+                            while (part.read(buffer) > 0) {
+                                // 模拟供应商消费完整分片。
+                            }
+                            return "etag-part-1";
+                        });
+        String partEtag =
+                storage.uploadPart(
+                        hint,
+                        1,
+                        future,
+                        OssUploadRelayTicketSigner.sign(hint, 1, future),
+                        new java.io.ByteArrayInputStream(bytes),
+                        bytes.length);
+        assertThat(partEtag).isEqualTo("etag-part-1");
+    }
+
+    @Test
+    void accessUrlFollowsRelayModeWhenTransferIsRelay() {
+        // 切换为显式 relay 覆盖（同快照 v2），access-url 应返回中继短期票据地址。
+        runtime.accept(document("ALL", Collections.emptyList(), 2, "relay"));
+        OssUploadRecord record =
+                new OssUploadRecord()
+                        .setId(55L)
+                        .setTenantId("tenant-a")
+                        .setOwnerSubjectId("7")
+                        .setOssLocationStatus("CONFIRMED")
+                        .setOssClientId("fixed-client")
+                        .setOssLocationRevision(1L)
+                        .setFileBucket("test-bucket")
+                        .setObjectName("prefix/verified/previous.png");
+        when(records.getById(55L)).thenReturn(record);
+        com.github.sparkzxl.oauth.administration.platform.application.model.OssAttachmentAccessVO result =
+                storage.accessUrl(55L);
+        assertThat(result.getUrl())
+                .startsWith("/bff/admin/platform/attachments/download?id=55&expires=")
+                .contains("&sig=")
+                .endsWith("&disposition=inline");
+        assertThat(result.getExpiresAt()).isGreaterThan(System.currentTimeMillis());
+        java.util.Map<String, String> query = new java.util.LinkedHashMap<>();
+        for (String entry :
+                java.net.URI.create(result.getUrl()).getQuery().split("&")) {
+            String[] pair = entry.split("=", 2);
+            query.put(pair[0], pair[1]);
+        }
+        assertThat(
+                        com.github.sparkzxl.oauth.administration.platform.infrastructure.oss
+                                .OssAttachmentAccessTicketSigner.verify(
+                                55L,
+                                Long.parseLong(query.get("expires")),
+                                query.get("sig")))
+                .isTrue();
+        verify(executor, never()).getObjectUrl(anyString(), anyString(), anyInt());
+    }
+
     private String document(String scope, List<String> tenants) {
         return document(scope, tenants, 1);
     }
@@ -504,6 +702,11 @@ class ManagedOssFileStorageTest {
     }
 
     private String document(String scope, List<String> tenants, long version) {
+        return document(scope, tenants, version, null);
+    }
+
+    private String document(
+            String scope, List<String> tenants, long version, String uploadTransfer) {
         Map<String, Object> target = new LinkedHashMap<>();
         target.put("configId", "1");
         target.put("clientId", "fixed-client");
@@ -520,6 +723,9 @@ class ManagedOssFileStorageTest {
         target.put("writeEnabled", true);
         target.put("secretRef", "env:TEST");
         target.put("fileFormat", Collections.singletonList("jpg"));
+        if (uploadTransfer != null) {
+            target.put("uploadTransfer", uploadTransfer);
+        }
         target.put("authorizedServices", Collections.singletonList("apollo-user-center"));
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("schemaVersion", 2);

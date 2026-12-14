@@ -1,6 +1,7 @@
 package com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.publication;
 
 import com.github.sparkzxl.oss.properties.Configuration;
+import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssUploadTransferEnum;
 import java.time.Instant;
 import java.util.*;
 import lombok.AccessLevel;
@@ -234,6 +235,11 @@ public final class OssRuntimeSnapshot {
         private final boolean writeEnabled;
 
         /**
+         * 上传传输方式，取值固定为 AUTO/RELAY/DIRECT，历史文档缺省按 AUTO。
+         */
+        private final OssUploadTransferEnum uploadTransfer;
+
+        /**
          * 授权消费服务的不可变集合。
          */
         private final Set<String> authorizedServices;
@@ -258,8 +264,11 @@ public final class OssRuntimeSnapshot {
                 long locationRevision,
                 boolean readEnabled,
                 boolean writeEnabled,
+                OssUploadTransferEnum uploadTransfer,
                 Collection<String> services,
                 Collection<String> formats) {
+            this.uploadTransfer =
+                    uploadTransfer == null ? OssUploadTransferEnum.AUTO : uploadTransfer;
             this.fileFormat = Collections.unmodifiableSet(new LinkedHashSet<>(formats));
             this.configId = configId;
             this.clientId = clientId;

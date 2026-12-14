@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-tenant-auth-interaction-recovery-sequence-20261007-20261212-152503/candidate.json",
+    "sha256": "d4ac64c7076a0108968de6c0315617575e797e1cab9c40040a8085eb09702e23",
+    "bytes": 6164
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/sequence/tenant-auth-interaction-recovery-sequence-20261007/tenant-auth-interaction-recovery-sequence-20261007.html",
+    "sha256": "d07b1f105fccb360c4ade7d2b8db899313079f4bc6da928baff68893c30852e5",
+    "bytes": 939718
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-tenant-auth-interaction-recovery-sequence-20261007-20261212-152503/review-2/tenant-auth-interaction-recovery-sequence-20261007.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-tenant-auth-interaction-recovery-sequence-20261007-20261212-152503/review-2/tenant-auth-interaction-recovery-sequence-20261007.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-tenant-auth-interaction-recovery-sequence-20261007-20261212-152503/review-2/tenant-auth-interaction-recovery-sequence-20261007.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1735,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

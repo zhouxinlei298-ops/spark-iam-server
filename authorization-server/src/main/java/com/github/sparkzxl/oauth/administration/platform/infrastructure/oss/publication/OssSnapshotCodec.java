@@ -2,6 +2,7 @@ package com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.pub
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssUploadTransferEnum;
 import com.github.sparkzxl.oss.OssClientType;
 import java.math.BigInteger;
 import java.net.URI;
@@ -66,6 +67,7 @@ public final class OssSnapshotCodec {
                     "readEnabled",
                     "writeEnabled",
                     "secretRef",
+                    "uploadTransfer",
                     "authorizedServices",
                     "fileFormat");
 
@@ -137,7 +139,7 @@ public final class OssSnapshotCodec {
         Map<String, OssRuntimeSnapshot.Target> targets = new LinkedHashMap<>();
         Map<String, OssRuntimeSnapshot.Target> ids = new HashMap<>();
         for (Object item : list(root, "configs")) {
-            Map<String, Object> t = map(item);
+            Map<String, Object> t = withUploadTransferDefault(map(item));
             exact(t, TARGET);
             String id = string(t, "configId", 32, false),
                     client = string(t, "clientId", 128, false);
@@ -213,6 +215,7 @@ public final class OssSnapshotCodec {
                             positive(t, "locationRevision"),
                             bool(t, "readEnabled"),
                             bool(t, "writeEnabled"),
+                            uploadTransfer(t),
                             services,
                             formats);
             if (targets.put(client, target) != null || ids.put(id, target) != null) {
@@ -379,6 +382,32 @@ public final class OssSnapshotCodec {
         } catch (Exception e) {
             throw new IllegalStateException("SHA-256 is unavailable");
         }
+    }
+
+    /**
+     * 历史发布文档缺 uploadTransfer 键时按 auto 补全，保持旧快照可继续解码。
+     *
+     * @param source 规范化后的目标字段集
+     * @return 含 uploadTransfer 的字段集
+     */
+    private static Map<String, Object> withUploadTransferDefault(Map<String, Object> source) {
+        if (source.containsKey("uploadTransfer")) {
+            return source;
+        }
+        Map<String, Object> patched = new LinkedHashMap<>(source);
+        patched.put("uploadTransfer", OssUploadTransferEnum.AUTO.getCode());
+        return patched;
+    }
+
+    /**
+     * 读取并校验目标上传传输方式编码。
+     *
+     * @param t 目标字段集
+     * @return 合法传输方式枚举
+     */
+    private static OssUploadTransferEnum uploadTransfer(Map<String, Object> t) {
+        String value = string(t, "uploadTransfer", 16, false);
+        return OssUploadTransferEnum.fromCode(value);
     }
 
     private static void exact(Map<String, Object> map, Set<String> names) {

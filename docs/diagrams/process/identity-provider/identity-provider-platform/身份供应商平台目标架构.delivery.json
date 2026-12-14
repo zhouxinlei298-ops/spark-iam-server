@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6c731f9b-d43b-496d-a1be-94180c0b4480",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-identity-provider-target-20261212-152400/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/身份供应商平台目标架构/身份供应商平台目标架构.html",
+  "specification": {
+    "sha256": "c6129b330e41a6d4ce8a764e7bba8ddfcdcfb56f25866ae9f76d365cbb7f4dab",
+    "bytes": 11645
+  },
+  "artifact": {
+    "sha256": "6493042a670e967776c0c1701d99b34d0314aa655ed772eeca56d1db4375d917",
+    "bytes": 968763
+  }
+}

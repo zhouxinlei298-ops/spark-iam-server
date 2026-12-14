@@ -25,6 +25,7 @@ import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.O
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssUploadSession;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssUploadSessionMapper;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.publication.OssSnapshotCodec;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer.OssTransferGateways;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.runtime.OssPublishedRuntime;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.secret.OssCredentials;
 import com.github.sparkzxl.oauth.administration.shared.application.port.AuthenticatedUserContext;
@@ -172,7 +173,8 @@ class ManagedOssServerUploadTest {
                                 identity,
                                 runtime,
                                 new OssUploadContentVerifier()),
-                        multipartProperties(org.springframework.util.unit.DataSize.ofBytes(2147483648L)));
+                        multipartProperties(org.springframework.util.unit.DataSize.ofBytes(2147483648L)),
+                        new OssTransferGateways());
     }
 
     @Test
@@ -198,7 +200,9 @@ class ManagedOssServerUploadTest {
         assertThat(updates).containsExactly("insert", "completeIncoming");
         assertThat(saved.getValue().getDetectedMediaType()).isEqualTo("image/png");
         assertThat(saved.getValue().getVerifiedSha256()).hasSize(64);
+        // 快照为公网 Endpoint（auto→direct）：访问地址为供应商短期签名直链。
         assertThat(result.getFileUrl()).isEqualTo("https://storage.example/short-lived");
+        assertThat(result.getFileUrlExpiresAt()).isGreaterThan(System.currentTimeMillis());
         assertThat(result.getAttachmentReference()).isEqualTo("attachment:" + saved.getValue().getId());
     }
 

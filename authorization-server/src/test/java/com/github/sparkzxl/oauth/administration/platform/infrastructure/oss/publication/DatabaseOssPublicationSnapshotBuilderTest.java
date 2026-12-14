@@ -6,6 +6,7 @@ import java.util.Collections;
 import com.github.sparkzxl.oauth.administration.platform.application.port.oss.OssPublicationDocument;
 import com.github.sparkzxl.oauth.administration.platform.application.port.oss.OssPublicationScope;
 import com.github.sparkzxl.oauth.administration.platform.application.port.oss.OssPublicationTargetDefinition;
+import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssUploadTransferEnum;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssPurposeBinding;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageConfig;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssPurposeBindingMapper;
@@ -201,6 +202,38 @@ class DatabaseOssPublicationSnapshotBuilderTest {
         assertThatThrownBy(
                 () -> snapshot.boundTarget("apollo-file", "tenant", "BUSINESS_ATTACHMENT"))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void uploadTransferIsPublishedNormalizedAndRevisionBumpIsEnforced() {
+        // 空白按 auto 归一。
+        when(configs.selectList(null)).thenReturn(Collections.singletonList(config(1)));
+        when(bindings.selectList(null)).thenReturn(Collections.singletonList(binding(1)));
+        OssPublicationDocument blank = builder.build(target, 1, null);
+        OssRuntimeSnapshot blankSnapshot =
+                new OssSnapshotCodec().decode(blank.getPayload(), "test", Instant.now());
+        assertThat(blankSnapshot.target("client-1").getUploadTransfer())
+                .isEqualTo(OssUploadTransferEnum.AUTO);
+        // 显式 relay 规范化空白后原样带出。
+        when(configs.selectList(null))
+                .thenReturn(Collections.singletonList(config(2).setUploadTransfer(" relay ")));
+        when(bindings.selectList(null)).thenReturn(Collections.singletonList(binding(2)));
+        OssPublicationDocument relay = builder.build(target, 1, null);
+        OssRuntimeSnapshot relaySnapshot =
+                new OssSnapshotCodec().decode(relay.getPayload(), "test", Instant.now());
+        assertThat(relaySnapshot.target("client-2").getUploadTransfer())
+                .isEqualTo(OssUploadTransferEnum.RELAY);
+        // 变更传输方式必须递增配置版本，漏递增时整体拒绝。
+        when(configs.selectList(null))
+                .thenReturn(
+                        Collections.singletonList(config(2).setUploadTransfer("direct").setRevision(2L)));
+        OssPublicationDocument bumped = builder.build(target, 2, relay.getPayload());
+        when(configs.selectList(null))
+                .thenReturn(
+                        Collections.singletonList(config(2).setUploadTransfer("relay").setRevision(2L)));
+        assertThatThrownBy(() -> builder.build(target, 3, bumped.getPayload()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("OSS配置变化必须递增配置版本");
     }
 
     private static OssStorageConfig config(long id) {

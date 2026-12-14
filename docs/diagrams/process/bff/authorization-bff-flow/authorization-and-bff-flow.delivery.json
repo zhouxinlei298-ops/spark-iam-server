@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "c89842c2-3e90-4e7a-9879-4ce436551a2d",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/sequence-authorization-and-bff-flow-20261212-152432/candidate.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/bff/authorization-bff-flow/authorization-and-bff-flow.html",
+  "specification": {
+    "sha256": "9b55ba5c21afae863a3574652d14a6b0603dd71adcecf7f54fd6f26d9e383e62",
+    "bytes": 7726
+  },
+  "artifact": {
+    "sha256": "cf9429b22599560a21ea49cd51b13bd4563633b01d5559199a9794d2a9b68aeb",
+    "bytes": 944075
+  }
+}

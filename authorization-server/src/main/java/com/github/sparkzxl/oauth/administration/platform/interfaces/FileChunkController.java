@@ -1,20 +1,27 @@
 package com.github.sparkzxl.oauth.administration.platform.interfaces;
 
 import com.github.sparkzxl.core.base.result.R;
+import com.github.sparkzxl.oauth.administration.platform.application.model.OssUploadRequest;
+import com.github.sparkzxl.oauth.administration.platform.application.model.OssUploadTicket;
 import com.github.sparkzxl.oss.entity.FileUploadInfo;
 import com.github.sparkzxl.oss.entity.UploadUrlsInfo;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+
+import java.io.IOException;
 import java.io.InputStream;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.administration.platform.application.model.OssDownloadInfo;
+import com.github.sparkzxl.oauth.administration.platform.application.model.UploadPartDTO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.OssUploadRecordVO;
 import com.github.sparkzxl.oauth.administration.platform.application.service.FileChunkService;
 import com.github.sparkzxl.core.entity.UploadFileModel;
@@ -63,18 +70,39 @@ public class FileChunkController {
                 || fileUploadInfo.getChunkCount() == null) {
             throw new IllegalArgumentException("上传声明不能为空");
         }
-        com.github.sparkzxl.oauth.administration.platform.application.model.OssUploadRequest command =
-                new com.github.sparkzxl.oauth.administration.platform.application.model.OssUploadRequest(
-                        fileUploadInfo.getOriginFileName(),
-                        fileUploadInfo.getSize(),
-                        fileUploadInfo.getChunkSize(),
-                        fileUploadInfo.getChunkCount(),
-                        fileUploadInfo.getMd5(),
-                        fileUploadInfo.getUploadId());
-        com.github.sparkzxl.oauth.administration.platform.application.model.OssUploadTicket ticket =
-                fileChunkService.initMultipartUpload(command);
-        return R.success(
-                new UploadUrlsInfo().setUploadId(ticket.getSessionId()).setUrls(ticket.getUrls()));
+        OssUploadRequest command = new OssUploadRequest(
+                fileUploadInfo.getOriginFileName(),
+                fileUploadInfo.getSize(),
+                fileUploadInfo.getChunkSize(),
+                fileUploadInfo.getChunkCount(),
+                fileUploadInfo.getMd5(),
+                fileUploadInfo.getUploadId());
+        OssUploadTicket ticket = fileChunkService.initMultipartUpload(command);
+        return R.success(new UploadUrlsInfo().setUploadId(ticket.getSessionId()).setUrls(ticket.getUrls()));
+    }
+
+    /**
+     * 服务端接片：校验票据与分片声明后流式转发单片到内网OSS。
+     *
+     * <p>仅服务端中转传输方式消费；URL 即凭据，由签名保证短期有效性。
+     * 成功响应 {@code {"etag": "..."}}；失败按 {@code OssPartRelayRejectException}
+     * 的固定 HTTP 语义映射。</p>
+     *
+     * @param request     接片请求参数（session/part/expires/sig 查询串）
+     * @param httpRequest 包含分片字节的HTTP请求
+     * @return 供应商 ETag
+     * @throws IOException 读取请求体失败
+     */
+    @PutMapping("/multipart/part")
+    @ApiOperation(value = "服务端接片", httpMethod = "PUT")
+    public Map<String, Object> uploadPart(
+            @ModelAttribute UploadPartDTO request, HttpServletRequest httpRequest) throws IOException {
+        // 上游可能以 chunked 传输（无 Content-Length）：-1 交给服务端按会话声明与流计数双重校验。
+        long declaredContentLength = httpRequest.getContentLengthLong();
+        String etag =
+                fileChunkService.uploadPart(
+                        request, httpRequest.getInputStream(), declaredContentLength);
+        return Collections.singletonMap("etag", etag);
     }
 
     /**

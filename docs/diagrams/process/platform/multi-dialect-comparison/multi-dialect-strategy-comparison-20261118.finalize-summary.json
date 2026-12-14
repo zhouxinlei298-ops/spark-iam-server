@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/.archify/architecture-multi-dialect-strategy-20261212-152817/candidate.json",
+    "sha256": "554dcb9442c9367bf09de87bf95c60ec1dfa609854754927cd517e18756edbe0",
+    "bytes": 6814
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/multi-dialect-strategy-comparison-20261118/multi-dialect-strategy-comparison-20261118.html",
+    "sha256": "086ad86babe500120bfda7ecd4ebbffb7cef0cf3cfc65ac0c851c810fca973bd",
+    "bytes": 946666
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/multi-dialect-strategy-comparison-20261118/multi-dialect-strategy-comparison-20261118.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/multi-dialect-strategy-comparison-20261118/multi-dialect-strategy-comparison-20261118.finalize-summary.json",
+    "browserCheckReceipt": "/Users/zhouxinlei/IdeaProjects/apollo-user-project/spark/spark-iam-server/docs/diagrams/process/architecture/multi-dialect-strategy-comparison-20261118/multi-dialect-strategy-comparison-20261118.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1984,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

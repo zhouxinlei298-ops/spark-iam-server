@@ -34,6 +34,13 @@ public class ApolloExtensionGrantConfiguration {
     /**
      * extension密码登录授权许可流程。
      *
+     * <p>Password Grant 属于 AGENTS.md 约束的迁移兼容能力，不得用于新客户端：按 AGENTS.md
+     * 「开关治理」归类为装配期层级门控（启动期决定是否装配该 {@code spark-iam.authorization-server}
+     * 子能力，运行期不变化，与 {@code social.ticket.enabled} 先例同型）。特性层缺失即禁用
+     * （框架 {@code IamFeatureEnabledRule} 对 {@code enabledProperty} 缺省取 {@code false}），
+     * 三环境 YAML 显式登记现网值 {@code spark-iam.authorization-server.extension-password.enabled=true}，
+     * 止血时可切 {@code false} 并重启生效。存量使用方白名单与退出计划见 018 计划。</p>
+     *
      * @param credentialVerificationAuthenticator 凭证VerificationAuthenticator参数
      * @param loginAuditApplicationService        登录审计应用服务参数
      * @param flowResumePolicyGuard               流程恢复策略防护参数
@@ -41,6 +48,7 @@ public class ApolloExtensionGrantConfiguration {
      * @return 处理结果
      */
     @Bean
+    @IamFeatureEnabled(value = "authorization-server", enabledProperty = "extension-password.enabled")
     public ExtensionAuthorizationGrantHandler extensionPasswordLoginGrantFlow(
             CredentialVerificationAuthenticator credentialVerificationAuthenticator,
             LoginAuditApplicationService loginAuditApplicationService,
