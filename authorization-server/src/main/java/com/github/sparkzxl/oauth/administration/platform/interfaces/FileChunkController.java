@@ -44,27 +44,14 @@ public class FileChunkController {
     private final FileChunkService fileChunkService;
 
     /**
-     * 部署契约（提供浏览器可达的前端 origin，用于访问地址绝对化）。
-     */
-    private final com.github.sparkzxl.oauth.sharedkernel.deployment.DeploymentContract deploymentContract;
-
-    /**
      * 查询当前主体的会话状态，摘要提示不用于全局去重。
      *
      * @param md5 兼容参数名，值为会话标识或摘要提示
      * @return 归属校验后的上传进度
      */
     @GetMapping("/multipart/check")
-    public R<Map<String, Object>> checkFileByMd5(
-            @RequestParam(value = "md5") String md5, HttpServletRequest request) {
-        Map<String, Object> result = fileChunkService.checkFileByMd5(md5);
-        Object model = result.get("uploadFileModel");
-        if (model instanceof UploadFileModel) {
-            UploadFileModel fileModel = (UploadFileModel) model;
-            fileModel.setFileUrl(OssAccessUrlSupport.absolute(
-                    request, deploymentContract.browserOrigin(), fileModel.getFileUrl()));
-        }
-        return R.success(result);
+    public R<Map<String, Object>> checkFileByMd5(@RequestParam(value = "md5") String md5) {
+        return R.success(fileChunkService.checkFileByMd5(md5));
     }
 
     /**
@@ -75,8 +62,7 @@ public class FileChunkController {
      */
     @ApiOperation(value = "初始化文件分片上传", httpMethod = "POST", response = UploadUrlsInfo.class)
     @PostMapping("/multipart/init")
-    public R<UploadUrlsInfo> initMultiPartUpload(
-            @RequestBody FileUploadInfo fileUploadInfo, HttpServletRequest httpRequest) {
+    public R<UploadUrlsInfo> initMultiPartUpload(@RequestBody FileUploadInfo fileUploadInfo) {
         log.info("初始化分片上传任务");
         if (fileUploadInfo == null
                 || fileUploadInfo.getSize() == null
@@ -92,12 +78,7 @@ public class FileChunkController {
                 fileUploadInfo.getMd5(),
                 fileUploadInfo.getUploadId());
         OssUploadTicket ticket = fileChunkService.initMultipartUpload(command);
-        List<String> absoluteUrls = new java.util.ArrayList<>(ticket.getUrls().size());
-        for (String url : ticket.getUrls()) {
-            absoluteUrls.add(OssAccessUrlSupport.absolute(
-                    httpRequest, deploymentContract.browserOrigin(), url));
-        }
-        return R.success(new UploadUrlsInfo().setUploadId(ticket.getSessionId()).setUrls(absoluteUrls));
+        return R.success(new UploadUrlsInfo().setUploadId(ticket.getSessionId()).setUrls(ticket.getUrls()));
     }
 
     /**
@@ -132,13 +113,8 @@ public class FileChunkController {
      */
     @ApiOperation(value = "合并上传文件", httpMethod = "POST", response = UploadFileModel.class)
     @PostMapping("/multipart/merge")
-    public R<UploadFileModel> mergeMultipartUpload(
-            @RequestParam(value = "md5") String md5, HttpServletRequest request) {
-        UploadFileModel model = fileChunkService.mergeMultipartUpload(md5);
-        // 返回给调用方的访问地址必须是浏览器可直接使用的绝对地址（中继形态下服务端只存相对路径）。
-        model.setFileUrl(OssAccessUrlSupport.absolute(
-                request, deploymentContract.browserOrigin(), model.getFileUrl()));
-        return R.success(model);
+    public R<UploadFileModel> mergeMultipartUpload(@RequestParam(value = "md5") String md5) {
+        return R.success(fileChunkService.mergeMultipartUpload(md5));
     }
 
     /**

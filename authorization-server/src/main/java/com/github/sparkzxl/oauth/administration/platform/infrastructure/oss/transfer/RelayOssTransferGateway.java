@@ -20,10 +20,27 @@ import java.util.List;
 public final class RelayOssTransferGateway implements OssUploadTransferGateway {
 
     /**
-     * 服务端附件访问相对路径（访问语义端点，与下载端点分离；含部署侧 /api 前缀）。
+     * 服务端附件访问路径（访问语义端点，与下载端点分离；含部署侧 /api 前缀）。
      */
     private static final String ATTACHMENT_ACCESS_PATH =
             "/api/bff/admin/platform/attachments/access";
+
+    /**
+     * 浏览器可达的前端 origin（部署契约 browser-origin，如 {@code http://localhost:3000}）。
+     *
+     * <p>中继模式的访问地址是服务端签发的票据地址，必须给调用方可直接访问的绝对 URL；
+     * 直连模式的地址由供应商签名直链决定，本字段不参与。为空时输出相对地址（无部署上下文场景）。</p>
+     */
+    private final String browserOrigin;
+
+    /**
+     * 创建中继传输策略。
+     *
+     * @param browserOrigin 浏览器可达的前端 origin，可为空
+     */
+    public RelayOssTransferGateway(String browserOrigin) {
+        this.browserOrigin = browserOrigin == null ? "" : browserOrigin.trim();
+    }
 
     /**
      * {@inheritDoc}
@@ -102,7 +119,8 @@ public final class RelayOssTransferGateway implements OssUploadTransferGateway {
         String signature = OssAttachmentAccessTicketSigner.sign(context.getModel().getFileId(), expiresAt);
         context.getModel()
                 .setFileUrl(
-                        ATTACHMENT_ACCESS_PATH
+                        browserOrigin
+                                + ATTACHMENT_ACCESS_PATH
                                 + "?id=" + context.getModel().getFileId()
                                 + "&expires=" + expiresAt
                                 + "&sig=" + signature);

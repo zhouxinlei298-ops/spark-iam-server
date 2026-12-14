@@ -35,28 +35,18 @@ public class OssAttachmentAccessController {
     private final FileOperateService fileOperateService;
 
     /**
-     * 部署契约（提供浏览器可达的前端 origin，用于访问地址绝对化）。
-     */
-    private final com.github.sparkzxl.oauth.sharedkernel.deployment.DeploymentContract deploymentContract;
-
-    /**
      * 每次访问重新鉴权并生成短期访问地址（绝对地址，浏览器可直接使用），响应禁止缓存。
      *
      * @param id       附件ID
-     * @param request  HTTP请求（用于把相对地址拼成浏览器可直连的绝对地址）
      * @param response HTTP响应
      * @return 短期访问地址及到期时间
      */
     @GetMapping("/access-url")
     @ApiOperation("获取附件短期访问地址")
     public R<OssAttachmentAccessVO> accessUrl(@RequestParam Long id,
-                                             HttpServletRequest request,
                                              HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");
-        OssAttachmentAccessVO access = fileOperateService.accessUrl(id);
-        access.setUrl(OssAccessUrlSupport.absolute(
-                request, deploymentContract.browserOrigin(), access.getUrl()));
-        return R.success(access);
+        return R.success(fileOperateService.accessUrl(id));
     }
 
     /**
