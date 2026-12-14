@@ -1,5 +1,6 @@
 package com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config;
 
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer.OssTransferGateways;
 import com.github.sparkzxl.oss.attachment.AttachmentIdentity;
 import com.github.sparkzxl.oss.attachment.AttachmentIdentityProvider;
 import com.github.sparkzxl.oss.attachment.AttachmentSigner;
@@ -32,14 +33,12 @@ public class OssAttachmentSpiConfiguration {
      * @return 传输方式策略解析器
      */
     @Bean
-    public com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer
-            .OssTransferGateways ossTransferGateways(
+    public OssTransferGateways ossTransferGateways(
                     com.github.sparkzxl.oauth.sharedkernel.deployment.DeploymentContract deploymentContract) {
         String browserOrigin = deploymentContract.browserOrigin() == null
                 ? ""
                 : deploymentContract.browserOrigin().toString();
-        return new com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer
-                .OssTransferGateways(browserOrigin);
+        return new OssTransferGateways(browserOrigin);
     }
 
     /**
