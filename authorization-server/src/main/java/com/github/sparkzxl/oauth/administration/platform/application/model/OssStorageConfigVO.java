@@ -8,6 +8,7 @@ import java.util.List;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssStorageDefinition;
+import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssUploadTransferEnum;
 
 /**
  * 平台OSS存储配置VO对象
@@ -74,7 +75,7 @@ public class OssStorageConfigVO implements Serializable {
     private List<String> fileFormat = new ArrayList<>();
 
     @ApiModelProperty("上传传输方式（auto自动判定/relay服务端中转/direct浏览器直传）")
-    private String uploadTransfer;
+    private OssUploadTransferEnum uploadTransfer;
 
     @ApiModelProperty("是否已配置凭据")
     private Boolean credentialsConfigured;

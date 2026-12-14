@@ -6,6 +6,7 @@ import java.util.Collections;
 import com.github.sparkzxl.oauth.administration.platform.application.port.oss.OssPublicationDocument;
 import com.github.sparkzxl.oauth.administration.platform.application.port.oss.OssPublicationScope;
 import com.github.sparkzxl.oauth.administration.platform.application.port.oss.OssPublicationTargetDefinition;
+import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssUploadTransferEnum;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssPurposeBinding;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageConfig;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssPurposeBindingMapper;
@@ -211,7 +212,8 @@ class DatabaseOssPublicationSnapshotBuilderTest {
         OssPublicationDocument blank = builder.build(target, 1, null);
         OssRuntimeSnapshot blankSnapshot =
                 new OssSnapshotCodec().decode(blank.getPayload(), "test", Instant.now());
-        assertThat(blankSnapshot.target("client-1").getUploadTransfer()).isEqualTo("auto");
+        assertThat(blankSnapshot.target("client-1").getUploadTransfer())
+                .isEqualTo(OssUploadTransferEnum.AUTO);
         // 显式 relay 规范化空白后原样带出。
         when(configs.selectList(null))
                 .thenReturn(Collections.singletonList(config(2).setUploadTransfer(" relay ")));
@@ -219,7 +221,8 @@ class DatabaseOssPublicationSnapshotBuilderTest {
         OssPublicationDocument relay = builder.build(target, 1, null);
         OssRuntimeSnapshot relaySnapshot =
                 new OssSnapshotCodec().decode(relay.getPayload(), "test", Instant.now());
-        assertThat(relaySnapshot.target("client-2").getUploadTransfer()).isEqualTo("relay");
+        assertThat(relaySnapshot.target("client-2").getUploadTransfer())
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         // 变更传输方式必须递增配置版本，漏递增时整体拒绝。
         when(configs.selectList(null))
                 .thenReturn(

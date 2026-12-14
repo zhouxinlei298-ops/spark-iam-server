@@ -1,6 +1,7 @@
 package com.github.sparkzxl.oauth.administration.platform.application.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssUploadTransferEnum;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
@@ -68,6 +69,9 @@ public class OssStorageConfigSaveDTO implements Serializable {
     @ApiModelProperty("允许上传的格式白名单")
     private List<String> fileFormat = new ArrayList<>();
 
+    @ApiModelProperty("上传传输方式（auto自动判定/relay服务端中转/direct浏览器直传）")
+    private OssUploadTransferEnum uploadTransfer;
+
     /**
      * 转换为应用层变更命令。
      *
@@ -89,6 +93,9 @@ public class OssStorageConfigSaveDTO implements Serializable {
         command.setReadEnabled(Boolean.TRUE.equals(readEnabled));
         command.setRetired(Boolean.TRUE.equals(retired));
         command.setFileFormat(fileFormat);
+        // 传输方式未显式选择时归一为 AUTO，命令与定义层取值恒为合法枚举。
+        command.setUploadTransfer(
+                uploadTransfer == null ? OssUploadTransferEnum.AUTO : uploadTransfer);
         return command;
     }
 }

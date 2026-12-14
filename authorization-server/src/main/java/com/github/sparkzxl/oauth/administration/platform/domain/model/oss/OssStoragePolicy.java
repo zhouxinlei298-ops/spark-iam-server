@@ -63,7 +63,6 @@ public final class OssStoragePolicy {
         if (value.getRegion() != null && value.getRegion().length() > 64) {
             throw new IllegalArgumentException("区域非法");
         }
-        OssUploadTransferEnum.fromCode(value.getUploadTransfer());
     }
 
     /**
@@ -123,15 +122,16 @@ public final class OssStoragePolicy {
      * 内网域名后缀判定为服务端中转，其余（公网域名/公网 IP）判定为浏览器直传。
      * Endpoint 无法解析时按内网处理（中转是安全方向的失败关闭）。</p>
      *
-     * @param uploadTransfer 配置声明的传输方式编码；空白视为 auto
+     * @param uploadTransfer 配置声明的传输方式；null 按 auto 判定
      * @param endpoint 存储配置的供应商服务地址
      * @return 生效的上传传输方式
      * @author zhouxinlei
      * @since 2026-12-12
      */
     public static OssUploadTransferEnum resolveUploadTransfer(
-            String uploadTransfer, String endpoint) {
-        OssUploadTransferEnum configured = OssUploadTransferEnum.fromCode(uploadTransfer);
+            OssUploadTransferEnum uploadTransfer, String endpoint) {
+        OssUploadTransferEnum configured =
+                uploadTransfer == null ? OssUploadTransferEnum.AUTO : uploadTransfer;
         if (configured != OssUploadTransferEnum.AUTO) {
             return configured;
         }
