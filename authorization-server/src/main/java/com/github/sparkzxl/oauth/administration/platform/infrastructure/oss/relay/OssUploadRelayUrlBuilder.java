@@ -3,7 +3,9 @@ package com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.rel
 /**
  * 服务端接片 URL 构造器：相对路径与页面同源解析，不依赖部署来源配置。
  *
- * <p>路径固定 {@code /bff/admin/file_chunk/multipart/part}，浏览器经 BFF 代理
+ * <p>路径固定 {@code /api/bff/admin/file_chunk/multipart/part}：与前端既有请求形态
+ * 一致（{@code VITE_APP_BASE_API=/api} + {@code /bff/admin/**}），由部署侧 /api 反代
+ * 剥掉前缀后到达后端 {@code /bff/**}，浏览器不再另行解析 BFF 前缀。
  * 携带会话 Cookie 到达接片接口；签名见 {@link OssUploadRelayTicketSigner}。</p>
  *
  * @author zhouxinlei
@@ -14,7 +16,7 @@ public final class OssUploadRelayUrlBuilder {
     /**
      * 接片接口相对路径（BFF 代理面）。
      */
-    public static final String PART_PATH = "/bff/admin/file_chunk/multipart/part";
+    public static final String PART_PATH = "/api/bff/admin/file_chunk/multipart/part";
 
     private OssUploadRelayUrlBuilder() {
     }

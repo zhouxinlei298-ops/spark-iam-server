@@ -108,13 +108,14 @@ URL」的既有逻辑完全复用；服务端所有 MinIO 签名在内网闭环�
 ### 4.2 接片接口契约
 
 ```text
-PUT /bff/admin/file_chunk/multipart/part
+PUT /api/bff/admin/file_chunk/multipart/part
+  （前端统一形态：/api 前缀由部署侧反代剥离后到达后端 /bff/admin/...）
   ?session={sessionId}&part={n}&expires={epochMs}&sig={signature}
 Body: application/octet-stream（单片原始字节）
 响应: { "etag": "..." }
 ```
 
-- 路径走 `/bff/admin/**` 相对路径：与页面同源，浏览器 PUT 自动携带 BFF 会话 Cookie，
+- 路径走 `/api/bff/admin/**` 相对路径（与前端既有请求形态一致，`VITE_APP_BASE_API=/api`）：与页面同源，浏览器 PUT 自动携带 BFF 会话 Cookie，
   BFF 按既有 `BffConsolePathPolicy` 转发并注入 Bearer（后端 `/admin/**` 拦截链不变）；
 - **CSRF 豁免落点（定案）**：豁免落在 BFF 的路径白名单（`/bff/admin/file_chunk/multipart/part` 免 CSRF 头校验，
   与 `BffConsolePathPolicy` 同机制）；接片**仍要求 BFF 会话**（同源 Cookie 自动携带）；
@@ -213,7 +214,7 @@ if (transfer == OssUploadTransfer.RELAY) {
 - **单片大小前置校验（定案）**：`initialize` 增加「多分片且单片 < 5MB（末片除外）→ 拒绝」的显式校验，
   把 S3 约束前置到 init 报错（避免到 MinIO 侧才失败）；
 - `OssUploadTicket.urls` 结构不变（仍是字符串列表），前端无感知；
-- URL 形态：默认相对路径 `/bff/admin/file_chunk/multipart/part?...`（浏览器按页面源同源解析，
+- URL 形态：默认相对路径 `/api/bff/admin/file_chunk/multipart/part?...`（浏览器按页面源同源解析，
   生产即 `oauth-admin.zjnjzx.com`，无需任何 host 配置）；预留独立配置
   `spark.iam.oss.upload-relay.base` 仅在「脱离页面源消费」时覆盖为绝对地址；
   **不复用 `spark.iam.deployment.browser-origin`**（其职责是 OAuth redirect 准入 / Cookie 安全 / 部署契约校验的
@@ -223,7 +224,7 @@ if (transfer == OssUploadTransfer.RELAY) {
 
 - 原链路：`getObjectUrl` 生成短期签名 URL 存入 `fileUrl`，浏览器直连 MinIO；
 - 新链路（生成方式）：登记上传记录时**由宿主拼接相对路径**
-  `/bff/admin/platform/attachments/download?id={id}`（与接片 URL 同口径，SDK 不再参与 fileUrl 生成）；
+  `/api/bff/admin/platform/attachments/download?id={id}`（与接片 URL 同口径，SDK 不再参与 fileUrl 生成）；
   浏览器经服务端下载接口取回，服务端调 SDK `getObject` 流式转发（内网 SigV4，支持 Range）；
 - **`fileUrlExpiresAt` 语义（定案 Q9）**：保留写入（62 分钟策略）**仅展示**，下载接口鉴权不读它——
   鉴权以登录态 + 附件归属为准（`OssAttachmentAccessController.download` 既有链路），URL 本身不过期；
@@ -273,10 +274,15 @@ if (transfer == OssUploadTransfer.RELAY) {
 | 传输方式 | accessUrl 形态 | 有效期与校验 |
 | --- | --- | --- |
 | direct | 供应商短期签名直链（SDK `getObjectUrl`，浏览器直连公网 OSS） | 300s；供应商侧签名失效即拒绝 |
-| relay | 服务端中继票据地址 `/bff/admin/platform/attachments/download?id=&expires=&sig=&disposition=inline` | 300s；端点校验签名，过期/篡改返回 403 |
+| relay | 服务端中继票据地址 `/api/bff/admin/platform/attachments/download?id=&expires=&sig=&disposition=inline` | 300s；端点校验签名，过期/篡改返回 403 |
 
 不带票据的 `/attachments/download?id=` 保持附件下载语义（登录态 + 归属鉴权），前端零改动。
 注意：带票据的访问**同样要求登录态与归属**，票据只提供短期时效与防篡改（用于管理端同源渲染），不用于匿名分享或外链分发。
+
+**URL 前缀口径（2026-12-14 修正）**：前端所有后端请求统一为 `/api/bff/**`
+（`VITE_APP_BASE_API=/api` + `/bff/admin/**`），接片与访问地址必须沿用该形态；
+此前生成裸 `/bff/**`，绕过部署侧唯一的 `/api` 反代层，dev 表现为接片 PUT 405。
+部署侧只需保留 `location /api`（剥前缀 + 流式转发），**不得为 `/bff` 另配直连**。
 
 ### 4.8 性能评估
 

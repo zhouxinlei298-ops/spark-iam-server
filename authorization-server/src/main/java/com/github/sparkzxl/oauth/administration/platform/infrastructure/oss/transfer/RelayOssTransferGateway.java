@@ -22,7 +22,8 @@ public final class RelayOssTransferGateway implements OssUploadTransferGateway {
     /**
      * 服务端附件访问相对路径（inline 预览语义，票据过期/篡改由访问端点拒绝）。
      */
-    private static final String ATTACHMENT_ACCESS_PATH = "/bff/admin/platform/attachments/download";
+    private static final String ATTACHMENT_ACCESS_PATH =
+            "/api/bff/admin/platform/attachments/download";
 
     /**
      * {@inheritDoc}
