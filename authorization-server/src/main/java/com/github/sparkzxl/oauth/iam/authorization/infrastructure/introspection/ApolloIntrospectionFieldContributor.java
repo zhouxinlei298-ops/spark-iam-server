@@ -9,7 +9,6 @@ import com.github.sparkzxl.iam.server.token.storage.AuthorizationStorageProjecti
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.ApplicationProtocolProfileQuery;
 import org.apache.commons.lang3.StringUtils;
 

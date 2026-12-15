@@ -8,7 +8,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.convert.Ro
 import com.github.sparkzxl.oauth.administration.principal.application.model.MenuInfoTree;
 import com.github.sparkzxl.oauth.administration.principal.application.model.RoleAuthoritySaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.RoleResourceVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.RoleAuthorityService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.MenuRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.RoleAuthorityRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Menu;

@@ -13,7 +13,6 @@ import com.github.sparkzxl.oauth.administration.platform.application.model.Datas
 import com.github.sparkzxl.oauth.administration.platform.application.model.DatasourceConfigSaveDTO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.DatasourceConfigUpdateDTO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.DatasourceConfigVO;
-import com.github.sparkzxl.oauth.administration.platform.application.service.DatasourceConfigService;
 import com.github.sparkzxl.oauth.administration.platform.domain.model.DatabaseType;
 import com.github.sparkzxl.oauth.administration.platform.domain.repository.DatasourceConfigRepository;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.datasource.DataSourceManagerFactory;

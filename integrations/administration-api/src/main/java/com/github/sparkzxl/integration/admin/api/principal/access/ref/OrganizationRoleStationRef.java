@@ -6,7 +6,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import com.github.sparkzxl.integration.admin.api.principal.access.ref.RoleRef;
 import com.github.sparkzxl.integration.admin.api.principal.organization.ref.OrganizationRef;
 import com.github.sparkzxl.integration.admin.api.principal.organization.ref.StationRef;
 

@@ -9,7 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.administration.platform.application.model.PlatformCacheVO;
-import com.github.sparkzxl.oauth.administration.platform.application.service.PlatformCacheService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.connection.DataType;
 import org.springframework.data.redis.core.Cursor;

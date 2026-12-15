@@ -7,7 +7,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.administration.shared.application.port.AuthenticatedUserContext;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.SocialProviderConfigRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.SocialProviderSecretAuditRepository;

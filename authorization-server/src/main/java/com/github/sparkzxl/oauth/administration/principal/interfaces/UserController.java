@@ -14,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.administration.principal.application.model.*;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.*;
-import com.github.sparkzxl.oauth.administration.principal.application.model.*;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserPageVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserVO;
 import com.github.sparkzxl.oauth.administration.principal.application.service.UserConsentQueryService;
@@ -23,13 +22,9 @@ import com.github.sparkzxl.oauth.administration.shared.application.port.Sensitiv
 import com.github.sparkzxl.oauth.sharedkernel.security.AdminPermission;
 import com.github.sparkzxl.oauth.administration.shared.application.port.SensitiveOperationGuarded;
 import com.github.sparkzxl.oauth.administration.principal.application.service.UserService;
-import com.github.sparkzxl.core.util.ArgumentAssert;
-import com.github.sparkzxl.oauth.administration.principal.application.model.*;
 import com.github.sparkzxl.oauth.administration.authentication.application.model.*;
-import com.github.sparkzxl.oauth.administration.oauth.application.model.*;
 import com.github.sparkzxl.oauth.administration.platform.application.model.*;
 import com.github.sparkzxl.oauth.administration.shared.application.port.CurrentTenantProvider;
-import com.github.sparkzxl.oauth.administration.principal.application.model.*;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 

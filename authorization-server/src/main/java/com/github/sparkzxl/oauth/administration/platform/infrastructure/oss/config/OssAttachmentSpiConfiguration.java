@@ -1,5 +1,6 @@
 package com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config;
 
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer.OssTransferGateways;
 import com.github.sparkzxl.oss.attachment.AttachmentIdentity;
 import com.github.sparkzxl.oss.attachment.AttachmentIdentityProvider;
 import com.github.sparkzxl.oss.attachment.AttachmentSigner;
@@ -25,13 +26,19 @@ public class OssAttachmentSpiConfiguration {
     /**
      * 传输方式策略解析器：直连/中继两套实现，按发布目标的传输方式选择。
      *
+     * <p>地址形态由传输方式决定：直连输出供应商签名直链；中继输出服务端票据访问地址，
+     * 并按部署契约 {@code spark.iam.deployment.browser-origin} 拼成绝对 URL（调用方可直接访问）。</p>
+     *
+     * @param deploymentContract 部署契约（提供已归一的浏览器可达 origin）
      * @return 传输方式策略解析器
      */
     @Bean
-    public com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer
-            .OssTransferGateways ossTransferGateways() {
-        return new com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer
-                .OssTransferGateways();
+    public OssTransferGateways ossTransferGateways(
+                    com.github.sparkzxl.oauth.sharedkernel.deployment.DeploymentContract deploymentContract) {
+        String browserOrigin = deploymentContract.browserOrigin() == null
+                ? ""
+                : deploymentContract.browserOrigin().toString();
+        return new OssTransferGateways(browserOrigin);
     }
 
     /**

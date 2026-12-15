@@ -2,13 +2,11 @@ package com.github.sparkzxl.oauth.administration.principal.application.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.util.List;
-import javax.servlet.http.HttpServletResponse;
 import com.github.sparkzxl.oauth.administration.principal.application.model.SocialProviderDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.SocialProviderSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.SocialProviderUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.SocialProviderVO;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.SocialProvider;
-import org.springframework.web.multipart.MultipartFile;
 
 /**
  * <p>

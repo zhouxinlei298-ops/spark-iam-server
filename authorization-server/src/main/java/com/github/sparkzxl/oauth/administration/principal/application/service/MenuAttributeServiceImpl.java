@@ -12,7 +12,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Menu
 import com.github.sparkzxl.oauth.administration.principal.application.model.MenuAttributeSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.MenuAttributeUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.MenuAttributeVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.MenuAttributeService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.MenuAttributeRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.MenuAttribute;
 import com.github.sparkzxl.oauth.sharedkernel.common.QueryLimiter;

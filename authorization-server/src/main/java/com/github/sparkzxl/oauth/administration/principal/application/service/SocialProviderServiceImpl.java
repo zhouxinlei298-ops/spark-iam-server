@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import java.util.List;
-import javax.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.administration.principal.application.convert.SocialProviderConvert;
@@ -13,7 +12,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Soci
 import com.github.sparkzxl.oauth.administration.principal.application.model.SocialProviderSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.SocialProviderUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.SocialProviderVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.SocialProviderService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.SocialProviderRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.SocialProvider;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.JustAuthSourceAllowlist;
@@ -22,7 +20,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
 /**
  * <p>

@@ -2,7 +2,6 @@ package com.github.sparkzxl.oauth.administration.shared.infrastructure.security;
 
 import com.github.sparkzxl.iam.core.context.OauthContext;
 import com.github.sparkzxl.iam.core.context.OauthContextHolder;
-import com.github.sparkzxl.iam.core.context.TenantId;
 import java.io.IOException;
 import java.util.Locale;
 import javax.servlet.http.HttpServletRequest;

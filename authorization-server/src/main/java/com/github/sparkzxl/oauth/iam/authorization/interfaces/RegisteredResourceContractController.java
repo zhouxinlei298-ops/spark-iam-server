@@ -5,7 +5,6 @@ import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.server.client.RegisteredClient;
 import com.github.sparkzxl.iam.server.error.AuthorizationServerException;
 import com.github.sparkzxl.iam.server.client.auth.DelegatingClientAuthenticationProvider;
-import com.github.sparkzxl.iam.oauth2.client.contract.ResourceContractClient;
 import com.github.sparkzxl.iam.server.event.AuthorizationServerEventPublisher;
 import com.github.sparkzxl.iam.spring.web.server.token.TokenEndpointRenderer;
 import java.util.Map;

@@ -18,7 +18,6 @@ import com.github.sparkzxl.oauth.administration.oauth.application.model.Applicat
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationScopeUserSaveDTO;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationScopeUserVO;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.RestrictLoginVO;
-import com.github.sparkzxl.oauth.administration.oauth.application.service.ApplicationScopeUserService;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationClientRepository;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationRepository;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationScopeUserRepository;

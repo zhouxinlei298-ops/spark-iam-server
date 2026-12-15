@@ -8,11 +8,42 @@
     <module name="SuppressionFilter">
         <property name="file" value="${checkstyle.suppressions.file}"/>
     </module>
+    <!-- 文件级：行尾空白与 Tab -->
     <module name="RegexpSingleline">
         <property name="format" value="[ \t]+$"/>
         <property name="message" value="行尾不得有空白"/>
     </module>
     <module name="FileTabCharacter">
         <property name="eachLine" value="true"/>
+    </module>
+    <module name="TreeWalker">
+        <!-- Import 治理：禁止冗余/未使用 import，禁止依赖 JDK 内部 API -->
+        <module name="RedundantImport"/>
+        <module name="UnusedImports"/>
+        <module name="IllegalImport">
+            <property name="illegalPkgs" value="sun,com.sun,jdk.internal"/>
+        </module>
+        <!-- 正确性与失败语义 -->
+        <module name="EqualsHashCode"/>
+        <module name="StringLiteralEquality"/>
+        <module name="SimplifyBooleanExpression"/>
+        <module name="DefaultComesLast"/>
+        <module name="EmptyCatchBlock"/>
+        <!-- 结构与声明风格 -->
+        <module name="OneTopLevelClass"/>
+        <module name="OuterTypeFilename"/>
+        <module name="PackageDeclaration"/>
+        <module name="ModifierOrder"/>
+        <module name="ArrayTypeStyle"/>
+        <module name="UpperEll"/>
+        <!-- 控制台输出与裸异常打印：服务端代码必须走日志框架（豁免见 suppressions.xml） -->
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="^\s*System\.(?:out|err)\.(?:print|println|write|format)"/>
+            <property name="message" value="禁止直接使用控制台输出，请使用日志框架"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="\.printStackTrace\(\)"/>
+            <property name="message" value="禁止 printStackTrace，请通过日志框架记录异常"/>
+        </module>
     </module>
 </module>

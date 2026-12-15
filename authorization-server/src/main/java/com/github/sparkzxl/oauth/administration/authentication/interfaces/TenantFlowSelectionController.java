@@ -11,11 +11,8 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.administration.authentication.application.model.TenantFlowSelectionDTO;
-import com.github.sparkzxl.oauth.administration.authentication.application.model.TenantFlowSelectionSaveDTO;
-import com.github.sparkzxl.oauth.administration.authentication.application.model.TenantFlowSelectionUpdateDTO;
 import com.github.sparkzxl.oauth.administration.authentication.application.model.TenantFlowSelectionVO;
 import com.github.sparkzxl.oauth.administration.authentication.application.service.TenantFlowSelectionService;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 /**

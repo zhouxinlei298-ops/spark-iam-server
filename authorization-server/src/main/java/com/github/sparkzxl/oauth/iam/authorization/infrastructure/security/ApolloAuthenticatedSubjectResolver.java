@@ -8,7 +8,6 @@ import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.iam.authorization.application.port.CurrentSubjectProvider;
 import com.github.sparkzxl.oauth.iam.authorization.domain.model.AuthenticatedSubject;
-import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.ApolloUserDetailsService;
 import com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder;
 import org.springframework.stereotype.Component;
 

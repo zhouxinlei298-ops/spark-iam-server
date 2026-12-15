@@ -14,7 +14,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.User
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserGroupSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserGroupUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserGroupVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.UserGroupService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.UserGroupRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.UserGroup;
 import com.github.sparkzxl.oauth.sharedkernel.common.QueryLimiter;

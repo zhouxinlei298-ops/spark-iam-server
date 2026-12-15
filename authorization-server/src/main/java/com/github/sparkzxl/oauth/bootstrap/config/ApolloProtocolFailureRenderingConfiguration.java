@@ -1,11 +1,9 @@
 package com.github.sparkzxl.oauth.bootstrap.config;
 
-import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.core.response.contract.*;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.introspection.ApolloIntrospectionFieldContributor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;

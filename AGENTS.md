@@ -21,7 +21,7 @@
 这是一个以 **OAuth 2.0/2.1 授权服务器与 OpenID Connect Provider** 为核心、遵循
 **领域驱动设计 (DDD)** 架构的 **多模块 Maven 项目**。语言与编译基线为 Java 8，Spring Boot 2.7.9，
 当前运行数据库为 MySQL；后续实现必须同时考虑 PostgreSQL 兼容性，新增和修改的数据库能力按下述双数据库约束维护，不能以当前部署为 MySQL 为由引入未经隔离的专有语法。KingbaseES 不自动等同于 PostgreSQL，需单独验证其兼容性。
-完整技术栈见[工程与运行基线](docs/knowledge-base/engineering-baseline.md#技术栈)。
+完整技术栈见[工程与运行基线](docs/knowledge-base/01-engineering-baseline.md#技术栈)。
 
 最小验证命令：
 
@@ -38,7 +38,7 @@
 目录内直接启动时为 `$PWD/../security`。
 
 构建全量命令、环境 Profile、配置来源、Dubbo 配置、进程入口与资源处理约定见
-[构建与运行](docs/knowledge-base/engineering-baseline.md#构建与运行)。
+[构建与运行](docs/knowledge-base/01-engineering-baseline.md#构建与运行)。
 
 ## 项目职责与 OAuth 2.0/2.1 边界（强制）
 
@@ -69,10 +69,8 @@
 - `/oauth/**`、`/bff/**`、`/admin/**` 必须按路由保持协议、安全上下文、Cookie、错误模型和 Filter Chain 隔离；
   同进程部署不代表可以跨边界直接调用内部实现。
 - `POST /oauth/interactions/resume` 完成点挂**交互完成回执**（通用协议侧能力，默认关闭，
-  `spark-iam.interaction-completion.enabled=true` 才装配）：交互以已认证身份完成时记录短 TTL 回执
-  （`interactionId → subject/tenant/clientId`，不含业务语义与认证材料），并提供部署内部查询端点
-  `GET /internal/interaction-completions/{interactionId}`（服务凭据 Bearer + 常量时间比较 ≥32 字节；
-  401 凭据失败 / 404 回执缺失；TTL 内可重复读取）。回执写入失败只记录告警，不阻断登录主流程。
+  `spark-iam.interaction-completion.enabled=true` 才装配）：短 TTL 回执（`interactionId → subject/tenant/clientId`）
+  不含业务语义与认证材料，写入失败只告警、不阻断登录主流程；端点、鉴权与 TTL 读取语义以实现代码为准。
   本服务**不承载业务策略**：企业认证阻断等业务判定由网关（apollo-iam-server）消费该回执自行执行。
   社交登录永久排除。
 - 授权服务器只根据已登记客户端、授权策略和可信身份 Snapshot 生成协议结果；资源服务器负责判断 Token 能否访问
@@ -88,14 +86,13 @@
   `/bff/**`（BFF）、`/admin/**`（管理面 = console 唯一调用边界，BFF 经
   `BffConsolePathPolicy` allowlist 代理）、`/me/**`（登录用户自服务：Bearer + 身份租户、
   不检查 `userType`、不采信 `tenantId` 头，由 `IamSelfServiceInterceptor` 保护）、
-  `/internal/api/v1/**`（HTTP 管理 SDK 契约面，2026-11-05 自 `/admin/api/v1/**` 硬切迁移，无旧路径别名）。
+  `/internal/api/v1/**`（HTTP 管理 SDK 契约面：用户 Bearer + sdk resource/scope，不检查 `userType`，
+  租户取身份租户）。
 - 禁止新增 `/api/**`、`/passkey/**`、`/authenticators/**` 等未声明前缀。历史遗留的裸前缀
   （`/password-security`、`/user-role-relation`、`/social-provider-secret-audit`、`/openapi/sms`）
   只允许维护，不得复制此形态；迁移它们必须与前端同批发布。`/internal/**` 仅用于服务间入口
-  （例如 BFF 到授权服务器的安全审计上报），不得被浏览器或管理面复用；唯一例外是
-  `/internal/api/v1/**`——HTTP 管理 SDK 契约（用户 Bearer + sdk resource/scope，不检查
-  `userType`，租户取身份租户），由 `IamSdkBearerInterceptor` 独立保护，不得与其他 `/internal/**`
-  服务 token 面共用拦截器或认证模型。
+  （例如 BFF 到授权服务器的安全审计上报），不得被浏览器或管理面复用；`/internal/api/v1/**` 由
+  `IamSdkBearerInterceptor` 独立保护，不得与其他 `/internal/**` 面共用拦截器或认证模型。
 - 基础路径统一为 `/admin/<域>/<资源>`：域段与本项目的 DDD 包对齐
   （`authentication`、`application`、`platform`、`protection`、`observability` 等），资源段使用 kebab-case，
   同一资源保持单复数与命名一致。
@@ -109,50 +106,25 @@
 
 ### OAuth 2.0 兼容与 OAuth 2.1 安全基线
 
-- 现有 OAuth 2.0 兼容能力必须明确标注所依据的规范、适用客户端和退出计划；不得以兼容为由降低新客户端的
-  OAuth 2.1 安全基线。
-- 新的用户交互客户端只允许 Authorization Code Flow，并强制 PKCE `S256`。公共客户端不得保存或发送
-  Client Secret；机密客户端必须使用服务端可保护的凭证并接受客户端认证。
-- Implicit Grant 和 Resource Owner Password Credentials Grant 不得用于新客户端或新流程。存量 Password Grant
-  只能作为隔离的、可审计、可关闭的迁移兼容能力，必须受客户端白名单、最小 Scope、限流和退出计划约束，且不得
-  声称符合 OAuth 2.1。
-- Client Credentials Grant 只用于机密的机器客户端，不得表示终端用户身份，也不得签发需要用户上下文的 Claim。
-- Redirect URI 必须精确匹配已登记值；授权请求必须防止 CSRF 和请求串改。OIDC 客户端必须校验 `state`、
-  `nonce`、Issuer、Audience 和签名；授权服务器不得替客户端保存 PKCE verifier 或应用级 `state`。
-- Access Token、Refresh Token、Authorization Code、Client Secret 和用户凭证不得出现在 URL、业务响应、文档、
-  示例数据或日志中。生产协议流量必须使用 TLS；JWKS 只能发布公钥。
-- Refresh Token 必须绑定客户端和原授权，受有效期、撤销及重放控制；面向公共客户端时采用轮换或具备等价安全性
-  的发送方约束机制。Scope 必须按“客户端登记上限、用户授权和策略允许范围”的交集签发。
-- 自定义 Grant、Claim、Scope 或 Token 交换只能作为有命名、有文档、有威胁模型的扩展，不能冒充标准 OAuth/OIDC
-  语义，不能复用标准参数表达不同含义，也不能绕过标准端点已有校验。
-
-规范基线至少包括 OAuth 2.0（RFC 6749）、Bearer Token（RFC 6750）、PKCE（RFC 7636）、Authorization Server
-Metadata（RFC 8414）、OAuth 2.0 Security Best Current Practice（RFC 9700）以及项目实际启用的 OIDC 规范。
-OAuth 2.1 以项目锁定的正式规范版本为准；无论版本状态如何，上述更严格的安全约束不得回退。
+- 新的用户交互客户端只允许 Authorization Code Flow 并强制 PKCE `S256`；Implicit 与 Password Grant 不得用于
+  新客户端或新流程，存量仅作隔离、可审计、可关闭的迁移兼容；Client Credentials 不得表示终端用户身份。
+- Access Token、Refresh Token、Authorization Code、Client Secret 与用户凭证不得出现在 URL、响应、文档、示例
+  或日志；生产协议流量必须 TLS；OIDC 客户端必须校验 `state`、`nonce`、Issuer、Audience 与签名。
+- 兼容能力必须标注规范依据、适用客户端与退出计划，不得以兼容为由降低 OAuth 2.1 基线；自定义扩展必须有命名、
+  文档与威胁模型，不得冒充标准语义。
+- 完整细则（Redirect URI 精确匹配、Refresh Token 轮换、Scope 交集签发、RFC 规范清单等）见
+  [docs/knowledge-base/08-oauth-security-baseline.md](docs/knowledge-base/08-oauth-security-baseline.md)。
 
 ### 协议实现约束
 
-- 标准 OAuth/OIDC 端点必须保持标准 HTTP 状态、Header、参数和错误结构，不得套用 Apollo 通用
-  `code/message/result` 响应包装；业务管理 API 也不得反向复用协议错误模型。
-- **SparkIAM 是 IAM 框架属性与 OAuth/OIDC 协议常量的唯一所有者。** 涉及 `spark-iam.*` 配置属性、默认值、
-  OAuth/OIDC 参数名、错误码、response type、scope、prompt、PKCE 方法或客户端认证方法时，必须先在 SparkIAM
-  中检索并直接引用其定义；不得在 `shared-kernel`、`administration-api`、`authorization-server`、`user-web-bff`
-  或其测试中复制字面量、另建同义常量或维护并行默认值。
-- 优先使用 `OAuth2ParameterNames`、`OAuth2ErrorCodes`、`OAuth2ResponseTypes`、`OidcScopes`、`OidcPrompts`、
-  `OAuth2PkceMethods`、`OAuth2ClientAuthenticationMethods` 以及相应 SparkIAM Properties 类型。SparkIAM 尚无
-  所需且语义属于通用 IAM / 标准协议的定义时，先在 SparkIAM 补充带测试的公共定义，再由 Apollo 引用；不得以
-  `OidcClientDefaults` 一类 Apollo 本地默认值类作为替代。
-- 数据库列名、序列化字段、业务审计正文、页面路由及纯 Apollo 业务配置仅在语义不属于 SparkIAM 协议属性或常量时
-  才可保留本地文本；文本相同不等于语义相同，不能错误复用协议常量。
-- 同一 OAuth/OIDC 路径只能有一个权威实现，禁止增加旁路 Controller、重复 Filter、测试专用后门或绕过
-  Consent、PKCE、客户端认证、Redirect URI、Scope 校验的快捷入口。
-- Issuer 必须是稳定且由部署显式配置的外部地址，并在 Discovery、Token 校验和 OIDC 元数据中保持一致；不得根据
-  请求 Host、Pod 地址或内部端口动态推导。
-- 修改端点、Grant、客户端认证、Token/Claim、Consent、Session、Logout 或密钥行为前，必须标明规范依据、所属
-  OAuth 角色、威胁模型、兼容影响和回归用例。偏离标准或保留遗留行为必须有 ADR/迁移文档，不能只写代码注释。
-- 协议变更至少回归 Authorization Code + PKCE、错误响应、Redirect URI、Scope、Token 生命周期、撤销、JWKS；
-  涉及 OIDC 时还需回归 Discovery、`nonce`、ID Token、UserInfo 和 Logout。涉及边界调整时同步验证
-  `docs/knowledge-base/oauth-server-ddd/` 中的依赖与会话约束。
+- 标准 OAuth/OIDC 端点保持标准 HTTP 状态、Header、参数与错误结构，不得套用 Apollo 通用
+  `code/message/result` 包装；业务管理 API 也不得反向复用协议错误模型。
+- **SparkIAM 是 IAM 框架属性与协议常量的唯一所有者**：`spark-iam.*` 配置、OAuth/OIDC 参数名、错误码、scope、
+  prompt、PKCE 与客户端认证方法必须检索并引用 SparkIAM 定义，不得在本仓复制字面量或另建并行默认值。
+- 同一 OAuth/OIDC 路径只有一个权威实现，禁止旁路 Controller、重复 Filter 与绕过 Consent/PKCE/客户端认证的
+  快捷入口；Issuer 必须是部署显式配置的稳定外部地址。
+- 修改协议行为前标明规范依据、OAuth 角色、威胁模型、兼容影响与回归用例；常量使用细则与完整回归清单见
+  [docs/knowledge-base/09-protocol-implementation-constraints.md](docs/knowledge-base/09-protocol-implementation-constraints.md)。
 
 ## 模块与分层
 
@@ -160,11 +132,11 @@ OAuth 2.1 以项目锁定的正式规范版本为准；无论版本状态如何�
 
 | 模块 | 用途 |
 |--------|---------|
-| `authorization-server` | 统一业务模块（按 [ADR-0007](docs/knowledge-base/oauth-server-ddd/adr/0007-unified-authorization-server-module.md)）：承载 OAuth 2.0/2.1 授权服务器与 OIDC Provider、认证交互、SSO、MFA、身份联邦运行时，以及用户/组织/权限/应用/身份源/平台管理面；同时包含进程级装配与启动类 `com.github.sparkzxl.oauth.bootstrap.IamServerApplication`。它由原 `oauth-server` 重命名，包名仍为 `com.github.sparkzxl.oauth`，可执行 Jar 的 `finalName`/服务名为 `spark-iam-server` |
+| `authorization-server` | 统一业务模块（决策依据 ADR-0007，见细节索引 adr/）：承载 OAuth 2.0/2.1 授权服务器与 OIDC Provider、认证交互、SSO、MFA、身份联邦运行时，以及用户/组织/权限/应用/身份源/平台管理面；同时包含进程级装配与启动类 `com.github.sparkzxl.oauth.bootstrap.IamServerApplication`。包名 `com.github.sparkzxl.oauth`，可执行 Jar 的 `finalName`/服务名为 `spark-iam-server` |
 | `user-web-bff` | 独立 Maven 模块，承载面向 `spark-user-web` 的 BFF 运行时（`__Host-apollo-bff` Cookie/Session、OIDC Client Flow、Bearer 转发），不依赖授权服务器/SSO 内部类型 |
 | `security-crypto` | 运行期用途化 AES/HMAC 基础设施技术库及独立本机 cleanup 命令；业务只依赖 api purpose 服务，不向业务暴露 SecretKey，不随应用启动连接清理数据库 |
 | `shared-kernel` | 跨模块稳定值对象与常量（`TenantId`/`SubjectId`/`ApplicationId` 及 SMS/MFA/OAuth 常量、`LoginStatus`、`SmsPlatformEnum`、`PhoneNumberUtil` 等）；禁止 Spring Bean、数据库 Entity 或工具类 |
-| `integrations` | User Center SDK 聚合模块：`administration-api` 是 Administration **对外进程**公开的协议无关契约（`*AdministrationOperations`/`*Operations` 及其 Command/Query/Result、`PageResult`），不依赖 Spring MVC、Dubbo 或持久化；`administration-client-dubbo`、`administration-client-http` 适配该契约；`administration-spring-boot-starter` 提供 Spring Boot 自动配置。**模块内部**跨领域契约（Facade/Query/Snapshot、`AppTypeEnum` 等）位于 `authorization-server` 的 `administration/shared/contract/`，二者不得混放。`oauth-client` 已删除，`user-dubbo-client` 已删除，不得新增兼容依赖或接口 |
+| `integrations` | User Center SDK 聚合模块：`administration-api` 是 Administration **对外进程**公开的协议无关契约（`*AdministrationOperations`/`*Operations` 及其 Command/Query/Result、`PageResult`），不依赖 Spring MVC、Dubbo 或持久化；`administration-client-dubbo`、`administration-client-http` 适配该契约；`administration-spring-boot-starter` 提供 Spring Boot 自动配置。**模块内部**跨领域契约（Facade/Query/Snapshot、`AppTypeEnum` 等）位于 `authorization-server` 的 `administration/shared/contract/`，二者不得混放。已删除的 `oauth-client`、`user-dubbo-client` 不得复活或新增兼容依赖 |
 | `code-generator` | MyBatis Plus 代码生成器，用于生成实体、Mapper 和 Service 层 |
 
 ### DDD 分层架构 (authorization-server)
@@ -184,12 +156,11 @@ authorization-server/src/main/java/com/github/sparkzxl/oauth/
 （`interfaces`、`application`、`domain`、`infrastructure`）；三级及以后只能按技术或能力分组，不得新增
 `oauth.client`、`principal.organization`、`iam.authorization.protocol` 这类嵌套业务域包。
 
-2026-10-18 的 `identity`、`organization`、`access`、`sociallogin`、`application`、`protection` 以及
-`iam.protocol`、`iam.interaction`、`iam.authentication`、`iam.federation`、`iam.audit`、`iam.observability`
-是待收敛旧目录。实施必须按
-[领域包收敛计划](docs/implementation-plans/040-domain-package-consolidation-plan-20261018.md)
-分批迁移；过渡期间不得扩大旧结构，新类必须直接落入目标一级域和 DDD 层。模块和依赖方向的权威说明位于
-`docs/knowledge-base/oauth-server-ddd/`；修改模块边界、会话或协议流前必须先阅读其中的架构基线和 ADR。
+实施必须按
+领域包收敛计划（实施计划）
+分批迁移其登记的待收敛旧目录（administration 与 iam 两侧 2026-10-18 前遗留的 12 个业务包）；
+过渡期间不得扩大旧结构，新类必须直接落入目标一级域和 DDD 层。模块和依赖方向的权威说明位于
+[docs/knowledge-base/04-oauth-server-ddd-contract.md](docs/knowledge-base/04-oauth-server-ddd-contract.md)（DDD 契约标准版）。修改模块边界、会话或协议流前必须先阅读 04 契约对应章节。
 
 新增或迁移类型时，**对外数据模型（HTTP 请求/响应、被 HTTP 与 Dubbo/内部适配器共用的传输模型）统一落在
 `application/model`，入参用 `*DTO`、出参用 `*VO`、处理结果用 `*Result`**；`application` 另只放协议无关命令与查询，
@@ -212,14 +183,11 @@ authorization-server/src/main/java/com/github/sparkzxl/oauth/
 子域实现，按横切边界组件落在 `shared/infrastructure/security`，路径与顺序只在 `bootstrap` 的 `SpringWebConfiguration`
 注册（子域内守卫则放该子域的 `infrastructure/security`）。业务层不得再次设置宿主 ThreadLocal，
 也不得直接引用 `RequestLocalContextHolder`；该约束由 `RequestContextIsolationTest` 固定。
-`CurrentTenantProvider` 是全仓库唯一的租户读取端口（iam 侧旧同名端口已删除）；除端口实现、唯一绑定器与登记豁免外，
-**任何层**（含 `infrastructure`、`shared-kernel`）都不得直接依赖 `RequestLocalContextHolder`，
+`CurrentTenantProvider` 是全仓库唯一的租户读取端口；除端口实现、唯一绑定器与登记豁免外，
+**任何层**（含 `infrastructure`、`shared-kernel`）都不得直接依赖 `RequestLocalContextHolder`；
 触碰白名单以字节码级固化在 `RequestContextIsolationTest#SANCTIONED_REQUEST_CONTEXT_ADAPTORS`
-（当前 10 个：四个 shared 端口实现、`ApolloOauthContextBinder`、租户信任边界
-`TenantContextTrustInterceptor`——清空不可信路由的 tenantId 头 ThreadLocal（A-03）、
-SDK 适配器 `TenantContextResolver`、
-iam 侧登记豁免 `SmsCodeServiceImpl`/`V2FlowSelectionResolver`、离线工具 `FlowContentHashTool`）；
-新增条目必须写明理由并优先改为注入端口，白名单只减不增。值对象（如 `LoginStatus`）的租户归属由调用方
+（清单与豁免理由以该测试为准）；新增条目必须写明理由并优先改为注入端口，白名单只减不增。
+值对象（如 `LoginStatus`）的租户归属由调用方
 显式设置，不得在静态工厂里读取线程上下文。
 缺上下文一律 fail-closed：要求租户/主体存在的读点必须在同一处显式校验（既有写法：
 `ArgumentAssert.notEmpty(tenantId, "租户不能为空")`、`TenantFlowAccessGuard.assertTenantContext(...)`、
@@ -251,23 +219,19 @@ MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId(
   逻辑删除条件，不要只在 Service 方法上标注该注解。存量 oauth 域按全局 `app_id` 查找注册客户端的
   方法级豁免由既有测试锁定，待专项收敛，不作为新增豁免的范例。
 
-实现机制见 [多租户实现机制](docs/knowledge-base/engineering-baseline.md#多租户实现机制)。
+实现机制见 [多租户实现机制](docs/knowledge-base/01-engineering-baseline.md#多租户实现机制)。
 
 ### 数据库查询约束
 
-- **业务持久化统一使用项目 MyBatis-Plus 体系。** Repository 通过 Mapper / 既有 Service 实现数据访问；专用 SQL 放在 Mapper 注解或 XML，并按 `databaseId` 隔离方言。不得在业务 Repository / Service 中直接使用 `JdbcTemplate`、手写 JDBC 连接或 `PreparedStatement` 绕过现有持久化框架。数据库元数据探测、迁移工具和隔离测试基础设施可按职责使用 JDBC，但不能扩散为业务数据访问实现。
-- 持久化实现类沿用业务接口名加 `Impl` 的项目命名方式，不添加 `Mybatis` / `MyBatis` 等框架前缀。跨数据库实现优先使用 MyBatis-Plus、通用 SQL 和通用函数；遇到差异先评估通用表达式或调整实现，确有必要时才在基础设施层隔离方言，不把数据库专有能力作为默认方案。通用 SQL 不代表数据库故障时仍可写入：关键改密及待办提交必须维持事务一致性，数据库不可用时失败关闭；吞吐与高可用需通过有界事务、索引、容量验证及数据库高可用方案分别解决，不能用分布式锁替代持久化原子性。
-- 普通业务事务优先使用 Spring `@Transactional`，由既有事务管理器处理提交与回滚。需要多个独立事务时，通过独立 Spring Bean 的方法代理表达边界，避免同类自调用失效；Redis 操作、外部调用及等待不得被无意包入长数据库事务。仅在注解不能合理表达边界时使用编程式事务，并说明具体原因。
-- 多实例协调按职责选择 Redis 的原子登记、状态转换、冷却标记、队列或锁，不把分布式锁当作唯一手段。临时登记须有 TTL、持有者校验及丢失后的可靠恢复依据；Redis 故障不得静默绕过协调。登记结果不等于业务提交或撤销已生效，必须明确数据库与 Redis 双写失败及旧执行者迟到的处理方式。
-- **MySQL / PostgreSQL 兼容性为新增和修改 SQL 的强制要求。** 优先采用两者共同支持的 SQL、JDBC 参数绑定与显式事务；涉及 Mapper 注解/XML、动态 SQL、DDL、索引、分页、锁及迁移脚本时均适用。不得将 MySQL 的 `BINARY expr`、`CAST(... AS BINARY)`、反引号、`INSERT IGNORE`、`ON DUPLICATE KEY UPDATE` 等直接作为通用 SQL；PostgreSQL 专有语法同样必须隔离。
-- **涉及表结构的 SQL 必须同时维护表注释和全部字段注释。** 新建表、增加字段、修改字段语义或重命名时，同步提供准确、简短的中文注释，说明表/字段含义并保留必要单位、编码；完整状态取值、安全约束和操作流程放在配套文档，避免数据库注释过长。不得只写 SQL 文件头注释代替数据库元数据注释。MySQL 使用表/列 `COMMENT`，PostgreSQL 使用 `COMMENT ON TABLE` / `COMMENT ON COLUMN`，两种方言的说明语义保持一致。结构验证同时检查表及所有字段注释完整，不能仅验证字段存在或 SQL 能执行。
-- 安全与并发控制优先使用固定主体、可信渠道绑定和版本条件更新；不得假定两种数据库的默认排序规则、大小写、尾随空格、NULL、受影响行数或锁行为一致。涉及精确比较、唯一约束、幂等、乐观锁与恢复渠道校验时，必须明确比较和并发语义，不能仅为消除语法错误而替换函数。
-- 确需数据库专有能力时，在基础设施层通过 MyBatis `databaseId` 或明确的方言适配实现，业务应用层不判断数据库产品；MySQL 与 PostgreSQL 的对应实现和增量迁移须随同维护，不再采用 PostgreSQL 部署时临时从 MySQL 结构重建的方式。既有 MySQL 历史脚本不在无关任务中批量改写；触及的能力需说明历史迁移及目标数据库基线。
-- 兼容性验证使用隔离的真实 MySQL 与 PostgreSQL，覆盖本次涉及的 SQL、事务、唯一约束、并发更新及回滚行为；不能用 H2、SQL 文本检查或单一数据库测试替代双数据库接受证据。条件不足时明确列出未验证数据库与剩余门槛，不宣称已兼容；不得操作未获授权的远程数据库。
-- 在同一请求、同一服务方法或同一授权交互中，必须复用已经读取并校验过的实体、投影或领域 identity；不得为了映射字段再次查询同一业务对象。
-- 如必须重新查询以获得最新状态、加锁、切换事务边界或读取不同字段投影，代码中应说明一致性原因；不得以“方便取字段”为由重复调用 Repository。
-- 涉及用户、应用、租户、授权和权限等安全敏感对象时，优先由单次可信读取构造不可变快照（例如 `AuthenticatedIdentity`），下游只消费快照。
-- 对可单测的重复查询风险，新增或修改测试时使用 Mockito `verify(..., times(1))` 等断言固定预期调用次数。
+- 业务持久化统一使用 MyBatis-Plus 体系（Mapper/既有 Service），禁止业务代码直用 `JdbcTemplate` 或手写 JDBC；
+  专用 SQL 按 `databaseId` 隔离方言。
+- **MySQL / PostgreSQL 双数据库兼容为强制要求**：优先两者共同支持的 SQL；`BINARY`、`INSERT IGNORE`、
+  `ON DUPLICATE KEY UPDATE` 等专有语法禁止直接作通用 SQL，确需专有能力时在基础设施层隔离；涉及表结构的
+  SQL 必须同步维护表与全部字段中文注释。
+- 事务优先 Spring `@Transactional`，Redis 与外部调用不得被无意包入长事务；兼容性验证必须提供隔离真实双库
+  证据，不能用 H2 或单库替代。
+- 细则归纳为 5 组（多实例协调、注释方言一致性、快照读取、重复查询约束、Mockito 次数断言等），见
+  [docs/knowledge-base/10-database-query-constraints.md](docs/knowledge-base/10-database-query-constraints.md)。
 
 ### Spring Bean 构造器约束
 
@@ -290,7 +254,7 @@ MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId(
 | --- | --- | --- |
 | 装配期层级门控 | 启动期决定是否装配某个 `spark-iam.*` 能力，运行期不变化 | `@IamFeatureEnabled`（SparkIAM 注解，位于 `com.github.sparkzxl.iam.spring.boot.autoconfigure`）：按「全局 `spark-iam.enabled` → 特性 → `enabledProperty` 子能力」逐层判定 |
 | 运行期热开关 | 运维豁免型开关，要求经 Nacos 热重绑后不重启生效 | 端口范式：properties 方法引用（调用期读取，非构造期快照）+ application 端口 + infrastructure 装配适配器；先例为 `SensitiveOperationSwitchPort`（`application/port`）与 `ApolloSensitiveOperationConfiguration`（infrastructure 装配）。此类开关明确排除在装配期门控外 |
-| 业务域开关 | `spark.iam.introspection.scope.*`、`spark.iam.data-protection.bulk-task.*` |
+| 业务域开关 | `spark.iam.introspection.scope.*`、`spark.iam.data-protection.bulk-task.*` | `@ConfigurationProperties` 绑定 + 配置类派生条件（遵循部署配置绑定约束），不做装配期注解门控 |
 | 非布尔条件 | 字符串/枚举条件（如 protocol-plane issuer）、工具内部 flag | 注解模型不覆盖，维持既有条件机制 |
 
 新代码强制规则：
@@ -301,11 +265,8 @@ MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId(
 
 ### 图表约束
 
-- 涉及架构图、流程图、时序图、对比图、泳道图或将设计说明可视化的任务，必须使用 `archify` 技能产出交互式 HTML 作为图表权威源，统一放在 `docs/diagrams/process/<功能域>/<英文目录名>/` 下（按功能域归类，一源一目录；目录名用英文、不带日期）（2026-12-13 起 `.drawio` 源文件已废弃，历史版本见 git）。
-- 每张图交付时用 archify 导出同名 SVG（auto 双主题）放在 HTML 同目录，供 markdown 引用；不再维护顶层 `.png`/`.svg` 预览。
-- 图表内容遵循用户使用的语言，并清晰标识系统边界、模块职责和关键数据/控制流；「现状 + 规划」双层表达：未实现设计用虚线/「规划」标注保留语义，整图规划稿在副标题标注「【规划稿 · 大部分未实现】」。
-- 图表与实现的一致性以代码为准；设计稿内容入图须标注来源文档与实现状态。索引见 `docs/diagrams/README.md` 与 `docs/diagrams/process/README.md`，审计与裁决记录见 `docs/diagrams/process/AUDIT-REPORT.md`。
-- **所有图表统一放在 `docs/diagrams/process/`**，不再散落到 `docs/architecture/`、`docs/knowledge-base/`、`docs/implementation-plans/` 等子目录；目录索引见 `docs/diagrams/README.md`。
+- 图表任务必须使用 `archify` 技能；完整约束（统一落点、SVG 导出、「现状 + 规划」双层表达、与代码一致性口径）见顶层
+  [AGENTS.md「图表约束」](../../AGENTS.md)。仓库侧流程图副本见 `docs/knowledge-base/images/`，不再散落到本仓其他子目录。
 
 ## 细节索引
 
@@ -313,13 +274,7 @@ MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId(
 
 | 内容 | 位置 |
 | --- | --- |
-| 技术栈、构建与运行、Profile、配置来源、Dubbo、进程入口、资源处理、代码组织模式 | [engineering-baseline.md](docs/knowledge-base/engineering-baseline.md) |
-| OAuth Server DDD 架构基线（模块、子域、路由、会话、认证、依赖方向） | [architecture-baseline.md](docs/knowledge-base/oauth-server-ddd/architecture-baseline.md) |
-| DDD 模块与限界上下文、表所有权与依赖约束 | [01-target-module-boundaries.md](docs/knowledge-base/oauth-server-ddd/01-target-module-boundaries.md) |
-| 认证交互、Bearer 与 BFF 边界 | [02-authentication-and-bff-boundaries.md](docs/knowledge-base/oauth-server-ddd/02-authentication-and-bff-boundaries.md) |
-| Administration 错误码与故障语义 | [06a-administration-error-codes.md](docs/knowledge-base/oauth-server-ddd/06a-administration-error-codes.md) |
-| 架构决策记录（ADR） | [oauth-server-ddd/adr/](docs/knowledge-base/oauth-server-ddd/adr/) |
+| 技术栈、构建与运行、Profile、配置来源、Dubbo、进程入口、资源处理、代码组织模式 | [engineering-baseline.md](docs/knowledge-base/01-engineering-baseline.md) |
+| OAuth Server DDD 契约（标准归纳） | [oauth-server-ddd-contract.md](docs/knowledge-base/04-oauth-server-ddd-contract.md) |
+| OAuth 2.1 安全基线、协议实现约束、数据库查询约束（完整细则；本文件为摘要红线） | [oauth-security-baseline.md](docs/knowledge-base/08-oauth-security-baseline.md)、[protocol-implementation-constraints.md](docs/knowledge-base/09-protocol-implementation-constraints.md)、[database-query-constraints.md](docs/knowledge-base/10-database-query-constraints.md) |
 | 数据库脚本、执行清单与校验 | [scripts/sql/](scripts/sql) |
-| 尚未完成的上线、迁移、灰度与回滚方案 | [docs/implementation-plans/](docs/implementation-plans/) |
-| **发布与部署（发布单、执行清单、门禁与回滚）** | [docs/deploy/](docs/deploy/README.md) |
-| 知识库索引 | [docs/knowledge-base/README.md](docs/knowledge-base/README.md) |

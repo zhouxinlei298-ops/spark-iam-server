@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.administration.shared.infrastructure.cache;
 
-import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.TenantInfo;
 
 import com.github.sparkzxl.core.entity.cache.CacheKeyBuilder;
 import com.github.sparkzxl.oauth.sharedkernel.oauth.CacheKeyDefinition;

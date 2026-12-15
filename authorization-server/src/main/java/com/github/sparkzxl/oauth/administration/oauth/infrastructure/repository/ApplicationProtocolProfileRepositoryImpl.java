@@ -14,7 +14,6 @@ import com.github.sparkzxl.oauth.administration.oauth.infrastructure.mapper.Appl
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.mapper.ApiResourceMapper;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApiResource;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationResourceBinding;
-import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationProtocolProfile;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.ApiResourceRegistration;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.ApplicationResourceBindingRegistration;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.ApplicationProtocolProfileSnapshot;

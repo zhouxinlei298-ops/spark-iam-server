@@ -4,7 +4,6 @@ import com.github.sparkzxl.iam.server.metadata.DiscoveryScopeProvider;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.administration.shared.contract.scope.ScopePolicyQuery;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 

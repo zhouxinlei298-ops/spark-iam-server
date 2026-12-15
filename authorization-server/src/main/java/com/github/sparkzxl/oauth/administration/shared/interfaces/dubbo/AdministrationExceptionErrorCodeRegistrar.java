@@ -1,7 +1,6 @@
 package com.github.sparkzxl.oauth.administration.shared.interfaces.dubbo;
 
 import com.github.sparkzxl.core.support.ExceptionCodeResolver;
-import com.github.sparkzxl.integration.admin.api.shared.error.AdministrationErrorCode;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;

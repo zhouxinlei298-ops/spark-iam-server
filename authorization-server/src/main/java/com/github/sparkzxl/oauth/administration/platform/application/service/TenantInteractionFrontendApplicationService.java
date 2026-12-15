@@ -16,7 +16,6 @@ import com.github.sparkzxl.oauth.administration.platform.domain.repository.Tenan
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.TenantInfo;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.TenantInteractionFrontend;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.InteractionFrontendRegistry;
-import com.github.sparkzxl.oauth.administration.shared.domain.model.TenantFrontendBindingStatus;
 import com.github.sparkzxl.oauth.administration.shared.application.port.RequestContextScope;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

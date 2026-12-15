@@ -3,12 +3,8 @@ package com.github.sparkzxl.oauth.administration.shared.infrastructure.config;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-
 import java.net.URI;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * <p>部署级地址契约配置。</p>

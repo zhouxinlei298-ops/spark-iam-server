@@ -15,7 +15,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Reso
 import com.github.sparkzxl.oauth.administration.principal.application.model.ResourceSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.ResourceUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.ResourceVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.ResourceService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.ResourceRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Resource;
 import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.ResourceTypeEnum;

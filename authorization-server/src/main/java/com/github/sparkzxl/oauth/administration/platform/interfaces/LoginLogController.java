@@ -2,7 +2,6 @@ package com.github.sparkzxl.oauth.administration.platform.interfaces;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
-import com.github.sparkzxl.mybatis.dto.DeleteDTO;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;

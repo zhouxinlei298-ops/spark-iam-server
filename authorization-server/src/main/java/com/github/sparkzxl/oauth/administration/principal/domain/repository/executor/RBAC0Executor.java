@@ -13,14 +13,11 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.RBAC
 import com.github.sparkzxl.oauth.administration.principal.domain.query.RbacMembershipQuery;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.RBAC0Data;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.RBACData;
-import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Role;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.UserRoleRelationRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.User;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.UserRoleRelation;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.OrganizationRepository;
-import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Enterprise;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Organization;
-import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Station;
 import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
 import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.RelationTypeEnum;
 import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.UserTypeEnum;
@@ -40,7 +37,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class RBAC0Executor extends AbstractRBACExecutor {
 
-    private final static Long DEFAULT_ORGANIZATION_ID = 0L;
+    private static final Long DEFAULT_ORGANIZATION_ID = 0L;
 
     @Autowired
     private OrganizationRepository organizationRepository;

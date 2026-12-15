@@ -9,13 +9,11 @@ import com.github.sparkzxl.oauth.administration.shared.infrastructure.config.Apo
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.ObjectUtils;
 import com.github.sparkzxl.oauth.administration.authentication.application.convert.TenantSsoPolicyConvert;
 import com.github.sparkzxl.oauth.administration.authentication.application.model.TenantSsoPolicyDTO;
 import com.github.sparkzxl.oauth.administration.authentication.application.model.TenantSsoPolicySaveDTO;
 import com.github.sparkzxl.oauth.administration.authentication.application.model.TenantSsoPolicyUpdateDTO;
 import com.github.sparkzxl.oauth.administration.authentication.application.model.TenantSsoPolicyVO;
-import com.github.sparkzxl.oauth.administration.authentication.application.service.TenantSsoPolicyService;
 import com.github.sparkzxl.oauth.administration.authentication.domain.repository.TenantSsoPolicyRepository;
 import com.github.sparkzxl.oauth.administration.authentication.infrastructure.entity.TenantSsoPolicy;
 import com.github.sparkzxl.oauth.administration.shared.contract.sso.SsoPolicyCacheInvalidator;

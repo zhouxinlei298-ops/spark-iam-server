@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.bff.application.service;
 
-import com.github.sparkzxl.iam.core.observability.IamObservabilityEventListener;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.bff.domain.policy.BffTenantSwitchDenialReason;
 import com.github.sparkzxl.oauth.bff.infrastructure.audit.BffTenantSwitchSecurityAuditIngress;

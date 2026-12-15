@@ -7,8 +7,6 @@ import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Role;
-import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Station;
 
 /**
  * <p>
