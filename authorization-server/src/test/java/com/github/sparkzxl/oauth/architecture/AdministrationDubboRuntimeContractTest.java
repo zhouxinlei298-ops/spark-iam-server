@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
  * <p>SDK 不提供 Dubbo 运行时：上下文传播（{@code RequestContextFilter}）与错误码附件
  * （{@code ExceptionEnhancedFilter}）都由宿主引入的运行时提供。运行时换版本、换 starter 或 SPI 资源缺失时，
  * 传播与错误码会静默失效，因此这里把两个 SPI 扩展的存在固化成构建期契约。对端的同一约束见
- * {@code docs/deploy/administration-sdk-runtime-contract.md}。</p>
+ * {@code 工作区文档库 docs/spark-iam-server/deploy/01-administration-sdk-runtime-contract.md}。</p>
  *
  * @author zhouxinlei
  * @since 2026-10-15

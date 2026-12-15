@@ -97,8 +97,8 @@ cd authorization-server && mvn clean package -Plocalization
 ## 文档
 
 - 给 AI 助手的开发指南：[AGENTS.md](AGENTS.md)
-- [文档知识库](docs/README.md)：架构、实施方案与数据库脚本的统一入口
-- [OAuth Server DDD 架构知识库](docs/knowledge-base/oauth-server-ddd/README.md)：OAuth/OIDC、BFF、会话、管理 API、模块边界和 ADR 的权威参考
+- [文档知识库](docs/knowledge-base/README.md)：架构、实施方案与数据库脚本的统一入口
+- [OAuth Server DDD 契约](docs/knowledge-base/04-oauth-server-ddd-contract.md)：OAuth/OIDC、BFF、会话、管理 API、模块边界和 ADR 决策的权威参考
 - 数据库脚本：`scripts/sql/`
 - 开源协议：`LICENSE`
 

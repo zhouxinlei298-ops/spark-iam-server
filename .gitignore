@@ -55,3 +55,7 @@ docs/implementation-plans/artifacts/
 *.tsv
 # 本地发版物料（SQL 脚本、环境配置、校验和），不入库
 /init/
+
+# docs 仅承载项目约束与引用文档（knowledge-base、deploy），随仓库入库；
+# 历史类文档（diagrams、guides、rehearsals、security、verification、implementation-plans）
+# 位于工作区文档库 apollo-user-project/docs/spark-iam-server/，独立管理不入库
