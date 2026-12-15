@@ -17,9 +17,6 @@ import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Station;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.StationGroup;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 

@@ -6,7 +6,6 @@ import com.github.sparkzxl.web.annotation.ResponseResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.github.sparkzxl.integration.admin.api.principal.user.result.UserResult;
 import com.github.sparkzxl.integration.admin.api.principal.organization.StationAdministrationOperations;
 import com.github.sparkzxl.integration.admin.api.principal.organization.query.StationPageQuery;
 import com.github.sparkzxl.integration.admin.api.principal.organization.query.StationQuery;
@@ -21,7 +20,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import static com.github.sparkzxl.oauth.administration.shared.interfaces.http.AdministrationPathIdGuard.bindPathId;
 
 /**

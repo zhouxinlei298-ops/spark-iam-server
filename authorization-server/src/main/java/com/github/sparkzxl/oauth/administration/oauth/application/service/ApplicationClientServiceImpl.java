@@ -25,7 +25,6 @@ import com.github.sparkzxl.oauth.administration.oauth.application.model.Applicat
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientSaveDTO;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientUpdateDTO;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientVO;
-import com.github.sparkzxl.oauth.administration.oauth.application.service.ApplicationClientService;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationClientRepository;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationClientScopeRepository;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationRepository;

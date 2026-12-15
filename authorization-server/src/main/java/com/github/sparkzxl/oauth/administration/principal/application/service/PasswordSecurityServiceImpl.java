@@ -13,7 +13,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Pass
 import com.github.sparkzxl.oauth.administration.principal.application.model.PasswordSecuritySaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.PasswordSecurityUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.PasswordSecurityVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.PasswordSecurityService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.PasswordSecurityRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.PasswordSecurity;
 import com.github.sparkzxl.oauth.sharedkernel.common.QueryLimiter;

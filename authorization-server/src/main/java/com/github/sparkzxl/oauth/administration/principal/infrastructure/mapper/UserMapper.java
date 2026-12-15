@@ -7,10 +7,8 @@ import com.github.sparkzxl.mybatis.base.mapper.SuperMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.*;
 import com.github.sparkzxl.oauth.administration.principal.domain.query.RbacDataCriteria;
-import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.TenantUser;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.User;
 
-import java.util.List;
 
 /**
  * <p>

@@ -34,7 +34,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.service.qu
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.PasswordBlockRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.UserRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.UserRoleRelationRepository;
-import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.PasswordBlock;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.User;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.UserRoleRelation;
 import com.github.sparkzxl.oauth.administration.principal.domain.query.RbacDataCriteria;

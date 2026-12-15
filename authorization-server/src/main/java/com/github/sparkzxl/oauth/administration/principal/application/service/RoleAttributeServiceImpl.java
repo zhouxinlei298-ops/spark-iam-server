@@ -12,7 +12,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Role
 import com.github.sparkzxl.oauth.administration.principal.application.model.RoleAttributeSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.RoleAttributeUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.RoleAttributeVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.RoleAttributeService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.RoleAttributeRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.RoleAttribute;
 import com.github.sparkzxl.oauth.sharedkernel.common.QueryLimiter;

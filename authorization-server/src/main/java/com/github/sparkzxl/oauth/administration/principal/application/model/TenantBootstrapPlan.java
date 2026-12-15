@@ -4,7 +4,6 @@ import java.util.List;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Role;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.RoleGroup;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationSaveDTO;
-import com.github.sparkzxl.oauth.administration.principal.application.model.UserSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.OrganizationGroup;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.StationGroup;
 import com.github.sparkzxl.oauth.administration.platform.application.model.TemplateProvisioningCommand;

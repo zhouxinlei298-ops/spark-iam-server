@@ -1,8 +1,6 @@
 package com.github.sparkzxl.oauth.bff.application.service;
 
 import com.github.sparkzxl.iam.bff.BffCsrfTokenService;
-import com.github.sparkzxl.iam.core.oauth2.OAuth2Grant;
-import com.github.sparkzxl.iam.core.oauth2.OAuth2ParameterNames;
 import com.github.sparkzxl.iam.core.observability.IamEventCategory;
 import com.github.sparkzxl.iam.core.observability.IamEventResult;
 import com.github.sparkzxl.iam.core.observability.IamObservabilityEventListener;
@@ -12,12 +10,9 @@ import com.github.sparkzxl.iam.oauth2.client.token.OAuth2TokenRequest;
 import com.github.sparkzxl.iam.oauth2.client.token.OAuth2TokenResponse;
 import com.github.sparkzxl.iam.oidc.client.flow.OidcClientRegistration;
 import com.github.sparkzxl.iam.oidc.client.flow.OidcClientRegistrationRepository;
-
 import java.time.Instant;
-import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
-
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.bff.domain.policy.BffObservabilityOperation;

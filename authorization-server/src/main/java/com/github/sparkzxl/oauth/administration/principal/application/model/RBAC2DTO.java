@@ -7,7 +7,6 @@ import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.oauth.administration.principal.application.model.OrganizationRoleStationDTO;
 
 /**
  * RBAC2角色限制模型(用户-组织-岗位-角色-权限模型)

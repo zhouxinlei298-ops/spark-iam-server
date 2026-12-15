@@ -14,7 +14,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Ente
 import com.github.sparkzxl.oauth.administration.principal.application.model.EnterpriseCaSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.EnterpriseCaUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.EnterpriseCaVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.EnterpriseCaService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.EnterpriseCaRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.EnterpriseCa;
 import com.github.sparkzxl.oauth.sharedkernel.common.QueryLimiter;

@@ -3,7 +3,6 @@ package com.github.sparkzxl.oauth.administration.principal.application.service.a
 import com.baomidou.mybatisplus.extension.service.IService;
 import java.util.List;
 import java.util.function.Function;
-import com.github.sparkzxl.oauth.administration.principal.application.service.attribute.AbstractExtendedAttributeHandler;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.UserAttributeRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.UserAttribute;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.attribute.ExtendedAttribute;

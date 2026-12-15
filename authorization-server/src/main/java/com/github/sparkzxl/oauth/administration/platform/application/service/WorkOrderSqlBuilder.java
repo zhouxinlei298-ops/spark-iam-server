@@ -2,7 +2,6 @@ package com.github.sparkzxl.oauth.administration.platform.application.service;
 
 import cn.hutool.core.text.StrFormatter;
 import cn.hutool.core.util.StrUtil;
-import com.google.common.collect.Lists;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;

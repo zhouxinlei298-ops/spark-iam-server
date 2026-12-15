@@ -13,7 +13,6 @@ import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.administration.shared.application.port.AuthenticatedUserContext;
 import com.github.sparkzxl.oauth.administration.shared.application.port.CurrentTenantProvider;
 import com.github.sparkzxl.oauth.administration.principal.application.model.SocialUserBindingVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.SocialSubjectEncryptionService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.SocialProviderConfigRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.SocialUserRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.SocialProviderConfig;

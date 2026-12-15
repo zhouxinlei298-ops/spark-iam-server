@@ -17,7 +17,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Orga
 import com.github.sparkzxl.oauth.administration.principal.application.model.OrganizationGroupSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.OrganizationGroupUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.OrganizationGroupVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.OrganizationGroupService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.OrganizationGroupRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.OrganizationRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Organization;

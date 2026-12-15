@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.administration.platform.application.service;
 
-import com.github.sparkzxl.iam.spring.boot.autoconfigure.sso.IamSsoProperties;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.config.ApolloDeploymentProperties;
 import org.springframework.stereotype.Service;
 

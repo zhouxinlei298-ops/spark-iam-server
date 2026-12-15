@@ -9,8 +9,6 @@ import com.github.sparkzxl.iam.bff.BffLogoutTransactionStore;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSessionStore;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.InMemoryBffLogoutTransactionStore;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.InMemoryBffSessionStore;
-import com.github.sparkzxl.oauth.bff.infrastructure.security.RedisBffSessionStore;
-
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;

@@ -1,10 +1,5 @@
 package com.github.sparkzxl.oauth.administration.principal.domain.repository.executor;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import org.apache.commons.collections4.CollectionUtils;
 import com.github.sparkzxl.oauth.administration.principal.application.model.RBACDTO;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.RBACData;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserVO;

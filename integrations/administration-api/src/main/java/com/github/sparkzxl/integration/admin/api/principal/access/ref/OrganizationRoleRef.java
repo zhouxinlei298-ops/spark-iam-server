@@ -6,7 +6,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import com.github.sparkzxl.integration.admin.api.principal.access.ref.RoleRef;
 
 /**
  * 组织角色结果。

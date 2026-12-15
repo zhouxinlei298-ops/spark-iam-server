@@ -17,7 +17,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Role
 import com.github.sparkzxl.oauth.administration.principal.application.model.RoleGroupSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.RoleGroupUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.RoleGroupVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.RoleGroupService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.RoleGroupRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.RoleRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Role;

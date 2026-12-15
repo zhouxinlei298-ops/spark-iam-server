@@ -19,7 +19,6 @@ import com.github.sparkzxl.oauth.administration.platform.application.model.Templ
 import com.github.sparkzxl.oauth.administration.platform.application.model.TemplateFieldSaveDTO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.TemplateFieldUpdateDTO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.TemplateFieldVO;
-import com.github.sparkzxl.oauth.administration.platform.application.service.TemplateFieldService;
 import com.github.sparkzxl.oauth.administration.platform.domain.repository.TemplateFieldRepository;
 import com.github.sparkzxl.oauth.administration.platform.domain.repository.TemplateRepository;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.Template;

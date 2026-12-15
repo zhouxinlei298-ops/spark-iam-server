@@ -3,7 +3,6 @@ package com.github.sparkzxl.oauth.administration.oauth.application.service;
 import com.github.sparkzxl.cache.redis.RedisOps;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import java.time.Instant;
-import java.util.Collections;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;

@@ -3,7 +3,6 @@ package com.github.sparkzxl.oauth.iam.authorization.infrastructure.password;
 import com.github.sparkzxl.iam.flow.binding.FlowResolver;
 import com.github.sparkzxl.iam.flow.binding.VersionedFlowLoader;
 import com.github.sparkzxl.iam.flow.source.FlowDefaultsProviderFactory;
-import com.github.sparkzxl.iam.server.client.RegisteredClientRepository;
 import com.github.sparkzxl.oauth.administration.shared.contract.flow.ClientFlowBindingQuery;
 import com.github.sparkzxl.oauth.administration.platform.application.service.FlowMetricsRecorder;
 import com.github.sparkzxl.oauth.administration.platform.application.service.FlowResolutionAuditRecorder;

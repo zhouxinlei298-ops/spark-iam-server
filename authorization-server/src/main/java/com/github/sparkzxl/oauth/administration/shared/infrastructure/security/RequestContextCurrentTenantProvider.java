@@ -1,7 +1,6 @@
 package com.github.sparkzxl.oauth.administration.shared.infrastructure.security;
 
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
-import com.github.sparkzxl.iam.core.context.OauthContext;
 import com.github.sparkzxl.iam.core.context.OauthContextHolder;
 import com.github.sparkzxl.oauth.administration.shared.application.port.CurrentTenantProvider;
 import org.springframework.stereotype.Component;

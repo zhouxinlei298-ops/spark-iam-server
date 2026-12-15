@@ -12,7 +12,6 @@ import com.github.sparkzxl.oauth.administration.platform.application.model.WorkO
 import com.github.sparkzxl.oauth.administration.platform.application.model.WorkOrderTemplateFieldSaveDTO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.WorkOrderTemplateFieldUpdateDTO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.WorkOrderTemplateFieldVO;
-import com.github.sparkzxl.oauth.administration.platform.application.service.WorkOrderTemplateFieldService;
 import com.github.sparkzxl.oauth.administration.platform.domain.repository.WorkOrderTemplateFieldRepository;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.WorkOrderTemplateField;
 import com.github.sparkzxl.oauth.sharedkernel.common.QueryLimiter;

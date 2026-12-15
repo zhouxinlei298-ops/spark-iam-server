@@ -1,14 +1,12 @@
 package com.github.sparkzxl.oauth.iam.authorization.infrastructure.security;
 
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
-import com.github.sparkzxl.iam.core.user.IdentityPrincipal;
 import com.github.sparkzxl.iam.server.user.UserDetailsService;
 import com.github.sparkzxl.iam.server.user.UserIdentityNotFoundException;
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.administration.shared.contract.identity.AuthenticatedIdentitySnapshot;
 import com.github.sparkzxl.oauth.administration.shared.contract.identity.IdentitySnapshotNotFoundException;
 import com.github.sparkzxl.oauth.administration.shared.contract.identity.UserIdentityQuery;
-import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.AuthenticatedIdentitySnapshotMapper;
 import com.github.sparkzxl.oauth.sharedkernel.identity.SubjectId;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;

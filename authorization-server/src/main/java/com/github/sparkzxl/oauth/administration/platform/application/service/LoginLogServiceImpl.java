@@ -28,7 +28,6 @@ import com.github.sparkzxl.oauth.administration.platform.application.model.Login
 import com.github.sparkzxl.oauth.administration.platform.application.model.LoginLogUpdateDTO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.LoginLogVO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.MyLoginLogVO;
-import com.github.sparkzxl.oauth.administration.platform.application.service.LoginLogService;
 import com.github.sparkzxl.oauth.administration.platform.domain.repository.LoginLogRepository;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.LoginLog;
 import com.github.sparkzxl.oauth.administration.shared.application.port.AuthenticatedUserContext;

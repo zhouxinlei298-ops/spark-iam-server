@@ -20,7 +20,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Posi
 import com.github.sparkzxl.oauth.administration.principal.application.model.PositionSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.PositionUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.PositionVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.PositionService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.OrganizationRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.PositionRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Organization;

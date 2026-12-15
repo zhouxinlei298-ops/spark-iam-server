@@ -2,7 +2,6 @@ package com.github.sparkzxl.oauth.administration.principal.interfaces.http;
 
 import java.util.Map;
 import java.util.Optional;
-import com.github.sparkzxl.oauth.administration.principal.interfaces.http.PublicAccountBrowserAccess;
 import javax.servlet.http.HttpServletRequest;
 import com.github.sparkzxl.oauth.administration.principal.application.model.PublicAccountProcessResult;
 import com.github.sparkzxl.oauth.administration.principal.application.service.PublicRegistrationApplicationService;

@@ -12,7 +12,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.User
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserAttributeSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserAttributeUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserAttributeVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.UserAttributeService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.UserAttributeRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.UserAttribute;
 import com.github.sparkzxl.oauth.sharedkernel.common.QueryLimiter;

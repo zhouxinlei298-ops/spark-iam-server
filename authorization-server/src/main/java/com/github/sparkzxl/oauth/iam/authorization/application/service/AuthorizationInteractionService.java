@@ -1,7 +1,6 @@
 package com.github.sparkzxl.oauth.iam.authorization.application.service;
 
 import com.github.sparkzxl.iam.core.response.IamResponse;
-import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationInteractionContext;
 import com.github.sparkzxl.oauth.iam.authorization.domain.model.AuthorizationInteractionResumeResult;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.AuthorizationInteractionDenyDTO;

@@ -10,5 +10,5 @@ public final class SmsParamConstant {
     /**
      * 验证码
      */
-    public final static String CODE = "code";
+    public static final String CODE = "code";
 }

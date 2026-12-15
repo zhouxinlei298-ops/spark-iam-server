@@ -1,9 +1,7 @@
 package com.github.sparkzxl.oauth.iam.authorization.infrastructure.config;
 
-import com.github.sparkzxl.iam.core.context.TenantId;
 import com.github.sparkzxl.iam.webauthn.WebAuthnPolicyResolver;
 import com.github.sparkzxl.iam.webauthn.WebAuthnRpConfiguration;
-import java.util.Optional;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.TenantPasskeyRpConfigurationQuery;
 import com.github.sparkzxl.oauth.iam.authorization.application.port.PasskeyRegistrationPolicy;
 import com.github.sparkzxl.oauth.iam.authorization.application.port.WebAuthnRelyingPartyPort;

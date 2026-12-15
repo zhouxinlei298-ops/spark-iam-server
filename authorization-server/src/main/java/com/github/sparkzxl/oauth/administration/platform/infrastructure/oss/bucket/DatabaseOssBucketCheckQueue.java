@@ -21,7 +21,6 @@ import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssSto
 import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssStorageDefinition;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageCheckTask;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssStorageCheckTaskMapper;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.bucket.OssStorageCheckStatementState;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;

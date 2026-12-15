@@ -10,7 +10,6 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.administration.platform.application.model.ProtectedFieldPurpose;
@@ -22,7 +21,6 @@ import com.github.sparkzxl.oauth.administration.principal.domain.repository.User
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.EnterpriseRepository;
 import com.github.sparkzxl.oauth.administration.platform.application.port.RevealCallerProvider;
 import com.github.sparkzxl.oauth.administration.platform.application.port.RevealCallerRegistry;
-import com.github.sparkzxl.oauth.administration.platform.application.service.ProtectionDescriptorRegistry;
 import com.github.sparkzxl.oauth.administration.platform.domain.model.ProtectionOwnerType;
 import com.github.sparkzxl.oauth.protection.application.port.ProtectedFieldRevealOperations;
 import com.github.sparkzxl.oauth.protection.application.model.ProtectedProjectionView;
@@ -31,7 +29,6 @@ import com.github.sparkzxl.oauth.protection.application.model.ProtectedRevealIte
 import com.github.sparkzxl.oauth.protection.application.model.ProtectedRevealRequest;
 import com.github.sparkzxl.oauth.administration.shared.application.port.CurrentTenantProvider;
 import com.github.sparkzxl.protection.sdk.descriptor.ProtectionDescriptor;
-import com.github.sparkzxl.protection.sdk.exception.DataProtectionClientException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 

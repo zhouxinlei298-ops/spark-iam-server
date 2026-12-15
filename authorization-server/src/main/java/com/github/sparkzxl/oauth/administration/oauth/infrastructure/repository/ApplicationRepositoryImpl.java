@@ -3,7 +3,6 @@ package com.github.sparkzxl.oauth.administration.oauth.infrastructure.repository
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.sparkzxl.cache.service.CacheService;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.core.entity.cache.CacheKey;
 import java.io.Serializable;
 import java.util.Collection;

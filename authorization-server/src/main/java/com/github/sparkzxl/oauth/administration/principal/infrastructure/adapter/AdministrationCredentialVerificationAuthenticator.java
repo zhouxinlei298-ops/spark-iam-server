@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.administration.principal.infrastructure.adapter;
 
-import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.server.authentication.CredentialVerificationAuthenticator;
 import com.github.sparkzxl.iam.server.authentication.CredentialVerificationRequest;
 import com.github.sparkzxl.iam.server.authentication.CredentialVerificationResult;

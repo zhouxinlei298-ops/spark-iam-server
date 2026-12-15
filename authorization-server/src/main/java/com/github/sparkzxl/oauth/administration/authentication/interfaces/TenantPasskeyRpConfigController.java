@@ -11,7 +11,6 @@ import com.github.sparkzxl.oauth.administration.authentication.application.model
 import com.github.sparkzxl.oauth.administration.authentication.application.model.TenantPasskeyRpConfigSaveCommand;
 import com.github.sparkzxl.oauth.administration.authentication.application.model.TenantPasskeyRpConfigVO;
 import com.github.sparkzxl.oauth.administration.authentication.application.service.TenantPasskeyRpConfigApplicationService;
-import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.TenantInfo;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;

@@ -4,16 +4,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.util.List;
 import com.github.sparkzxl.oauth.administration.principal.application.model.*;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.*;
-import com.github.sparkzxl.oauth.administration.principal.application.model.*;
-import com.github.sparkzxl.oauth.administration.principal.application.model.UserDetailInfo;
-import com.github.sparkzxl.oauth.administration.principal.application.model.UserPageVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserVO;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.User;
-import com.github.sparkzxl.oauth.administration.principal.application.model.*;
 import com.github.sparkzxl.oauth.administration.authentication.application.model.*;
-import com.github.sparkzxl.oauth.administration.oauth.application.model.*;
-import com.github.sparkzxl.oauth.administration.platform.application.model.*;
-import com.github.sparkzxl.oauth.administration.principal.application.model.*;
 
 /**
  * <p>
