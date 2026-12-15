@@ -189,6 +189,23 @@ infrastructure/oss/transfer/
 
 MinIO Java 客户端对 `uploadPart(InputStream)`/单对象 `putObject` 的 `PartReader` 会按分片大小在堆内缓冲（`ByteBufferStream[]`），**每连接峰值 ≈ 一片大小（≤ chunkSize）**；宿主接片链路自身为 64KB 固定缓冲拷贝（零落盘、零整片额外缓冲），RustFS（AWS SDK `RequestBody.fromInputStream`）为真流式。方案 §4.8「每连接 ~64KB、不随分片增长」在 MinIO 供应商客户端约束下应修正为「宿主侧 64KB + 供应商客户端一片缓冲」，容量基线按此回填（P4）。
 
+### 3.9 dev 发版后修复与回归（2026-12-14，已发版 2026-12-15）
+
+dev 发布后暴露的 3 类问题与最终修复口径：
+
+| 问题 | 根因 | 最终修复 |
+| --- | --- | --- |
+| 接片 `PUT /bff/.../part` 405 Not Allowed | 接片 URL 生成裸 `/bff/**`，绕过前端唯一的 `/api` 反代层，落入 nginx 静态 location | 后端按部署形态**写死 `/api/bff/**`**（`OssUploadRelayUrlBuilder`、`RelayOssTransferGateway`）；前端只保留 `location /api`（剥前缀 + 流式：`proxy_request_buffering off` / `proxy_buffering off` / 300s / body 200m），删除 `/bff` 入口与 vite `/bff` 代理；nginx 模板注释收敛为运维要点（含 2 条自检命令） |
+| merge 返回 fileUrl 是相对路径、且指向 `/attachments/download` | 中继访问地址用了相对路径与下载端点 | 新增访问语义端点 **`/attachments/access`**（inline + Range），下载仍 `/attachments/download`；**地址形态由传输方式决定**：中继访问地址由 `RelayOssTransferGateway` 按部署契约 `DeploymentContract.browserOrigin()` 拼**绝对 URL**（未配置时保持相对），直连仍为供应商签名直链；控制层不做统一改写 |
+| 已上传文件列表显示「未配置附件访问」，预览/下载禁用 | 组件库 FileTable 的 `resolveFileAccess` 扩展点宿主未接线 | spark-user-web 新增 `resolveChunkFileAccess`：预览走 `access-url` 短期地址，下载走登录态下载端点并**绝对化**（`about:blank` 新窗口无法解析相对地址）；注入 `ChunkUpload` 包装器与 EditForm `chunkUpload` 字段类型 |
+
+回归证据（dev 浏览器 + 真实 nginx 模板容器）：
+
+- nginx 容器：旧模板 `PUT /bff/.../part` → **405**；新模板 `/api/bff/session` → 401（后端响应）、`PUT /api/bff/.../part` → 401（非 405）；带登录 Cookie 全链路 init → 2×PUT 200 → merge 200 → 下载 200（7,845,366 字节）；
+- dev（Vite `/api` 代理）：接片 URL `/api/bff/admin/file_chunk/multipart/part?...`（相对）、merge `fileUrl=http://localhost:3000/api/bff/admin/platform/attachments/access?id=…&expires=…&sig=…`（绝对）、GET 200 image/png 字节一致（2,409,361）；
+- UI（企业管理 → 新建 → 营业执照文件）：上传 71.34 KB PNG →「已上传1个文件」→ 已上传文件列表**不再显示「未配置附件访问」**，预览在新窗口打开 access 地址（image/png 1512×757 渲染），下载触发保存 73,054 字节；`chunk-file-access.spec.ts` 4 例与 `vue-tsc` 通过；
+- 相关提交：spark-iam-server `3a485fb` → `ccb656d` → `a0ba493` → `529e7c2` → `1565233`；spark-user-web `cf47b0c`、`358d618`（另含 `0ecbdba` 回退）。
+
 ## 4. 本地环境说明
 
 - 本地演练使用 RustFS 1.0.7（配置「业务附件本地rustfs演练」，Endpoint `http://127.0.0.1:9000`，auto→relay）。

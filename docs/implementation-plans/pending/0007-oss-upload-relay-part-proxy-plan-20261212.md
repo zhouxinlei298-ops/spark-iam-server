@@ -443,3 +443,13 @@ P4 按实测回填基线，超预算再上「每主体/全局并发上限」。
 - 隔离 PostgreSQL 实跑 `0014` DDL 并校验注释；
 - 容量基线：并发上传数 → 服务器带宽/内存/连接数实测回填 §4.8，超预算再上并发限流。
 
+
+### 10.7 发版后修复（2026-12-14，dev 已发版 2026-12-15）
+
+| 问题 | 修复 | 提交 |
+| --- | --- | --- |
+| 接片 PUT 405（dev nginx） | 接片/访问地址写死 `/api/bff/**`；前端只保留 `location /api`（剥前缀 + 流式），删 `/bff` 入口与 vite `/bff` 代理；nginx 模板注释收敛为运维要点 | iam `3a485fb`、`cf47b0c` |
+| merge fileUrl 非可访问地址 | 访问地址改 `/attachments/access`（与 `/download` 分离）；中继策略按 `DeploymentContract.browserOrigin()` 拼绝对 URL（直连不动） | iam `ccb656d`、`a0ba493`、`529e7c2`、`1565233` |
+| 已上传文件列表「未配置附件访问」 | spark-user-web 接入 `resolveFileAccess`（预览 access-url、下载登录态端点并绝对化），注入 ChunkUpload 包装器与 EditForm `chunkUpload` 字段 | web `358d618` |
+
+回归证据见验证报告 §3.9；`*Oss*` 全量测试与 `vue-tsc` 通过，真实浏览器 UI 上传 → 列表 → 预览 → 下载闭环通过。
