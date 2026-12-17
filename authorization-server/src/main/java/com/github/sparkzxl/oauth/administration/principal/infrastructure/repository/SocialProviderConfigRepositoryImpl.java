@@ -33,4 +33,12 @@ public class SocialProviderConfigRepositoryImpl extends ServiceImpl<SocialProvid
     public List<SocialProviderConfig> listEnabledByTenantIdForProtocol(String tenantId) {
         return baseMapper.listEnabledByTenantIdForProtocol(tenantId);
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public long countByProviderIdAcrossTenants(Long providerId) {
+        return baseMapper.countByProviderIdAcrossTenants(providerId);
+    }
 }

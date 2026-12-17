@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import com.github.sparkzxl.core.support.BizException;
 import com.github.sparkzxl.oauth.iam.authorization.application.exception.PasskeyConfigurationException;
 import com.github.sparkzxl.oauth.iam.authorization.application.port.CurrentSubjectProvider;
 import com.github.sparkzxl.oauth.iam.authorization.application.port.WebAuthnRelyingPartyPort;
@@ -244,8 +245,10 @@ class PasskeyManagementServiceTest {
         when(verificationCredentialRepository.findActive("tenant-a", 42L, VerificationMethod.SMS_OTP.value()))
                 .thenReturn(Optional.empty());
 
-        assertThatIllegalStateException().isThrownBy(() -> service().revoke(7L))
-                .withMessage("A recovery method is required before removing the last Passkey");
+        assertThatThrownBy(() -> service().revoke(7L))
+                .isInstanceOf(BizException.class)
+                .hasFieldOrPropertyWithValue("errorCode", "IAM_PASSKEY_LAST_RECOVERY_METHOD_REQUIRED")
+                .hasMessage("这是最后一个 Passkey，请先绑定 TOTP 或生成恢复码后再撤销");
 
         verifyNoInteractions(lifecycleStore);
     }

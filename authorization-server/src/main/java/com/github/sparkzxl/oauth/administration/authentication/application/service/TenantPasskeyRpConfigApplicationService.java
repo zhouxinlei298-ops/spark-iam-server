@@ -206,7 +206,40 @@ public class TenantPasskeyRpConfigApplicationService {
                 .setVersion(config == null ? null : config.getVersion())
                 .setRpIdLocked(rpIdLocked)
                 .setAllowedRpIds(allowedRpIds(config))
-                .setAllowedOrigins(config == null ? Collections.emptyList() : splitOrigins(config.getOrigins()));
+                .setAllowedOrigins(allowedOrigins(config));
+    }
+
+    /**
+     * origin 候选派生：已保存值优先（去重），再从部署可信域（交互页前端登记表 origin）派生去重候选。
+     *
+     * <p>新租户配置行 origins 为空，若只回显已保存值将无可选项、无法在界面启用；
+     * 与 {@link #allowedRpIds} 同口径从登记表派生，界面仍只允许从候选选择、不允许自由输入。
+     * 登记表读取失败仅告警并回落已保存值，不阻断配置页，也不抛 500。</p>
+     *
+     * @param config 当前配置行；可为空
+     * @return 去重后的 origin 候选列表
+     */
+    private List<String> allowedOrigins(TenantPasskeyConfig config) {
+        List<String> candidates = new ArrayList<>();
+        if (config != null) {
+            for (String origin : splitOrigins(config.getOrigins())) {
+                if (!candidates.contains(origin)) {
+                    candidates.add(origin);
+                }
+            }
+        }
+        try {
+            for (InteractionFrontendVO frontend : interactionFrontendApplicationService.registry()) {
+                String origin = frontend.getOrigin() == null ? null : frontend.getOrigin().toString();
+                if (StringUtils.isBlank(origin) || candidates.contains(origin)) {
+                    continue;
+                }
+                candidates.add(origin);
+            }
+        } catch (Exception e) {
+            log.warn("origin 候选从交互页前端登记表派生失败，回落仅返回已保存值", e);
+        }
+        return Collections.unmodifiableList(candidates);
     }
 
     /**

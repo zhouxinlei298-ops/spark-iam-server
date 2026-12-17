@@ -12,6 +12,7 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Soci
 import com.github.sparkzxl.oauth.administration.principal.application.model.SocialProviderSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.SocialProviderUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.SocialProviderVO;
+import com.github.sparkzxl.oauth.administration.principal.domain.repository.SocialProviderConfigRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.SocialProviderRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.SocialProvider;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.JustAuthSourceAllowlist;
@@ -35,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SocialProviderServiceImpl implements SocialProviderService {
 
     private final SocialProviderRepository socialProviderRepository;
+    private final SocialProviderConfigRepository socialProviderConfigRepository;
     private final JustAuthSourceAllowlist justAuthSourceAllowlist;
 
     private static final String ADAPTER_TYPE_JUSTAUTH = "justauth";
@@ -356,6 +358,11 @@ public class SocialProviderServiceImpl implements SocialProviderService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
+        ArgumentAssert.notNull(id, "ID不能为空");
+        // 引用保护按全局（跨租户）统计：停用配置同样构成引用，任何租户的接入都不允许直接删除供应商。
+        long references = socialProviderConfigRepository.countByProviderIdAcrossTenants(id);
+        ArgumentAssert.isTrue(references == 0,
+                "该供应商已被租户社交登录配置引用，请先解除接入或停用相关配置后再删除");
         return socialProviderRepository.removeById(id);
     }
 
