@@ -34,6 +34,8 @@
 
 合并说明：安全整改分支已使用 0009（console resource 绑定）与 0010（清点/批量绑定模板），因此租户唯一索引迁移顺延为 0011。若目标库已执行 master 原 0009 租户唯一索引脚本，需核对同一索引结构并登记迁移映射，不因重编号重复修改结构；各脚本仍遵循各自人工执行门禁。
 
+`0015-existing-application-security-policy-backfill.sql`（MySQL 与 PostgreSQL 同语义）为问题 #18 的存量数据止血：为 platform-iam 的 4 个存量应用（省统一登录-H5 AP20261016102、三方测试2 AP20261023101、测试应用 AP20261107101、Apollo IAM 专用内省 apollo-iam-introspection）幂等回填默认防护策略（5/5/900/900），`ip_allowlist`/`ip_blocklist` 留空，不抄任何环境维护的测试 CIDR。脚本只新增回填 ID 段 2026121701–2026121704 四行、不改既有行；执行前后各输出计数与行明细，重复执行零新增。新建应用路径已由应用创建默认值修复，本脚本只覆盖存量；生产执行另行按发布单审批。
+
 ## 手工脚本附页（manualScripts）
 
 `sys_platform_flow-clean-dml.sql`（仅 MySQL）是停服维护窗口的平台 Flow 基线重置脚本：清空 `sys_platform_flow_*` 系列表后仅回填 5 个平台默认 Flow 的已发布版本，与 `FlowContentHashTool` 的维护窗口流程配套使用。它不是编号迁移步骤，登记在 execution-manifest.json 的 `manualScripts` 附页中；执行前必须备份并核对默认定义与内容摘要，不得自动执行、不得在业务时段运行。PostgreSQL 无对应维护场景，不提供该方言版本。
