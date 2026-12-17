@@ -49,7 +49,8 @@ class TenantFlowAdministrationSecurityAuditTest {
         FlowPublicationSecurityAuditPublisher auditPublisher = mock(FlowPublicationSecurityAuditPublisher.class);
         TenantFlowSelection selection = customSelection();
         when(selectionRepository.getOne(any())).thenReturn(selection);
-        when(selectionRepository.saveOrUpdate(selection)).thenReturn(true);
+        // updateSelection 已改为显式 UpdateWrapper（含把 custom_flow_key 置 null），持久化出口是 update(any())。
+        when(selectionRepository.update(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class))).thenReturn(true);
         when(definitionRepository.getOne(any())).thenReturn(previousPublished());
 
         TenantFlowAdministrationService service = service(definitionRepository, selectionRepository, auditPublisher);
@@ -87,7 +88,7 @@ class TenantFlowAdministrationSecurityAuditTest {
         FlowPublicationSecurityAuditPublisher auditPublisher = mock(FlowPublicationSecurityAuditPublisher.class);
         TenantFlowSelection selection = customSelection();
         when(selectionRepository.getOne(any())).thenReturn(selection);
-        when(selectionRepository.saveOrUpdate(selection)).thenReturn(false);
+        when(selectionRepository.update(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class))).thenReturn(false);
         when(definitionRepository.getOne(any())).thenReturn(previousPublished());
 
         TenantFlowAdministrationService service = service(definitionRepository, selectionRepository, auditPublisher);

@@ -39,4 +39,15 @@ public interface SocialProviderConfigMapper extends BaseMapper<SocialProviderCon
     @Select("SELECT * FROM sys_social_provider_config WHERE tenant_id = #{tenantId} "
             + "AND status = 1 AND secret_state = 'READY' ORDER BY display_order ASC")
     List<SocialProviderConfig> listEnabledByTenantIdForProtocol(@Param("tenantId") String tenantId);
+
+    /**
+     * 跨租户统计供应商被租户配置引用的行数；供应商目录删除保护需要全局计数，
+     * 停用（status=0）配置同样构成引用，不能只统计启用行，也不能被当前租户隐式条件过滤。
+     *
+     * @param providerId 供应商ID
+     * @return 引用数
+     */
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("SELECT COUNT(*) FROM sys_social_provider_config WHERE provider_id = #{providerId}")
+    long countByProviderIdAcrossTenants(@Param("providerId") Long providerId);
 }

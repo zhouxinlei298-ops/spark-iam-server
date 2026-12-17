@@ -4,6 +4,7 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Soci
 import com.github.sparkzxl.oauth.administration.principal.application.model.SocialProviderUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.service.SocialProviderServiceImpl;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.SocialProviderRepository;
+import com.github.sparkzxl.oauth.administration.principal.domain.repository.SocialProviderConfigRepository;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.JustAuthSourceAllowlist;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,13 +30,15 @@ class SocialProviderServiceImplAdapterValidationTest {
     @Mock
     private SocialProviderRepository socialProviderRepository;
     @Mock
+    private SocialProviderConfigRepository socialProviderConfigRepository;
+    @Mock
     private JustAuthSourceAllowlist justAuthSourceAllowlist;
 
     private SocialProviderServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new SocialProviderServiceImpl(socialProviderRepository, justAuthSourceAllowlist);
+        service = new SocialProviderServiceImpl(socialProviderRepository, socialProviderConfigRepository, justAuthSourceAllowlist);
     }
 
     @Test
@@ -78,5 +81,22 @@ class SocialProviderServiceImplAdapterValidationTest {
         assertThrows(RuntimeException.class, () -> service.updateById(dto));
         verify(socialProviderRepository, never()).update(org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void deleteRejectsWhenReferencedByTenantConfig() {
+        when(socialProviderConfigRepository.countByProviderIdAcrossTenants(1L)).thenReturn(2L);
+
+        assertThrows(RuntimeException.class, () -> service.deleteById(1L));
+        verify(socialProviderRepository, never()).removeById(1L);
+    }
+
+    @Test
+    void deleteSucceedsWhenNoTenantConfigReference() {
+        when(socialProviderConfigRepository.countByProviderIdAcrossTenants(2L)).thenReturn(0L);
+        when(socialProviderRepository.removeById(2L)).thenReturn(true);
+
+        assertTrue(service.deleteById(2L));
+        verify(socialProviderRepository).removeById(2L);
     }
 }

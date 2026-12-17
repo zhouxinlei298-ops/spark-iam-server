@@ -2,6 +2,7 @@ package com.github.sparkzxl.oauth.administration.authentication.application.serv
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.iam.flow.graph.FlowOutcome;
@@ -846,15 +847,28 @@ public class TenantFlowAdministrationService {
             return true;
         }
         if (sel == null) {
-            sel = new TenantFlowSelection()
+            TenantFlowSelection created = new TenantFlowSelection()
                     .setTenantId(tenantId)
                     .setFlowType(flowType)
                     .setLockVersion(0);
+            created.setSelectionMode(mode)
+                    .setCustomFlowKey(customFlowKey)
+                    .setChangedAt(LocalDateTime.now());
+            return selectionRepository.save(created);
         }
+        // 显式 UPDATE（含把 custom_flow_key 置 null）：实体更新默认忽略 null 字段，
+        // 恢复默认时残留的 custom_flow_key 会让 selections 接口与「生效 Key」列继续显示旧自定义流程。
+        // 用字符串列名 UpdateWrapper：lambda 缓存在纯单测环境不可用，列清单与 tenant_flow_selection 表结构一致。
+        boolean updated = selectionRepository.update(new UpdateWrapper<TenantFlowSelection>()
+                .eq("tenant_id", tenantId)
+                .eq("flow_type", flowType)
+                .set("selection_mode", mode)
+                .set("custom_flow_key", customFlowKey)
+                .set("changed_at", LocalDateTime.now()));
         sel.setSelectionMode(mode)
                 .setCustomFlowKey(customFlowKey)
                 .setChangedAt(LocalDateTime.now());
-        return selectionRepository.saveOrUpdate(sel);
+        return updated;
     }
 
     private boolean selectionNeedsChange(TenantFlowSelection selection, String mode, String customFlowKey) {

@@ -4,7 +4,7 @@
     <sql id="StorageConfigColumns">
         id,client_id,name,purpose,client_type,endpoint,region,domain,bucket_name,object_prefix,
         secret_ref,revision,location_revision,write_enabled,read_enabled,retired,version,
-        created_at,created_by,updated_at,updated_by,file_format
+        created_at,created_by,updated_at,updated_by,file_format,upload_transfer
     </sql>
     <select id="findManagementPage" resultType="com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageConfig">
         SELECT <include refid="StorageConfigColumns"/>
