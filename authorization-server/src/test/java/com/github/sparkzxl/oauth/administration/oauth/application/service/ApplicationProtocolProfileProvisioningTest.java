@@ -5,6 +5,7 @@ import com.github.sparkzxl.oauth.administration.oauth.application.model.Applicat
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.*;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.Application;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClient;
+import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationSecurityPolicy;
 import com.github.sparkzxl.oauth.administration.oauth.application.service.ApplicationClientFlowProvisioner;
 import com.github.sparkzxl.oauth.administration.shared.application.port.CurrentTenantProvider;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.AppTypeEnum;
@@ -39,6 +40,7 @@ class ApplicationProtocolProfileProvisioningTest {
     @Mock private ApplicationResourceRepository applicationResourceRepository;
     @Mock private ApplicationClientScopeRepository applicationClientScopeRepository;
     @Mock private ApplicationScopeUserRepository applicationScopeUserRepository;
+    @Mock private ApplicationSecurityPolicyRepository applicationSecurityPolicyRepository;
     @Mock private ApplicationProvisioningPolicy applicationProvisioningPolicy;
     @Mock private ApplicationClientFlowProvisioner tenantAuthenticationFlowProvisioner;
     @Mock private ApplicationClientAdmissionValidator applicationClientAdmissionValidator;
@@ -64,6 +66,24 @@ class ApplicationProtocolProfileProvisioningTest {
         verify(applicationProtocolProfileRepository).createDefault(GENERATED_APP_ID, "platform-iam", 7L);
         verify(applicationRepository).save(argThat(application -> "platform-iam".equals(application.getTenantId())));
         verify(applicationClientRepository).save(any());
+    }
+
+    @Test
+    void newApplicationGetsDefaultSecurityPolicyInSameTransaction() {
+        prepare();
+        assertThat(service.save(new ApplicationSaveDTO().setAppType(AppTypeEnum.SERVER.getCode())
+                .setRequestKey(REQUEST_KEY))).isTrue();
+
+        org.mockito.ArgumentCaptor<ApplicationSecurityPolicy> captor =
+                org.mockito.ArgumentCaptor.forClass(ApplicationSecurityPolicy.class);
+        verify(applicationSecurityPolicyRepository).save(captor.capture());
+        ApplicationSecurityPolicy policy = captor.getValue();
+        assertThat(policy.getAppId()).isEqualTo(GENERATED_APP_ID);
+        assertThat(policy.getTenantId()).isEqualTo("platform-iam");
+        assertThat(policy.getClientAuthMaxAttempts()).isEqualTo(5);
+        assertThat(policy.getCredentialAuthMaxAttempts()).isEqualTo(5);
+        assertThat(policy.getAttemptWindowSeconds()).isEqualTo(900);
+        assertThat(policy.getLockDurationSeconds()).isEqualTo(900);
     }
 
     @Test

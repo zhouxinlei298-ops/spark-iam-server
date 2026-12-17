@@ -8,6 +8,7 @@ import com.github.sparkzxl.iam.flow.FlowResult;
 import com.github.sparkzxl.iam.social.flow.SocialLoginFlow;
 import com.github.sparkzxl.iam.social.flow.SocialProtocolCompletion;
 import com.github.sparkzxl.iam.spring.boot.autoconfigure.IamFeatureEnabled;
+import com.github.sparkzxl.oauth.administration.shared.contract.application.ApplicationLoginRestrictionQuery;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.AuthenticationEvidenceFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -30,14 +31,18 @@ import org.springframework.stereotype.Component;
 public final class ApolloSocialAuthenticationMethodHandler implements SocialAuthenticationMethodHandler {
 
     private final ObjectProvider<SocialLoginFlow> socialLoginFlowProvider;
+    private final ApplicationLoginRestrictionQuery loginRestrictionQuery;
 
     /**
      * ApolloSocialAuthenticationMethodHandler构造器。
      *
      * @param socialLoginFlowProvider 社交登录流程提供方参数
+     * @param loginRestrictionQuery 应用登录准入查询
      */
-    public ApolloSocialAuthenticationMethodHandler(ObjectProvider<SocialLoginFlow> socialLoginFlowProvider) {
+    public ApolloSocialAuthenticationMethodHandler(ObjectProvider<SocialLoginFlow> socialLoginFlowProvider,
+                                                   ApplicationLoginRestrictionQuery loginRestrictionQuery) {
         this.socialLoginFlowProvider = socialLoginFlowProvider;
+        this.loginRestrictionQuery = loginRestrictionQuery;
     }
 
     /**
@@ -76,6 +81,7 @@ public final class ApolloSocialAuthenticationMethodHandler implements SocialAuth
                     "social authentication did not establish identity");
         }
         AuthenticatedIdentity identity = ((FlowResult.Completed) result).identity();
+        ApplicationLoginRestrictionGuard.requireAllowed(loginRestrictionQuery, request, identity);
         return new AuthenticationResult(identity, AuthenticationEvidenceFactory.social(
                 identity, request.tenantId(), request.clientId(), request.now()));
     }

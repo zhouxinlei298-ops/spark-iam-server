@@ -2,6 +2,7 @@ package com.github.sparkzxl.oauth.administration.shared.infrastructure.security;
 
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.support.LoginExpireException;
+import com.github.sparkzxl.iam.core.context.OauthContextHolder;
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.administration.shared.application.port.AuthenticatedUserContext;
 import org.springframework.stereotype.Component;
@@ -79,6 +80,17 @@ public class RequestContextAuthenticatedUserContext implements AuthenticatedUser
             throw new LoginExpireException("登录租户上下文缺失，请重新登录");
         }
         return tenantId;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String currentUserType() {
+        return OauthContextHolder.current()
+                .map(context -> context.attribute("userType"))
+                .map(String::valueOf)
+                .orElse(null);
     }
 
     /**

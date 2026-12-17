@@ -288,6 +288,17 @@ public class AreaServiceImpl implements AreaService {
     public boolean save(AreaSaveDTO areaSaveDto) {
         saveCheck(areaSaveDto);
         Area area = convertAreaSaveModel(areaSaveDto);
+        // 管理端只维护自定义区划：排序/过期/自定义标记在手工新建时给出确定默认值，
+        // 避免列级 NOT NULL 无默认值时由数据库报错，同时让新建区划具备可删除的自定义语义。
+        if (area.getSort() == null) {
+            area.setSort(0);
+        }
+        if (area.getIsCustom() == null) {
+            area.setIsCustom(1);
+        }
+        if (area.getIsExpire() == null) {
+            area.setIsExpire(0);
+        }
         return areaRepository.save(area);
     }
 
@@ -299,7 +310,11 @@ public class AreaServiceImpl implements AreaService {
      * @since 2022-12-06
      */
     private void saveCheck(AreaSaveDTO areaSaveDto) {
-
+        ArgumentAssert.notNull(areaSaveDto, "地区信息不能为空");
+        ArgumentAssert.notBlank(areaSaveDto.getPid(), "上级行政区划编码不能为空");
+        ArgumentAssert.notBlank(areaSaveDto.getValue(), "行政区划编码不能为空");
+        ArgumentAssert.notBlank(areaSaveDto.getLabel(), "行政区划名称不能为空");
+        ArgumentAssert.notNull(areaSaveDto.getLevel(), "行政区划级别不能为空");
     }
 
     /**

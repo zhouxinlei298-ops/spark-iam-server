@@ -10,6 +10,7 @@ import com.github.sparkzxl.iam.server.client.RegisteredClient;
 import com.github.sparkzxl.iam.server.client.RegisteredClientRepository;
 import com.github.sparkzxl.iam.server.error.AuthorizationServerException;
 import java.util.Objects;
+import com.github.sparkzxl.oauth.administration.shared.contract.application.ApplicationLoginRestrictionQuery;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.AuthenticationEvidenceFactory;
 import org.jspecify.annotations.NonNull;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -29,18 +30,23 @@ import org.springframework.stereotype.Component;
 public class ApolloPasswordAuthenticationMethodHandler implements PasswordAuthenticationMethodHandler {
     private final CredentialVerificationAuthenticator authenticator;
     private final RegisteredClientRepository clientRepository;
+    private final ApplicationLoginRestrictionQuery loginRestrictionQuery;
 
     /**
      * 创建密码认证处理器。
      *
      * @param authenticator    Apollo 凭据认证器
      * @param clientRepository 注册客户端仓储
+     * @param loginRestrictionQuery 应用登录准入查询
      * @throws IllegalArgumentException 依赖为空时抛出
      */
     public ApolloPasswordAuthenticationMethodHandler(CredentialVerificationAuthenticator authenticator,
-                                                     RegisteredClientRepository clientRepository) {
+                                                     RegisteredClientRepository clientRepository,
+                                                     ApplicationLoginRestrictionQuery loginRestrictionQuery) {
         this.authenticator = Objects.requireNonNull(authenticator, "authenticator must not be null");
         this.clientRepository = Objects.requireNonNull(clientRepository, "clientRepository must not be null");
+        this.loginRestrictionQuery = Objects.requireNonNull(loginRestrictionQuery,
+                "loginRestrictionQuery must not be null");
     }
 
     /**
@@ -67,6 +73,7 @@ public class ApolloPasswordAuthenticationMethodHandler implements PasswordAuthen
                     || result.identity().principal() == null) {
                 throw credentialFailure(result);
             }
+            ApplicationLoginRestrictionGuard.requireAllowed(loginRestrictionQuery, request, result.identity());
             return new AuthenticationResult(result.identity(), AuthenticationEvidenceFactory.password(
                     result.identity(), request.tenantId(), request.clientId(), request.now()));
         } finally {

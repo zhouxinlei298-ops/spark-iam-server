@@ -1,6 +1,8 @@
 package com.github.sparkzxl.oauth.administration.oauth.application.service;
 
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.iam.core.context.OauthContext;
+import com.github.sparkzxl.iam.core.context.OauthContextHolder;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationClientScopeRepository;
@@ -10,6 +12,7 @@ import com.github.sparkzxl.oauth.administration.oauth.application.model.OauthSco
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.OauthScopeRepository;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.OauthScope;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
+import com.github.sparkzxl.oauth.administration.shared.infrastructure.security.RequestContextAuthenticatedUserContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -42,18 +46,33 @@ class OauthScopeServiceImplTest {
     @BeforeEach
     void setUp() {
         RequestLocalContextHolder.remove();
+        OauthContextHolder.clear();
         service = new OauthScopeServiceImpl(oauthScopeRepository, applicationClientScopeRepository,
-                new RequestContextCurrentTenantProvider());
+                new RequestContextCurrentTenantProvider(), new RequestContextAuthenticatedUserContext());
     }
 
     @AfterEach
     void clearContext() {
         RequestLocalContextHolder.remove();
+        OauthContextHolder.clear();
+    }
+
+    private void bindPlatformAdmin(String userType, String actorTenantId, String workTenantId) {
+        RequestLocalContextHolder.setTenantId(workTenantId);
+        OauthContext context = OauthContext.of(OauthContext.Source.ADMIN_BEARER);
+        if (userType != null) {
+            context = context.withAttribute("userType", userType);
+        }
+        if (actorTenantId != null) {
+            context = context.withAttribute("actorTenantId", actorTenantId);
+        }
+        OauthContextHolder.bindDirect(context);
     }
 
     @Test
     void lockedScopeCannotBeUpdatedOrDeleted() {
-        // 平台管理员上下文（无租户），因此写防护通过
+        // 平台管理员：身份租户 master + userType=master；工作租户即使已切换也不影响身份判定。
+        bindPlatformAdmin("master", "master", "tenant-work");
         when(oauthScopeRepository.getById(1L)).thenReturn(new OauthScope()
                 .setId(1L).setScopeCode("openid").setIsSystemLocked(Boolean.TRUE));
 
@@ -65,7 +84,7 @@ class OauthScopeServiceImplTest {
 
     @Test
     void tenantAdminCannotWriteScopes() {
-        RequestLocalContextHolder.setTenantId("tenant-a");
+        bindPlatformAdmin("master", "tenant-a", "tenant-a");
 
         assertThrows(RuntimeException.class,
                 () -> service.save(new OauthScopeSaveDTO().setScopeCode("custom").setScopeName("custom")));
@@ -74,6 +93,28 @@ class OauthScopeServiceImplTest {
 
         verify(oauthScopeRepository, never()).save(any(OauthScope.class));
         verify(oauthScopeRepository, never()).removeById(1L);
+    }
+
+    @Test
+    void masterActorWithSwitchedWorkTenantCanCreateScope() {
+        bindPlatformAdmin("master", "master", "tenant-work");
+        when(oauthScopeRepository.save(any(OauthScope.class))).thenReturn(true);
+
+        assertTrue(service.save(new OauthScopeSaveDTO().setScopeCode("t1walk.read")
+                .setScopeName("T1走查只读").setScopeType("CUSTOM")));
+
+        verify(oauthScopeRepository).save(any(OauthScope.class));
+    }
+
+    @Test
+    void nonMasterUserTypeCannotWriteScopesEvenInMasterTenant() {
+        bindPlatformAdmin("system", "master", "master");
+
+        assertThrows(RuntimeException.class,
+                () -> service.save(new OauthScopeSaveDTO().setScopeCode("custom").setScopeName("custom")
+                        .setScopeType("CUSTOM")));
+
+        verify(oauthScopeRepository, never()).save(any(OauthScope.class));
     }
 
     @Test

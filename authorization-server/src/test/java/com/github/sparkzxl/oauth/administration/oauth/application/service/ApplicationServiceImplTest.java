@@ -13,6 +13,7 @@ import com.github.sparkzxl.oauth.administration.oauth.domain.repository.Applicat
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationProtocolProfileRepository;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationRepository;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationResourceRepository;
+import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationSecurityPolicyRepository;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationScopeUserRepository;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.Application;
 import com.github.sparkzxl.oauth.administration.shared.application.port.CurrentTenantProvider;
@@ -70,6 +71,8 @@ class ApplicationServiceImplTest {
     private CurrentTenantProvider currentTenantProvider;
     @Mock
     private ApplicationClientSecretMirrorService secretMirrorService;
+    @Mock
+    private ApplicationSecurityPolicyRepository applicationSecurityPolicyRepository;
 
     private ApplicationServiceImpl service;
 
@@ -79,7 +82,8 @@ class ApplicationServiceImplTest {
                 applicationClientRepository, applicationClientSecretRepository, applicationMfaRepository,
                 applicationResourceRepository, applicationClientScopeRepository, applicationClientPolicyRepository,
                 applicationScopeUserRepository, applicationProvisioningPolicy, tenantAuthenticationFlowProvisioner,
-                applicationClientAdmissionValidator, currentTenantProvider, secretMirrorService);
+                applicationClientAdmissionValidator, currentTenantProvider, secretMirrorService,
+                applicationSecurityPolicyRepository);
     }
 
     @Test

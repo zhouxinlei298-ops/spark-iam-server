@@ -25,6 +25,7 @@ import com.github.sparkzxl.oauth.iam.authorization.application.port.WebAuthnRely
 import com.github.sparkzxl.oauth.iam.authorization.domain.repository.PasskeyCredentialRepository;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.mapper.WebAuthnChallengeMapper;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.ApolloUserDetailsService;
+import com.github.sparkzxl.oauth.administration.shared.contract.application.ApplicationLoginRestrictionQuery;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -66,6 +67,8 @@ class ApolloPasskeyAuthenticationMethodHandlerTest {
     private WebAuthnChallengeMapper challengeMapper;
     @Mock
     private ApolloUserDetailsService userDetailsService;
+    @Mock
+    private ApplicationLoginRestrictionQuery loginRestrictionQuery;
 
     private ApolloPasskeyAuthenticationMethodHandler handler;
     private WebAuthnRelyingPartyPort relyingPartyPort;
@@ -79,7 +82,8 @@ class ApolloPasskeyAuthenticationMethodHandlerTest {
                 relyingPartyPort,
                 userDetailsService,
                 credentialStore,
-                challengeStore);
+                challengeStore,
+                loginRestrictionQuery);
         // 挑战在存储中不存在：断言必然失败，用于验证归因翻译路径。
         lenient().when(challengeStore.claimForVerification(any(WebAuthnChallengeClaim.class)))
                 .thenReturn(Optional.empty());
@@ -118,7 +122,7 @@ class ApolloPasskeyAuthenticationMethodHandlerTest {
                 (tenant, client, operation) -> WebAuthnPolicy.builder().build(),
                 IamObservabilityEventListener.NO_OP, IamMetricsRecorder.NO_OP);
         handler = new ApolloPasskeyAuthenticationMethodHandler(service, relyingPartyPort, userDetailsService,
-                credentialStore, realChallenges);
+                credentialStore, realChallenges, loginRestrictionQuery);
         WebAuthnRpConfiguration rp = relyingPartyPort.resolve(TenantId.of(TENANT), CLIENT).get();
         for (boolean inactive : new boolean[]{false, true}) {
             byte[] id = java.util.Base64.getUrlDecoder().decode(CREDENTIAL_ID);
