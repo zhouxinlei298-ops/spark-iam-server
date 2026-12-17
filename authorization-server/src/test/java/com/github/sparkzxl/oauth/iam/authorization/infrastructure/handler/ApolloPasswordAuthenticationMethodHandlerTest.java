@@ -6,12 +6,16 @@ import com.github.sparkzxl.iam.authentication.AuthenticationRequest;
 import com.github.sparkzxl.iam.authentication.PasswordAuthenticationProof;
 import com.github.sparkzxl.iam.core.exception.IamException;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
+import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
+import com.github.sparkzxl.iam.core.user.IdentityPrincipal;
 import com.github.sparkzxl.iam.server.authentication.CredentialVerificationAuthenticator;
 import com.github.sparkzxl.iam.server.authentication.CredentialVerificationResult;
 import com.github.sparkzxl.iam.server.client.RegisteredClient;
 import com.github.sparkzxl.iam.server.client.RegisteredClientRepository;
 import com.github.sparkzxl.iam.server.error.AuthorizationServerException;
 import java.time.Instant;
+import java.util.Collections;
+import com.github.sparkzxl.oauth.administration.shared.contract.application.ApplicationLoginRestrictionQuery;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -35,12 +40,15 @@ class ApolloPasswordAuthenticationMethodHandlerTest {
     private CredentialVerificationAuthenticator authenticator;
     @Mock
     private RegisteredClientRepository clientRepository;
+    @Mock
+    private ApplicationLoginRestrictionQuery loginRestrictionQuery;
 
     private ApolloPasswordAuthenticationMethodHandler handler;
 
     @BeforeEach
     void setUp() {
-        handler = new ApolloPasswordAuthenticationMethodHandler(authenticator, clientRepository);
+        handler = new ApolloPasswordAuthenticationMethodHandler(authenticator, clientRepository,
+                loginRestrictionQuery);
         lenient().when(clientRepository.findByClientId("master"))
                 .thenReturn(RegisteredClient.builder("master").build());
     }
@@ -106,6 +114,32 @@ class ApolloPasswordAuthenticationMethodHandlerTest {
         IamException failure = assertThrows(IamException.class, () -> handler.authenticate(request));
 
         assertEquals(OAuth2ErrorCodes.INVALID_REQUEST, failure.code());
+    }
+
+    @Test
+    void restrictedLoginIsDeniedAfterPasswordProofSucceeds() {
+        when(authenticator.authenticate(any())).thenReturn(
+                CredentialVerificationResult.authenticated(identity()));
+        when(loginRestrictionQuery.isLoginAllowed("tenant-a", "master", "alice")).thenReturn(false);
+
+        IamException failure = assertThrows(IamException.class, () -> handler.authenticate(request()));
+
+        assertEquals(OAuth2ErrorCodes.ACCESS_DENIED, failure.code());
+        verify(loginRestrictionQuery).isLoginAllowed("tenant-a", "master", "alice");
+    }
+
+    @Test
+    void allowedUserCompletesPasswordAuthentication() {
+        when(authenticator.authenticate(any())).thenReturn(
+                CredentialVerificationResult.authenticated(identity()));
+        when(loginRestrictionQuery.isLoginAllowed("tenant-a", "master", "alice")).thenReturn(true);
+
+        assertEquals("alice", handler.authenticate(request()).identity().principal().username());
+    }
+
+    private AuthenticatedIdentity identity() {
+        return new AuthenticatedIdentity(new IdentityPrincipal("42", "alice", "Alice", null, "tenant-a",
+                Collections.emptyMap()), Collections.emptySet(), Instant.now(), Collections.emptyMap());
     }
 
     private AuthenticationRequest request() {

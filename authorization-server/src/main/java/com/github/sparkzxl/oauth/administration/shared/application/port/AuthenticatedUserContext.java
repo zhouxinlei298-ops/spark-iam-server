@@ -54,6 +54,16 @@ public interface AuthenticatedUserContext {
     String requiredTenantId();
 
     /**
+     * 读取当前登录用户类型。
+     *
+     * <p>来自受信管理面上下文（{@code userType} 声明）；缺失时返回 {@code null}，
+     * 需要判定平台管理员的调用方须按 fail-closed 处理。</p>
+     *
+     * @return 当前登录用户类型；上下文未提供时为 {@code null}
+     */
+    String currentUserType();
+
+    /**
      * 读取审计展示用的操作人名称；缺失时返回空串，由审计字段自身决定是否可空。
      *
      * @return 当前登录名称，未设置时为空串

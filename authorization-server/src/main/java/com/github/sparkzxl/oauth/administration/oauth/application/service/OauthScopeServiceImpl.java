@@ -16,7 +16,9 @@ import com.github.sparkzxl.oauth.administration.oauth.application.model.OauthSco
 import com.github.sparkzxl.oauth.administration.oauth.application.model.OauthScopeVO;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.OauthScopeRepository;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.OauthScope;
+import com.github.sparkzxl.oauth.administration.shared.application.port.AuthenticatedUserContext;
 import com.github.sparkzxl.oauth.administration.shared.application.port.CurrentTenantProvider;
+import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.UserTypeEnum;
 import com.github.sparkzxl.oauth.sharedkernel.common.QueryLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -39,6 +41,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
     private final OauthScopeRepository oauthScopeRepository;
     private final com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationClientScopeRepository applicationClientScopeRepository;
     private final CurrentTenantProvider currentTenantProvider;
+    private final AuthenticatedUserContext authenticatedUserContext;
 
     /**
      * 分页条件查询
@@ -386,8 +389,20 @@ public class OauthScopeServiceImpl implements OauthScopeService {
      *
      */
     private void requirePlatformAdmin() {
-        ArgumentAssert.isTrue(StringUtils.isBlank(currentTenantProvider.currentTenantId()),
-                "全局Scope写操作仅限平台管理员");
+        ArgumentAssert.isTrue(isPlatformAdmin(), "全局Scope写操作仅限平台管理员");
+    }
+
+    /**
+     * 平台管理员：身份租户为 master 且受信 userType=master。
+     *
+     * <p>管理员租户用户切换工作租户后，工作租户（currentTenantId）可能非空，因此不能用工作租户为空
+     * 来判定平台管理员；管理员目录读取与写入都按同一身份判定。</p>
+     *
+     * @return 当前上下文是否平台管理员
+     */
+    private boolean isPlatformAdmin() {
+        return UserTypeEnum.MASTER.getCode().equals(authenticatedUserContext.currentUserType())
+                && UserTypeEnum.isMasterTenant(currentTenantProvider.currentActorTenantId());
     }
 
     /**
@@ -397,7 +412,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
      */
     private void applyTenantScopeFilter(QueryWrapper<OauthScope> queryWrapper) {
         String tenantId = currentTenantProvider.currentTenantId();
-        if (StringUtils.isBlank(tenantId)) {
+        if (StringUtils.isBlank(tenantId) || isPlatformAdmin()) {
             return;
         }
         Set<String> scopeCodes = applicationClientScopeRepository.listDistinctScopeCodesByTenantId(tenantId);
@@ -414,7 +429,7 @@ public class OauthScopeServiceImpl implements OauthScopeService {
      * @param oauthScope OAuth作用域参数
      */
     private void assertTenantCanReadScope(OauthScope oauthScope) {
-        if (oauthScope == null) {
+        if (oauthScope == null || isPlatformAdmin()) {
             return;
         }
         String tenantId = currentTenantProvider.currentTenantId();

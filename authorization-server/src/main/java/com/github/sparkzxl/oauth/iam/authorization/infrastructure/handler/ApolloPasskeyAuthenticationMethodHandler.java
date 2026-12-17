@@ -7,6 +7,7 @@ import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.webauthn.*;
 import java.util.Objects;
+import com.github.sparkzxl.oauth.administration.shared.contract.application.ApplicationLoginRestrictionQuery;
 import com.github.sparkzxl.oauth.iam.authorization.application.port.WebAuthnRelyingPartyPort;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.AuthenticationEvidenceFactory;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.ApolloUserDetailsService;
@@ -31,6 +32,7 @@ public class ApolloPasskeyAuthenticationMethodHandler implements PasskeyAuthenti
     private final ApolloUserDetailsService userDetailsService;
     private final WebAuthnCredentialStore credentialStore;
     private final WebAuthnChallengeStore challengeStore;
+    private final ApplicationLoginRestrictionQuery loginRestrictionQuery;
 
     /**
      * 创建 Passkey 认证处理器。
@@ -40,19 +42,23 @@ public class ApolloPasskeyAuthenticationMethodHandler implements PasskeyAuthenti
      * @param userDetailsService Apollo 用户详情服务
      * @param credentialStore    凭据存储 Port
      * @param challengeStore     challenge 存储 Port
+     * @param loginRestrictionQuery 应用登录准入查询
      * @throws IllegalArgumentException 依赖为空时抛出
      */
     public ApolloPasskeyAuthenticationMethodHandler(WebAuthnCeremonyService ceremonyService,
                                                     WebAuthnRelyingPartyPort relyingPartyPort,
                                                     ApolloUserDetailsService userDetailsService,
                                                     WebAuthnCredentialStore credentialStore,
-                                                    WebAuthnChallengeStore challengeStore) {
+                                                    WebAuthnChallengeStore challengeStore,
+                                                    ApplicationLoginRestrictionQuery loginRestrictionQuery) {
         this.ceremonyService = Objects.requireNonNull(ceremonyService, "ceremonyService must not be null");
         this.relyingPartyPort = Objects.requireNonNull(relyingPartyPort,
                 "relyingPartyPort must not be null");
         this.userDetailsService = Objects.requireNonNull(userDetailsService, "userDetailsService must not be null");
         this.credentialStore = Objects.requireNonNull(credentialStore, "credentialStore must not be null");
         this.challengeStore = Objects.requireNonNull(challengeStore, "challengeStore must not be null");
+        this.loginRestrictionQuery = Objects.requireNonNull(loginRestrictionQuery,
+                "loginRestrictionQuery must not be null");
     }
 
     /**
@@ -120,6 +126,7 @@ public class ApolloPasskeyAuthenticationMethodHandler implements PasskeyAuthenti
             throw new IamException(OAuth2ErrorCodes.INVALID_REQUEST, "credential tenant mismatch");
         }
         AuthenticatedIdentity identity = userDetailsService.loadBySubject(success.credential().userId());
+        ApplicationLoginRestrictionGuard.requireAllowed(loginRestrictionQuery, request, identity);
         return new AuthenticationResult(identity, AuthenticationEvidenceFactory.passkey(identity,
                 request.tenantId(), request.clientId(), request.now(), success.userVerified()));
     }

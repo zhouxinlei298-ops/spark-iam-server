@@ -133,6 +133,7 @@ public class OauthScopeController {
     @ApiOperation(value = "全局Scope目录删除", httpMethod = "DELETE", response = Boolean.class)
     @HttpRequestLog(value = "全局Scope目录删除")
     @DeleteMapping("/delete")
+    @AdminPermission("platform:admin")
     public Boolean deleteById(@RequestParam(value = "id") Long id) {
         return oauthScopeService.deleteById(id);
     }

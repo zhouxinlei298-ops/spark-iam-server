@@ -20,6 +20,7 @@ import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.Appl
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClient;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClientSecret;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationMfa;
+import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationSecurityPolicy;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.AppTypeEnum;
 import com.github.sparkzxl.oauth.administration.shared.domain.exception.CreationRequestConflictException;
 import com.github.sparkzxl.oauth.administration.shared.application.port.CurrentTenantProvider;
@@ -62,6 +63,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ApplicationClientAdmissionValidator applicationClientAdmissionValidator;
     private final CurrentTenantProvider currentTenantProvider;
     private final ApplicationClientSecretMirrorService secretMirrorService;
+    private final ApplicationSecurityPolicyRepository applicationSecurityPolicyRepository;
 
     /**
      * 分页条件查询
@@ -344,6 +346,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         if (saved) {
             applicationProtocolProfileRepository.createDefault(application.getAppId(), application.getTenantId(), application.getCreatedBy());
             applicationClientRepository.save(applicationClient);
+            applicationSecurityPolicyRepository.save(defaultSecurityPolicy(application));
             applicationClientPolicyRepository.save(new com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClientPolicy()
                     .setAppId(application.getAppId())
                     // 产品裁决（2026-11-10）：新建普通三方 client 默认免确认；免确认仍必须由
@@ -360,6 +363,25 @@ public class ApplicationServiceImpl implements ApplicationService {
             }
         }
         return saved;
+    }
+
+    /**
+     * 新建应用默认认证安全策略：与前端安全策略表单默认值保持一致（5/5/900/900）。
+     *
+     * <p>认证尝试防护在策略缺失时按 fail-closed 拒绝登录，因此应用创建同事务落一条默认策略，
+     * 避免新应用必须人工进入「安全策略」保存后才能登录。</p>
+     *
+     * @param application 已保存的应用
+     * @return 默认安全策略
+     */
+    private ApplicationSecurityPolicy defaultSecurityPolicy(Application application) {
+        return new ApplicationSecurityPolicy()
+                .setAppId(application.getAppId())
+                .setTenantId(application.getTenantId())
+                .setClientAuthMaxAttempts(5)
+                .setCredentialAuthMaxAttempts(5)
+                .setAttemptWindowSeconds(900)
+                .setLockDurationSeconds(900);
     }
 
     /**
