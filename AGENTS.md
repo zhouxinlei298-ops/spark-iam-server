@@ -29,7 +29,10 @@
 `ResourceContractDistributionE2ETest`）必须注入 `APOLLO_SECURITY_KEY_DIR=$PWD/security`
 （keyring/保护密钥物料位于仓库根 `security/`，缺失启动失败；该目录不入库）。从仓库根
 `export APOLLO_SECURITY_KEY_DIR=$PWD/security` 后再进入模块启动；在 `authorization-server/`
-目录内直接启动时为 `$PWD/../security`。
+目录内直接启动时为 `$PWD/../security`。**沙箱/受限写环境内启动时必须同时整体重定向
+user.home**（`-Duser.home=/private/tmp/spark-iam-home`，先创建目录）：缺它时 Dubbo 元数据缓存
+写 `~/.dubbo` 等周期性失败并无限重试刷 WARN 堆栈（曾写满磁盘且 health=200 不暴露）；
+启动后对日志做 60 秒增量采样自检。`-Ddubbo.meta.cache.dir` 实测无效，勿用。
 
 构建全量命令、环境 Profile、配置来源、Dubbo 配置、进程入口与资源处理约定见
 [构建与运行](docs/knowledge-base/01-engineering-baseline.md#构建与运行)。
