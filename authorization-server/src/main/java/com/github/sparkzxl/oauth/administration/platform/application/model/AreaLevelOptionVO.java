@@ -7,7 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 
 /**
- * 行政区划级别下拉选项。
+ * 地区级别下拉选项。
  *
  * <p>选项由 {@code AreaLevelEnum} 生成，避免前端重复维护级别编码和名称。</p>
  *
@@ -16,7 +16,7 @@ import lombok.Data;
  */
 @Data
 @AllArgsConstructor
-@ApiModel(value = "AreaLevelOptionVO", description = "行政区划级别可选项")
+@ApiModel(value = "AreaLevelOptionVO", description = "地区级别可选项")
 public class AreaLevelOptionVO implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -27,6 +27,6 @@ public class AreaLevelOptionVO implements Serializable {
     @ApiModelProperty(value = "展示名称")
     private String label;
 
-    @ApiModelProperty(value = "行政区划级别编码")
+    @ApiModelProperty(value = "地区级别编码")
     private Integer value;
 }

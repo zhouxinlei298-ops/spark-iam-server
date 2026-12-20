@@ -16,9 +16,9 @@ import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.A
 public interface AreaRepository extends SuperCacheService<Area>, LoadService {
 
     /**
-     * 根据行政区划编码查询地区信息
+     * 根据地区编码查询地区信息
      *
-     * @param code 行政区划编码
+     * @param code 地区编码
      * @return Area
      */
     Area getAreaByCode(String code);

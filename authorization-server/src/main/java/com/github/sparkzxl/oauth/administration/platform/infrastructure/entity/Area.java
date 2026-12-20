@@ -29,23 +29,23 @@ public class Area implements Serializable {
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @ApiModelProperty("行政区划编码")
+    @ApiModelProperty("地区编码")
     @TableField("value")
     private String value;
 
-    @ApiModelProperty("行政区划名称")
+    @ApiModelProperty("地区名称")
     @TableField("label")
     private String label;
 
-    @ApiModelProperty("上级行政区划编码")
+    @ApiModelProperty("上级地区编码")
     @TableField("pid")
     private String pid;
 
-    @ApiModelProperty("行政区划级别 0:国家 1:省份/直辖市 2:地市 3:区/县 4:街道/乡镇 5:村")
+    @ApiModelProperty("地区级别 0:国家 1:省份/直辖市 2:地市 3:区/县 4:街道/乡镇 5:村")
     @TableField("level_")
     private Integer level;
 
-    @ApiModelProperty("标准行政区划编码(12位)")
+    @ApiModelProperty("标准地区编码(12位)")
     @TableField("universal_standard_code")
     private String universalStandardCode;
 
@@ -57,7 +57,7 @@ public class Area implements Serializable {
     @TableField("is_expire")
     private Integer isExpire;
 
-    @ApiModelProperty("是否自定义（0：国标，1：自定义）")
+    @ApiModelProperty("地区类型（0：国标，1：自定义）")
     @TableField("is_custom")
     private Integer isCustom;
 
