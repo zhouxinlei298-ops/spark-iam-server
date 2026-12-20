@@ -34,6 +34,8 @@ user.home**（`-Duser.home=/private/tmp/spark-iam-home`，先创建目录）：�
 写 `~/.dubbo` 等周期性失败并无限重试刷 WARN 堆栈（曾写满磁盘且 health=200 不暴露）；
 启动后对日志做 60 秒增量采样自检。`-Ddubbo.meta.cache.dir` 实测无效，勿用。
 
+**本地联调**：功能开发默认以本地环境契约启动——authorization-server `8701`（local profile）↔ 配套前端 `spark-user-web` `3000`（link 模式）；完整启动命令（密钥目录、沙箱内 `-o package` + `java -jar` 变体、60 秒日志采样自检与健康检查）见 [LOCAL_DEV_ENVIRONMENT.md](LOCAL_DEV_ENVIRONMENT.md)。
+
 构建全量命令、环境 Profile、配置来源、Dubbo 配置、进程入口与资源处理约定见
 [构建与运行](docs/knowledge-base/01-engineering-baseline.md#构建与运行)。
 
