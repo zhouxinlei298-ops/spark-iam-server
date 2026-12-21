@@ -1,6 +1,7 @@
 package com.github.sparkzxl.oauth.iam.authorization.application;
 
 import com.github.sparkzxl.core.support.ArgumentException;
+import com.github.sparkzxl.core.support.BizException;
 import com.github.sparkzxl.iam.authentication.VerificationMethod;
 import com.github.sparkzxl.iam.core.context.TenantId;
 import com.github.sparkzxl.iam.webauthn.WebAuthnCeremonyService;
@@ -22,14 +23,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import com.github.sparkzxl.oauth.iam.authorization.application.exception.PasskeyConfigurationException;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.PasskeyRegistrationCommand;
@@ -234,7 +233,10 @@ public class PasskeyManagementService {
                 && !new PasskeyCredentialInventory(credentialRepository.findByUser(
                 current.tenantId(), current.userId()))
                 .canRevoke(target, hasAlternativeRecoveryMethod(current))) {
-            throw new IllegalStateException("A recovery method is required before removing the last Passkey");
+            // 最后凭据保护保留；用可区分业务错误码替代裸 IllegalStateException，
+            // 避免「参数校验失败」（A0415）掩盖真实前置条件，前端按该码给出可操作提示。
+            throw new BizException("IAM_PASSKEY_LAST_RECOVERY_METHOD_REQUIRED",
+                    "这是最后一个 Passkey，请先绑定 TOTP 或生成恢复码后再撤销");
         }
         return transition(current, target, WebAuthnCredentialLifecycleAction.REVOKE,
                 PasskeyCredential.STATUS_REVOKED);

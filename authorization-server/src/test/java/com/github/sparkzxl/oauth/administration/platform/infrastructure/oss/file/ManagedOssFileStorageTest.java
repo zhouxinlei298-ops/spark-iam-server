@@ -517,9 +517,9 @@ class ManagedOssFileStorageTest {
         assertThat(renewed.getSessionId()).isEqualTo(hint);
         assertThat(renewed.getUrls()).hasSize(2);
         assertThat(renewed.getUrls().get(0))
-                .startsWith("/bff/admin/file_chunk/multipart/part?session=" + hint + "&part=1");
+                .startsWith("/api/bff/admin/file_chunk/multipart/part?session=" + hint + "&part=1");
         assertThat(renewed.getUrls().get(1))
-                .startsWith("/bff/admin/file_chunk/multipart/part?session=" + hint + "&part=2");
+                .startsWith("/api/bff/admin/file_chunk/multipart/part?session=" + hint + "&part=2");
         // 每条接片 URL 的票据可被签名器回验。
         for (int part = 1; part <= 2; part++) {
             java.net.URI url = java.net.URI.create(renewed.getUrls().get(part - 1));
@@ -671,9 +671,8 @@ class ManagedOssFileStorageTest {
         com.github.sparkzxl.oauth.administration.platform.application.model.OssAttachmentAccessVO result =
                 storage.accessUrl(55L);
         assertThat(result.getUrl())
-                .startsWith("/bff/admin/platform/attachments/download?id=55&expires=")
-                .contains("&sig=")
-                .endsWith("&disposition=inline");
+                .startsWith("/api/bff/admin/platform/attachments/access?id=55&expires=")
+                .contains("&sig=");
         assertThat(result.getExpiresAt()).isGreaterThan(System.currentTimeMillis());
         java.util.Map<String, String> query = new java.util.LinkedHashMap<>();
         for (String entry :

@@ -45,6 +45,18 @@ class ApolloApplicationVerificationAssurancePolicyTest {
     }
 
     @Test
+    void completedVerificationIsAcceptedWhenAssuranceIsAssessedAgain() {
+        FlowContext context = context("PASSWORD");
+        context.set("verification_method", "TOTP");
+        context.set("verification_acr", "urn:spark-iam:acr:mfa");
+
+        AssuranceDecision decision = policy.assess(context);
+
+        assertThat(decision.required()).isFalse();
+        assertThat(decision.acr()).isEqualTo("urn:spark-iam:acr:mfa");
+    }
+
+    @Test
     void onlyExposesRegisteredAcrLevelsInTheAssuranceDecision() {
         // 已登记等级原样透出，供框架据此判定
         FlowContext registered = context("PASSKEY");

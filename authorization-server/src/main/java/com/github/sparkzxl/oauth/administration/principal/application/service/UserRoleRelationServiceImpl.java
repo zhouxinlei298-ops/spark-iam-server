@@ -13,7 +13,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.User
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserRoleRelationSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserRoleRelationUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserRoleRelationVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.UserRoleRelationService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.UserRoleRelationRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.UserRoleRelation;
 import org.springframework.stereotype.Service;

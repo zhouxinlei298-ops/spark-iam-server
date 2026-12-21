@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.administration.platform.application.model;
 
-import com.github.sparkzxl.oauth.administration.platform.application.model.ProtectedFieldPurpose;
 
 import java.io.Serializable;
 import java.util.List;

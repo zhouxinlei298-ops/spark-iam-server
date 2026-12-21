@@ -22,8 +22,6 @@ import com.github.sparkzxl.oauth.administration.shared.domain.model.DeploymentIs
 import com.github.sparkzxl.oauth.administration.authentication.domain.model.TenantPasskeyWebAuthnPolicy;
 import com.github.sparkzxl.oauth.iam.authorization.domain.repository.PasskeyCredentialRepository;
 import org.springframework.stereotype.Service;
-
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

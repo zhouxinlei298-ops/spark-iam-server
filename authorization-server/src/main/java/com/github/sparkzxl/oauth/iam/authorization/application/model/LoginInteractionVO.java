@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import lombok.Data;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.oauth.iam.authorization.application.model.SocialLoginProviderVO;
 
 /**
  * 授权交互（主体认证 / 附加验证 / 授权确认）的聚合展示模型。

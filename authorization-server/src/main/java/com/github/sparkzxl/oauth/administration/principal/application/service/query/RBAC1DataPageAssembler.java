@@ -3,8 +3,6 @@ package com.github.sparkzxl.oauth.administration.principal.application.service.q
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -13,7 +11,6 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import com.github.sparkzxl.oauth.administration.principal.application.convert.OrganizationConvert;
 import com.github.sparkzxl.oauth.administration.principal.application.convert.RoleConvert;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserPageVO;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.OrganizationRepository;

@@ -23,7 +23,23 @@ public final class OssTransferGateways {
     /**
      * 中继传输策略。
      */
-    private final OssUploadTransferGateway relay = new RelayOssTransferGateway();
+    private final OssUploadTransferGateway relay;
+
+    /**
+     * 创建解析器（无部署 origin：中继访问地址为相对路径）。
+     */
+    public OssTransferGateways() {
+        this("");
+    }
+
+    /**
+     * 创建解析器。
+     *
+     * @param browserOrigin 浏览器可达的前端 origin，供中继访问地址拼绝对 URL，可为空
+     */
+    public OssTransferGateways(String browserOrigin) {
+        this.relay = new RelayOssTransferGateway(browserOrigin);
+    }
 
     /**
      * 按发布目标的传输方式解析策略。

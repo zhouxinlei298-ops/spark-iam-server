@@ -20,7 +20,6 @@ import cn.hutool.core.io.FileUtil;
 import com.warrenstrange.googleauth.*;
 import java.awt.*;
 import java.io.File;
-import java.io.IOException;
 import lombok.Getter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

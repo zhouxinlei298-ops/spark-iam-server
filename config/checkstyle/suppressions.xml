@@ -3,5 +3,18 @@
         "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
         "https://checkstyle.org/dtds/suppressions_1_2.dtd">
 <suppressions>
-    <!-- 宿主当前无格式豁免；新增豁免必须写明原因与移除条件。 -->
+    <!-- 离线工具与命令行入口：console 输出/异常打印是功能本身（生成器交互、cleanup 命令结果、mock 数据预览），
+         非服务端日志逃逸。移除条件：对应工具下线，或改造为日志框架输出后删除对应条目。 -->
+    <suppress checks="RegexpSinglelineJava"
+              files=".*utils[/]IdCardMockUtils\.java"/>
+    <suppress checks="RegexpSinglelineJava"
+              files=".*utils[/]JavaJsoupUtil\.java"/>
+    <suppress checks="RegexpSinglelineJava"
+              files=".*utils[/]RandomValueUtil\.java"/>
+    <suppress checks="RegexpSinglelineJava"
+              files=".*generator[/]MybatisPlusGenerator\.java"/>
+    <suppress checks="RegexpSinglelineJava"
+              files=".*cleanup[/]KeyringCleanupCommand\.java"/>
+    <suppress checks="RegexpSinglelineJava"
+              files=".*keygen[/]SecurityKeyGenerator\.java"/>
 </suppressions>

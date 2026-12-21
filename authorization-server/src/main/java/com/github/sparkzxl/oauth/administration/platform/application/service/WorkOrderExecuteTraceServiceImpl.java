@@ -1,13 +1,11 @@
 package com.github.sparkzxl.oauth.administration.platform.application.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.administration.platform.application.convert.WorkOrderExecuteTraceConvert;
 import com.github.sparkzxl.oauth.administration.platform.application.model.WorkOrderExecuteTraceVO;
-import com.github.sparkzxl.oauth.administration.platform.application.service.WorkOrderExecuteTraceService;
 import com.github.sparkzxl.oauth.administration.platform.domain.repository.WorkOrderExecuteTraceRepository;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.WorkOrderExecuteTrace;
 import org.springframework.stereotype.Service;

@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.administration.platform.application.model;
 
-import com.github.sparkzxl.oauth.administration.platform.application.model.ProtectedFieldRevealErrorCode;
 
 import java.io.Serializable;
 import lombok.Builder;

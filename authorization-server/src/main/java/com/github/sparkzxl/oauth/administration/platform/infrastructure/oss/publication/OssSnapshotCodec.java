@@ -2,6 +2,7 @@ package com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.pub
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssUploadTransferEnum;
 import com.github.sparkzxl.oss.OssClientType;
 import java.math.BigInteger;
 import java.net.URI;
@@ -394,10 +395,7 @@ public final class OssSnapshotCodec {
             return source;
         }
         Map<String, Object> patched = new LinkedHashMap<>(source);
-        patched.put(
-                "uploadTransfer",
-                com.github.sparkzxl.oauth.administration.platform.domain.model.oss
-                        .OssUploadTransferEnum.AUTO.getCode());
+        patched.put("uploadTransfer", OssUploadTransferEnum.AUTO.getCode());
         return patched;
     }
 
@@ -405,13 +403,11 @@ public final class OssSnapshotCodec {
      * 读取并校验目标上传传输方式编码。
      *
      * @param t 目标字段集
-     * @return 合法编码（auto/relay/direct）
+     * @return 合法传输方式枚举
      */
-    private static String uploadTransfer(Map<String, Object> t) {
+    private static OssUploadTransferEnum uploadTransfer(Map<String, Object> t) {
         String value = string(t, "uploadTransfer", 16, false);
-        com.github.sparkzxl.oauth.administration.platform.domain.model.oss
-                .OssUploadTransferEnum.fromCode(value);
-        return value;
+        return OssUploadTransferEnum.fromCode(value);
     }
 
     private static void exact(Map<String, Object> map, Set<String> names) {

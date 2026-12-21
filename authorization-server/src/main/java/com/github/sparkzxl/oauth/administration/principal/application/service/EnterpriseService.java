@@ -5,15 +5,11 @@ import java.util.List;
 import javax.servlet.http.HttpServletResponse;
 import com.github.sparkzxl.oauth.administration.principal.application.model.*;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.*;
-import com.github.sparkzxl.oauth.administration.principal.application.model.*;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserVO;
-import com.github.sparkzxl.oauth.administration.principal.application.model.*;
 import com.github.sparkzxl.oauth.administration.principal.application.model.EnterpriseVO;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Enterprise;
 import com.github.sparkzxl.oauth.administration.authentication.application.model.*;
-import com.github.sparkzxl.oauth.administration.oauth.application.model.*;
 import com.github.sparkzxl.oauth.administration.platform.application.model.*;
-import com.github.sparkzxl.oauth.administration.principal.application.model.*;
 import org.springframework.web.multipart.MultipartFile;
 
 /**

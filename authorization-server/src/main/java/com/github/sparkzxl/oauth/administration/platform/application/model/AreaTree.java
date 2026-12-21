@@ -18,13 +18,13 @@ import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.Are
 public class AreaTree extends TreeNode<AreaTree, Long> {
 
     private static final long serialVersionUID = 3021640837697385815L;
-    @ApiModelProperty(value = "行政区划级别 0:国家 1:省份/直辖市 2:地市 3:区/县 4:街道/乡镇 5:村")
+    @ApiModelProperty(value = "地区级别 0:国家 1:省份/直辖市 2:地市 3:区/县 4:街道/乡镇 5:村")
     protected Integer level;
 
-    @ApiModelProperty(value = "行政区划级别 0:国家 1:省份/直辖市 2:地市 3:区/县 4:街道/乡镇 5:村")
+    @ApiModelProperty("地区级别名称")
     protected String levelName;
 
-    @ApiModelProperty("标准行政区划编码(12位)")
+    @ApiModelProperty("标准地区编码(12位)")
     private String universalStandardCode;
 
     @ApiModelProperty("是否过期（0：未过期，1：已过期）")
@@ -33,10 +33,10 @@ public class AreaTree extends TreeNode<AreaTree, Long> {
     @ApiModelProperty("是否过期名称")
     private String isExpireName;
 
-    @ApiModelProperty("是否自定义（0：国标，1：自定义）")
+    @ApiModelProperty("地区类型（0：国标，1：自定义）")
     private Integer isCustom;
 
-    @ApiModelProperty("是否自定义名称")
+    @ApiModelProperty("地区类型名称")
     private String isCustomName;
 
     /**

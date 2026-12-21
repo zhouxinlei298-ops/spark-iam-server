@@ -1,5 +1,6 @@
 package com.github.sparkzxl.oauth.administration.platform.application.model;
 
+import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssUploadTransferEnum;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -91,9 +92,9 @@ public class OssStorageChangeCommand {
     private List<String> fileFormat = new ArrayList<>();
 
     /**
-     * 上传传输方式编码（auto/relay/direct），空白按 auto 判定。
+     * 上传传输方式，取值由 OssUploadTransferEnum 固定；命令构建前 null 归一为 AUTO。
      */
-    private String uploadTransfer;
+    private OssUploadTransferEnum uploadTransfer;
 
     /**
      * 乐观锁版本，更新时提交读取版本。

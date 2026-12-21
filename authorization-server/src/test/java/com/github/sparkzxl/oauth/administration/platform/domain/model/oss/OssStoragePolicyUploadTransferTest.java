@@ -19,9 +19,11 @@ class OssStoragePolicyUploadTransferTest {
     @Test
     void explicitTransferOverridesHeuristic() {
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "relay", "https://cdn.example.com")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.RELAY, "https://cdn.example.com"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "direct", "http://10.0.0.5:9000")).isEqualTo(OssUploadTransferEnum.DIRECT);
+                OssUploadTransferEnum.DIRECT, "http://10.0.0.5:9000"))
+                .isEqualTo(OssUploadTransferEnum.DIRECT);
     }
 
     /**
@@ -30,21 +32,29 @@ class OssStoragePolicyUploadTransferTest {
     @Test
     void privateAddressesResolveToRelay() {
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://10.11.21.222:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "http://10.11.21.222:9000"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://192.168.1.10:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "http://192.168.1.10:9000"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://172.16.0.9:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "http://172.16.0.9:9000"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://172.31.255.1:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "http://172.31.255.1:9000"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://127.0.0.1:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "http://127.0.0.1:9000"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://169.254.2.3:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "http://169.254.2.3:9000"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://[::1]:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "http://[::1]:9000"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://localhost:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "http://localhost:9000"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
     }
 
     /**
@@ -53,15 +63,18 @@ class OssStoragePolicyUploadTransferTest {
     @Test
     void internalSuffixesResolveToRelay() {
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://minio.default.svc.cluster.local:9000"))
+                OssUploadTransferEnum.AUTO, "http://minio.default.svc.cluster.local:9000"))
                 .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "https://minio.internal")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "https://minio.internal"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://node.local:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "http://node.local:9000"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         // 相似片段不是后缀：公网域名仍判定为直传。
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "https://minio.internal.example")).isEqualTo(OssUploadTransferEnum.DIRECT);
+                OssUploadTransferEnum.AUTO, "https://minio.internal.example"))
+                .isEqualTo(OssUploadTransferEnum.DIRECT);
     }
 
     /**
@@ -70,24 +83,26 @@ class OssStoragePolicyUploadTransferTest {
     @Test
     void publicAddressesResolveToDirect() {
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "https://oss.example.com")).isEqualTo(OssUploadTransferEnum.DIRECT);
+                OssUploadTransferEnum.AUTO, "https://oss.example.com"))
+                .isEqualTo(OssUploadTransferEnum.DIRECT);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://172.8.0.9:9000")).isEqualTo(OssUploadTransferEnum.DIRECT);
+                OssUploadTransferEnum.AUTO, "http://172.8.0.9:9000"))
+                .isEqualTo(OssUploadTransferEnum.DIRECT);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "https://tzhy-gccg.zjnjzx.com")).isEqualTo(OssUploadTransferEnum.DIRECT);
+                OssUploadTransferEnum.AUTO, "https://tzhy-gccg.zjnjzx.com"))
+                .isEqualTo(OssUploadTransferEnum.DIRECT);
     }
 
     /**
-     * 空白传输方式按 auto 归一；无法解析的地址按中转失败关闭。
+     * 未配置传输方式按 auto 归一；无法解析的地址按中转失败关闭。
      */
     @Test
     void blankTransferAndUnparsableEndpointFailClosed() {
         assertThat(OssStoragePolicy.resolveUploadTransfer(
                 null, "https://oss.example.com")).isEqualTo(OssUploadTransferEnum.DIRECT);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                " ", "https://oss.example.com")).isEqualTo(OssUploadTransferEnum.DIRECT);
-        assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "::::not-a-uri")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "::::not-a-uri"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
     }
 
     /**
@@ -96,24 +111,28 @@ class OssStoragePolicyUploadTransferTest {
     @Test
     void privateIpv6AddressesResolveToRelay() {
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://[fd00::10]:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "http://[fd00::10]:9000"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://[fc12:3456::1]:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "http://[fc12:3456::1]:9000"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://[fe80::1]:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "http://[fe80::1]:9000"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://[fe9a::2]:9000")).isEqualTo(OssUploadTransferEnum.RELAY);
+                OssUploadTransferEnum.AUTO, "http://[fe9a::2]:9000"))
+                .isEqualTo(OssUploadTransferEnum.RELAY);
         assertThat(OssStoragePolicy.resolveUploadTransfer(
-                "auto", "http://[2001:db8::1]:9000")).isEqualTo(OssUploadTransferEnum.DIRECT);
+                OssUploadTransferEnum.AUTO, "http://[2001:db8::1]:9000"))
+                .isEqualTo(OssUploadTransferEnum.DIRECT);
     }
 
     /**
-     * 未知编码拒绝。
+     * 未知编码在解析阶段拒绝。
      */
     @Test
     void unknownCodeIsRejected() {
-        assertThatThrownBy(() -> OssStoragePolicy.resolveUploadTransfer(
-                "proxy", "https://oss.example.com"))
+        assertThatThrownBy(() -> OssUploadTransferEnum.fromCode("proxy"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

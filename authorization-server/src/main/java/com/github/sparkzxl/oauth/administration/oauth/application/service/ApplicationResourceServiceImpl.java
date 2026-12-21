@@ -10,7 +10,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.convert.Me
 import com.github.sparkzxl.oauth.administration.oauth.application.convert.ApplicationResourceConvert;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationResourceSaveDTO;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationResourceVO;
-import com.github.sparkzxl.oauth.administration.oauth.application.service.ApplicationResourceService;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationResourceRepository;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.bo.ApplicationResourceBO;
 import org.springframework.stereotype.Service;

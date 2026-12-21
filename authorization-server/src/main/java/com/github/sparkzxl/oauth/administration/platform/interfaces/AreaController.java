@@ -172,8 +172,8 @@ public class AreaController {
      *
      * @return 结果列表，无匹配记录时为空
      */
-    @ApiOperation(value = "行政区划级别可选项查询", httpMethod = "GET", response = AreaLevelOptionVO.class)
-    @HttpRequestLog(value = "行政区划级别可选项查询")
+    @ApiOperation(value = "地区级别可选项查询", httpMethod = "GET", response = AreaLevelOptionVO.class)
+    @HttpRequestLog(value = "地区级别可选项查询")
     @GetMapping("/level/options")
     public List<AreaLevelOptionVO> levelOptions() {
         return Arrays.stream(AreaLevelEnum.values())
@@ -189,7 +189,7 @@ public class AreaController {
      */
     @ApiOperation("实时保存地区数据")
     @ApiImplicitParams({
-            @ApiImplicitParam(name = "subDistrict", value = "上级行政地区码，不填则查询所有省份数据"),
+            @ApiImplicitParam(name = "subDistrict", value = "上级地区编码，不填则查询所有省份数据"),
     })
     @GetMapping("/saveActiveArea")
     public boolean saveActiveArea(@RequestParam(value = "subDistrict", required = false) Integer subDistrict) {

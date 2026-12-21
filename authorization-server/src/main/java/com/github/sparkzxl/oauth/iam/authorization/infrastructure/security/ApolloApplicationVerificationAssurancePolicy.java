@@ -77,6 +77,13 @@ public class ApolloApplicationVerificationAssurancePolicy implements AssuranceAs
         if (context.identity() == null || AuthenticationMethod.PASSKEY.value().equals(context.getString("authentication_method"))) {
             return AssuranceDecision.accepted(acr(context), amr(context));
         }
+        // 同一次交互内附加验证已经成功完成时，assurance-assessment 任务会在 verification 之后再次
+        // 调用本策略。这里必须接受本次附加验证结果，否则始终触发的策略会再次要求验证（死循环），
+        // 表现为验证码校验成功后仍返回 assurance_required。verification_method/acr 只在完整验证
+        // 成功后由 VerificationTask 写入上下文。
+        if (context.getString("verification_method") != null) {
+            return AssuranceDecision.accepted(context.getString("verification_acr"), amr(context));
+        }
         String tenantId = tenant(context);
         ApplicationVerificationPolicySnapshot policy = policyQuery.findActive(tenantId, context.clientId())
                 .orElse(null);

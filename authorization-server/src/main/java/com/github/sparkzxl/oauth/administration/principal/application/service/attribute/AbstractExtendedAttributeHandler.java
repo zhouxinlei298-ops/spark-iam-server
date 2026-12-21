@@ -12,7 +12,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import com.github.sparkzxl.oauth.administration.shared.domain.model.attribute.ExtendedAttribute;
 import com.github.sparkzxl.oauth.sharedkernel.common.AttributeCondition;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.query.ExtendedAttributeQueryConditionBuilder;
 

@@ -3,7 +3,6 @@ package com.github.sparkzxl.oauth.administration.principal.application.model;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.github.sparkzxl.core.entity.UploadFileModel;
 import java.util.List;
-
 import com.github.sparkzxl.log.annotation.OptLogParam;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -12,7 +11,6 @@ import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import lombok.*;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.oauth.administration.principal.application.model.RBACDTO;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.dto.CustomDTO;
 
 /**

@@ -29,4 +29,12 @@ public interface SocialProviderConfigRepository extends IService<SocialProviderC
      * @return 结果列表，无匹配记录时为空
      */
     List<SocialProviderConfig> listEnabledByTenantIdForProtocol(String tenantId);
+
+    /**
+     * 跨租户统计供应商被租户配置引用的行数。
+     *
+     * @param providerId 供应商ID
+     * @return 引用数
+     */
+    long countByProviderIdAcrossTenants(Long providerId);
 }

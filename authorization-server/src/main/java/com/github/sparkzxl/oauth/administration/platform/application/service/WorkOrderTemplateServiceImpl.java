@@ -15,7 +15,6 @@ import com.github.sparkzxl.oauth.administration.platform.application.model.WorkO
 import com.github.sparkzxl.oauth.administration.platform.application.model.WorkOrderTemplateSaveDTO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.WorkOrderTemplateUpdateDTO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.WorkOrderTemplateVO;
-import com.github.sparkzxl.oauth.administration.platform.application.service.WorkOrderTemplateService;
 import com.github.sparkzxl.oauth.administration.platform.domain.repository.WorkOrderTemplateRepository;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.WorkOrderTemplate;
 import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.WorkOrderOperationTypeEnum;

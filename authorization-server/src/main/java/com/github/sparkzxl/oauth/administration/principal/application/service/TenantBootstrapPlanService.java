@@ -144,7 +144,8 @@ public class TenantBootstrapPlanService {
             clientSpecification.validateCallbackUris(requestApplication.getLogoutRedirectUri());
             application.setTenantId(request.getTenantId());
             application.setBootstrapGroup(StringUtils.lowerCase(requestApplication.getAppType()));
-            application.setAppType("server");
+            // Q1 裁决：appType 是用户选择并实际落库的应用类型，与 bootstrapGroup/preview 展示一致，不再强制 server。
+            application.setAppType(application.getBootstrapGroup());
             application.setRequestKey(RequestKeyDeriver.branchRequestKey(
                     request.getRequestKey(), application.getBootstrapGroup()));
             ApplicationSaveDTO templateDefault = templateDefaults.get(application.getBootstrapGroup());

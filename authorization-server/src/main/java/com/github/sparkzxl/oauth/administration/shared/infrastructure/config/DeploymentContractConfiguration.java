@@ -6,9 +6,7 @@ import com.github.sparkzxl.oauth.sharedkernel.deployment.DeploymentContract;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
 import java.net.URI;
-import com.github.sparkzxl.oauth.administration.shared.domain.model.InteractionFrontendRegistry;
 
 /**
  * <p>部署契约与派生只读视图装配。</p>

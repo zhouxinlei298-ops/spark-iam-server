@@ -17,7 +17,6 @@ import com.github.sparkzxl.oauth.administration.principal.application.model.Stat
 import com.github.sparkzxl.oauth.administration.principal.application.model.StationGroupSaveDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.StationGroupUpdateDTO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.StationGroupVO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.StationGroupService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.StationGroupRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.StationRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.Station;

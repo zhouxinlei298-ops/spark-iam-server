@@ -10,7 +10,6 @@ import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.
 import com.github.sparkzxl.oauth.administration.oauth.application.port.ApplicationProvisioningPort;
 import com.github.sparkzxl.oauth.administration.platform.application.port.PlatformTemplateProvisioningPort;
 import com.github.sparkzxl.oauth.administration.principal.application.model.UserSaveDTO;
-import com.github.sparkzxl.oauth.administration.principal.application.service.UserService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.OrganizationGroupRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.StationGroupRepository;
 import com.github.sparkzxl.oauth.administration.principal.application.model.TenantBootstrapPlan;

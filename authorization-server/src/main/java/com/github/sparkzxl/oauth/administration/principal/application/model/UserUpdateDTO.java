@@ -9,7 +9,6 @@ import java.util.List;
 import javax.validation.constraints.NotNull;
 import lombok.*;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.oauth.administration.principal.application.model.RBACDTO;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.dto.CustomDTO;
 
 /**

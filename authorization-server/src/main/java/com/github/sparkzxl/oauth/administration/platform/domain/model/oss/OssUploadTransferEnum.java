@@ -1,5 +1,7 @@
 package com.github.sparkzxl.oauth.administration.platform.domain.model.oss;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.Getter;
 
 /**
@@ -45,11 +47,23 @@ public enum OssUploadTransferEnum {
     }
 
     /**
+     * 稳定编码，作为 HTTP 契约序列化输出，保证取值不受枚举名影响。
+     *
+     * @return 稳定编码（auto/relay/direct）
+     */
+    @JsonValue
+    public String getCode() {
+        return code;
+    }
+
+    /**
      * 解析稳定编码，空值归一为自动判定，未知编码拒绝使用。
+     * 同时作为 HTTP 契约反序列化入口，非法编码在请求进入前即被拒绝。
      *
      * @param code 持久化或快照编码；空白视为 AUTO
      * @return 对应契约枚举
      */
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static OssUploadTransferEnum fromCode(String code) {
         if (code == null || code.trim().isEmpty()) {
             return AUTO;

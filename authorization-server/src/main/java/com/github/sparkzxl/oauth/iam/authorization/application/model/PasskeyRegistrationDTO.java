@@ -3,7 +3,6 @@ package com.github.sparkzxl.oauth.iam.authorization.application.model;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
-import com.github.sparkzxl.oauth.iam.authorization.application.model.PasskeyRegistrationCommand;
 
 /**
  * Passkey注册请求参数。

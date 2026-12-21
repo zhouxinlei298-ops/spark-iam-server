@@ -104,7 +104,7 @@ public class OssStorageDefinition {
     private final List<String> fileFormat;
 
     /**
-     * 上传传输方式编码（auto/relay/direct），空白按 auto 判定。
+     * 上传传输方式，取值由 OssUploadTransferEnum 固定，构建前 null 归一为 AUTO。
      */
-    private final String uploadTransfer;
+    private final OssUploadTransferEnum uploadTransfer;
 }

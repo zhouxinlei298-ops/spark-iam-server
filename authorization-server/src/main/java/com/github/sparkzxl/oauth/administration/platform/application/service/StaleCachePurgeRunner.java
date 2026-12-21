@@ -1,7 +1,6 @@
 package com.github.sparkzxl.oauth.administration.platform.application.service;
 
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.TenantInfoRepository;
-import com.github.sparkzxl.oauth.administration.platform.application.service.FlowContentHashRecalculationService;
 import com.github.sparkzxl.oauth.bootstrap.flowhash.FlowContentHashTool;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.config.StaleCachePurgeProperties;
 import lombok.extern.slf4j.Slf4j;
@@ -9,7 +8,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-
 import java.util.List;
 
 /**

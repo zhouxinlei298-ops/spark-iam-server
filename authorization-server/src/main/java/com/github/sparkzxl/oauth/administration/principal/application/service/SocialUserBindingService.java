@@ -7,7 +7,6 @@ import com.github.sparkzxl.iam.social.profile.SocialIdentity;
 import com.github.sparkzxl.iam.social.profile.SocialUserProfile;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;

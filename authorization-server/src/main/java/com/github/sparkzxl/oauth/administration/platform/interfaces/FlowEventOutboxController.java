@@ -11,11 +11,8 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.administration.platform.application.model.FlowEventOutboxDTO;
-import com.github.sparkzxl.oauth.administration.platform.application.model.FlowEventOutboxSaveDTO;
-import com.github.sparkzxl.oauth.administration.platform.application.model.FlowEventOutboxUpdateDTO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.FlowEventOutboxVO;
 import com.github.sparkzxl.oauth.administration.platform.application.service.FlowEventOutboxService;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 /**

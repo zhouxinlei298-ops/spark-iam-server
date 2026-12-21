@@ -58,7 +58,7 @@ class TenantBootstrapPlanServiceTest {
         assertThat(result.getAdmin().getPassword()).isEqualTo(PASSWORD);
         assertThat(result.getAdmin().getPhoneNumber()).isNotBlank();
         assertThat(result.getApplications()).hasSize(1);
-        assertThat(result.getApplications()).extracting("appType").containsOnly("server");
+        assertThat(result.getApplications()).extracting("appType").containsOnly("pc");
         assertThat(result.getApplications()).extracting("bootstrapGroup").containsExactly("pc");
         assertThat(result.getApplications()).extracting("redirectUri").doesNotContain("https://tenant-a.example.com");
         // preview 的 describe 取请求应用名（工作台），契约 describe（认证授权PC应用）仅在未覆盖时保留
@@ -74,6 +74,28 @@ class TenantBootstrapPlanServiceTest {
         assertThat(request().getAdmin().toString()).doesNotContain(PASSWORD);
         assertThat(service.preview(request()).toString()).doesNotContain(PASSWORD);
         assertThat(service.preview(request()).getRoleCount()).isEqualTo(2);
+    }
+
+    @Test
+    void prepareKeepsUserSelectedAppTypesPerApplication() {
+        TenantInfoSaveDTO request = request();
+        request.setApplications(java.util.Arrays.asList(
+                request.getApplications().get(0),
+                new TenantBootstrapApplicationDTO()
+                        .setAppType("wap").setAppName("移动工作台").setAppUrl("https://tenant-a.example.com/m")
+                        .setRedirectUri("https://tenant-a.example.com/m/callback")
+                        .setLogoutRedirectUri("https://tenant-a.example.com/m/logout")));
+
+        TenantBootstrapPlan plan = service.prepare(request);
+
+        assertThat(plan.getApplications()).hasSize(2);
+        assertThat(plan.getApplications()).extracting("appType", "bootstrapGroup")
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("pc", "pc"),
+                        org.assertj.core.groups.Tuple.tuple("wap", "wap"));
+        assertThat(plan.getApplications()).extracting("requestKey").containsExactly(
+                RequestKeyDeriver.branchRequestKey("6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11", "pc"),
+                RequestKeyDeriver.branchRequestKey("6f0a1e59-2f9b-4c53-a2a1-8a3d0f6b7c11", "wap"));
     }
 
     @Test

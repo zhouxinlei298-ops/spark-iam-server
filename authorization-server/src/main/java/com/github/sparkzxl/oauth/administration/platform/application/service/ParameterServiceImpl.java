@@ -13,7 +13,6 @@ import com.github.sparkzxl.oauth.administration.platform.application.model.Param
 import com.github.sparkzxl.oauth.administration.platform.application.model.ParameterSaveDTO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.ParameterUpdateDTO;
 import com.github.sparkzxl.oauth.administration.platform.application.model.ParameterVO;
-import com.github.sparkzxl.oauth.administration.platform.application.service.ParameterService;
 import com.github.sparkzxl.oauth.administration.platform.domain.repository.ParameterRepository;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.Parameter;
 import com.github.sparkzxl.oauth.sharedkernel.common.QueryLimiter;

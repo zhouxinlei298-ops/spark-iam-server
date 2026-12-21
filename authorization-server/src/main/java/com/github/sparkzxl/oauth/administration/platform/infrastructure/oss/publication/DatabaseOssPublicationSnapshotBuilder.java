@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ import com.github.sparkzxl.oauth.administration.platform.application.port.oss.Os
 import com.github.sparkzxl.oauth.administration.platform.application.port.oss.OssPublicationTargetDefinition;
 import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssBindingScopeEnum;
 import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssPurposeEnum;
+import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssUploadTransferEnum;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssPurposeBinding;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageConfig;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssPurposeBindingMapper;
@@ -94,8 +96,9 @@ public class DatabaseOssPublicationSnapshotBuilder implements OssPublicationSnap
                 if (current.getRevision() == old.getConfigRevision()
                         && (!old.getSecretRef().equals(current.getSecretRef())
                         || !old.getDomain().equals(empty(current.getDomain()))
-                        || !old.getUploadTransfer()
-                        .equals(normalizedTransfer(current.getUploadTransfer()))
+                        || !Objects.equals(
+                        old.getUploadTransfer(),
+                        OssUploadTransferEnum.fromCode(current.getUploadTransfer()))
                         || old.isReadEnabled() != flag(current.getReadEnabled())
                         || old.isWriteEnabled()
                         != (flag(current.getWriteEnabled())
@@ -178,7 +181,9 @@ public class DatabaseOssPublicationSnapshotBuilder implements OssPublicationSnap
                             && !flag(config.getRetired())
                             && !OssUploadFormatCodec.parse(config.getFileFormat()).isEmpty());
             item.put("secretRef", config.getSecretRef());
-            item.put("uploadTransfer", normalizedTransfer(config.getUploadTransfer()));
+            item.put(
+                    "uploadTransfer",
+                    OssUploadTransferEnum.fromCode(config.getUploadTransfer()).getCode());
             item.put("fileFormat", OssUploadFormatCodec.parse(config.getFileFormat()));
             item.put("authorizedServices", new ArrayList<>(services.get(config.getId())));
             publishedConfigs.add(item);
@@ -211,15 +216,4 @@ public class DatabaseOssPublicationSnapshotBuilder implements OssPublicationSnap
         return value == null ? "" : value;
     }
 
-    /**
-     * 规范化配置行的上传传输方式；空白按 auto 归一，非法编码拒绝发布。
-     *
-     * @param uploadTransfer 配置行传输方式编码
-     * @return 合法编码（auto/relay/direct）
-     */
-    private static String normalizedTransfer(String uploadTransfer) {
-        return com.github.sparkzxl.oauth.administration.platform.domain.model.oss
-                .OssUploadTransferEnum.fromCode(uploadTransfer)
-                .getCode();
-    }
 }

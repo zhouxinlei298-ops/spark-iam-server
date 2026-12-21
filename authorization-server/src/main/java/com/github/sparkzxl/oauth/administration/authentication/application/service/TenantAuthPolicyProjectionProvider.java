@@ -1,7 +1,6 @@
 package com.github.sparkzxl.oauth.administration.authentication.application.service;
 
 import com.github.sparkzxl.cache.service.CacheService;
-import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.administration.authentication.application.model.TenantAuthPolicyProjection;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.TenantInfoRepository;

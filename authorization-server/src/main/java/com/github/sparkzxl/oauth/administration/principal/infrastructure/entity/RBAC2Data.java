@@ -7,7 +7,6 @@ import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.OrganizationRoleStationData;
 
 /**
  * RBAC0基本模型(用户-角色-权限模型)数据

@@ -5,13 +5,7 @@ import com.github.sparkzxl.integration.admin.api.shared.error.AdministrationErro
 import com.github.sparkzxl.integration.admin.api.shared.error.AdministrationException;
 import com.github.sparkzxl.integration.admin.api.shared.error.ForbiddenException;
 import com.github.sparkzxl.integration.admin.api.shared.error.NotFoundException;
-import com.github.sparkzxl.integration.admin.api.shared.error.AdministrationException;
-import com.github.sparkzxl.integration.admin.api.shared.error.AdministrationException;
-import com.github.sparkzxl.integration.admin.api.shared.error.AdministrationException;
-import com.github.sparkzxl.integration.admin.api.shared.error.AdministrationException;
-import com.github.sparkzxl.integration.admin.api.shared.error.AdministrationException;
 import com.github.sparkzxl.integration.admin.api.shared.error.UnauthenticatedException;
-import com.github.sparkzxl.integration.admin.api.shared.error.AdministrationException;
 
 /**
  * Dubbo 消费侧失败翻译器：把运行时携带的稳定错误码还原成契约异常族。

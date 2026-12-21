@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.administration.shared.infrastructure.cache;
 
-import com.github.sparkzxl.core.entity.cache.CacheKey;
 import com.github.sparkzxl.core.entity.cache.CacheKeyBuilder;
 import java.time.Duration;
 import com.github.sparkzxl.oauth.sharedkernel.oauth.CacheKeyDefinition;
