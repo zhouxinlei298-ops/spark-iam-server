@@ -68,6 +68,19 @@ class AreaServiceImplTest {
         assertThatThrownBy(() -> service.save(request)).isInstanceOf(RuntimeException.class);
     }
 
+    @Test
+    void saveKeepsExplicitIsCustom() {
+        when(areaRepository.save(any(Area.class))).thenReturn(true);
+        AreaSaveDTO request = validRequest().setIsCustom(0);
+
+        assertThat(service.save(request)).isTrue();
+
+        ArgumentCaptor<Area> captor = ArgumentCaptor.forClass(Area.class);
+        verify(areaRepository).save(captor.capture());
+        // 显式传入的地区类型（含 0=国标）必须原样保留，不得被默认值覆盖
+        assertThat(captor.getValue().getIsCustom()).isEqualTo(0);
+    }
+
     private AreaSaveDTO validRequest() {
         return new AreaSaveDTO()
                 .setPid("110000")

@@ -288,8 +288,9 @@ public class AreaServiceImpl implements AreaService {
     public boolean save(AreaSaveDTO areaSaveDto) {
         saveCheck(areaSaveDto);
         Area area = convertAreaSaveModel(areaSaveDto);
-        // 管理端只维护自定义区划：排序/过期/自定义标记在手工新建时给出确定默认值，
-        // 避免列级 NOT NULL 无默认值时由数据库报错，同时让新建区划具备可删除的自定义语义。
+        // 排序/过期在未传时给出确定默认值，避免列级 NOT NULL 无默认值时由数据库报错；
+        // 地区类型未指定时默认为自定义：管理端手工新建的是自建地区，留空会被列表按国标展示，
+        // 也拿不到可删除的自定义语义；显式传入（国标 / 自定义）时尊重调用方，由管理端表单选择。
         if (area.getSort() == null) {
             area.setSort(0);
         }
@@ -311,10 +312,10 @@ public class AreaServiceImpl implements AreaService {
      */
     private void saveCheck(AreaSaveDTO areaSaveDto) {
         ArgumentAssert.notNull(areaSaveDto, "地区信息不能为空");
-        ArgumentAssert.notBlank(areaSaveDto.getPid(), "上级行政区划编码不能为空");
-        ArgumentAssert.notBlank(areaSaveDto.getValue(), "行政区划编码不能为空");
-        ArgumentAssert.notBlank(areaSaveDto.getLabel(), "行政区划名称不能为空");
-        ArgumentAssert.notNull(areaSaveDto.getLevel(), "行政区划级别不能为空");
+        ArgumentAssert.notBlank(areaSaveDto.getPid(), "上级地区编码不能为空");
+        ArgumentAssert.notBlank(areaSaveDto.getValue(), "地区编码不能为空");
+        ArgumentAssert.notBlank(areaSaveDto.getLabel(), "地区名称不能为空");
+        ArgumentAssert.notNull(areaSaveDto.getLevel(), "地区级别不能为空");
     }
 
     /**
@@ -397,7 +398,7 @@ public class AreaServiceImpl implements AreaService {
     public boolean deleteById(Long id) {
         Area area = areaRepository.getByIdCache(id);
         ArgumentAssert.notNull(area, "地区不存在");
-        ArgumentAssert.isTrue(Integer.valueOf(1).equals(area.getIsCustom()), "国标行政区划不允许删除");
+        ArgumentAssert.isTrue(Integer.valueOf(1).equals(area.getIsCustom()), "国标地区不允许删除");
         return areaRepository.removeById(id);
     }
 
@@ -412,18 +413,29 @@ public class AreaServiceImpl implements AreaService {
     public boolean deleteBatchByIds(DeleteDTO<Long> deleteDto) {
         ArgumentAssert.notNull(deleteDto.getIds(), "id集合不能为空");
         areaRepository.listByIds(deleteDto.getIds()).forEach(area ->
-                ArgumentAssert.isTrue(Integer.valueOf(1).equals(area.getIsCustom()), "国标行政区划不允许删除"));
+                ArgumentAssert.isTrue(Integer.valueOf(1).equals(area.getIsCustom()), "国标地区不允许删除"));
         return areaRepository.removeBatchByIds(deleteDto.getIds());
     }
 
     /**
-     * {@inheritDoc}
+     * 地区Tree列表查询
+     * <p>
+     * 查询条件均为可选：地区编码精确匹配、地区名称右模糊、地区级别与地区类型精确匹配。
+     * 过滤后父节点不在结果集中的节点，由 {@link TreeUtils#buildTree} 提升为根节点，不会丢数据。
+     * </p>
+     *
+     * @param areaDto 地区表DTO对象
+     * @return List<AreaTree>
+     * @author zhouxinlei
+     * @since 2022-12-06
      */
     @Override
     public List<AreaTree> areaTreeList(AreaDTO areaDto) {
         LambdaQueryWrapper<Area> queryWrapper = new LambdaQueryWrapper<Area>()
                 .eq(StringUtils.isNotEmpty(areaDto.getValue()), Area::getValue, areaDto.getValue())
-                .likeRight(StringUtils.isNotEmpty(areaDto.getLabel()), Area::getLabel, areaDto.getLabel());
+                .likeRight(StringUtils.isNotEmpty(areaDto.getLabel()), Area::getLabel, areaDto.getLabel())
+                .eq(areaDto.getLevel() != null, Area::getLevel, areaDto.getLevel())
+                .eq(areaDto.getIsCustom() != null, Area::getIsCustom, areaDto.getIsCustom());
         List<Area> areaList = areaRepository.list(queryWrapper);
         List<AreaTree> areaTreeList = AreaConvert.INSTANCE.convertAreaTree(areaList);
         return TreeUtils.buildTree(areaTreeList);
