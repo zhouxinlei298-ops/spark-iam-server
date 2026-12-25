@@ -86,6 +86,11 @@
           "step": 16,
           "file": "mysql/0016-client-secret-expiry.sql",
           "gate": "0014 到期治理三合一（幂等可重跑）：① 建提醒台账表 sys_client_secret_expiry_notice（唯一键 secret_id+threshold_days+expiry_snapshot，全列中文注释）；② 存量全表统一回填 issued_at/created_at=2026-10-31 15:09:41、expires_at=2027-04-29 15:09:41（不更新其它字段）；③ expires_at 列改为 NOT NULL（保留注释）。执行前留档全表分布；执行后核对 NULL=0、IS_NULLABLE=NO、台账表结构与注释完整；统一签发基线在近期，0014 代码上线不存在上线即失效风险；撤销需逆序恢复（列改回可空、按需还原时间字段）并保留台账表"
+        },
+        {
+          "step": 17,
+          "file": "mysql/0017-client-secret-expiry-stagger.sql",
+          "gate": "0016 统一回填后的失效日分散修正（MySQL 8+，需窗口函数；幂等等变可重跑）：按 app_id 字典序将每应用失效日错开（首个保持 2027-04-29，之后每应用 +2 天），issued_at 同步 = 失效日 - 180d 保持锚点恒等；执行后核对全表 lifespan 恒等 180 天、失效日无重复；created_at/updated_at 不触碰；撤销仅需将两字段还原为 0016 统一值"
         }
       ]
     },
@@ -171,6 +176,11 @@
           "step": 16,
           "file": "postgresql/0016-client-secret-expiry.sql",
           "gate": "0014 到期治理三合一（幂等可重跑）：① 建提醒台账表 sys_client_secret_expiry_notice（唯一键 secret_id+threshold_days+expiry_snapshot，全列中文注释）；② 存量全表统一回填 issued_at/created_at=2026-10-31 15:09:41、expires_at=2027-04-29 15:09:41（不更新其它字段）；③ expires_at 列改为 NOT NULL（保留注释）。执行前留档全表分布；执行后核对 NULL=0、IS_NULLABLE=NO、台账表结构与注释完整；统一签发基线在近期，0014 代码上线不存在上线即失效风险；撤销需逆序恢复（列改回可空、按需还原时间字段）并保留台账表"
+        },
+        {
+          "step": 17,
+          "file": "postgresql/0017-client-secret-expiry-stagger.sql",
+          "gate": "同 MySQL 版 0017（失效日分散修正，幂等等变可重跑，金仓执行需 URL 带 currentSchema=public,sys_catalog）；执行后核对同 MySQL 版"
         }
       ]
     }
