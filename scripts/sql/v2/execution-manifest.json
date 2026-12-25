@@ -91,6 +91,11 @@
           "step": 17,
           "file": "mysql/0017-backfill-client-secret-expiry.sql",
           "gate": "0014 存量回填（幂等 DML，可重跑）：将 ACTIVE/RETIRING 且 expires_at IS NULL 的行统一回填为「脚本执行日 + 180 天」，跨环境可移植，各环境执行日各自计算基线；执行前留档待回填清单与危险行清单（签发早于执行时刻-180 天的行——0014 代码上线当天立即失效，必须先轮换并通知接入方）、执行后核对 NULL 清零；读取侧锚点兜底：签发早于 2026-10-31 15:09:41 的行实际失效仍按 issued_at+180d（早于统一值）；REVOKED 行不处理；撤销仅将回填行 expires_at 置回 NULL"
+        },
+        {
+          "step": 18,
+          "file": "mysql/0018-client-secret-expiry-not-null.sql",
+          "gate": "0014 收尾（回填+列约束，幂等可重跑）：0017 之后执行；SECTION 0 先留档残留 NULL 行（含 REVOKED）并回填统一到期 2027-04-29 15:09:41；ALTER 改为 NOT NULL 保留列注释「到期时间」；执行后核对全表 NULL=0、information_schema IS_NULLABLE=NO；应用兼容性已核（MP 部分更新忽略 null 字段）；撤销仅改回允许 NULL"
         }
       ]
     },
@@ -181,6 +186,11 @@
           "step": 17,
           "file": "postgresql/0017-backfill-client-secret-expiry.sql",
           "gate": "同 MySQL 版 0017（0014 存量回填，幂等可重跑，金仓执行需 URL 带 currentSchema=public,sys_catalog）；危险行清单核对同 MySQL 版"
+        },
+        {
+          "step": 18,
+          "file": "postgresql/0018-client-secret-expiry-not-null.sql",
+          "gate": "同 MySQL 版 0018（0014 收尾，幂等可重跑，金仓执行需 URL 带 currentSchema=public,sys_catalog）；SET NOT NULL 前提全表无 NULL（fail-safe）；执行后核对 information_schema 可空性"
         }
       ]
     }
