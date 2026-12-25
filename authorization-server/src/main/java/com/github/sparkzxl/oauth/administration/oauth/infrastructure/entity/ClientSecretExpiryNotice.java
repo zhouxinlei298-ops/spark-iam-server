@@ -17,7 +17,7 @@ import lombok.experimental.Accessors;
  * 客户端密钥到期提醒台账：同一密钥同一阈值同一到期快照只提醒一次
  * </p>
  *
- * <p>0014 到期治理（DDL：scripts/sql/v2/{mysql,postgresql}/0016-client-secret-expiry-notice.sql）。
+ * <p>0014 到期治理（DDL：scripts/sql/v2/{mysql,postgresql}/0016-client-secret-expiry.sql）。
  * 唯一键 (secret_id, threshold_days, expiry_snapshot) 含有效到期快照，人工回填
  * {@code expires_at} 使到期日变化后可重新提醒。本表是平台级全局表（提醒任务在无请求
  * 上下文的调度线程跨租户读写），租户豁免登记在 {@code config/bootstrap-mybatis.yaml}
