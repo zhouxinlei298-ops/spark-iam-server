@@ -90,7 +90,7 @@
         {
           "step": 17,
           "file": "mysql/0017-backfill-client-secret-expiry.sql",
-          "gate": "0014 存量回填（幂等 DML，可重跑）：将 ACTIVE/RETIRING 且 expires_at IS NULL 的行回填为 issued_at+180 天（180 天寿命的真实到期，页面展示与实际失效一致）；执行前留档待回填清单与危险行清单（签发早于执行时刻-180 天的行——0014 代码上线当天立即失效，必须先轮换并通知接入方）、执行后核对 NULL 清零；REVOKED 行不处理；撤销仅将回填行 expires_at 置回 NULL"
+          "gate": "0014 存量回填（幂等 DML，可重跑）：将 ACTIVE/RETIRING 且 expires_at IS NULL 的行统一回填为「脚本执行日 + 180 天」，跨环境可移植，各环境执行日各自计算基线；执行前留档待回填清单与危险行清单（签发早于执行时刻-180 天的行——0014 代码上线当天立即失效，必须先轮换并通知接入方）、执行后核对 NULL 清零；读取侧锚点兜底：签发早于 2026-10-31 15:09:41 的行实际失效仍按 issued_at+180d（早于统一值）；REVOKED 行不处理；撤销仅将回填行 expires_at 置回 NULL"
         }
       ]
     },
