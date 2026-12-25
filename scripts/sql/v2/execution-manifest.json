@@ -76,18 +76,21 @@
           "step": 14,
           "file": "mysql/0014-oss-upload-transfer.sql",
           "gate": "0007 发布前置：确认 sys_oss_storage_config 尚无 upload_transfer 列；执行后核对列类型 VARCHAR(16)、默认值 'auto'、NOT NULL 与中文注释完整；auto/relay/direct 三值语义见 0007 任务书，不由应用自动执行"
-        }
-      ,
+        },
         {
           "step": 15,
           "file": "mysql/0015-existing-application-security-policy-backfill.sql",
           "gate": "问题 #18 存量止血（幂等 DML，可重跑）：执行前留档 platform-iam 应用与策略对照并确认 4 个存量应用缺策略；执行后核对 4 个应用各恰好 1 行、字段值 5/5/900/900、ip_allowlist/ip_blocklist 为 NULL；只新增回填 ID 段 2026121701-2026121704 四行，撤销只删这四行"
-        }
-        ,
+        },
         {
           "step": 16,
           "file": "mysql/0016-client-secret-expiry-notice.sql",
           "gate": "0014 到期治理（幂等建表，可重跑）：提醒任务入口默认关闭（expiry-reminder.enabled=false）；核对目标与历史记录、表不存在；执行后核对唯一键 (secret_id, threshold_days, expiry_snapshot)、表及全部 12 列中文注释；台账由提醒任务自动写入，不预置数据，撤销仅需停用任务与保留空表"
+        },
+        {
+          "step": 17,
+          "file": "mysql/0017-backfill-client-secret-expiry.sql",
+          "gate": "0014 存量回填（幂等 DML，可重跑）：将 ACTIVE/RETIRING 且 expires_at IS NULL 的行回填为 issued_at+180 天（180 天寿命的真实到期，页面展示与实际失效一致）；执行前留档待回填清单与危险行清单（签发早于执行时刻-180 天的行——0014 代码上线当天立即失效，必须先轮换并通知接入方）、执行后核对 NULL 清零；REVOKED 行不处理；撤销仅将回填行 expires_at 置回 NULL"
         }
       ]
     },
@@ -163,18 +166,21 @@
           "step": 14,
           "file": "postgresql/0014-oss-upload-transfer.sql",
           "gate": "同 MySQL 版 0014（0007 发布前置，金仓执行需 URL 带 currentSchema=public,sys_catalog）；执行后核对 upload_transfer 列类型、默认值 'auto'、NOT NULL 与注释完整"
-        }
-      ,
+        },
         {
           "step": 15,
           "file": "postgresql/0015-existing-application-security-policy-backfill.sql",
           "gate": "同 MySQL 版 0015（问题 #18 存量止血，金仓执行需 URL 带 currentSchema=public,sys_catalog）；执行后核对 4 个应用各恰好 1 行、字段值 5/5/900/900、ip_allowlist/ip_blocklist 为 NULL；只新增回填 ID 段 2026121701-2026121704 四行，撤销只删这四行"
-        }
-        ,
+        },
         {
           "step": 16,
           "file": "postgresql/0016-client-secret-expiry-notice.sql",
           "gate": "同 MySQL 版 0016（0014 到期治理，幂等建表可重跑，金仓执行需 URL 带 currentSchema=public,sys_catalog）；执行后核对唯一键 (secret_id, threshold_days, expiry_snapshot)、表结构与 COMMENT 注释完整；台账由提醒任务自动写入，不预置数据"
+        },
+        {
+          "step": 17,
+          "file": "postgresql/0017-backfill-client-secret-expiry.sql",
+          "gate": "同 MySQL 版 0017（0014 存量回填，幂等可重跑，金仓执行需 URL 带 currentSchema=public,sys_catalog）；危险行清单核对同 MySQL 版"
         }
       ]
     }
