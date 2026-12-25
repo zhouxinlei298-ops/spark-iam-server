@@ -15,7 +15,7 @@
 -- SECTION 1 幂等建表
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS tenant_bootstrap_template (
-    id            bigint       NOT NULL COMMENT '主键ID（雪花）',
+    id            bigint       NOT NULL COMMENT '主键ID',
     tenant_id     varchar(64)  NOT NULL DEFAULT 'master' COMMENT '租户id：平台级配置，固定 master',
     template_code varchar(64)  NOT NULL COMMENT '模板编码：standard 为内置标准初始化模板',
     template_name varchar(128) NOT NULL COMMENT '模板名称',

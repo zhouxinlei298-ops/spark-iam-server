@@ -3,6 +3,7 @@ package com.github.sparkzxl.oauth.administration.oauth.infrastructure.repository
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -14,6 +15,7 @@ import java.util.Set;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationClientSecretRepository;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClientSecret;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.mapper.ApplicationClientSecretMapper;
+import com.github.sparkzxl.oauth.administration.oauth.infrastructure.config.ClientSecretLifetimeProperties;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -26,6 +28,17 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class ApplicationClientSecretRepositoryImpl extends ServiceImpl<ApplicationClientSecretMapper, ApplicationClientSecret> implements ApplicationClientSecretRepository {
+
+    private final ClientSecretLifetimeProperties clientSecretLifetimeProperties;
+
+    /**
+     * 构造器。
+     *
+     * @param clientSecretLifetimeProperties 客户端密钥最长寿命配置
+     */
+    public ApplicationClientSecretRepositoryImpl(ClientSecretLifetimeProperties clientSecretLifetimeProperties) {
+        this.clientSecretLifetimeProperties = clientSecretLifetimeProperties;
+    }
 
     /**
      * {@inheritDoc}
@@ -48,7 +61,15 @@ public class ApplicationClientSecretRepositoryImpl extends ServiceImpl<Applicati
         if (appId == null || appId.trim().isEmpty()) {
             return Collections.emptyList();
         }
-        return baseMapper.listUsableByAppIdForProtocol(appId, now);
+        return baseMapper.listUsableByAppIdForProtocol(appId, now, now.minus(maxLifetime()));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<ApplicationClientSecret> listActiveForExpiryScan(java.time.LocalDateTime now) {
+        return baseMapper.listActiveForExpiryScan(now.minus(maxLifetime()));
     }
 
     /**
@@ -169,10 +190,20 @@ public class ApplicationClientSecretRepositoryImpl extends ServiceImpl<Applicati
         return hashes;
     }
 
-    private boolean isActiveAndUsable(ApplicationClientSecret row, LocalDateTime now) {
+    boolean isActiveAndUsable(ApplicationClientSecret row, LocalDateTime now) {
         return row != null && "ACTIVE".equals(row.getStatus()) && row.getSecretHash() != null
                 && !row.getSecretHash().isEmpty()
-                && (row.getExpiresAt() == null || row.getExpiresAt().isAfter(now));
+                && (row.getExpiresAt() == null || row.getExpiresAt().isAfter(now))
+                && row.getIssuedAt() != null
+                && row.getIssuedAt().plus(maxLifetime()).isAfter(now);
+    }
+
+    private Duration maxLifetime() {
+        Duration maxLifetime = clientSecretLifetimeProperties.getMaxLifetime();
+        if (maxLifetime == null || maxLifetime.isZero() || maxLifetime.isNegative()) {
+            throw new IllegalStateException("spark.iam.client-secret.max-lifetime must be positive");
+        }
+        return maxLifetime;
     }
 
     private boolean isLater(ApplicationClientSecret candidate, ApplicationClientSecret current) {

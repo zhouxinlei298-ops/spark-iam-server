@@ -42,13 +42,27 @@ public interface ApplicationClientSecretRepository extends IService<ApplicationC
     java.util.Map<String, java.util.Set<String>> mapActiveHashesByAppIds(java.util.Collection<String> appIds);
 
     /**
-     * 查询Usable应用ID协议列表。
+     * 查询 Usable 应用 ID 协议列表。
+     *
+     * <p>可用口径：状态为 ACTIVE / RETIRING、未到 expires_at，且自 issued_at 起未超过
+     * 服务端配置的最长寿命（实现按 {@code now - maxLifetime} 计算签发时间下限）。</p>
      *
      * @param appId 应用ID
-     * @param now   now参数
+     * @param now   当前时间
      * @return 结果列表，无匹配记录时为空
      */
     List<ApplicationClientSecret> listUsableByAppIdForProtocol(String appId, LocalDateTime now);
+
+    /**
+     * 到期提醒扫描（0014）：全部 ACTIVE 且未超过最长寿命的密钥行。
+     *
+     * <p>签发时间下限按 {@code now - maxLifetime} 计算，与认证读取侧同口径：
+     * 超过最长寿命的行已不可认证，不再提醒（其到期交给每日汇总告警口径处理）。</p>
+     *
+     * @param now 当前时间
+     * @return 结果列表，无匹配记录时为空
+     */
+    List<ApplicationClientSecret> listActiveForExpiryScan(LocalDateTime now);
 
     /**
      * 将应用全部 ACTIVE 密钥置为 RETIRING 并保底宽限截止时间（051 M3）。

@@ -1,7 +1,5 @@
 package com.github.sparkzxl.oauth.administration.oauth.interfaces;
 
-import com.github.sparkzxl.log.annotation.HttpRequestLog;
-import com.github.sparkzxl.log.annotation.OptLogRecord;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -47,8 +45,6 @@ public class ApplicationClientSecretController {
      * @return 处理结果
      */
     @ApiOperation(value = "生成应用客户端密钥", httpMethod = "POST", response = ApplicationClientSecretIssueResult.class)
-    @HttpRequestLog(value = "生成应用客户端密钥")
-    @OptLogRecord(bizNo = "#p0.appId", category = "应用客户端密钥", template = "生成应用客户端密钥")
     @PostMapping("/generate")
     @SensitiveOperationGuarded("CLIENT_SECRET_GENERATE")
     @AdminPermission("platform:admin")
@@ -70,8 +66,6 @@ public class ApplicationClientSecretController {
      * @return 处理结果
      */
     @ApiOperation(value = "轮换应用客户端密钥", httpMethod = "POST", response = ApplicationClientSecretIssueResult.class)
-    @HttpRequestLog(value = "轮换应用客户端密钥")
-    @OptLogRecord(bizNo = "#p0.appId", category = "应用客户端密钥", template = "轮换应用客户端密钥")
     @PostMapping("/rotate")
     @SensitiveOperationGuarded("CLIENT_SECRET_ROTATE")
     @AdminPermission("platform:admin")
@@ -92,8 +86,6 @@ public class ApplicationClientSecretController {
      * @return 是否成功
      */
     @ApiOperation(value = "吊销应用客户端密钥", httpMethod = "POST", response = Boolean.class)
-    @HttpRequestLog(value = "吊销应用客户端密钥")
-    @OptLogRecord(bizNo = "#p0", category = "应用客户端密钥", template = "吊销应用客户端密钥")
     @PostMapping("/{id}/revoke")
     @SensitiveOperationGuarded("CLIENT_SECRET_REVOKE")
     @AdminPermission("platform:admin")

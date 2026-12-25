@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.github.sparkzxl.oauth.administration.oauth.domain.model.ClientSecretHashes;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClientSecret;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.mapper.ApplicationClientSecretMapper;
+import com.github.sparkzxl.oauth.administration.oauth.infrastructure.config.ClientSecretLifetimeProperties;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
@@ -41,7 +42,7 @@ class ApplicationClientSecretRepositoryImplTest {
     void setUp() {
         MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "");
         TableInfoHelper.initTableInfo(assistant, ApplicationClientSecret.class);
-        repository = new ApplicationClientSecretRepositoryImpl();
+        repository = new ApplicationClientSecretRepositoryImpl(new ClientSecretLifetimeProperties());
         ReflectionTestUtils.setField(repository, "baseMapper", baseMapper);
     }
 
@@ -136,6 +137,49 @@ class ApplicationClientSecretRepositoryImplTest {
         assertThat(repository.listActiveHashesByAppId("server-app"))
                 .containsExactly(ClientSecretHashes.sha256("current-secret"));
         verify(baseMapper, times(1)).selectList(any());
+    }
+
+    @Test
+    void listActiveHashesExcludesSecretsOlderThanMaxLifetimeEvenWithoutExplicitExpiry() {
+        when(baseMapper.selectList(any())).thenReturn(Collections.singletonList(
+                active(74L, "too-old", null).setIssuedAt(LocalDateTime.now().minusDays(181))));
+
+        assertThat(repository.listActiveHashesByAppId("server-app")).isEmpty();
+    }
+
+    @Test
+    void listUsableByAppIdForProtocolAppliesIssuedAtCutoff() {
+        LocalDateTime now = LocalDateTime.now();
+        when(baseMapper.listUsableByAppIdForProtocol(eq("server-app"), eq(now), any()))
+                .thenReturn(Collections.emptyList());
+
+        repository.listUsableByAppIdForProtocol("server-app", now);
+
+        ArgumentCaptor<LocalDateTime> cutoff = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(baseMapper, times(1)).listUsableByAppIdForProtocol(eq("server-app"), eq(now), cutoff.capture());
+        assertThat(cutoff.getValue()).isEqualTo(now.minusDays(180));
+    }
+
+    @Test
+    void isActiveAndUsableHonoursStrictExpiresAtAndIssuedAtBoundaries() {
+        LocalDateTime now = LocalDateTime.of(2026, 12, 24, 17, 25, 0);
+
+        // issued_at 恰好满 180 天：封顶到期（严格大于才可用）。
+        assertThat(repository.isActiveAndUsable(
+                active(74L, "exact-issued-boundary", null).setIssuedAt(now.minusDays(180)), now)).isFalse();
+        assertThat(repository.isActiveAndUsable(
+                active(75L, "just-inside-issued-boundary", null).setIssuedAt(now.minusDays(180).plusNanos(1)), now)).isTrue();
+        // expires_at 恰好等于 now：不可用；晚 1ns：可用。
+        assertThat(repository.isActiveAndUsable(active(76L, "expiry-equals", now), now)).isFalse();
+        assertThat(repository.isActiveAndUsable(active(77L, "expiry-after", now.plusNanos(1)), now)).isTrue();
+        // min 语义：expires_at 更晚，但 issued_at + 180 天已经先到期。
+        assertThat(repository.isActiveAndUsable(
+                active(78L, "cap-wins", now.plusDays(200)).setIssuedAt(now.minusDays(181)), now)).isFalse();
+        assertThat(repository.isActiveAndUsable(
+                active(79L, "cap-still-valid", now.plusDays(200)).setIssuedAt(now.minusDays(1)), now)).isTrue();
+        // 非 ACTIVE 与缺签发时间的行一律不算展示有效。
+        assertThat(repository.isActiveAndUsable(active(80L, "retiring", null).setStatus("RETIRING"), now)).isFalse();
+        assertThat(repository.isActiveAndUsable(active(81L, "no-issued", null).setIssuedAt(null), now)).isFalse();
     }
 
     @Test

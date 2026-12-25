@@ -247,8 +247,11 @@ public class IamAdminBearerInterceptor implements HandlerInterceptor, Initializi
             subject = authorization.identity().principal().subject();
             userType = userTypeOf(authorization.identity());
         }
-        log.warn("Admin console boundary rejected: reason={}, clientId={}, userType={}, tenantId={}, path={}",
-                reason, clientId, userType, tenantId, path);
+        String authorizedResource = authorization == null ? null : authorizedResourceOf(authorization);
+        log.warn("Admin console boundary rejected: reason={}, clientId={}, userType={}, tenantId={}, path={}, "
+                        + "authorizedResource={}, expectedConsoleResource={}",
+                reason, clientId, userType, tenantId, path, authorizedResource,
+                properties.getConsoleResource());
         recordRejection(reason, clientId, tenantId, subject);
         response.sendError(HttpServletResponse.SC_FORBIDDEN);
         return false;

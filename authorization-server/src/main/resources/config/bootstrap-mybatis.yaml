@@ -39,6 +39,7 @@ mybatis-plus:
       - sys_iam_sign_key
       - sys_iam_audit_outbox
       - sys_iam_event_retention_lease
+      - sys_client_secret_expiry_notice
       - sys_iam_audit_record
       - sys_oss_sealed_credential
       - sys_oss_storage_config

@@ -50,7 +50,8 @@ class RegisteredClientSnapshotQueryAdapterConfigurationTest {
         assertProtocolLookupIgnoresTenantLine(ApplicationClientScopeMapper.class,
                 "listByAppIdForProtocol", String.class);
         assertProtocolLookupIgnoresTenantLine(ApplicationClientSecretMapper.class,
-                "listUsableByAppIdForProtocol", String.class, java.time.LocalDateTime.class);
+                "listUsableByAppIdForProtocol", String.class, java.time.LocalDateTime.class,
+                java.time.LocalDateTime.class);
     }
 
     private void assertProtocolLookupIgnoresTenantLine(Class<?> mapperType, String methodName,

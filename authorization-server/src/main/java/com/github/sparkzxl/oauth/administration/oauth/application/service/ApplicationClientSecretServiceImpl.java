@@ -9,11 +9,13 @@ import com.github.sparkzxl.oauth.administration.oauth.domain.repository.Applicat
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationRepository;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.Application;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClientSecret;
+import com.github.sparkzxl.oauth.administration.oauth.application.port.ClientSecretLifetimePolicyPort;
 import com.github.sparkzxl.oauth.administration.shared.application.port.CurrentTenantProvider;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.AppTypeEnum;
 import com.github.sparkzxl.oauth.sharedkernel.oauth.OauthConstant;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -51,8 +53,6 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String ACTIVE = "ACTIVE";
     private static final String RETIRING = "RETIRING";
-    /** 旧密钥 RETIRING 宽限期小时数（051 §11 缺陷 2 / M3）。 */
-    private static final long RETIRED_GRACE_PERIOD_HOURS = 24;
     private static final String REVOKED = "REVOKED";
     private static final String DOWNLOAD_FILE_PREFIX = "client-secret-";
     private static final String DOWNLOAD_FILE_SUFFIX = ".txt";
@@ -62,6 +62,7 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
     private final ApplicationRepository applicationRepository;
     private final CurrentTenantProvider currentTenantProvider;
     private final ApplicationClientSecretMirrorService secretMirrorService;
+    private final ClientSecretLifetimePolicyPort clientSecretLifetimePolicy;
 
     /**
      * {@inheritDoc}
@@ -85,9 +86,10 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 180, rollbackFor = Exception.class)
     public ApplicationClientSecretIssueResult rotate(String appId, LocalDateTime expiresAt) {
         Application application = requireMutableSecretApplication(appId, "rotate");
-        // 051 M3：旧密钥 RETIRING 宽限 24h（原到期更晚则保留原到期），到期即失效，不再永生。
+        // 轮换宽限（rotation-grace，默认 24h 可配）：旧密钥到期 = max(原到期, 轮换+宽限)，
+        // 原到期更晚则保留；实际可认证再受 issued_at+maxLifetime 硬上限约束，到期即失效，不再永生。
         applicationClientSecretRepository.retireActiveByAppId(application.getAppId(), LocalDateTime.now()
-                .plusHours(RETIRED_GRACE_PERIOD_HOURS));
+                .plus(clientSecretLifetimePolicy.rotationGrace()));
         ApplicationClientSecretIssueResult result = issue(application, expiresAt);
         // 展示/下载镜像跟随新密钥（ADR-0018）：轮换后详情页复制与下载拿到的都是新密钥。
         secretMirrorService.mirrorIssued(application.getId(), application.getAppId(), result.getSecret());
@@ -189,7 +191,8 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
     }
 
     private ApplicationClientSecretIssueResult issue(Application application, LocalDateTime expiresAt) {
-        validateExpiry(expiresAt);
+        LocalDateTime issuedAt = LocalDateTime.now();
+        validateExpiry(expiresAt, issuedAt);
         String rawSecret = randomSecret();
         ApplicationClientSecret secret = new ApplicationClientSecret()
                 .setTenantId(application.getTenantId())
@@ -197,7 +200,7 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
                 .setSecretHash(ClientSecretHashes.sha256(rawSecret))
                 .setSecretHint(rawSecret.substring(rawSecret.length() - 4))
                 .setStatus(ACTIVE)
-                .setIssuedAt(LocalDateTime.now())
+                .setIssuedAt(issuedAt)
                 .setExpiresAt(expiresAt);
         applicationClientSecretRepository.save(secret);
         return new ApplicationClientSecretIssueResult(secret.getId(), secret.getAppId(), rawSecret,
@@ -273,8 +276,14 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
         return application;
     }
 
-    private void validateExpiry(LocalDateTime expiresAt) {
-        ArgumentAssert.isTrue(expiresAt == null || expiresAt.isAfter(LocalDateTime.now()), "密钥到期时间必须晚于当前时间");
+    void validateExpiry(LocalDateTime expiresAt, LocalDateTime issuedAt) {
+        ArgumentAssert.notNull(expiresAt, "到期时间不能为空");
+        ArgumentAssert.isTrue(expiresAt.isAfter(issuedAt), "密钥到期时间必须晚于当前时间");
+        Duration maxLifetime = clientSecretLifetimePolicy.maxLifetime();
+        ArgumentAssert.isTrue(maxLifetime != null && !maxLifetime.isZero() && !maxLifetime.isNegative(),
+                "客户端密钥最长有效期配置无效");
+        ArgumentAssert.isTrue(!expiresAt.isAfter(issuedAt.plus(maxLifetime)),
+                "密钥到期时间不能超过最长有效期 " + maxLifetime.toDays() + " 天");
     }
 
     private String randomSecret() {

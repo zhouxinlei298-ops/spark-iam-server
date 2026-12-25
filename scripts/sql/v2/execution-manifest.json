@@ -83,6 +83,12 @@
           "file": "mysql/0015-existing-application-security-policy-backfill.sql",
           "gate": "问题 #18 存量止血（幂等 DML，可重跑）：执行前留档 platform-iam 应用与策略对照并确认 4 个存量应用缺策略；执行后核对 4 个应用各恰好 1 行、字段值 5/5/900/900、ip_allowlist/ip_blocklist 为 NULL；只新增回填 ID 段 2026121701-2026121704 四行，撤销只删这四行"
         }
+        ,
+        {
+          "step": 16,
+          "file": "mysql/0016-client-secret-expiry-notice.sql",
+          "gate": "0014 到期治理（幂等建表，可重跑）：提醒任务入口默认关闭（expiry-reminder.enabled=false）；核对目标与历史记录、表不存在；执行后核对唯一键 (secret_id, threshold_days, expiry_snapshot)、表及全部 12 列中文注释；台账由提醒任务自动写入，不预置数据，撤销仅需停用任务与保留空表"
+        }
       ]
     },
     {
@@ -163,6 +169,12 @@
           "step": 15,
           "file": "postgresql/0015-existing-application-security-policy-backfill.sql",
           "gate": "同 MySQL 版 0015（问题 #18 存量止血，金仓执行需 URL 带 currentSchema=public,sys_catalog）；执行后核对 4 个应用各恰好 1 行、字段值 5/5/900/900、ip_allowlist/ip_blocklist 为 NULL；只新增回填 ID 段 2026121701-2026121704 四行，撤销只删这四行"
+        }
+        ,
+        {
+          "step": 16,
+          "file": "postgresql/0016-client-secret-expiry-notice.sql",
+          "gate": "同 MySQL 版 0016（0014 到期治理，幂等建表可重跑，金仓执行需 URL 带 currentSchema=public,sys_catalog）；执行后核对唯一键 (secret_id, threshold_days, expiry_snapshot)、表结构与 COMMENT 注释完整；台账由提醒任务自动写入，不预置数据"
         }
       ]
     }

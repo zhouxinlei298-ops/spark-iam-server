@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS tenant_bootstrap_template (
 );
 
 COMMENT ON TABLE tenant_bootstrap_template IS '租户初始化模板：新租户聚合初始化契约的平台级数据化存储';
-COMMENT ON COLUMN tenant_bootstrap_template.id IS '主键ID（雪花）';
+COMMENT ON COLUMN tenant_bootstrap_template.id IS '主键ID';
 COMMENT ON COLUMN tenant_bootstrap_template.tenant_id IS '租户id：平台级配置，固定 master';
 COMMENT ON COLUMN tenant_bootstrap_template.template_code IS '模板编码：standard 为内置标准初始化模板';
 COMMENT ON COLUMN tenant_bootstrap_template.template_name IS '模板名称';

@@ -22,18 +22,43 @@ import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.Appl
 public interface ApplicationClientSecretMapper extends BaseMapper<ApplicationClientSecret> {
 
     /**
-     * 查询Usable应用ID协议列表。
+     * 查询 Usable 应用 ID 协议列表。
+     *
+     * <p>可用口径同时受 {@code expires_at} 与签发时间锚点约束：
+     * {@code issued_at} 早于 {@code notBefore}（调用方按 {@code now - maxLifetime} 计算）的行
+     * 视为超过最长有效期，即使 {@code expires_at} 被改成更晚也不返回。</p>
      *
      * @param appId 应用ID
-     * @param now   now参数
+     * @param now   当前时间（与 expires_at 比较）
+     * @param notBefore 签发时间下限（含边界过滤：issued_at 必须严格晚于它）
      * @return 结果列表，无匹配记录时为空
      */
     @InterceptorIgnore(tenantLine = "true")
     @Select("SELECT id, tenant_id, app_id, secret_hash, secret_hint, status, expires_at, issued_at "
             + "FROM sys_application_client_secret WHERE app_id = #{appId} "
-            + "AND status IN ('ACTIVE', 'RETIRING') AND (expires_at IS NULL OR expires_at > #{now})")
+            + "AND status IN ('ACTIVE', 'RETIRING') AND (expires_at IS NULL OR expires_at > #{now}) "
+            + "AND issued_at > #{notBefore}")
     List<ApplicationClientSecret> listUsableByAppIdForProtocol(@Param("appId") String appId,
-                                                               @Param("now") LocalDateTime now);
+                                                               @Param("now") LocalDateTime now,
+                                                               @Param("notBefore") LocalDateTime notBefore);
+
+    /**
+     * 到期提醒扫描（0014）：取全部 ACTIVE 且未超过最长寿命（issued_at 在锚点内）的密钥行。
+     *
+     * <p>由 {@code ClientSecretExpiryReminderJob} 在无请求租户上下文的调度线程跨租户执行，
+     * 因此方法级豁免隐式租户条件（表带 {@code tenant_id}，豁免理由：平台级治理任务，
+     * 按状态全量扫描；可信过滤键为 {@code status} 与 {@code issued_at} 下限，见下方 SQL）。
+     * 有效到期由调用方按 {@code min(expires_at, issued_at + maxLifetime)} 在内存计算；
+     * 不查 {@code secret_hash}——提醒消息绝不携带任何密钥材料。</p>
+     *
+     * @param notBefore 签发时间下限（调用方按 {@code now - maxLifetime} 计算，严格晚于它才纳入）
+     * @return 结果列表，无匹配记录时为空
+     */
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("SELECT id, tenant_id, app_id, secret_hint, status, expires_at, issued_at "
+            + "FROM sys_application_client_secret "
+            + "WHERE status = 'ACTIVE' AND issued_at > #{notBefore}")
+    List<ApplicationClientSecret> listActiveForExpiryScan(@Param("notBefore") LocalDateTime notBefore);
 
     /**
      * 轮换时将 ACTIVE 行置为 RETIRING 并写入宽限到期时间（051 M3：修复"旧密钥永生"）。

@@ -2,6 +2,7 @@ package com.github.sparkzxl.oauth.administration.oauth.application.service;
 
 import com.github.sparkzxl.core.support.ArgumentException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.Optional;
@@ -12,6 +13,7 @@ import com.github.sparkzxl.oauth.administration.oauth.domain.repository.Applicat
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationRepository;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.Application;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClientSecret;
+import com.github.sparkzxl.oauth.administration.oauth.infrastructure.config.ClientSecretLifetimeProperties;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.AppTypeEnum;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
 import com.github.sparkzxl.oauth.sharedkernel.oauth.OauthConstant;
@@ -61,11 +63,13 @@ class ApplicationClientSecretServiceImplTest {
     private ApplicationClientSecretMirrorService secretMirrorService;
 
     private ApplicationClientSecretServiceImpl service;
+    private ClientSecretLifetimeProperties lifetimeProperties;
 
     @BeforeEach
     void setUp() {
+        lifetimeProperties = new ClientSecretLifetimeProperties();
         service = new ApplicationClientSecretServiceImpl(applicationClientSecretRepository, applicationRepository,
-                new RequestContextCurrentTenantProvider(), secretMirrorService);
+                new RequestContextCurrentTenantProvider(), secretMirrorService, lifetimeProperties);
         lenient().when(applicationRepository.getByAppId("server-app")).thenReturn(serverApplication());
         lenient().when(applicationClientSecretRepository.save(any(ApplicationClientSecret.class)))
                 .thenAnswer(invocation -> {
@@ -95,7 +99,7 @@ class ApplicationClientSecretServiceImplTest {
 
     @Test
     void rotateRetiresTheActiveSecretThenMirrorsTheReplacement() {
-        ApplicationClientSecretIssueResult result = service.rotate("server-app", null);
+        ApplicationClientSecretIssueResult result = service.rotate("server-app", LocalDateTime.now().plusDays(1));
 
         InOrder order = inOrder(applicationClientSecretRepository);
         ArgumentCaptor<java.time.LocalDateTime> deadline = ArgumentCaptor.forClass(java.time.LocalDateTime.class);
@@ -111,6 +115,20 @@ class ApplicationClientSecretServiceImplTest {
         // 轮换不再需要预读旧行（不暂存旧明文），整个用例只读一次应用。
         verify(applicationClientSecretRepository, never()).listByAppId(anyString());
         verify(applicationRepository, times(1)).getByAppId("server-app");
+    }
+
+    @Test
+    void rotateHonoursConfiguredRotationGrace() {
+        // 轮换宽限可配（0014 P1）：宽限只决定旧密钥到期下限，max(原到期, 轮换+宽限) 语义不变。
+        lifetimeProperties.setRotationGrace(Duration.ofDays(7));
+
+        service.rotate("server-app", LocalDateTime.now().plusDays(1));
+
+        ArgumentCaptor<java.time.LocalDateTime> deadline = ArgumentCaptor.forClass(java.time.LocalDateTime.class);
+        verify(applicationClientSecretRepository).retireActiveByAppId(eq("server-app"), deadline.capture());
+        assertThat(deadline.getValue())
+                .isAfter(java.time.LocalDateTime.now().plusDays(6))
+                .isBefore(java.time.LocalDateTime.now().plusDays(8));
     }
 
     @Test
@@ -149,6 +167,66 @@ class ApplicationClientSecretServiceImplTest {
 
         verify(applicationClientSecretRepository, never()).save(any(ApplicationClientSecret.class));
         verify(secretMirrorService, never()).mirrorIssued(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void rejectsAMissingExpiry() {
+        when(applicationClientSecretRepository.listByAppId("server-app")).thenReturn(Collections.emptyList());
+
+        ArgumentException failure = assertThrows(ArgumentException.class,
+                () -> service.generate("server-app", null));
+
+        assertThat(failure.getMessage()).contains("到期时间不能为空");
+        verify(applicationClientSecretRepository, never()).save(any(ApplicationClientSecret.class));
+        verify(secretMirrorService, never()).mirrorIssued(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void rejectsAnExpiryBeyondTheConfiguredMaxLifetime() {
+        when(applicationClientSecretRepository.listByAppId("server-app")).thenReturn(Collections.emptyList());
+
+        ArgumentException failure = assertThrows(ArgumentException.class,
+                () -> service.generate("server-app", LocalDateTime.now().plusDays(181)));
+
+        assertThat(failure.getMessage()).contains("最长有效期").contains("180");
+        verify(applicationClientSecretRepository, never()).save(any(ApplicationClientSecret.class));
+        verify(secretMirrorService, never()).mirrorIssued(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void honoursTheConfiguredMaxLifetime() {
+        lifetimeProperties.setMaxLifetime(Duration.ofDays(30));
+        when(applicationClientSecretRepository.listByAppId("server-app")).thenReturn(Collections.emptyList());
+
+        assertThrows(ArgumentException.class,
+                () -> service.generate("server-app", LocalDateTime.now().plusDays(31)));
+
+        verify(applicationClientSecretRepository, never()).save(any(ApplicationClientSecret.class));
+    }
+
+    @Test
+    void expiryBoundariesAreStrictAtIssuedAtAndInclusiveAtMaxLifetime() {
+        LocalDateTime issuedAt = LocalDateTime.of(2026, 12, 24, 17, 25, 0);
+
+        service.validateExpiry(issuedAt.plusDays(180), issuedAt);
+        service.validateExpiry(issuedAt.plusNanos(1), issuedAt);
+
+        ArgumentException beyond = assertThrows(ArgumentException.class,
+                () -> service.validateExpiry(issuedAt.plusDays(180).plusNanos(1), issuedAt));
+        assertThat(beyond.getMessage()).contains("最长有效期");
+
+        assertThrows(ArgumentException.class, () -> service.validateExpiry(issuedAt, issuedAt));
+        assertThrows(ArgumentException.class, () -> service.validateExpiry(issuedAt.minusNanos(1), issuedAt));
+    }
+
+    @Test
+    void configuredMaxLifetimeMovesTheBoundaryExactly() {
+        lifetimeProperties.setMaxLifetime(Duration.ofDays(30));
+        LocalDateTime issuedAt = LocalDateTime.of(2026, 12, 24, 17, 25, 0);
+
+        service.validateExpiry(issuedAt.plusDays(30), issuedAt);
+        assertThrows(ArgumentException.class,
+                () -> service.validateExpiry(issuedAt.plusDays(30).plusNanos(1), issuedAt));
     }
 
     @Test
@@ -368,8 +446,8 @@ class ApplicationClientSecretServiceImplTest {
     void issuingAndRevokingNeverTidyExpiredRetiringRows() {
         // 整理只挂在读路径：签发、轮换、吊销不夹带额外的写语句。
         when(applicationClientSecretRepository.listByAppId("server-app")).thenReturn(Collections.emptyList());
-        service.generate("server-app", null);
-        service.rotate("server-app", null);
+        service.generate("server-app", LocalDateTime.now().plusDays(1));
+        service.rotate("server-app", LocalDateTime.now().plusDays(1));
         when(applicationClientSecretRepository.getById(82L))
                 .thenReturn(secretRow(82L, "ACTIVE", CURRENT_SECRET, null));
         when(applicationClientSecretRepository.updateById(any(ApplicationClientSecret.class))).thenReturn(true);

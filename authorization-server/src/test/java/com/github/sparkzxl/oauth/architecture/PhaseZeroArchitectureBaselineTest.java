@@ -250,6 +250,7 @@ class PhaseZeroArchitectureBaselineTest {
                 "sys_oss_publication_config",
                 "sys_oss_publication_tenant",
                 "sys_client_auth_attempt",
+                "sys_client_secret_expiry_notice",
                 "sys_datasource_config",
                 "sys_dict",
                 "sys_dict_category",

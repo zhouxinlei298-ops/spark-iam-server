@@ -29,6 +29,7 @@ public class TenantScopedTableRegistry {
             "sys_work_order_execute_trace",
             "sys_work_order",
             "sys_client_auth_attempt",
+            "sys_client_secret_expiry_notice",
             "sys_mfa_trusted_device",
             "sys_application_resource_binding",
             "sys_application_protocol_profile",
