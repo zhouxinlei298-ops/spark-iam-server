@@ -140,7 +140,6 @@ class UserServiceImplTest {
                 .setUserCode("U-42")
                 .setTenantId("master")
                 .setUserType("master")
-                .setUserTypeName("管理用户")
                 .setUsername("admin")
                 .setName("管理员")
                 .setNickname("管理员")
@@ -201,6 +200,18 @@ class UserServiceImplTest {
 
         verifyNoInteractions(rbacExecutorFactory);
     }
+
+    @Test
+    void personalInfoLeavesUserTypeNameBlankForUnregisteredType() {
+        // 实体上的 userTypeName 不是表字段，读库后恒为空；名称只能由用户类型编码翻译得到
+        when(userRepository.getByIdCache(43L)).thenReturn(new User().setId(43L).setTenantId("master").setUserType("unknown"));
+
+        PersonalInfo profile = userService.getPersonalInfo(43L);
+
+        assertThat(profile.getUserType()).isEqualTo("unknown");
+        assertThat(profile.getUserTypeName()).isNull();
+    }
+
     @Test
     void resetPasswordCarriesTrustedVersionAndReturnsOptimisticConflict() {
         when(userRepository.getByIdCache(42L)).thenReturn(new User().setId(42L).setVersion(7));

@@ -44,6 +44,7 @@ import com.github.sparkzxl.oauth.administration.platform.domain.model.SmsTemplat
 import com.github.sparkzxl.oauth.iam.authorization.application.port.SmsCodeService;
 import com.github.sparkzxl.oauth.administration.shared.application.port.CurrentTenantProvider;
 import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
+import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.UserTypeEnum;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.attribute.AttributeSubjectType;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.cache.UserCodeCacheKeyBuilder;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.utils.PasswordUtils;
@@ -387,7 +388,7 @@ public class UserServiceImpl implements UserService {
                 .setUserCode(user.getUserCode())
                 .setTenantId(user.getTenantId())
                 .setUserType(user.getUserType())
-                .setUserTypeName(user.getUserTypeName())
+                .setUserTypeName(userTypeNameOf(user.getUserType()))
                 .setUsername(user.getUsername())
                 .setName(user.getName())
                 .setNickname(user.getNickname())
@@ -400,6 +401,20 @@ public class UserServiceImpl implements UserService {
                 .setAvatar(avatarModels(user.getAvatar()))
                 .setAddress(user.getAddress())
                 .setCreatedAt(user.getCreatedAt());
+    }
+
+    /**
+     * 按用户类型编码取名称。
+     *
+     * <p>{@code userTypeName} 不是表字段，从库中读出的实体上恒为空；个人资料又刻意不走字典回显，
+     * 因此这里按 {@link UserTypeEnum} 显式翻译，未登记的类型返回 {@code null}。</p>
+     *
+     * @param userType 用户类型编码
+     * @return 用户类型名称；未登记的类型为 {@code null}
+     */
+    private String userTypeNameOf(String userType) {
+        UserTypeEnum typeEnum = UserTypeEnum.getByCode(userType);
+        return typeEnum == null ? null : typeEnum.getName();
     }
 
     /**
