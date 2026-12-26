@@ -128,6 +128,55 @@ public class WorkspaceVO implements Serializable {
     }
 
     /**
+     * 认证与安全统计展示对象：应用与客户端一侧今日的授权事件，以及客户端密钥的到期状态。
+     *
+     * @author zhouxinlei
+     * @since 2026-12-26
+     */
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Accessors(chain = true)
+    @ApiModel(value = "AuthSecurityStatsVO", description = "认证与安全统计VO对象")
+    public static class AuthSecurityStatsVO implements Serializable {
+
+        private static final long serialVersionUID = 5923184407153306713L;
+
+        @ApiModelProperty(value = "今日授权请求数量")
+        private Long todayAuthorizationCount;
+
+        @ApiModelProperty(value = "今日令牌签发数量")
+        private Long todayTokenIssuedCount;
+
+        @ApiModelProperty(value = "今日令牌刷新数量")
+        private Long todayTokenRefreshedCount;
+
+        @ApiModelProperty(value = "今日令牌撤销数量")
+        private Long todayTokenRevokedCount;
+
+        @ApiModelProperty(value = "今日刷新令牌重放数量")
+        private Long todayRefreshTokenReplayCount;
+
+        @ApiModelProperty(value = "今日附加验证失败数量")
+        private Long todayVerificationFailureCount;
+
+        @ApiModelProperty(value = "今日客户端认证失败数量")
+        private Long todayClientAuthenticationFailureCount;
+
+        @ApiModelProperty(value = "今日安全事件数量：刷新令牌重放、附加验证失败、客户端认证失败之和")
+        private Long todaySecurityEventCount;
+
+        @ApiModelProperty(value = "生效中的客户端密钥数量")
+        private Long activeClientSecretCount;
+
+        @ApiModelProperty(value = "临近到期的客户端密钥数量")
+        private Long expiringClientSecretCount;
+
+        @ApiModelProperty(value = "已过期的客户端密钥数量")
+        private Long expiredClientSecretCount;
+    }
+
+    /**
      * 登录Trend展示对象。
      *
      * @author zhouxinlei

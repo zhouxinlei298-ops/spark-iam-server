@@ -1,6 +1,7 @@
 package com.github.sparkzxl.oauth.administration.oauth.application.port;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -33,4 +34,22 @@ public interface ClientSecretLifetimePolicyPort {
      * @return 轮换宽限时长，必须为正且不超过 {@link #maxLifetime()}
      */
     Duration rotationGrace();
+
+    /**
+     * 计算密钥的有效到期时间。
+     *
+     * <p>读取侧统一以 {@code min(expires_at, issued_at + maxLifetime)} 为准：到期时间为空时取
+     * {@code issuedAt + maxLifetime()}；缺少签发时间、无法判定时返回 {@code null}。</p>
+     *
+     * @param issuedAt 签发时间
+     * @param expiresAt 到期时间，可为空
+     * @return 有效到期时间；缺少签发时间时为 {@code null}
+     */
+    default LocalDateTime effectiveExpiry(LocalDateTime issuedAt, LocalDateTime expiresAt) {
+        if (issuedAt == null) {
+            return null;
+        }
+        LocalDateTime issuedBased = issuedAt.plus(maxLifetime());
+        return expiresAt == null || expiresAt.isAfter(issuedBased) ? issuedBased : expiresAt;
+    }
 }

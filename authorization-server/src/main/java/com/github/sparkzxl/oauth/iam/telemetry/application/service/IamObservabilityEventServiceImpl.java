@@ -2,6 +2,7 @@ package com.github.sparkzxl.oauth.iam.telemetry.application.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.iam.core.oauth2.ExtensionOAuth2Grant;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2Grant;
 import com.github.sparkzxl.iam.core.observability.IamEventResult;
@@ -13,6 +14,7 @@ import com.github.sparkzxl.iam.server.grant.ExtensionAuthorizationGrantHandler;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.SparkExtensionOAuth2Grant;
+import com.github.sparkzxl.oauth.administration.shared.contract.telemetry.AuthorizationServerEventStatsQuery;
 import com.github.sparkzxl.oauth.iam.telemetry.application.convert.IamObservabilityEventConvert;
 import com.github.sparkzxl.oauth.iam.telemetry.application.model.IamObservabilityEventDTO;
 import com.github.sparkzxl.oauth.iam.telemetry.application.model.IamObservabilityEventVO;
@@ -20,6 +22,9 @@ import com.github.sparkzxl.oauth.iam.telemetry.domain.repository.IamObservabilit
 import com.github.sparkzxl.oauth.iam.telemetry.infrastructure.entity.IamObservabilityEvent;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+import java.time.LocalDateTime;
+import java.util.EnumMap;
+import java.util.Map;
 
 /**
  * <p>
@@ -32,7 +37,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-public class IamObservabilityEventServiceImpl implements IamObservabilityEventService {
+public class IamObservabilityEventServiceImpl implements IamObservabilityEventService, AuthorizationServerEventStatsQuery {
 
     private final IamObservabilityEventRepository iamObservabilityEventRepository;
     private final ObjectProvider<ExtensionAuthorizationGrantHandler> extensionGrantFlows;
@@ -124,5 +129,43 @@ public class IamObservabilityEventServiceImpl implements IamObservabilityEventSe
                 .map(descriptor -> StringUtils.defaultIfBlank(descriptor.displayName(), grantType))
                 .findFirst()
                 .orElse(grantType);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Map<AuthorizationServerEventType, Long> countSince(LocalDateTime since) {
+        ArgumentAssert.notNull(since, "起始时间不能为空");
+        // 只取事件类型一列并在内存中计数：时间段内事件量有限，也避免分组列别名在不同数据库间的大小写差异
+        Map<AuthorizationServerEventType, Long> counts = new EnumMap<>(AuthorizationServerEventType.class);
+        for (IamObservabilityEvent event : iamObservabilityEventRepository.list(new LambdaQueryWrapper<IamObservabilityEvent>()
+                .select(IamObservabilityEvent::getEventType)
+                .eq(IamObservabilityEvent::getDimension, IamObservationDimension.AUTHORIZATION_SERVER.name())
+                .ge(IamObservabilityEvent::getOccurredAt, since))) {
+            AuthorizationServerEventType eventType = parseAuthorizationServerEventType(event.getEventType());
+            if (eventType != null) {
+                counts.merge(eventType, 1L, Long::sum);
+            }
+        }
+        return counts;
+    }
+
+    /**
+     * 解析授权服务器事件类型。
+     *
+     * @param eventType 事件类型存储值
+     * @return 对应的枚举；空值或未知类型（例如框架升级新增而本服务未同步）返回 {@code null}
+     */
+    private AuthorizationServerEventType parseAuthorizationServerEventType(String eventType) {
+        if (StringUtils.isBlank(eventType)) {
+            return null;
+        }
+        for (AuthorizationServerEventType candidate : AuthorizationServerEventType.values()) {
+            if (candidate.name().equals(eventType)) {
+                return candidate;
+            }
+        }
+        return null;
     }
 }

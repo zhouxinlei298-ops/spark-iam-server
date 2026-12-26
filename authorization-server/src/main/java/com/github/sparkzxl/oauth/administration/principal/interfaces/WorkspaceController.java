@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceOverviewVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.AuthAccessStatsVO;
+import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.AuthSecurityStatsVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.EnterpriseStatsVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.OrganizationStatsVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.SecurityStatsVO;
@@ -154,6 +155,18 @@ public class WorkspaceController {
     @GetMapping("/dashboard")
     public WorkspaceVO getDashboard() {
         return workspaceService.getDashboard();
+    }
+
+    /**
+     * 获取认证与安全统计。
+     *
+     * @return 结果对象
+     */
+    @ApiOperation(value = "工作台认证与安全统计查询", httpMethod = "GET", response = AuthSecurityStatsVO.class)
+    @HttpRequestLog(value = "工作台认证与安全统计查询")
+    @GetMapping("/auth-security")
+    public AuthSecurityStatsVO getAuthSecurityStats() {
+        return workspaceService.getAuthSecurityStats();
     }
 
 }

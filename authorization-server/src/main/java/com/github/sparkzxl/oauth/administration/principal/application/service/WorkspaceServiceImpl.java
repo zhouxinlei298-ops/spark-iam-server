@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -14,10 +15,13 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import com.github.sparkzxl.iam.server.event.AuthorizationServerEventType;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.MenuRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.ResourceRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.RoleRepository;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationClientRepository;
+import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientSecretStatusStatsVO;
+import com.github.sparkzxl.oauth.administration.oauth.application.service.ApplicationClientSecretService;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationClientScopeRepository;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationRepository;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationResourceRepository;
@@ -26,6 +30,7 @@ import com.github.sparkzxl.oauth.administration.principal.domain.repository.User
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.UserRepository;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceOverviewVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.AuthAccessStatsVO;
+import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.AuthSecurityStatsVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.EnterpriseStatsVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.OrganizationStatsVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.SecurityStatsVO;
@@ -51,6 +56,7 @@ import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.L
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.WorkOrder;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.SocialProviderRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.SocialUserRepository;
+import com.github.sparkzxl.oauth.administration.shared.contract.telemetry.AuthorizationServerEventStatsQuery;
 import org.springframework.stereotype.Service;
 
 /**
@@ -62,6 +68,9 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class WorkspaceServiceImpl implements WorkspaceService {
+
+    /** 客户端密钥「临近到期」的展示窗口，与到期提醒的 T-30 阈值对齐。 */
+    private static final Duration CLIENT_SECRET_EXPIRING_WINDOW = Duration.ofDays(30);
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -89,6 +98,9 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     private final DictCategoryRepository dictCategoryRepository;
     private final ParameterRepository parameterRepository;
     private final DatasourceConfigRepository datasourceConfigRepository;
+
+    private final AuthorizationServerEventStatsQuery authorizationServerEventStatsQuery;
+    private final ApplicationClientSecretService applicationClientSecretService;
 
     /**
      * {@inheritDoc}
@@ -240,6 +252,37 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                 .setDictCategoryCount(dictCategoryRepository.count())
                 .setParameterCount(parameterRepository.count())
                 .setDatasourceCount(datasourceConfigRepository.count());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public AuthSecurityStatsVO getAuthSecurityStats() {
+        Map<AuthorizationServerEventType, Long> counts =
+                authorizationServerEventStatsQuery.countSince(LocalDate.now().atStartOfDay());
+        ApplicationClientSecretStatusStatsVO secretStats =
+                applicationClientSecretService.getStatusStats(CLIENT_SECRET_EXPIRING_WINDOW);
+        return new AuthSecurityStatsVO()
+                .setTodayAuthorizationCount(countOf(counts, AuthorizationServerEventType.AUTHORIZATION))
+                .setTodayTokenIssuedCount(countOf(counts, AuthorizationServerEventType.TOKEN_ISSUED))
+                .setTodayTokenRefreshedCount(countOf(counts, AuthorizationServerEventType.TOKEN_REFRESHED))
+                .setTodayTokenRevokedCount(countOf(counts, AuthorizationServerEventType.TOKEN_REVOKED))
+                .setTodayRefreshTokenReplayCount(countOf(counts, AuthorizationServerEventType.REFRESH_TOKEN_REPLAY))
+                .setTodayVerificationFailureCount(countOf(counts, AuthorizationServerEventType.VERIFICATION_FAILURE))
+                .setTodayClientAuthenticationFailureCount(
+                        countOf(counts, AuthorizationServerEventType.CLIENT_AUTHENTICATION_FAILURE))
+                .setTodaySecurityEventCount(
+                        countOf(counts, AuthorizationServerEventType.REFRESH_TOKEN_REPLAY)
+                                + countOf(counts, AuthorizationServerEventType.VERIFICATION_FAILURE)
+                                + countOf(counts, AuthorizationServerEventType.CLIENT_AUTHENTICATION_FAILURE))
+                .setActiveClientSecretCount(secretStats.getActiveCount())
+                .setExpiringClientSecretCount(secretStats.getExpiringCount())
+                .setExpiredClientSecretCount(secretStats.getExpiredCount());
+    }
+
+    private long countOf(Map<AuthorizationServerEventType, Long> counts, AuthorizationServerEventType eventType) {
+        return counts.getOrDefault(eventType, 0L);
     }
 
     private List<WorkspaceVO.LoginTrendVO> buildMonthLoginTrend(LocalDateTime monthStart, LocalDateTime monthEnd) {

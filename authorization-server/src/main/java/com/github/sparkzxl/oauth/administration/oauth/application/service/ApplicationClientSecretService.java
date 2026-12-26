@@ -1,7 +1,9 @@
 package com.github.sparkzxl.oauth.administration.oauth.application.service;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientSecretStatusStatsVO;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientSecretIssueResult;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientSecretView;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationSecretDownloadResult;
@@ -76,4 +78,15 @@ public interface ApplicationClientSecretService {
      * @return 附件文件名与两行文本内容（appId、clientSecret）
      */
     ApplicationSecretDownloadResult downloadCurrentSecret(String appId);
+
+    /**
+     * 统计当前租户生效中（{@code ACTIVE}）客户端密钥的到期状态。
+     *
+     * <p>到期口径与到期提醒任务一致，见 {@code ClientSecretLifetimePolicyPort#effectiveExpiry}；
+     * 轮换宽限期内的 {@code RETIRING} 密钥不参与统计。只读取签发与到期时间，不读取密钥哈希。</p>
+     *
+     * @param expiringWindow 临近到期窗口；有效到期不晚于「当前时间 + 该窗口」的密钥计为临近到期
+     * @return 状态统计
+     */
+    ApplicationClientSecretStatusStatsVO getStatusStats(Duration expiringWindow);
 }

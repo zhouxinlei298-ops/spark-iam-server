@@ -1,6 +1,8 @@
 package com.github.sparkzxl.oauth.administration.oauth.application.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientSecretStatusStatsVO;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientSecretIssueResult;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientSecretView;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationSecretDownloadResult;
@@ -284,6 +286,34 @@ public class ApplicationClientSecretServiceImpl implements ApplicationClientSecr
                 "客户端密钥最长有效期配置无效");
         ArgumentAssert.isTrue(!expiresAt.isAfter(issuedAt.plus(maxLifetime)),
                 "密钥到期时间不能超过最长有效期 " + maxLifetime.toDays() + " 天");
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public ApplicationClientSecretStatusStatsVO getStatusStats(Duration expiringWindow) {
+        ArgumentAssert.isTrue(expiringWindow != null && !expiringWindow.isNegative(), "临近到期窗口不能为负数");
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime expiringDeadline = now.plus(expiringWindow);
+        long expiring = 0;
+        long expired = 0;
+        // 只取判断到期所需的两列：不读取密钥哈希，也不加载与统计无关的字段
+        List<ApplicationClientSecret> secrets = applicationClientSecretRepository.list(new LambdaQueryWrapper<ApplicationClientSecret>()
+                .select(ApplicationClientSecret::getIssuedAt, ApplicationClientSecret::getExpiresAt)
+                .eq(ApplicationClientSecret::getStatus, ACTIVE));
+        for (ApplicationClientSecret secret : secrets) {
+            LocalDateTime effectiveExpiry = clientSecretLifetimePolicy.effectiveExpiry(secret.getIssuedAt(), secret.getExpiresAt());
+            if (effectiveExpiry == null) {
+                continue;
+            }
+            if (!effectiveExpiry.isAfter(now)) {
+                expired++;
+            } else if (!effectiveExpiry.isAfter(expiringDeadline)) {
+                expiring++;
+            }
+        }
+        return new ApplicationClientSecretStatusStatsVO((long) secrets.size(), expiring, expired);
     }
 
     private String randomSecret() {

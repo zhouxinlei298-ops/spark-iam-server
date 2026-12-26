@@ -1,9 +1,15 @@
 package com.github.sparkzxl.oauth.administration.principal.application.service;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.Map;
+import com.github.sparkzxl.iam.server.event.AuthorizationServerEventType;
+import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientSecretStatusStatsVO;
+import com.github.sparkzxl.oauth.administration.oauth.application.service.ApplicationClientSecretService;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.MenuRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.ResourceRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.RoleRepository;
@@ -16,6 +22,7 @@ import com.github.sparkzxl.oauth.administration.principal.domain.repository.User
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.UserRepository;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceOverviewVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO;
+import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.AuthSecurityStatsVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceWelcomeVO;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.EnterpriseCaRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.EnterpriseRepository;
@@ -34,6 +41,7 @@ import com.github.sparkzxl.oauth.administration.platform.domain.repository.WorkO
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.LoginLog;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.SocialProviderRepository;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.SocialUserRepository;
+import com.github.sparkzxl.oauth.administration.shared.contract.telemetry.AuthorizationServerEventStatsQuery;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -42,6 +50,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -106,6 +115,10 @@ class WorkspaceServiceImplTest {
     private ParameterRepository parameterRepository;
     @Mock
     private DatasourceConfigRepository datasourceConfigRepository;
+    @Mock
+    private AuthorizationServerEventStatsQuery authorizationServerEventStatsQuery;
+    @Mock
+    private ApplicationClientSecretService applicationClientSecretService;
 
     @InjectMocks
     private WorkspaceServiceImpl workspaceService;
@@ -215,6 +228,55 @@ class WorkspaceServiceImplTest {
         assertThat(result.getSystemStats().getDictCategoryCount()).isEqualTo(27L);
         assertThat(result.getSystemStats().getParameterCount()).isEqualTo(28L);
         assertThat(result.getSystemStats().getDatasourceCount()).isEqualTo(29L);
+    }
+
+    @Test
+    void getAuthSecurityStatsAggregatesTodayEventsAndClientSecretStatus() {
+        Map<AuthorizationServerEventType, Long> counts = new EnumMap<>(AuthorizationServerEventType.class);
+        counts.put(AuthorizationServerEventType.AUTHORIZATION, 45L);
+        counts.put(AuthorizationServerEventType.TOKEN_ISSUED, 30L);
+        counts.put(AuthorizationServerEventType.TOKEN_REFRESHED, 15L);
+        counts.put(AuthorizationServerEventType.TOKEN_REVOKED, 3L);
+        counts.put(AuthorizationServerEventType.REFRESH_TOKEN_REPLAY, 1L);
+        counts.put(AuthorizationServerEventType.VERIFICATION_FAILURE, 2L);
+        counts.put(AuthorizationServerEventType.CLIENT_AUTHENTICATION_FAILURE, 4L);
+        when(authorizationServerEventStatsQuery.countSince(any())).thenReturn(counts);
+        when(applicationClientSecretService.getStatusStats(Duration.ofDays(30)))
+                .thenReturn(new ApplicationClientSecretStatusStatsVO(10L, 1L, 1L));
+
+        AuthSecurityStatsVO result = workspaceService.getAuthSecurityStats();
+
+        assertThat(result.getTodayAuthorizationCount()).isEqualTo(45L);
+        assertThat(result.getTodayTokenIssuedCount()).isEqualTo(30L);
+        assertThat(result.getTodayTokenRefreshedCount()).isEqualTo(15L);
+        assertThat(result.getTodayTokenRevokedCount()).isEqualTo(3L);
+        assertThat(result.getTodayRefreshTokenReplayCount()).isEqualTo(1L);
+        assertThat(result.getTodayVerificationFailureCount()).isEqualTo(2L);
+        assertThat(result.getTodayClientAuthenticationFailureCount()).isEqualTo(4L);
+        // 安全事件 = 刷新令牌重放 + 附加验证失败 + 客户端认证失败
+        assertThat(result.getTodaySecurityEventCount()).isEqualTo(7L);
+        assertThat(result.getActiveClientSecretCount()).isEqualTo(10L);
+        assertThat(result.getExpiringClientSecretCount()).isEqualTo(1L);
+        assertThat(result.getExpiredClientSecretCount()).isEqualTo(1L);
+        // 只统计今天零点以来的授权事件；临近到期窗口与到期提醒的 T-30 对齐
+        verify(authorizationServerEventStatsQuery).countSince(LocalDate.now().atStartOfDay());
+        verifyNoInteractions(loginLogRepository, passwordBlockRepository, userRepository);
+    }
+
+    @Test
+    void getAuthSecurityStatsReturnsZerosWhenNothingHappenedToday() {
+        when(authorizationServerEventStatsQuery.countSince(any()))
+                .thenReturn(new EnumMap<>(AuthorizationServerEventType.class));
+        when(applicationClientSecretService.getStatusStats(Duration.ofDays(30)))
+                .thenReturn(new ApplicationClientSecretStatusStatsVO(0L, 0L, 0L));
+
+        AuthSecurityStatsVO result = workspaceService.getAuthSecurityStats();
+
+        assertThat(result.getTodayAuthorizationCount()).isZero();
+        assertThat(result.getTodaySecurityEventCount()).isZero();
+        assertThat(result.getActiveClientSecretCount()).isZero();
+        assertThat(result.getExpiringClientSecretCount()).isZero();
+        assertThat(result.getExpiredClientSecretCount()).isZero();
     }
 
     private LoginLog loginLog(LocalDate date, Boolean status) {

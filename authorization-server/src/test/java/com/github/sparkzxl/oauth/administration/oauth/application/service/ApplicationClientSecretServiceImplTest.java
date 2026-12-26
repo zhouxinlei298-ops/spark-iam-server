@@ -1,11 +1,16 @@
 package com.github.sparkzxl.oauth.administration.oauth.application.service;
 
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.github.sparkzxl.core.support.ArgumentException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Optional;
+import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientSecretStatusStatsVO;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientSecretIssueResult;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationSecretDownloadResult;
 import com.github.sparkzxl.oauth.administration.oauth.domain.model.ClientSecretHashes;
@@ -18,6 +23,7 @@ import com.github.sparkzxl.oauth.administration.shared.contract.application.AppT
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.security.RequestContextCurrentTenantProvider;
 import com.github.sparkzxl.oauth.sharedkernel.oauth.OauthConstant;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -39,6 +45,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -64,6 +71,13 @@ class ApplicationClientSecretServiceImplTest {
 
     private ApplicationClientSecretServiceImpl service;
     private ClientSecretLifetimeProperties lifetimeProperties;
+
+    /** 只取指定列的查询在构造时就要解析实体的列映射，纯单元测试里需要先登记表信息。 */
+    @BeforeAll
+    static void initTableMetadata() {
+        TableInfoHelper.initTableInfo(
+                new org.apache.ibatis.builder.MapperBuilderAssistant(new MybatisConfiguration(), ""), ApplicationClientSecret.class);
+    }
 
     @BeforeEach
     void setUp() {
@@ -463,6 +477,33 @@ class ApplicationClientSecretServiceImplTest {
         verify(secretMirrorService, never()).mirrorRevoked(anyLong(), anyString(), anyString(), anyString(),
                 org.mockito.ArgumentMatchers.anyBoolean());
         verify(applicationRepository, never()).updateSecretMirror(anyLong(), anyString(), any());
+    }
+
+    @Test
+    void getStatusStatsClassifiesActiveSecretsByEffectiveExpiry() {
+        lifetimeProperties.setMaxLifetime(Duration.ofDays(180));
+        LocalDateTime now = LocalDateTime.now();
+        // 无到期时间：有效；20 天后到期：临近；已过期 3 天：过期；
+        // 到期时间填得很远但签发已超出最长寿命：按最长寿命判定为过期；缺签发时间：无法判定，只计入生效中
+        when(applicationClientSecretRepository.list(any(Wrapper.class))).thenReturn(Arrays.asList(
+                new ApplicationClientSecret().setId(1L).setStatus("ACTIVE").setIssuedAt(now.minusDays(10)),
+                new ApplicationClientSecret().setId(2L).setStatus("ACTIVE").setIssuedAt(now.minusDays(1)).setExpiresAt(now.plusDays(20)),
+                new ApplicationClientSecret().setId(3L).setStatus("ACTIVE").setIssuedAt(now.minusDays(40)).setExpiresAt(now.minusDays(3)),
+                new ApplicationClientSecret().setId(4L).setStatus("ACTIVE").setIssuedAt(now.minusDays(200)).setExpiresAt(now.plusDays(200)),
+                new ApplicationClientSecret().setId(5L).setStatus("ACTIVE")));
+
+        ApplicationClientSecretStatusStatsVO result = service.getStatusStats(Duration.ofDays(30));
+
+        assertEquals(5L, result.getActiveCount());
+        assertEquals(1L, result.getExpiringCount());
+        assertEquals(2L, result.getExpiredCount());
+    }
+
+    @Test
+    void getStatusStatsRejectsNegativeWindow() {
+        assertThrows(ArgumentException.class, () -> service.getStatusStats(Duration.ofDays(-1)));
+
+        verifyNoInteractions(applicationClientSecretRepository);
     }
 
     private ApplicationClientSecret secretRow(Long id, String status, String rawSecret, LocalDateTime expiresAt) {

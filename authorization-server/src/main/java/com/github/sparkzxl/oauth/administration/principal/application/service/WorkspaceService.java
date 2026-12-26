@@ -3,6 +3,7 @@ package com.github.sparkzxl.oauth.administration.principal.application.service;
 
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceOverviewVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.AuthAccessStatsVO;
+import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.AuthSecurityStatsVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.EnterpriseStatsVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.OrganizationStatsVO;
 import com.github.sparkzxl.oauth.administration.principal.application.model.WorkspaceVO.SecurityStatsVO;
@@ -88,5 +89,12 @@ public interface WorkspaceService {
      * @return WorkspaceVO
      */
     WorkspaceVO getDashboard();
+
+    /**
+     * 认证与安全统计：今日授权服务器各事件类型的数量，以及客户端密钥的到期状态。
+     *
+     * @return AuthSecurityStatsVO
+     */
+    AuthSecurityStatsVO getAuthSecurityStats();
 
 }
