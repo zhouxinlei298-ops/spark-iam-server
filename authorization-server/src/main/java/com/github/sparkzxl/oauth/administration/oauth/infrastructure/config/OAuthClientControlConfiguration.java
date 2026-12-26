@@ -1,6 +1,6 @@
 package com.github.sparkzxl.oauth.administration.oauth.infrastructure.config;
 
-import com.github.sparkzxl.oauth.administration.shared.contract.application.ApolloClientSpecification;
+import com.github.sparkzxl.oauth.administration.shared.contract.application.SparkClientSpecification;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -24,7 +24,7 @@ public class OAuthClientControlConfiguration {
      * @return 客户端准入规格
      */
     @Bean
-    public ApolloClientSpecification apolloClientSpecification() {
-        return new ApolloClientSpecification();
+    public SparkClientSpecification sparkoClientSpecification() {
+        return new SparkClientSpecification();
     }
 }

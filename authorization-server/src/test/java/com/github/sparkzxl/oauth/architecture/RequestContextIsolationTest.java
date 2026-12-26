@@ -18,7 +18,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
  * 契约三条：
  * </p>
  * <ul>
- * <li><b>写入唯一</b>：运行期 ThreadLocal/MDC 的唯一写入者是 {@code ApolloOauthContextBinder}
+ * <li><b>写入唯一</b>：运行期 ThreadLocal/MDC 的唯一写入者是 {@code SparkOauthContextBinder}
  * （由 {@code IamAdminBearerInterceptor} 与协议端点上下文源触发）与 {@code RequestContextScope}
  * （{@code runAsTenant}/{@code bindTenant}）；唯一例外是停服窗口的离线维护工具
  * {@code FlowContentHashTool}。</li>
@@ -47,10 +47,10 @@ public class RequestContextIsolationTest {
      * <ul>
      * <li>shared 端口实现（四个）：RequestContextCurrentTenantProvider、
      * RequestContextCurrentSubjectProvider、RequestContextAuthenticatedUserContext、RequestLocalContextScope</li>
-     * <li>上下文唯一写入者：ApolloOauthContextBinder</li>
+     * <li>上下文唯一写入者：SparkOauthContextBinder</li>
      * <li>租户信任边界（A-03，2026-11-05）：TenantContextTrustInterceptor 在 order -200
      * 对不可信路由清空 BootContextFilter 写入的 tenantId 头 ThreadLocal——清空正是该
-     * 横切边界的职责，无法经端口表达；保留头路由由 ApolloOauthContextBinder 覆写</li>
+     * 横切边界的职责，无法经端口表达；保留头路由由 SparkOauthContextBinder 覆写</li>
      * <li>SDK 出站适配器：TenantContextResolver（实现 data-gateway-sdk 的 TenantResolver）</li>
      * <li>iam 侧登记豁免：SmsCodeServiceImpl（短信验证码缓存键）、
      * V2FlowSelectionResolver（OauthContext 属性缺失时回退 ThreadLocal）——
@@ -63,7 +63,7 @@ public class RequestContextIsolationTest {
             Pattern.quote("com.github.sparkzxl.oauth.administration.shared.infrastructure.security.RequestContextCurrentSubjectProvider"),
             Pattern.quote("com.github.sparkzxl.oauth.administration.shared.infrastructure.security.RequestContextAuthenticatedUserContext"),
             Pattern.quote("com.github.sparkzxl.oauth.administration.shared.infrastructure.security.RequestLocalContextScope"),
-            Pattern.quote("com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder"),
+            Pattern.quote("com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder"),
             Pattern.quote("com.github.sparkzxl.oauth.administration.shared.infrastructure.security.TenantContextTrustInterceptor"),
             Pattern.quote("com.github.sparkzxl.oauth.administration.platform.infrastructure.adapter.TenantContextResolver"),
             Pattern.quote("com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.SmsCodeServiceImpl"),

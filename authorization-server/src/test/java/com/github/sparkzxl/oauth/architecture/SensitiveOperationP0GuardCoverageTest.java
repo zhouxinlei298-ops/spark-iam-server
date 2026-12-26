@@ -32,10 +32,10 @@ import com.github.sparkzxl.oauth.administration.platform.application.model.Prote
 import com.github.sparkzxl.oauth.iam.authorization.application.port.AdminAuthenticatedIdentityProvider;
 import com.github.sparkzxl.oauth.administration.oauth.application.service.ApplicationClientSecretService;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.IamSignKeyService;
-import com.github.sparkzxl.oauth.iam.authorization.application.sensitive.ApolloSensitiveOperationConfirmationAdapter;
+import com.github.sparkzxl.oauth.iam.authorization.application.sensitive.SparkSensitiveOperationConfirmationAdapter;
 import com.github.sparkzxl.oauth.iam.authorization.application.sensitive.SensitiveOperationAuditPublisher;
 import com.github.sparkzxl.oauth.iam.authorization.application.sensitive.SensitiveOperationEvidenceTracker;
-import com.github.sparkzxl.oauth.iam.authorization.application.sensitive.ApolloSensitiveOperationPolicy;
+import com.github.sparkzxl.oauth.iam.authorization.application.sensitive.SparkSensitiveOperationPolicy;
 import com.github.sparkzxl.oauth.iam.authorization.application.sensitive.SensitiveOperationGuard;
 import com.github.sparkzxl.oauth.iam.authorization.interfaces.IamSignKeyController;
 import com.github.sparkzxl.oauth.administration.oauth.application.model.ApplicationClientSecretIssueDTO;
@@ -75,8 +75,8 @@ class SensitiveOperationP0GuardCoverageTest {
 
     @BeforeEach
     void wire() {
-        ApolloSensitiveOperationConfirmationAdapter adapter =
-                mock(ApolloSensitiveOperationConfirmationAdapter.class);
+        SparkSensitiveOperationConfirmationAdapter adapter =
+                mock(SparkSensitiveOperationConfirmationAdapter.class);
         when(adapter.consumeForExecution(any(), anyString(), anyString(), anyString(), anyString()))
                 .thenReturn(Optional.empty());
         SensitiveOperationEvidenceTracker tracker = mock(SensitiveOperationEvidenceTracker.class);
@@ -93,7 +93,7 @@ class SensitiveOperationP0GuardCoverageTest {
                 new com.github.sparkzxl.oauth.iam.authorization.infrastructure.properties.SensitiveOperationProperties();
         guard = new SensitiveOperationGuard(adapter, tracker,
                 mock(SensitiveOperationAuditPublisher.class), identityProvider,
-                currentTenantProvider, mock(ApolloSensitiveOperationPolicy.class), properties::isEnabled);
+                currentTenantProvider, mock(SparkSensitiveOperationPolicy.class), properties::isEnabled);
     }
 
     private static ApplicationVO applicationVO(long id, String appId) {

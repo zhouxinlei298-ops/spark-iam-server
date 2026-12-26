@@ -16,7 +16,7 @@ import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRendererCont
 import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
 import java.util.Map;
 import javax.servlet.http.HttpServletRequest;
-import com.github.sparkzxl.oauth.bootstrap.config.ApolloProtocolFailureRenderingConfiguration;
+import com.github.sparkzxl.oauth.bootstrap.config.SparkProtocolFailureRenderingConfiguration;
 import com.github.sparkzxl.oauth.bootstrap.support.advice.AuthorizationInteractionExceptionAdvice;
 import com.github.sparkzxl.oauth.iam.authorization.application.exception.AuthorizationInteractionException;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,7 +49,7 @@ class AuthorizationInteractionExceptionAdviceTest {
     @BeforeEach
     void setUp() {
         IamResponsePolicies policies = new IamResponsePolicies(
-                new ApolloProtocolFailureRenderingConfiguration().apolloProtocolErrorCatalog(),
+                new SparkProtocolFailureRenderingConfiguration().sparkoProtocolErrorCatalog(),
                 IamErrorStatusPolicy.standard(),
                 null);
         IamProtocolFailureRenderer renderer = new IamProtocolFailureRenderer(
@@ -195,7 +195,7 @@ class AuthorizationInteractionExceptionAdviceTest {
 
     private IamResponse reportedFailureResponse() {
         IamResponsePolicies policies = new IamResponsePolicies(
-                new ApolloProtocolFailureRenderingConfiguration().apolloProtocolErrorCatalog(),
+                new SparkProtocolFailureRenderingConfiguration().sparkoProtocolErrorCatalog(),
                 IamErrorStatusPolicy.standard(),
                 null);
         return IamResponseSnapshots.error(400, IamResponseHeaders.builder().build(),

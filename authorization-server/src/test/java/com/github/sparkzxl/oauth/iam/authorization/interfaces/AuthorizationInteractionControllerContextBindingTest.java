@@ -22,12 +22,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import com.github.sparkzxl.oauth.iam.authorization.application.service.ApolloSocialInteractionService;
+import com.github.sparkzxl.oauth.iam.authorization.application.service.SparkSocialInteractionService;
 import com.github.sparkzxl.oauth.iam.authorization.domain.model.SocialInteractionCallbackResult;
 import com.github.sparkzxl.oauth.iam.authorization.domain.model.SocialInteractionState;
 import com.github.sparkzxl.oauth.iam.authorization.application.exception.AuthorizationInteractionException;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.AuthorizationInteractionService;
-import com.github.sparkzxl.oauth.iam.authorization.application.service.ApolloInteractionContextRunner;
+import com.github.sparkzxl.oauth.iam.authorization.application.service.SparkInteractionContextRunner;
 import com.github.sparkzxl.oauth.iam.authorization.domain.model.AuthorizationInteractionResumeResult;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.SsoSessionEffect;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.AuthorizationInteractionDenyDTO;
@@ -35,7 +35,7 @@ import com.github.sparkzxl.oauth.iam.authorization.application.model.Authorizati
 import com.github.sparkzxl.oauth.iam.authorization.application.model.AuthorizationInteractionSocialAuthorizeDTO;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.AuthorizationTotpEnrollmentVO;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.LoginInteractionVO;
-import com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder;
+import com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder;
 import com.github.sparkzxl.oauth.iam.shared.context.InteractionOauthContextResolver;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,7 +57,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * P2 交付：架构守卫测试——交互接口层的每个入口都经 {@link ApolloInteractionContextRunner} 绑定一次上下文，
+ * P2 交付：架构守卫测试——交互接口层的每个入口都经 {@link SparkInteractionContextRunner} 绑定一次上下文，
  * 缺上下文时 fail-closed（不再由 {@code AuthorizationInteractionContextFilter} 提供绑定）。
  *
  * @author zhouxinlei
@@ -98,8 +98,8 @@ class AuthorizationInteractionControllerContextBindingTest {
     private final AtomicInteger bindCount = new AtomicInteger();
     private final AtomicReference<String> observedTenant = new AtomicReference<>();
     private final AuthorizationInteractionService interactionService = mock(AuthorizationInteractionService.class);
-    private final ApolloSocialInteractionService socialInteractionService =
-            mock(ApolloSocialInteractionService.class);
+    private final SparkSocialInteractionService socialInteractionService =
+            mock(SparkSocialInteractionService.class);
     private final com.github.sparkzxl.oauth.iam.authorization.infrastructure.security
             .InMemorySocialInteractionStateIndex stateIndex =
             new com.github.sparkzxl.oauth.iam.authorization.infrastructure.security
@@ -116,7 +116,7 @@ class AuthorizationInteractionControllerContextBindingTest {
         interactionReadCount.set(0);
         saveInteraction(INTERACTION_ID, TENANT_ID);
         OauthContextBinder countingBinder = new OauthContextBinder() {
-            private final ApolloOauthContextBinder delegate = new ApolloOauthContextBinder();
+            private final SparkOauthContextBinder delegate = new SparkOauthContextBinder();
 
             @Override
             public OauthContextScope bind(OauthContext context) {
@@ -124,7 +124,7 @@ class AuthorizationInteractionControllerContextBindingTest {
                 return delegate.bind(context);
             }
         };
-        ApolloInteractionContextRunner runner = new ApolloInteractionContextRunner(interactionStore,
+        SparkInteractionContextRunner runner = new SparkInteractionContextRunner(interactionStore,
                 new InteractionOauthContextResolver(), new OauthContextManager(countingBinder));
         controller = AuthorizationInteractionControllerTestSupport.forTesting(interactionService,
                 socialInteractionService, stateIndex, ssoSessionEffect, runner);
@@ -322,7 +322,7 @@ class AuthorizationInteractionControllerContextBindingTest {
 
     private void saveInteraction(String interactionId, String tenantId) {
         Map<String, Object> attributes = new LinkedHashMap<>();
-        attributes.put(ApolloOauthContextBinder.TENANT_ID_KEY, tenantId);
+        attributes.put(SparkOauthContextBinder.TENANT_ID_KEY, tenantId);
         interactionStore.save(new AuthorizationInteractionContext(interactionId,
                 new AuthorizationEndpointRequest("client-a", "code", "https://client.example/callback",
                         Collections.singleton("openid"), "state", "challenge", "S256"),

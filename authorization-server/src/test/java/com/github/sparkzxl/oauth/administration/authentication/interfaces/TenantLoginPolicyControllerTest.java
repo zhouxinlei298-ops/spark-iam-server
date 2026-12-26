@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.administration.authentication.interfaces;
 
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
-import com.github.sparkzxl.oauth.administration.shared.infrastructure.config.ApolloDeploymentProperties;
+import com.github.sparkzxl.oauth.administration.shared.infrastructure.config.SparkDeploymentProperties;
 import java.time.Duration;
 import java.util.Optional;
 import com.github.sparkzxl.oauth.administration.authentication.application.model.TenantLoginPolicyOptionsVO;
@@ -54,14 +54,14 @@ class TenantLoginPolicyControllerTest {
     @Mock
     private TenantPasskeyConfigRepository passkeyConfigRepository;
 
-    private ApolloDeploymentProperties properties;
+    private SparkDeploymentProperties properties;
     private PersistentSessionCeilingService persistentSessionCeiling;
     private TenantLoginPolicyController controller;
 
     @BeforeEach
     void setUp() {
         RequestLocalContextHolder.setTenantId("tenant-a");
-        properties = new ApolloDeploymentProperties();
+        properties = new SparkDeploymentProperties();
         properties.getSso().getHardLimits().setMaxLifetimeCeiling(Duration.ofHours(24));
         persistentSessionCeiling = new PersistentSessionCeilingService(properties);
         // 手写 pass-through 实现（不经 Mockito：default 方法真实执行、无 strict stubbing 纠缠）

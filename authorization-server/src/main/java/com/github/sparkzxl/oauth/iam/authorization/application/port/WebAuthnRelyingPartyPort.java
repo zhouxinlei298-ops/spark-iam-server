@@ -16,7 +16,7 @@ import java.util.Optional;
  * @author zhouxinlei
  * @version 1.0
  * @since 2026-09-12 00:00:00
- * @see com.github.sparkzxl.oauth.iam.authorization.infrastructure.config.ApolloWebAuthnRpConfigurationFactory
+ * @see com.github.sparkzxl.oauth.iam.authorization.infrastructure.config.SparkWebAuthnRpConfigurationFactory
  */
 public interface WebAuthnRelyingPartyPort {
 

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 /**
  * BFF 会话管理接口
  *
- * <p>认证、CSRF 与会话属性由 {@code ApolloWebBffAuthenticationFilter} 统一强制；
+ * <p>认证、CSRF 与会话属性由 {@code SparkWebBffAuthenticationFilter} 统一强制；
  * 查询与撤销经主体二级索引限定在调用者本人名下，非幂等请求要求 X-CSRF-Token。</p>
  *
  * @author zhouxinlei

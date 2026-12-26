@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.iam.spring.boot.autoconfigure.sso.IamSsoProperties;
-import com.github.sparkzxl.oauth.administration.shared.infrastructure.config.ApolloDeploymentProperties;
+import com.github.sparkzxl.oauth.administration.shared.infrastructure.config.SparkDeploymentProperties;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +39,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
 
     private final TenantSsoPolicyRepository tenantSsoPolicyRepository;
     private final IamSsoProperties iamSsoProperties;
-    private final ApolloDeploymentProperties deploymentProperties;
+    private final SparkDeploymentProperties deploymentProperties;
     private final ObjectProvider<SsoPolicyCacheInvalidator> ssoPolicyCacheInvalidatorProvider;
 
     /**
@@ -340,7 +340,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
      * <p>保存时即拒绝越界值，避免依赖运行时 clamp 兜底静默修正；运行时解析器仍会二次 clamp。</p>
      */
     private void validateTenantSsoPolicyLimits(Integer idleTimeoutSeconds, Integer maxLifetimeSeconds) {
-        ApolloDeploymentProperties.HardLimits limits = deploymentProperties.getSso().getHardLimits();
+        SparkDeploymentProperties.HardLimits limits = deploymentProperties.getSso().getHardLimits();
         long minIdle = Math.max(1L, limits.getMinIdleTimeout().getSeconds());
         long maxIdle = limits.getMaxIdleTimeoutCeiling().getSeconds();
         long maxLifetime = limits.getMaxLifetimeCeiling().getSeconds();

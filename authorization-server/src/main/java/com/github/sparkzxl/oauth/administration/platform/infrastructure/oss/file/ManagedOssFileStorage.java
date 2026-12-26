@@ -28,7 +28,7 @@ import com.github.sparkzxl.oauth.administration.platform.domain.repository.OssUp
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssUploadRecord;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssUploadSession;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssUploadSessionMapper;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.ApolloOssProperties;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.SparkOssProperties;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.publication.OssRuntimeSnapshot;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer.OssAccessTransferContext;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.transfer.OssPartTransferContext;
@@ -56,7 +56,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Slf4j
 @Component
-@Conditional(ApolloOssProperties.RuntimeEnabled.class)
+@Conditional(SparkOssProperties.RuntimeEnabled.class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 public class ManagedOssFileStorage implements OssFileStorage, OssPartRelayPort {
 

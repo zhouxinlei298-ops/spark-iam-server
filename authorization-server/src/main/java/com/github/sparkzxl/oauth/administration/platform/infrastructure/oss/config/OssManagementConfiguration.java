@@ -18,7 +18,7 @@ import org.springframework.core.env.Environment;
  * @since 2026-10-07
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(ApolloOssProperties.class)
+@EnableConfigurationProperties(SparkOssProperties.class)
 public class OssManagementConfiguration {
 
     /**
@@ -34,7 +34,7 @@ public class OssManagementConfiguration {
      */
     @Bean
     public OssManagementEnvironment ossManagementEnvironment(
-            ApolloOssProperties properties,
+            SparkOssProperties properties,
             NacosConfigManager manager,
             Environment deployment,
             TenantInfoRepository tenantInfoRepository,

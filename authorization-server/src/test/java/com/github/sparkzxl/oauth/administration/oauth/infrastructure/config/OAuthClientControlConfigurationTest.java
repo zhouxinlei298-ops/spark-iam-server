@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 
-import com.github.sparkzxl.oauth.administration.shared.contract.application.ApolloClientSpecification;
+import com.github.sparkzxl.oauth.administration.shared.contract.application.SparkClientSpecification;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.RegisteredClientSnapshot;
 import com.github.sparkzxl.oauth.sharedkernel.application.ApplicationId;
 import com.github.sparkzxl.oauth.sharedkernel.deployment.DeploymentContract;
@@ -29,7 +29,7 @@ class OAuthClientControlConfigurationTest {
 
     @Test
     void httpsBrowserOriginAssemblyAllowsHttpsAndHttpRedirects() {
-        ApolloClientSpecification specification = configuration.apolloClientSpecification();
+        SparkClientSpecification specification = configuration.sparkoClientSpecification();
 
         assertNull(specification.rejectionReason(server(
                 "https://iam.example.com/api/bff/callback")).orElse(null));
@@ -40,10 +40,10 @@ class OAuthClientControlConfigurationTest {
 
     @Test
     void httpBrowserOriginAssemblyAllowsExactDeploymentHttpRedirectUri() {
-        ApolloClientSpecification specification = configuration.apolloClientSpecification();
+        SparkClientSpecification specification = configuration.sparkoClientSpecification();
 
         assertNull(specification.rejectionReason(server(
-                "http://spark-user-web.apollo-test.svc.cluster.local/api/bff/callback")).orElse(null));
+                "http://spark-user-web.demo-test.svc.cluster.local/api/bff/callback")).orElse(null));
     }
 
     private static DeploymentContract contract(String browserOrigin, String issuer) {

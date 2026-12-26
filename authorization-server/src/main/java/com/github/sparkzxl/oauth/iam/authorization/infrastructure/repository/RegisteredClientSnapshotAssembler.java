@@ -10,7 +10,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
-import com.github.sparkzxl.oauth.administration.shared.contract.application.ApolloClientSpecification;
+import com.github.sparkzxl.oauth.administration.shared.contract.application.SparkClientSpecification;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.RegisteredClientSnapshot;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -25,8 +25,8 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(prefix = "spark-iam", name = "enabled", havingValue = "true")
 public class RegisteredClientSnapshotAssembler {
 
-    private final ApolloClientSpecification specification;
-    private final ApolloTokenPolicyAdapter tokenPolicyAdapter;
+    private final SparkClientSpecification specification;
+    private final SparkTokenPolicyAdapter tokenPolicyAdapter;
     private final ClientTenantAdapter tenantIdAdapter;
 
     /**
@@ -36,8 +36,8 @@ public class RegisteredClientSnapshotAssembler {
      * @param tokenPolicyAdapter 令牌策略适配器参数
      * @param tenantIdAdapter    租户ID适配器参数
      */
-    public RegisteredClientSnapshotAssembler(ApolloClientSpecification specification,
-                                             ApolloTokenPolicyAdapter tokenPolicyAdapter,
+    public RegisteredClientSnapshotAssembler(SparkClientSpecification specification,
+                                             SparkTokenPolicyAdapter tokenPolicyAdapter,
                                              ClientTenantAdapter tenantIdAdapter) {
         this.specification = specification;
         this.tokenPolicyAdapter = tokenPolicyAdapter;

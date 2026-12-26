@@ -16,7 +16,7 @@ import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.Appl
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClient;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClientPolicy;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClientSecret;
-import com.github.sparkzxl.oauth.administration.shared.contract.application.ApolloClientSpecification;
+import com.github.sparkzxl.oauth.administration.shared.contract.application.SparkClientSpecification;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.RegisteredClientSnapshot;
 import com.github.sparkzxl.oauth.sharedkernel.application.ApplicationId;
 import com.github.sparkzxl.oauth.sharedkernel.identity.TenantId;
@@ -33,7 +33,7 @@ public class ApplicationClientAdmissionValidator {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
-    private final ApolloClientSpecification specification;
+    private final SparkClientSpecification specification;
     private final ApplicationClientSecretRepository applicationClientSecretRepository;
     private final ApplicationClientPolicyRepository applicationClientPolicyRepository;
 
@@ -44,7 +44,7 @@ public class ApplicationClientAdmissionValidator {
      * @param applicationClientSecretRepository 应用客户端密钥Repository参数
      * @param applicationClientPolicyRepository 应用客户端策略Repository参数
      */
-    public ApplicationClientAdmissionValidator(ApolloClientSpecification specification,
+    public ApplicationClientAdmissionValidator(SparkClientSpecification specification,
                                                ApplicationClientSecretRepository applicationClientSecretRepository,
                                                ApplicationClientPolicyRepository applicationClientPolicyRepository) {
         this.specification = specification;
@@ -96,7 +96,7 @@ public class ApplicationClientAdmissionValidator {
     /**
      * 返回运行期同一套准入规则的拒绝原因，供运维体检复用。
      *
-     * <p>体检必须复用这里构建的快照与 {@link ApolloClientSpecification}，不得在服务端另写第二套判定。</p>
+     * <p>体检必须复用这里构建的快照与 {@link SparkClientSpecification}，不得在服务端另写第二套判定。</p>
      *
      * @param application 应用
      * @param client      客户端配置

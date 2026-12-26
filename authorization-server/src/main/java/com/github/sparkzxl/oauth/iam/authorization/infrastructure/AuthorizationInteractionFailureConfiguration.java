@@ -28,10 +28,10 @@ import java.util.Map;
  * </ul>
  *
  * <p>2026-09-20：本类不再提供 {@link IamProtocolFailureRendererContract}。此前这里与
- * {@code ApolloProtocolFailureRenderingConfiguration} 各自声明了一个同为
+ * {@code SparkProtocolFailureRenderingConfiguration} 各自声明了一个同为
  * {@code @ConditionalOnMissingBean} 的渲染器，先注册者静默胜出（实测胜出的是标准目录版本），
  * 交互目录因此只在对该目录直接构造的测试里生效，生产语义与测试语义长期分叉。
- * 现由 {@code ApolloProtocolFailureRenderingConfiguration} 作为唯一渲染器提供者，
+ * 现由 {@code SparkProtocolFailureRenderingConfiguration} 作为唯一渲染器提供者，
  * 其目录为"框架标准目录 + Apollo 文案覆盖"。</p>
  *
  * @author zhouxinlei
@@ -49,7 +49,7 @@ public class AuthorizationInteractionFailureConfiguration {
      * @return 交互端点响应契约路由
      */
     @Bean
-    public IamWebResponseContractRouteProvider apolloIamWebResponseContractRouteProvider() {
+    public IamWebResponseContractRouteProvider sparkoIamWebResponseContractRouteProvider() {
         Map<String, IamWebResponseContract> routes =
                 Collections.singletonMap("/oauth/interactions", IamWebResponseContract.INTERACTION);
         return () -> routes;

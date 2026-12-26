@@ -19,7 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
-import com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder;
+import com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder;
 import com.github.sparkzxl.oauth.sharedkernel.security.TenantContextSignature;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -302,7 +302,7 @@ class IamAdminBearerInterceptorTest {
 
     private IamAdminBearerInterceptor interceptor() {
         return new IamAdminBearerInterceptor(authorizationService,
-                new OauthContextManager(new ApolloOauthContextBinder()),
+                new OauthContextManager(new SparkOauthContextBinder()),
                 com.github.sparkzxl.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET), consoleProps());
     }
 
@@ -321,7 +321,7 @@ class IamAdminBearerInterceptorTest {
      */
     @Test
     void closesTheBoundContextInAfterCompletion() throws Exception {
-        BalancingOauthContextBinder binder = new BalancingOauthContextBinder(new ApolloOauthContextBinder());
+        BalancingOauthContextBinder binder = new BalancingOauthContextBinder(new SparkOauthContextBinder());
         IamAdminBearerInterceptor interceptor = new IamAdminBearerInterceptor(authorizationService,
                 new OauthContextManager(binder),
                 com.github.sparkzxl.oauth.keyringtest.KeyringTestSupport.bff(TENANT_CONTEXT_SECRET), consoleProps());

@@ -22,8 +22,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
-import com.github.sparkzxl.oauth.iam.authorization.application.service.ApolloInteractionContextRunner;
-import com.github.sparkzxl.oauth.iam.authorization.application.service.ApolloSocialInteractionService;
+import com.github.sparkzxl.oauth.iam.authorization.application.service.SparkInteractionContextRunner;
+import com.github.sparkzxl.oauth.iam.authorization.application.service.SparkSocialInteractionService;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.AuthorizationInteractionService;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.InteractionCompletionStore;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.AuthorizationInteractionResumeDTO;
@@ -31,7 +31,7 @@ import com.github.sparkzxl.oauth.iam.authorization.domain.model.AuthorizationInt
 import com.github.sparkzxl.oauth.iam.authorization.domain.model.InteractionCompletion;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.SsoSessionEffect;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.InMemorySocialInteractionStateIndex;
-import com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder;
+import com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder;
 import com.github.sparkzxl.oauth.iam.shared.context.InteractionOauthContextResolver;
 import com.github.sparkzxl.iam.core.context.OauthContextManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -77,15 +77,15 @@ class InteractionCompletionRecordTest {
                 INTERACTION_ID, originalRequest, null, Instant.now(),
                 Instant.now().plusSeconds(300), false,
                 Collections.<String, Object>singletonMap(
-                        com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder.TENANT_ID_KEY, TENANT_ID)));
+                        com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder.TENANT_ID_KEY, TENANT_ID)));
         controller = AuthorizationInteractionControllerTestSupport.forTesting(
                 interactionService,
-                mock(ApolloSocialInteractionService.class),
+                mock(SparkSocialInteractionService.class),
                 new InMemorySocialInteractionStateIndex(),
                 ssoSessionEffect,
-                new ApolloInteractionContextRunner(interactionStore,
+                new SparkInteractionContextRunner(interactionStore,
                         new InteractionOauthContextResolver(),
-                        new OauthContextManager(new ApolloOauthContextBinder())),
+                        new OauthContextManager(new SparkOauthContextBinder())),
                 completionStore);
     }
 
@@ -126,12 +126,12 @@ class InteractionCompletionRecordTest {
         AuthorizationInteractionController gatelessController =
                 AuthorizationInteractionControllerTestSupport.forTesting(
                         interactionService,
-                        mock(ApolloSocialInteractionService.class),
+                        mock(SparkSocialInteractionService.class),
                         new InMemorySocialInteractionStateIndex(),
                         ssoSessionEffect,
-                        new ApolloInteractionContextRunner(interactionStore,
+                        new SparkInteractionContextRunner(interactionStore,
                                 new InteractionOauthContextResolver(),
-                                new OauthContextManager(new ApolloOauthContextBinder())));
+                                new OauthContextManager(new SparkOauthContextBinder())));
         stubCompletedResume();
 
         gatelessController.resume(request(), new MockHttpServletResponse());
@@ -149,12 +149,12 @@ class InteractionCompletionRecordTest {
         AuthorizationInteractionController failingController =
                 AuthorizationInteractionControllerTestSupport.forTesting(
                         interactionService,
-                        mock(ApolloSocialInteractionService.class),
+                        mock(SparkSocialInteractionService.class),
                         new InMemorySocialInteractionStateIndex(),
                         ssoSessionEffect,
-                        new ApolloInteractionContextRunner(interactionStore,
+                        new SparkInteractionContextRunner(interactionStore,
                                 new InteractionOauthContextResolver(),
-                                new OauthContextManager(new ApolloOauthContextBinder())),
+                                new OauthContextManager(new SparkOauthContextBinder())),
                         failingStore);
         stubCompletedResume();
 

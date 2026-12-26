@@ -25,7 +25,7 @@ import java.util.Optional;
 import java.util.Set;
 import javax.servlet.http.HttpServletResponse;
 import com.github.sparkzxl.oauth.bootstrap.config.SdkApiBoundaryProperties;
-import com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder;
+import com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -59,7 +59,7 @@ class IamSdkBearerInterceptorTest {
 
     private final AuthorizationService authorizationService = mock(AuthorizationService.class);
     private final IamAuditEventPublisher auditEventPublisher = mock(IamAuditEventPublisher.class);
-    private final OauthContextManager oauthContextManager = new OauthContextManager(new ApolloOauthContextBinder());
+    private final OauthContextManager oauthContextManager = new OauthContextManager(new SparkOauthContextBinder());
 
     @AfterEach
     void tearDown() {

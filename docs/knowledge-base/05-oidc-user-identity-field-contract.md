@@ -45,6 +45,6 @@ Apollo 用户管理、写入命令和内部业务资料，不得再同步投影�
 
 - `AuthenticatedIdentitySnapshotMapper` 负责建立 `username -> preferred_username`、
   `name -> name`、`nickname -> nickname` 的身份快照。
-- `ApolloUserInfoConverter` 负责按上述字段构造标准 UserInfo。
+- `SparkUserInfoConverter` 负责按上述字段构造标准 UserInfo。
 - `BffResponseAssembler` 的 `name` 必须取身份 claims，不得用 `displayName` 覆盖。
 - `BffResponseAssembler` 在个人资料增强完成后移除 `username`，避免两个登录账号字段并存。

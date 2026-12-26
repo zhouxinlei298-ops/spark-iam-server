@@ -178,7 +178,7 @@ authorization-server/src/main/java/com/github/sparkzxl/oauth/
 `application`、`interfaces` 通过 `shared/application/port` 端口消费：`AuthenticatedUserContext`（fail-closed 的主体/租户/
 操作人）、`CurrentTenantProvider` 与 `CurrentSubjectProvider`（原值读取，允许缺省）、`RequestContextScope`
 （`bindTenant`/`runAsTenant`/`markAsSystemActor`）。`/admin/**` 的上下文唯一来源是 `IamAdminBearerInterceptor`
-→ `ApolloOauthContextBinder`（同租户嵌套 no-op、异租户嵌套失败）；该拦截器保护全部 `/admin/**` 子域且不依赖任何
+→ `SparkOauthContextBinder`（同租户嵌套 no-op、异租户嵌套失败）；该拦截器保护全部 `/admin/**` 子域且不依赖任何
 子域实现，按横切边界组件落在 `shared/infrastructure/security`，路径与顺序只在 `bootstrap` 的 `SpringWebConfiguration`
 注册（子域内守卫则放该子域的 `infrastructure/security`）。业务层不得再次设置宿主 ThreadLocal，
 也不得直接引用 `RequestLocalContextHolder`；该约束由 `RequestContextIsolationTest` 固定。
@@ -252,7 +252,7 @@ MyBatis-Plus 租户拦截器会隐式从 `RequestLocalContextHolder.getTenantId(
 | 类别 | 判据 | 机制 |
 | --- | --- | --- |
 | 装配期层级门控 | 启动期决定是否装配某个 `spark-iam.*` 能力，运行期不变化 | `@IamFeatureEnabled`（SparkIAM 注解，位于 `com.github.sparkzxl.iam.spring.boot.autoconfigure`）：按「全局 `spark-iam.enabled` → 特性 → `enabledProperty` 子能力」逐层判定 |
-| 运行期热开关 | 运维豁免型开关，要求经 Nacos 热重绑后不重启生效 | 端口范式：properties 方法引用（调用期读取，非构造期快照）+ application 端口 + infrastructure 装配适配器；先例为 `SensitiveOperationSwitchPort`（`application/port`）与 `ApolloSensitiveOperationConfiguration`（infrastructure 装配）。此类开关明确排除在装配期门控外 |
+| 运行期热开关 | 运维豁免型开关，要求经 Nacos 热重绑后不重启生效 | 端口范式：properties 方法引用（调用期读取，非构造期快照）+ application 端口 + infrastructure 装配适配器；先例为 `SensitiveOperationSwitchPort`（`application/port`）与 `SparkSensitiveOperationConfiguration`（infrastructure 装配）。此类开关明确排除在装配期门控外 |
 | 业务域开关 | `spark.iam.introspection.scope.*`、`spark.iam.data-protection.bulk-task.*` | `@ConfigurationProperties` 绑定 + 配置类派生条件（遵循部署配置绑定约束），不做装配期注解门控 |
 | 非布尔条件 | 字符串/枚举条件（如 protocol-plane issuer）、工具内部 flag | 注解模型不覆盖，维持既有条件机制 |
 

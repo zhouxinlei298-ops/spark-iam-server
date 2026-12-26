@@ -9,7 +9,7 @@ import com.github.sparkzxl.oauth.administration.oauth.domain.repository.Applicat
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.Application;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClient;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClientPolicy;
-import com.github.sparkzxl.oauth.administration.shared.contract.application.ApolloClientSpecification;
+import com.github.sparkzxl.oauth.administration.shared.contract.application.SparkClientSpecification;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -52,7 +52,7 @@ class ApplicationClientAdmissionValidatorTest {
                 .setAppId("console")
                 .setJwks("{invalid-json");
         ApplicationClientAdmissionValidator validator = new ApplicationClientAdmissionValidator(
-                new ApolloClientSpecification(), secretRepository, policyRepository);
+                new SparkClientSpecification(), secretRepository, policyRepository);
         when(policyRepository.getByAppIdForProtocol("console")).thenReturn(policy);
         when(secretRepository.listUsableByAppIdForProtocol(any(String.class), any(LocalDateTime.class)))
                 .thenReturn(Collections.emptyList());

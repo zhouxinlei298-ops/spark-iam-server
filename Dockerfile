@@ -1,8 +1,11 @@
-FROM cngongbao-registry.cn-hangzhou.cr.aliyuncs.com/base/oracle-jdk-env:8u241
+FROM eclipse-temurin:8-jre-jammy
 
 WORKDIR /app
 
 COPY ./artifactoryfiles/* /app/
 
-# 如果基础镜像里有 entrypoint.sh，并且会自动找 jar，就用这个
-ENTRYPOINT ["/usr/bin/tini", "--", "/app/entrypoint.sh"]
+# 对外 HTTP 端口（默认 8701）
+EXPOSE 8701
+
+# JVM 参数通过 JAVA_OPTS 注入；artifactoryfiles 下放置可执行 jar
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/*.jar"]

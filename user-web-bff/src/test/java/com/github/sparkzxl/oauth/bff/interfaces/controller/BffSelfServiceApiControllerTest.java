@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import com.github.sparkzxl.oauth.bff.application.service.AdminApiProxyApplicationService;
 import com.github.sparkzxl.oauth.bff.infrastructure.api.BffAdminApiClient;
-import com.github.sparkzxl.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
+import com.github.sparkzxl.oauth.bff.infrastructure.security.SparkWebBffAuthenticationFilter;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSession;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -42,7 +42,7 @@ class BffSelfServiceApiControllerTest {
         BffSelfServiceApiController controller = new BffSelfServiceApiController(new AdminApiProxyApplicationService(client));
         BffSession session = session();
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/bff/me/info");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
         doReturn(ResponseEntity.ok("{}".getBytes(StandardCharsets.UTF_8))).when(client)
                 .forward(eq(HttpMethod.GET), eq("/me/info"), eq(null),
                         any(HttpHeaders.class), any(byte[].class), eq(session));
@@ -72,7 +72,7 @@ class BffSelfServiceApiControllerTest {
         BffAdminApiClient client = mock(BffAdminApiClient.class);
         BffSelfServiceApiController controller = new BffSelfServiceApiController(new AdminApiProxyApplicationService(client));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/bff/admin/user/page");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session());
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session());
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> controller.forwardSelfService(request, new HttpHeaders()));

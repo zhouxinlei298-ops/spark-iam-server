@@ -10,11 +10,11 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Locale;
 import com.github.sparkzxl.oauth.administration.oauth.application.service.ApplicationClientAdmissionValidator;
-import com.github.sparkzxl.oauth.administration.shared.contract.application.ApolloClientSpecification;
+import com.github.sparkzxl.oauth.administration.shared.contract.application.SparkClientSpecification;
 import com.github.sparkzxl.oauth.iam.authorization.interfaces.AuthorizationInteractionController;
-import com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.ApolloProtocolPolicyService;
-import com.github.sparkzxl.oauth.iam.authorization.infrastructure.repository.ApolloRegisteredClientRepository;
-import com.github.sparkzxl.oauth.iam.authorization.infrastructure.repository.ApolloTokenPolicyAdapter;
+import com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.SparkProtocolPolicyService;
+import com.github.sparkzxl.oauth.iam.authorization.infrastructure.repository.SparkRegisteredClientRepository;
+import com.github.sparkzxl.oauth.iam.authorization.infrastructure.repository.SparkTokenPolicyAdapter;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.repository.ClientTenantAdapter;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.repository.RegisteredClientSnapshotAssembler;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.repository.RegisteredClientSnapshotQueryAdapter;
@@ -39,11 +39,11 @@ class PhaseSixIntegrationBoundaryTest {
         Class<?>[] dependencies = {
                 RegisteredClientSnapshotQueryPort.class,
                 RegisteredClientSnapshotAssembler.class,
-                ApolloProtocolPolicyService.class
+                SparkProtocolPolicyService.class
         };
-        assertArrayEquals(dependencies, onlyConstructor(ApolloRegisteredClientRepository.class).getParameterTypes());
+        assertArrayEquals(dependencies, onlyConstructor(SparkRegisteredClientRepository.class).getParameterTypes());
 
-        String source = source(ApolloRegisteredClientRepository.class);
+        String source = source(SparkRegisteredClientRepository.class);
         assertFalse(containsIgnoreCase(source, "select ", "insert ", "update ", "delete from "));
         assertFalse(source.contains("ApplicationTokenPolicyResolver"));
         assertFalse(source.contains("ResponseEntity"));
@@ -53,12 +53,12 @@ class PhaseSixIntegrationBoundaryTest {
     @Test
     void snapshotAssemblySeparatesAdmissionPolicyTokenOverrideAndTenantId() {
         Class<?>[] dependencies = {
-                ApolloClientSpecification.class,
-                ApolloTokenPolicyAdapter.class,
+                SparkClientSpecification.class,
+                SparkTokenPolicyAdapter.class,
                 ClientTenantAdapter.class
         };
         assertArrayEquals(dependencies, onlyConstructor(RegisteredClientSnapshotAssembler.class).getParameterTypes());
-        assertTrue(hasConstructorDependency(ApplicationClientAdmissionValidator.class, ApolloClientSpecification.class));
+        assertTrue(hasConstructorDependency(ApplicationClientAdmissionValidator.class, SparkClientSpecification.class));
     }
 
     @Test

@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationClientPolicy;
-import com.github.sparkzxl.oauth.administration.shared.contract.application.ApolloClientSpecification;
+import com.github.sparkzxl.oauth.administration.shared.contract.application.SparkClientSpecification;
 
 /**
  * 应用客户端策略校验器。
@@ -62,7 +62,7 @@ final class ApplicationClientPolicyValidator {
     }
 
     private void validateAlgorithm(String value, String fieldName) {
-        ArgumentAssert.isTrue(ApolloClientSpecification.isSupportedJwsAlgorithm(value),
+        ArgumentAssert.isTrue(SparkClientSpecification.isSupportedJwsAlgorithm(value),
                 fieldName + "不受支持");
     }
 

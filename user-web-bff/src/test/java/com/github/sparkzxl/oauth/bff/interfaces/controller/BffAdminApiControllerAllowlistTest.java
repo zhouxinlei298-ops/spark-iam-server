@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import com.github.sparkzxl.oauth.bff.application.service.AdminApiProxyApplicationService;
 import com.github.sparkzxl.oauth.bff.infrastructure.api.BffAdminApiClient;
-import com.github.sparkzxl.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
+import com.github.sparkzxl.oauth.bff.infrastructure.security.SparkWebBffAuthenticationFilter;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSession;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -39,7 +39,7 @@ class BffAdminApiControllerAllowlistTest {
         BffAdminApiClient client = mock(BffAdminApiClient.class);
         BffAdminApiController controller = new BffAdminApiController(new AdminApiProxyApplicationService(client));
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/bff/admin/user/page");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session());
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session());
         doReturn(ResponseEntity.ok("{}".getBytes(StandardCharsets.UTF_8))).when(client)
                 .forward(eq(HttpMethod.POST), eq("/admin/user/page"), eq(null),
                         any(HttpHeaders.class), any(byte[].class), any(BffSession.class));
@@ -56,7 +56,7 @@ class BffAdminApiControllerAllowlistTest {
         for (String uri : new String[]{"/bff/admin/api/v1/users:page", "/bff/admin/personal/info",
                 "/bff/admin/unknown-resource/page"}) {
             MockHttpServletRequest request = new MockHttpServletRequest("GET", uri);
-            request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session());
+            request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session());
 
             ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                     () -> controller.forward(request, new HttpHeaders()));

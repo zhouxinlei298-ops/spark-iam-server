@@ -19,7 +19,7 @@ import java.net.URI;
  * @since 2026-10-10
  */
 @Configuration
-@EnableConfigurationProperties(ApolloDeploymentProperties.class)
+@EnableConfigurationProperties(SparkDeploymentProperties.class)
 public class DeploymentContractConfiguration {
 
     /**
@@ -30,7 +30,7 @@ public class DeploymentContractConfiguration {
      * @return 部署契约
      */
     @Bean
-    public DeploymentContract deploymentContract(ApolloDeploymentProperties properties) {
+    public DeploymentContract deploymentContract(SparkDeploymentProperties properties) {
         return new DeploymentContract(
                 value(properties.getBrowserOrigin(), "browser-origin"),
                 value(properties.getInternalBaseUri(), "internal-base-uri"),

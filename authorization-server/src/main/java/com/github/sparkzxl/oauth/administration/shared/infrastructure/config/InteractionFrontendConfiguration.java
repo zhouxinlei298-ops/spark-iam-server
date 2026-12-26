@@ -19,7 +19,7 @@ import org.springframework.context.annotation.Configuration;
  * @since 2026-10-10
  */
 @Configuration
-@EnableConfigurationProperties(ApolloInteractionFrontendsProperties.class)
+@EnableConfigurationProperties(SparkInteractionFrontendsProperties.class)
 public class InteractionFrontendConfiguration {
 
     /**
@@ -31,20 +31,20 @@ public class InteractionFrontendConfiguration {
      */
     @Bean
     public InteractionFrontendRegistry interactionFrontendRegistry(DeploymentContract contract,
-                                                                   ApolloInteractionFrontendsProperties properties) {
+                                                                   SparkInteractionFrontendsProperties properties) {
         List<InteractionFrontendRegistry.Frontend> frontends = new ArrayList<>();
-        for (ApolloInteractionFrontendsProperties.Frontend configured : properties.getFrontends()) {
+        for (SparkInteractionFrontendsProperties.Frontend configured : properties.getFrontends()) {
             frontends.add(toFrontend(configured));
         }
         return new InteractionFrontendRegistry(contract, properties.getDefaultAppId(), frontends);
     }
 
-    private InteractionFrontendRegistry.Frontend toFrontend(ApolloInteractionFrontendsProperties.Frontend configured) {
+    private InteractionFrontendRegistry.Frontend toFrontend(SparkInteractionFrontendsProperties.Frontend configured) {
         if (configured == null) {
             return null;
         }
         LinkedHashMap<InteractionPage, String> pages = new LinkedHashMap<>();
-        for (ApolloInteractionFrontendsProperties.Page configuredPage : configured.getPages()) {
+        for (SparkInteractionFrontendsProperties.Page configuredPage : configured.getPages()) {
             if (configuredPage == null) {
                 throw new IllegalArgumentException("interaction page mapping is required");
             }

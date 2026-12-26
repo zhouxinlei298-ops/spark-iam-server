@@ -18,7 +18,7 @@ class TenantPasskeyWebAuthnPolicyTest {
 
     @Test
     void acceptsKubernetesServiceHostAsAnInternalWebAuthnRpId() {
-        String rpId = "spark-user-web.apollo-test.svc.cluster.local";
+        String rpId = "spark-user-web.demo-test.svc.cluster.local";
 
         assertEquals(
                 java.util.Optional.empty(),
@@ -29,8 +29,8 @@ class TenantPasskeyWebAuthnPolicyTest {
     @Test
     void keepsOriginCoverageAndDomainShapeFailClosed() {
         assertTrue(TenantPasskeyWebAuthnPolicy.invalidReason(
-                "spark-user-web.apollo-test.svc.cluster.local",
-                Collections.singleton("http://other-user-web.apollo-test.svc.cluster.local")).isPresent());
+                "spark-user-web.demo-test.svc.cluster.local",
+                Collections.singleton("http://other-user-web.demo-test.svc.cluster.local")).isPresent());
         assertTrue(TenantPasskeyWebAuthnPolicy.invalidReason(
                 "spark-user-web..svc.cluster.local",
                 Collections.singleton("http://spark-user-web..svc.cluster.local")).isPresent());

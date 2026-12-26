@@ -137,7 +137,7 @@ class SensitiveOperationRedisLocalE2ETest {
                 java.util.Arrays.asList(
                         stubHandler(com.github.sparkzxl.iam.authentication.VerificationMethod.TOTP),
                         stubHandler(com.github.sparkzxl.iam.authentication.VerificationMethod.WEBAUTHN)));
-        ApolloSensitiveOperationPolicy policy = new ApolloSensitiveOperationPolicy(registry);
+        SparkSensitiveOperationPolicy policy = new SparkSensitiveOperationPolicy(registry);
         com.github.sparkzxl.iam.server.operation.SensitiveOperationConfirmationService confirmationService =
                 new com.github.sparkzxl.iam.server.operation.SensitiveOperationConfirmationService(policy, evidenceStore,
                         new com.github.sparkzxl.iam.server.assurance.AcrSatisfactionPolicy(),
@@ -149,8 +149,8 @@ class SensitiveOperationRedisLocalE2ETest {
                                 "apollo-adaptive-fail-closed-v1")
                         .finalAcr(request.requiredAcr())
                         .build();
-        ApolloSensitiveOperationConfirmationAdapter adapter =
-                new ApolloSensitiveOperationConfirmationAdapter(
+        SparkSensitiveOperationConfirmationAdapter adapter =
+                new SparkSensitiveOperationConfirmationAdapter(
                         new com.github.sparkzxl.iam.server.adaptive.FailClosedAdaptiveAuthenticationPolicy(
                                 defaultAllow, "apollo-adaptive-fail-closed-v1"),
                         confirmationService, evidenceStore);

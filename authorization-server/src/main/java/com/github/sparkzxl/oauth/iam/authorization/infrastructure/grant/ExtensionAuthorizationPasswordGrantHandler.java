@@ -19,7 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.iam.authorization.application.VerificationMethodResolver;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.LoginAuditApplicationService;
-import com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.ApolloFlowResumePolicyGuard;
+import com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.SparkFlowResumePolicyGuard;
 
 import java.util.Collections;
 import java.util.Optional;
@@ -77,7 +77,7 @@ public final class ExtensionAuthorizationPasswordGrantHandler
             .withDisplayName(ExtensionOAuth2Grant.EXTENSION_PASSWORD.displayName());
 
     private final LoginAuditApplicationService loginAuditApplicationService;
-    private final ApolloFlowResumePolicyGuard flowResumePolicyGuard;
+    private final SparkFlowResumePolicyGuard flowResumePolicyGuard;
     private final CredentialVerificationAuthenticator credentialVerificationAuthenticator;
     /**
      * 附加验证方法解析：内建与宿主自定义编码统一走注册表。
@@ -94,7 +94,7 @@ public final class ExtensionAuthorizationPasswordGrantHandler
      */
     public ExtensionAuthorizationPasswordGrantHandler(CredentialVerificationAuthenticator credentialVerificationAuthenticator,
                                                       LoginAuditApplicationService loginAuditApplicationService,
-                                                      ApolloFlowResumePolicyGuard flowResumePolicyGuard,
+                                                      SparkFlowResumePolicyGuard flowResumePolicyGuard,
                                                       VerificationMethodResolver verificationMethodResolver) {
         this.credentialVerificationAuthenticator = java.util.Objects.requireNonNull(credentialVerificationAuthenticator,
                 "credentialVerificationAuthenticator 不能为空");

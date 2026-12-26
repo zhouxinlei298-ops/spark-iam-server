@@ -16,7 +16,7 @@ import lombok.extern.slf4j.Slf4j;
  * {@code POLICY_EVENT=场景名}、{@code TARGET_CLIENT_REFERENCE=操作引用}、
  * {@code POLICY_ID=策略版本}、REJECTED 另带 {@code REASON_CODE=拒绝原因枚举名}。</p>
  *
- * <p>由 {@code ApolloSensitiveOperationConfiguration} 装配：安全审计未启用时注入 NO_OP，
+ * <p>由 {@code SparkSensitiveOperationConfiguration} 装配：安全审计未启用时注入 NO_OP，
  * 不因缺依赖阻断特性装配。</p>
  *
  * @author zhouxinlei

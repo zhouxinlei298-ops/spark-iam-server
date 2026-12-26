@@ -14,11 +14,11 @@ import com.github.sparkzxl.oauth.administration.shared.contract.application.Regi
 import com.github.sparkzxl.oauth.administration.shared.contract.application.RegisteredClientSnapshotQuery;
 import com.github.sparkzxl.oauth.administration.shared.contract.identity.AuthenticatedIdentitySnapshot;
 import com.github.sparkzxl.oauth.administration.shared.contract.identity.UserIdentityQuery;
-import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.ApolloUserDetailsService;
-import com.github.sparkzxl.oauth.iam.authorization.application.service.ApolloSocialInteractionService;
+import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.SparkUserDetailsService;
+import com.github.sparkzxl.oauth.iam.authorization.application.service.SparkSocialInteractionService;
 import com.github.sparkzxl.oauth.iam.authorization.domain.repository.AuthorizationSocialProviderFacade;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.AuthorizationInteractionServiceImpl;
-import com.github.sparkzxl.oauth.iam.authorization.infrastructure.repository.ApolloRegisteredClientRepository;
+import com.github.sparkzxl.oauth.iam.authorization.infrastructure.repository.SparkRegisteredClientRepository;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.repository.RegisteredClientSnapshotQueryPort;
 import org.junit.jupiter.api.Test;
 
@@ -46,15 +46,15 @@ class StageOneContractBoundaryTest {
         assertTrue(hasConstructorParameter(AuthorizationInteractionServiceImpl.class,
                 AuthenticationMethodRegistry.class));
         assertEquals(UserIdentityQuery.class,
-                onlyConstructor(ApolloUserDetailsService.class).getParameterTypes()[0]);
-        assertTrue(hasConstructorParameter(ApolloRegisteredClientRepository.class,
+                onlyConstructor(SparkUserDetailsService.class).getParameterTypes()[0]);
+        assertTrue(hasConstructorParameter(SparkRegisteredClientRepository.class,
                 RegisteredClientSnapshotQueryPort.class));
         assertTrue(hasConstructorParameter(AuthorizationInteractionServiceImpl.class,
                 com.github.sparkzxl.oauth.administration.shared.contract.application.TenantLoginPolicyQuery.class));
         assertTrue(hasConstructorParameter(AuthorizationInteractionServiceImpl.class,
                 RegisteredClientSnapshotQuery.class));
-        assertTrue(hasConstructorParameter(ApolloSocialInteractionService.class, com.github.sparkzxl.oauth.administration.shared.contract.application.TenantLoginPolicyQuery.class));
-        assertTrue(hasConstructorParameter(ApolloSocialInteractionService.class, AuthorizationSocialProviderFacade.class));
+        assertTrue(hasConstructorParameter(SparkSocialInteractionService.class, com.github.sparkzxl.oauth.administration.shared.contract.application.TenantLoginPolicyQuery.class));
+        assertTrue(hasConstructorParameter(SparkSocialInteractionService.class, AuthorizationSocialProviderFacade.class));
     }
 
     @Test

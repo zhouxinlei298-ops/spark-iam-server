@@ -105,7 +105,7 @@
 
 **运作机制**：框架提供 `BffServletAuthenticationFlow<S>`，宿主只实现 `Ports`（读会话/刷新/写属性/清 Cookie/观测）；Cookie/路径/CSRF/失败响应均有框架策略类。
 
-**代码链路**：framework `BffServletAuthenticationFlow`、`BffPathPolicy`、`BffCookiePolicy/Writer`、`BffAuthenticationRejection`、`BffSignedOutUri`；宿主 `ApolloWebBffAuthenticationFilter`（Ports 适配）。
+**代码链路**：framework `BffServletAuthenticationFlow`、`BffPathPolicy`、`BffCookiePolicy/Writer`、`BffAuthenticationRejection`、`BffSignedOutUri`；宿主 `SparkWebBffAuthenticationFilter`（Ports 适配）。
 
 ## 10. 路径迁移（0012）
 

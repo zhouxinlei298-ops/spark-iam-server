@@ -5,7 +5,7 @@ import java.io.InputStream;
 import javax.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.bff.application.service.AdminApiProxyApplicationService;
-import com.github.sparkzxl.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
+import com.github.sparkzxl.oauth.bff.infrastructure.security.SparkWebBffAuthenticationFilter;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSession;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
@@ -58,7 +58,7 @@ public class BffAdminApiController {
             RequestMethod.DELETE})
     public ResponseEntity<?> forward(HttpServletRequest request, @RequestHeader HttpHeaders headers)
             throws IOException {
-        Object sessionAttribute = request.getAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
+        Object sessionAttribute = request.getAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
         if (!(sessionAttribute instanceof BffSession)) {
             log.warn("BFF admin API accessed without valid session | path={} method={}",
                     request.getRequestURI(), request.getMethod());
@@ -98,7 +98,7 @@ public class BffAdminApiController {
     @RequestMapping(value = "/admin/file_chunk/multipart/part", method = RequestMethod.PUT)
     public ResponseEntity<?> forwardPartUpload(HttpServletRequest request, @RequestHeader HttpHeaders headers)
             throws IOException {
-        Object sessionAttribute = request.getAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
+        Object sessionAttribute = request.getAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
         if (!(sessionAttribute instanceof BffSession)) {
             log.warn("BFF part upload accessed without valid session | path={} method={}",
                     request.getRequestURI(), request.getMethod());

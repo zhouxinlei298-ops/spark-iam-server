@@ -28,7 +28,7 @@ rg -n 'implements .*AuthenticationMethodHandler|implements AuthenticationMethodH
 
 | IamSpiId | 接口 | 类别 | 归属模块 | 当前实现 / 调用边界 | 未知失败 |
 | --- | --- | --- | --- | --- | --- |
-| `CLIENT_CONTEXT_SOURCE` | `OauthClientContextSource` | DATA_PORT | `iam-web-core` | Apollo `ApolloClientContextSource`；`ProtocolEndpointOauthContextResolver` Guard | `server_error` |
+| `CLIENT_CONTEXT_SOURCE` | `OauthClientContextSource` | DATA_PORT | `iam-web-core` | Apollo `SparkClientContextSource`；`ProtocolEndpointOauthContextResolver` Guard | `server_error` |
 | `AUTHENTICATION_METHOD_HANDLER` | `AuthenticationMethodHandler` | PROTOCOL_CRITICAL | `iam-authentication` | Apollo Password/Passkey/Social；`AuthenticationMethodRegistry` Guard | `server_error` |
 | `VERIFICATION_METHOD_HANDLER` | `VerificationMethodHandler` | PROTOCOL_CRITICAL | `iam-authentication` | Apollo TOTP/SMS/Recovery Code；`VerificationMethodRegistry` Guard | `server_error` |
 | `AUTHORIZATION_GRANT_HANDLER` | `AuthorizationGrantHandler` | PROTOCOL_CRITICAL | `iam-authorization-server` | Apollo password/CA/social-ticket extension grants；`AuthorizationGrantDispatcher` Guard | `server_error` |

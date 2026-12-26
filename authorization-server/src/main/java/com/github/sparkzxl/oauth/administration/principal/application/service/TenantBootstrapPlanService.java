@@ -43,7 +43,7 @@ public class TenantBootstrapPlanService {
             "localhost", "127.0.0.1", "0.0.0.0", "::1", "[::1]"));
 
     private final TenantBootstrapPlanLoader planLoader;
-    private final com.github.sparkzxl.oauth.administration.shared.contract.application.ApolloClientSpecification clientSpecification;
+    private final com.github.sparkzxl.oauth.administration.shared.contract.application.SparkClientSpecification clientSpecification;
 
     /**
      * 查询新租户初始化默认模板。

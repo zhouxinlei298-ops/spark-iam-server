@@ -12,7 +12,7 @@ import com.github.sparkzxl.iam.server.event.AuthorizationServerEventType;
 import com.github.sparkzxl.iam.server.grant.ExtensionAuthorizationGrantHandler;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
-import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.ApolloExtensionOAuth2Grant;
+import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.SparkExtensionOAuth2Grant;
 import com.github.sparkzxl.oauth.iam.telemetry.application.convert.IamObservabilityEventConvert;
 import com.github.sparkzxl.oauth.iam.telemetry.application.model.IamObservabilityEventDTO;
 import com.github.sparkzxl.oauth.iam.telemetry.application.model.IamObservabilityEventVO;
@@ -114,9 +114,9 @@ public class IamObservabilityEventServiceImpl implements IamObservabilityEventSe
         if (!grantType.equals(extensionName)) {
             return extensionName;
         }
-        String apolloExtensionName = ApolloExtensionOAuth2Grant.displayNameOf(grantType);
-        if (!grantType.equals(apolloExtensionName)) {
-            return apolloExtensionName;
+        String sparkoExtensionName = SparkExtensionOAuth2Grant.displayNameOf(grantType);
+        if (!grantType.equals(sparkoExtensionName)) {
+            return sparkoExtensionName;
         }
         return extensionGrantFlows.orderedStream()
                 .map(ExtensionAuthorizationGrantHandler::descriptor)

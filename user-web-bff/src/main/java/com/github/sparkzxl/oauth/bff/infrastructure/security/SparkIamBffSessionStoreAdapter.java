@@ -46,8 +46,8 @@ public final class SparkIamBffSessionStoreAdapter
      */
     @Override
     public void save(com.github.sparkzxl.iam.bff.BffSession session) {
-        BffSession apolloSession = toApolloSession(session);
-        delegate.saveSession(apolloSession);
+        BffSession sparkoSession = toApolloSession(session);
+        delegate.saveSession(sparkoSession);
     }
 
     /**

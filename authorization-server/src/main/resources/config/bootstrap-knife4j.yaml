@@ -1,10 +1,10 @@
 knife4j:
   enable: true
-  description: IAM应用接口在线文档
+  description: Spark统一认证管理平台接口文档
   base-package: com.github.sparkzxl.oauth.interfaces.controller
-  group: IAM应用
-  title: IAM应用接口在线文档
-  terms-of-service-url: https://www.cngongbao.com/
+  group: Spark统一认证管理平台
+  title: Spark统一认证管理平台接口文档
+  terms-of-service-url: https://example.com/
   version: 1.0
   license: Powered By Sparkzxl
   license-url: https://gitee.com/sparkzxl/spark-iam-server
@@ -18,11 +18,10 @@ knife4j:
       modelRef: String
       parameterType: header
       required: true
-      defaultValue: "enVpaG91X3VpOnp1aWhvdV91aV9zZWNyZXQ="
   setting:
     enableReloadCacheParameter: true
     enableVersion: true
     enableDynamicParameter: true
     enableFooter: false
     enableFooterCustom: true
-    footerCustomContent: Apache License 2.0 | Copyright  2026
+    footerCustomContent: GPL-2.0 | Copyright 2026 Sparkzxl

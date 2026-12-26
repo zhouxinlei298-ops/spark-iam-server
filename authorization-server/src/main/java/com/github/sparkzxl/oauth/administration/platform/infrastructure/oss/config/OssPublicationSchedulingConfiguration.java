@@ -28,7 +28,7 @@ import org.springframework.scheduling.config.ScheduledTaskRegistrar;
  */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-@Conditional(ApolloOssProperties.PublicationEnabled.class)
+@Conditional(SparkOssProperties.PublicationEnabled.class)
 public class OssPublicationSchedulingConfiguration {
 
     /**
@@ -40,7 +40,7 @@ public class OssPublicationSchedulingConfiguration {
      */
     @Bean
     public NacosOssPublicationRouter ossPublicationTransport(
-            NacosConfigManager manager, ApolloOssProperties ossProperties) {
+            NacosConfigManager manager, SparkOssProperties ossProperties) {
         Properties nacosProperties = new Properties();
         nacosProperties.putAll(manager.getNacosConfigProperties().assembleConfigServiceProperties());
         String address = ossProperties.getPublication().getServerAddress();
@@ -64,7 +64,7 @@ public class OssPublicationSchedulingConfiguration {
             OssPublicationQueue queue,
             OssPublicationCatalog catalog,
             NacosOssPublicationRouter transport,
-            ApolloOssProperties ossProperties) {
+            SparkOssProperties ossProperties) {
         return new PublicationPoller(queue, catalog, transport, ossProperties);
     }
 
@@ -99,7 +99,7 @@ public class OssPublicationSchedulingConfiguration {
                 OssPublicationQueue queue,
                 OssPublicationCatalog catalog,
                 NacosOssPublicationRouter transport,
-                ApolloOssProperties properties) {
+                SparkOssProperties properties) {
             this.queue = queue;
             this.catalog = catalog;
             this.transport = transport;

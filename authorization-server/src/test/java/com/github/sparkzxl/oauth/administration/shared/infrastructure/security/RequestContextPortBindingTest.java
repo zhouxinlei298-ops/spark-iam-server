@@ -7,7 +7,7 @@ import com.github.sparkzxl.iam.core.context.TenantId;
 import com.github.sparkzxl.iam.core.context.OauthContextScope;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder;
+import com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 请求上下文端口与后台边界的绑定契约测试
  * </p>
  * <p>
- * 固定"端口读到的租户/主体就是 {@code } 经 {@code ApolloOauthContextBinder}
+ * 固定"端口读到的租户/主体就是 {@code } 经 {@code SparkOauthContextBinder}
  * 绑定的有效租户与操作者"这一契约，以及作用域端口的切换与恢复语义。
  * </p>
  *
@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class RequestContextPortBindingTest {
 
-    private final ApolloOauthContextBinder binder = new ApolloOauthContextBinder();
+    private final SparkOauthContextBinder binder = new SparkOauthContextBinder();
     private final RequestContextCurrentTenantProvider tenantProvider = new RequestContextCurrentTenantProvider();
     private final RequestContextCurrentSubjectProvider subjectProvider = new RequestContextCurrentSubjectProvider();
     private final RequestLocalContextScope contextScope = new RequestLocalContextScope();

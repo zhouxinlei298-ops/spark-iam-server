@@ -40,23 +40,23 @@ class SensitiveOperationGuardTest {
     private static final String HOME_TENANT = "tenant-home";
     private static final String SUBJECT = "42";
     private static final String CLIENT_ID = "master";
-    private ApolloSensitiveOperationConfirmationAdapter confirmationAdapter;
+    private SparkSensitiveOperationConfirmationAdapter confirmationAdapter;
     private SensitiveOperationEvidenceTracker evidenceTracker;
     private SensitiveOperationAuditPublisher auditPublisher;
-    private ApolloSensitiveOperationPolicy policy;
+    private SparkSensitiveOperationPolicy policy;
     private SensitiveOperationProperties properties;
     private SensitiveOperationGuard guard;
     @BeforeEach
     void setUp() {
-        confirmationAdapter = mock(ApolloSensitiveOperationConfirmationAdapter.class);
+        confirmationAdapter = mock(SparkSensitiveOperationConfirmationAdapter.class);
         evidenceTracker = mock(SensitiveOperationEvidenceTracker.class);
         auditPublisher = mock(SensitiveOperationAuditPublisher.class);
         AdminAuthenticatedIdentityProvider identityProvider =
                 mock(AdminAuthenticatedIdentityProvider.class);
         CurrentTenantProvider currentTenantProvider = mock(CurrentTenantProvider.class);
-        policy = mock(ApolloSensitiveOperationPolicy.class);
+        policy = mock(SparkSensitiveOperationPolicy.class);
         lenient().when(policy.currentVersion())
-                .thenReturn(ApolloSensitiveOperationPolicy.POLICY_VERSION);
+                .thenReturn(SparkSensitiveOperationPolicy.POLICY_VERSION);
         properties = new SensitiveOperationProperties();
         guard = new SensitiveOperationGuard(confirmationAdapter, evidenceTracker, auditPublisher,
                 identityProvider, currentTenantProvider, policy, properties::isEnabled);
@@ -93,7 +93,7 @@ class SensitiveOperationGuardTest {
                 TenantId.of(HOME_TENANT), SUBJECT, "SQL_WORK_ORDER_EXECUTE", "WO-1", "hash",
                 "urn:spark-iam:acr:mfa", new LinkedHashSet<>(Collections.singletonList("TOTP")),
                 Instant.now(), Instant.now().plusSeconds(300),
-                ApolloSensitiveOperationPolicy.POLICY_VERSION + ":deadbeef");
+                SparkSensitiveOperationPolicy.POLICY_VERSION + ":deadbeef");
         when(confirmationAdapter.consumeForExecution(any(TenantId.class), anyString(), anyString(),
                 anyString(), anyString())).thenReturn(Optional.of(evidence));
 
@@ -107,7 +107,7 @@ class SensitiveOperationGuardTest {
                 eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"), anyString());
         verify(auditPublisher).rejected(eq(WORK_TENANT), eq(SUBJECT), eq(CLIENT_ID),
                 eq("SQL_WORK_ORDER_EXECUTE"), eq("WO-1"),
-                eq(ApolloSensitiveOperationPolicy.POLICY_VERSION), eq("POLICY_CHANGED"));
+                eq(SparkSensitiveOperationPolicy.POLICY_VERSION), eq("POLICY_CHANGED"));
     }
 
     @Test

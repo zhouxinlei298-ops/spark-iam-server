@@ -15,7 +15,7 @@ import javax.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import com.github.sparkzxl.oauth.administration.oauth.application.service.ClientAuthenticationSecurityGuard;
-import com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder;
+import com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -127,7 +127,7 @@ public final class PolicyEnforcingClientAuthenticationProvider implements Client
                     + " clientId={}", authenticatedClientId);
             return ClientAuthenticationResult.failure(OAuth2ErrorCodes.INVALID_CLIENT, "Client authentication failed");
         }
-        String contextTenantId = boundContext.get().attribute(ApolloOauthContextBinder.TENANT_ID_KEY);
+        String contextTenantId = boundContext.get().attribute(SparkOauthContextBinder.TENANT_ID_KEY);
         TenantId typedTenantId = boundContext.get().tenantId();
         boolean reservedTenantMatches = StringUtils.equals(trustedTenantId, contextTenantId);
         boolean typedTenantMatches = typedTenantId != null

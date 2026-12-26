@@ -29,7 +29,7 @@ public class InteractionOauthContextResolver implements OauthContextResolver<Aut
             return Optional.empty();
         }
         Map<String, Object> attrs = source.attributes();
-        String tenantId = stringAttribute(attrs.get(ApolloOauthContextBinder.TENANT_ID_KEY));
+        String tenantId = stringAttribute(attrs.get(SparkOauthContextBinder.TENANT_ID_KEY));
         if (StringUtils.isBlank(tenantId)) {
             return Optional.empty();
         }

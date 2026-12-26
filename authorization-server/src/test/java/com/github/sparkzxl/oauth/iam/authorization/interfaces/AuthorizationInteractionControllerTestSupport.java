@@ -6,9 +6,9 @@ import java.util.Iterator;
 import java.util.stream.Stream;
 
 import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
-import com.github.sparkzxl.oauth.iam.authorization.application.service.ApolloSocialInteractionService;
+import com.github.sparkzxl.oauth.iam.authorization.application.service.SparkSocialInteractionService;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.AuthorizationInteractionService;
-import com.github.sparkzxl.oauth.iam.authorization.application.service.ApolloInteractionContextRunner;
+import com.github.sparkzxl.oauth.iam.authorization.application.service.SparkInteractionContextRunner;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.SsoSessionEffect;
 import org.springframework.beans.factory.ObjectProvider;
 
@@ -24,9 +24,9 @@ final class AuthorizationInteractionControllerTestSupport {
     }
 
     static AuthorizationInteractionController forTesting(AuthorizationInteractionService interactionService,
-                                                         ApolloSocialInteractionService socialInteractionService,
+                                                         SparkSocialInteractionService socialInteractionService,
                                                          SsoSessionEffect ssoSessionEffect,
-                                                         ApolloInteractionContextRunner interactionContextRunner) {
+                                                         SparkInteractionContextRunner interactionContextRunner) {
         return forTesting(interactionService, socialInteractionService,
                 new com.github.sparkzxl.oauth.iam.authorization.infrastructure.security
                         .InMemorySocialInteractionStateIndex(),
@@ -44,11 +44,11 @@ final class AuthorizationInteractionControllerTestSupport {
      * @return 控制器
      */
     static AuthorizationInteractionController forTesting(AuthorizationInteractionService interactionService,
-                                                         ApolloSocialInteractionService socialInteractionService,
+                                                         SparkSocialInteractionService socialInteractionService,
                                                          com.github.sparkzxl.oauth.iam.authorization.domain.repository
                                                                  .SocialInteractionStateIndex stateIndex,
                                                          SsoSessionEffect ssoSessionEffect,
-                                                         ApolloInteractionContextRunner interactionContextRunner) {
+                                                         SparkInteractionContextRunner interactionContextRunner) {
         return forTesting(interactionService, socialInteractionService, stateIndex,
                 ssoSessionEffect, interactionContextRunner, null);
     }
@@ -65,11 +65,11 @@ final class AuthorizationInteractionControllerTestSupport {
      * @return 控制器
      */
     static AuthorizationInteractionController forTesting(AuthorizationInteractionService interactionService,
-                                                         ApolloSocialInteractionService socialInteractionService,
+                                                         SparkSocialInteractionService socialInteractionService,
                                                          com.github.sparkzxl.oauth.iam.authorization.domain.repository
                                                                  .SocialInteractionStateIndex stateIndex,
                                                          SsoSessionEffect ssoSessionEffect,
-                                                         ApolloInteractionContextRunner interactionContextRunner,
+                                                         SparkInteractionContextRunner interactionContextRunner,
                                                          com.github.sparkzxl.oauth.iam.authorization.application.service
                                                                  .InteractionCompletionStore completionStore) {
         return new AuthorizationInteractionController(interactionService,

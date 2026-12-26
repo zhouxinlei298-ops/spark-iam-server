@@ -16,7 +16,7 @@ import com.github.sparkzxl.oauth.administration.oauth.application.service.Client
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationSecurityPolicyRepository;
 import com.github.sparkzxl.oauth.administration.authentication.application.port.AuthenticationAttemptAuditPort;
 import com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity.ApplicationSecurityPolicy;
-import com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder;
+import com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -204,7 +204,7 @@ class PolicyEnforcingClientAuthenticationProviderTest {
     }
 
     private void bindContext(OauthContext context) {
-        new ApolloOauthContextBinder().bind(context);
+        new SparkOauthContextBinder().bind(context);
     }
 
     private PolicyEnforcingClientAuthenticationProvider providerAllowing(String tenantId) {

@@ -26,7 +26,7 @@ import java.util.Optional;
 import javax.servlet.http.Cookie;
 
 import com.github.sparkzxl.iam.bff.BffLogoutTransactionStore;
-import com.github.sparkzxl.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
+import com.github.sparkzxl.oauth.bff.infrastructure.security.SparkWebBffAuthenticationFilter;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffProperties;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSession;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSessionCookieService;
@@ -149,7 +149,7 @@ class BffLogoutApplicationServiceTest {
     @Test
     void sessionWithoutIdTokenOnlyLogsOutLocallyWithoutClaimingGlobalLogout() {
         MockHttpServletRequest request = authenticatedRequest();
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, sessionWithoutIdToken);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, sessionWithoutIdToken);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         assertThat(service.initiate(request, response).getBody())
@@ -206,7 +206,7 @@ class BffLogoutApplicationServiceTest {
 
     private MockHttpServletRequest authenticatedRequest() {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
         request.setCookies(new Cookie("BFF_LOCAL", "session"));
         return request;
     }

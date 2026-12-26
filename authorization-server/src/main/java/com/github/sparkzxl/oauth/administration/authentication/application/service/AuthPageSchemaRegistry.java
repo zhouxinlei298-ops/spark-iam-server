@@ -38,7 +38,7 @@ public class AuthPageSchemaRegistry {
     private static final Set<String> BACKGROUNDS = unmodifiable("CALM_BLUE", "AURORA", "GRAPHITE", "SUNRISE", "MIDNIGHT", "PORTAL_BLUE");
     private static final String PORTAL_FORM_LAYOUT = "PORTAL_FORM";
 
-    private static final String DEFAULT_DISPLAY_NAME = "Apollo Identity";
+    private static final String DEFAULT_DISPLAY_NAME = "Spark统一认证管理平台";
     private static final String DEFAULT_TITLE = "统一身份登录";
     private static final String DEFAULT_DESCRIPTION = "使用统一身份继续访问授权应用";
     private static final String DEFAULT_PRIMARY_COLOR = "#2563eb";
@@ -298,12 +298,12 @@ public class AuthPageSchemaRegistry {
         chinese.put("login.title", text(sourceChinese.get("login.title"), "login.title", 60, DEFAULT_TITLE));
         chinese.put("login.description", text(sourceChinese.get("login.description"),
                 "login.description", 160, DEFAULT_DESCRIPTION));
-        chinese.put("footer.copyright", text(sourceChinese.get("footer.copyright"), "footer.copyright", 40, "Apollo Identity"));
+        chinese.put("footer.copyright", text(sourceChinese.get("footer.copyright"), "footer.copyright", 40, "Spark统一认证管理平台"));
         ObjectNode sourceEnglish = optionalObject(baseSource(sourceContent, "en-US"), "base.content.en-US", CONTENT_FIELDS);
         ObjectNode english = content.putObject("en-US");
         english.put("login.title", text(sourceEnglish.get("login.title"), "en-US.login.title", 60, "Sign in"));
         english.put("login.description", text(sourceEnglish.get("login.description"), "en-US.login.description", 160, "Continue with your identity"));
-        english.put("footer.copyright", text(sourceEnglish.get("footer.copyright"), "en-US.footer.copyright", 40, "Apollo Identity"));
+        english.put("footer.copyright", text(sourceEnglish.get("footer.copyright"), "en-US.footer.copyright", 40, "Spark统一认证管理平台"));
         ObjectNode baseSlots = normalizeSlots(baseSource(sourceBase, "slots"), "base.slots");
         requirePortalLayoutHasNoAside(variant, hasEntries(baseSlots.get("aside")), "base.slots.aside");
         base.set("slots", baseSlots);
@@ -483,7 +483,7 @@ public class AuthPageSchemaRegistry {
     public ObjectNode schema() {
         ObjectNode schema = objectSchema();
         schema.put("$schema", "https://json-schema.org/draft/2020-12/schema");
-        schema.put("title", "Apollo 租户认证页品牌配置");
+        schema.put("title", "租户认证页品牌配置");
         required(schema, "schemaVersion");
         ObjectNode properties = schema.putObject("properties");
         properties.set("schemaVersion", stringSchema(1, 32).put("const", SCHEMA_VERSION));

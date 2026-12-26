@@ -18,7 +18,7 @@ import javax.servlet.http.HttpServletResponse;
 
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.iam.bff.BffLogoutTransactionStore;
-import com.github.sparkzxl.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
+import com.github.sparkzxl.oauth.bff.infrastructure.security.SparkWebBffAuthenticationFilter;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffProperties;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSession;
 import com.github.sparkzxl.oauth.sharedkernel.deployment.DeploymentContract;
@@ -85,7 +85,7 @@ public final class BffLogoutApplicationService {
      * @return Provider 退出地址或固定退出页地址；无有效会话时返回 401
      */
     public ResponseEntity<Map<String, String>> initiate(HttpServletRequest request, HttpServletResponse response) {
-        Object value = request.getAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
+        Object value = request.getAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
         if (!(value instanceof BffSession)) {
             return ResponseEntity.status(401).cacheControl(CacheControl.noStore()).build();
         }

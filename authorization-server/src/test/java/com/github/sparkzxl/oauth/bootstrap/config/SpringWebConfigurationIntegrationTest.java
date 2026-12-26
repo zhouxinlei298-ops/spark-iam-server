@@ -17,7 +17,7 @@ import java.util.Collections;
 import java.util.Optional;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.security.IamAdminBearerInterceptor;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.security.TenantContextTrustInterceptor;
-import com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder;
+import com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -297,7 +297,7 @@ class SpringWebConfigurationIntegrationTest {
 
         @Bean
         OauthContextManager oauthContextManager() {
-            return new OauthContextManager(new ApolloOauthContextBinder());
+            return new OauthContextManager(new SparkOauthContextBinder());
         }
 
         @Bean

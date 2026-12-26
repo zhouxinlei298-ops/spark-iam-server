@@ -36,7 +36,7 @@ public class SparkIamWebConfiguration {
      * @return 处理结果
      */
     @Bean
-    public AuthorizationServerSecurityEndpointContributor apolloAuthorizationInteractionSecurityEndpoints() {
+    public AuthorizationServerSecurityEndpointContributor sparkoAuthorizationInteractionSecurityEndpoints() {
         return () -> java.util.Arrays.asList("/oauth/interactions/**", "/actuator/health");
     }
 

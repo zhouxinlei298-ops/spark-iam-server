@@ -33,22 +33,22 @@ class ConfiguredDatasourceTargetPolicyTest {
     @Test
     void allowsTargetAtPrimaryDatasourceAddress() {
         // 2026-12-03 反向移植 uc 用户裁决：动态数据源目标与主库同一数据库地址 → 自动放行，无需登记
-        setPrimaryUrl("jdbc:mysql://172.16.200.248:3306/apollo_dev_iam?useSSL=false");
-        assertDoesNotThrow(() -> policy().assertConnectable("172.16.200.248"));
+        setPrimaryUrl("jdbc:mysql://10.0.0.8:3306/spark_dev_iam?useSSL=false");
+        assertDoesNotThrow(() -> policy().assertConnectable("10.0.0.8"));
     }
 
     @Test
     void allowsLoopbackWhenPrimaryIsLoopback() {
         // 本地演练形态：主库 127.0.0.1 → 回环目标放行（同 uc 模板口径；
         // 注意 localhost 在多栈机器解析出 ::1，与仅含 IPv4 的信任集不匹配，不在此断言）
-        setPrimaryUrl("jdbc:mysql://127.0.0.1:3306/apollo_dev_iam");
+        setPrimaryUrl("jdbc:mysql://127.0.0.1:3306/spark_dev_iam");
         assertDoesNotThrow(() -> policy().assertConnectable("127.0.0.1"));
     }
 
     @Test
     void rejectsPrivateAddressOtherThanPrimary() {
         // 异址私网一律拒绝（allowed-cidrs 作废后无逃生口）
-        setPrimaryUrl("jdbc:mysql://172.16.200.248:3306/apollo_dev_iam");
+        setPrimaryUrl("jdbc:mysql://10.0.0.8:3306/spark_dev_iam");
         assertThrowsWithMessage(() -> policy().assertConnectable("10.1.2.3"), "主数据源同一数据库地址");
         assertThrowsWithMessage(() -> policy().assertConnectable("192.168.1.10"), "不被允许");
         assertThrowsWithMessage(() -> policy().assertConnectable("172.16.0.9"), "不被允许");
@@ -56,13 +56,13 @@ class ConfiguredDatasourceTargetPolicyTest {
 
     @Test
     void rejectsLoopbackWhenPrimaryIsElsewhere() {
-        setPrimaryUrl("jdbc:mysql://172.16.200.248:3306/apollo_dev_iam");
+        setPrimaryUrl("jdbc:mysql://10.0.0.8:3306/spark_dev_iam");
         assertThrowsWithMessage(() -> policy().assertConnectable("127.0.0.1"), "不被允许");
     }
 
     @Test
     void rejectsLinkLocalIncludingCloudMetadata() {
-        setPrimaryUrl("jdbc:mysql://172.16.200.248:3306/apollo_dev_iam");
+        setPrimaryUrl("jdbc:mysql://10.0.0.8:3306/spark_dev_iam");
         assertThrowsWithMessage(() -> policy().assertConnectable("169.254.169.254"), "不被允许");
         assertThrowsWithMessage(() -> policy().assertConnectable("0.0.0.0"), "不被允许");
     }
@@ -90,7 +90,7 @@ class ConfiguredDatasourceTargetPolicyTest {
     @Test
     void allowsPublicAddress() {
         // 公网是对接外部数据库的合法形态，与主数据源地址无关照常放行
-        setPrimaryUrl("jdbc:mysql://172.16.200.248:3306/apollo_dev_iam");
+        setPrimaryUrl("jdbc:mysql://10.0.0.8:3306/spark_dev_iam");
         assertDoesNotThrow(() -> policy().assertConnectable("8.8.8.8"));
     }
 

@@ -3,7 +3,7 @@ package com.github.sparkzxl.oauth.bff.application.service;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import com.github.sparkzxl.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
+import com.github.sparkzxl.oauth.bff.infrastructure.security.SparkWebBffAuthenticationFilter;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSession;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
@@ -70,7 +70,7 @@ public class BffService {
      * @return 处理结果
      */
     public ResponseEntity<?> getContextTenant(HttpServletRequest request) {
-        Object sessionAttribute = request.getAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
+        Object sessionAttribute = request.getAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
         if (!(sessionAttribute instanceof BffSession)) {
             return BffResponseAssembler.unauthorized();
         }
@@ -90,7 +90,7 @@ public class BffService {
      * @return 处理结果
      */
     public ResponseEntity<Void> tenantContext(String tenantId, HttpServletRequest request) {
-        Object sessionAttribute = request.getAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
+        Object sessionAttribute = request.getAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
         if (!(sessionAttribute instanceof BffSession)) {
             return BffResponseAssembler.unauthorized();
         }

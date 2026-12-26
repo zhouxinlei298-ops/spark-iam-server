@@ -194,9 +194,9 @@ class ExtensionAuthorizationPasswordGrantHandlerTest {
 
     private ExtensionAuthorizationPasswordGrantHandler handler() {
         return new ExtensionAuthorizationPasswordGrantHandler(credentialVerificationAuthenticator, loginAuditApplicationService,
-                new com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.ApolloFlowResumePolicyGuard(
-                        new com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.ApolloProtocolPolicyService(
-                                new com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.ApolloProtocolPolicyProperties(),
+                new com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.SparkFlowResumePolicyGuard(
+                        new com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.SparkProtocolPolicyService(
+                                new com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.SparkProtocolPolicyProperties(),
                                 request -> com.github.sparkzxl.iam.server.policy.ProtocolPolicyDecision.allow())),
                 new VerificationMethodResolver(new VerificationMethodRegistry(Collections.emptyList())));
     }

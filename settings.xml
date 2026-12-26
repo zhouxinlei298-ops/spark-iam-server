@@ -2,11 +2,11 @@
 <settings>
 
   <mirrors>
-    <!-- ✅ 只保留一个 mirror，统一走你的私服 -->
+    <!-- ✅ 只保留一个 mirror，统一走私服 -->
     <mirror>
       <id>nexus</id>
       <mirrorOf>*</mirrorOf>
-      <url>http://nexus.xianeyun.com:8081/repository/maven-public</url>
+      <url>https://repo.example.com/repository/maven-public</url>
     </mirror>
   </mirrors>
 
@@ -16,7 +16,7 @@
       <repositories>
         <repository>
           <id>nexus</id>
-          <url>http://nexus.xianeyun.com:8081/repository/maven-public</url>
+          <url>https://repo.example.com/repository/maven-public</url>
           <releases><enabled>true</enabled></releases>
           <snapshots><enabled>true</enabled></snapshots>
         </repository>
@@ -25,7 +25,7 @@
       <pluginRepositories>
         <pluginRepository>
           <id>nexus</id>
-          <url>http://nexus.xianeyun.com:8081/repository/maven-public</url>
+          <url>https://repo.example.com/repository/maven-public</url>
           <releases><enabled>true</enabled></releases>
           <snapshots><enabled>true</enabled></snapshots>
         </pluginRepository>

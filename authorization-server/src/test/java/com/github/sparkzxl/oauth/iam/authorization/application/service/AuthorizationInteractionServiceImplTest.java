@@ -53,7 +53,7 @@ import com.github.sparkzxl.oauth.administration.shared.contract.application.Logi
 import com.github.sparkzxl.oauth.administration.shared.contract.application.RegisteredClientSnapshotQuery;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.TenantLoginPolicyQuery;
 import com.github.sparkzxl.oauth.iam.authorization.application.VerificationMethodResolver;
-import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.ApolloUserDetailsService;
+import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.SparkUserDetailsService;
 import com.github.sparkzxl.oauth.iam.authorization.application.exception.AuthorizationInteractionException;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.InteractionTotpEnrollmentStore;
 import com.github.sparkzxl.oauth.iam.authorization.domain.model.AuthorizationInteractionResumeResult;
@@ -66,7 +66,7 @@ import com.github.sparkzxl.oauth.iam.authorization.application.model.typed.Verif
 import com.github.sparkzxl.oauth.iam.authorization.application.model.typed.VerificationCompleteCommandDTO;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.AuthorizationTotpEnrollmentVO;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.LoginInteractionVO;
-import com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder;
+import com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder;
 import com.github.sparkzxl.oauth.sharedkernel.application.ApplicationId;
 import com.github.sparkzxl.oauth.sharedkernel.identity.TenantId;
 import org.junit.jupiter.api.BeforeEach;
@@ -106,7 +106,7 @@ class AuthorizationInteractionServiceImplTest {
     @Mock
     private ScopePolicyQuery scopePolicyQuery;
     @Mock
-    private ApolloUserDetailsService userDetailsService;
+    private SparkUserDetailsService userDetailsService;
     private RecordingAuthenticationHandler passkeyHandler;
     private AuthenticationMethodRegistry authenticationMethodRegistry;
     private VerificationMethodRegistry verificationMethodRegistry;
@@ -730,7 +730,7 @@ class AuthorizationInteractionServiceImplTest {
         LinkedHashMap<String, Object> attributes = new LinkedHashMap<>();
         attributes.put(AuthorizationInteractionContext.ATTRIBUTE_CSRF_TOKEN, csrfToken);
         attributes.put(AuthorizationInteractionContext.ATTRIBUTE_FLOW_SESSION_REFERENCE, "flow-session-1");
-        attributes.put(ApolloOauthContextBinder.TENANT_ID_KEY, "master");
+        attributes.put(SparkOauthContextBinder.TENANT_ID_KEY, "master");
         Map<String, Object> challenge = new LinkedHashMap<>();
         challenge.put("method", "TOTP");
         challenge.put("allowedMethods", new LinkedHashSet<>(Collections.singletonList("TOTP")));

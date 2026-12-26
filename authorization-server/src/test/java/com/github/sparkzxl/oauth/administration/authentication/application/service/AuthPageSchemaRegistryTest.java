@@ -27,7 +27,7 @@ class AuthPageSchemaRegistryTest {
         assertThat(result.fieldNames()).toIterable().containsExactly("schemaVersion", "base", "pages");
         assertThat(result.get("base").fieldNames()).toIterable()
                 .containsExactly("displayName", "tokens", "layout", "content", "slots");
-        assertThat(result.at("/base/displayName").asText()).isEqualTo("Apollo Identity");
+        assertThat(result.at("/base/displayName").asText()).isEqualTo("Spark统一认证管理平台");
         assertThat(result.at("/base/tokens/primaryColor").asText()).isEqualTo("#2563eb");
         assertThat(result.at("/base/layout/variant").asText()).isEqualTo("CENTERED");
         assertThat(result.at("/base/layout/background/kind").asText()).isEqualTo("PRESET");

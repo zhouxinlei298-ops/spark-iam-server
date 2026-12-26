@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.Collections;
 import com.github.sparkzxl.oauth.bff.application.service.AdminApiProxyApplicationService;
 import com.github.sparkzxl.oauth.bff.infrastructure.api.BffAdminApiClient;
-import com.github.sparkzxl.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
+import com.github.sparkzxl.oauth.bff.infrastructure.security.SparkWebBffAuthenticationFilter;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSession;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -57,7 +57,7 @@ class BffAdminApiControllerTest {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/bff/admin/platform/signing-keys/publish");
         request.setContentType("application/json");
         request.setContent("{}".getBytes());
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
         doReturn(ResponseEntity.ok("{}".getBytes(StandardCharsets.UTF_8))).when(client)
                 .forward(eq(HttpMethod.POST), eq("/admin/platform/signing-keys/publish"), eq(null),
                         any(HttpHeaders.class), any(byte[].class), eq(session));
@@ -92,7 +92,7 @@ class BffAdminApiControllerTest {
         request.setQueryString("page=1");
         request.setContentType("application/json");
         request.setContent("{}".getBytes());
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
         doReturn(new ResponseEntity<>(objectMapper.readTree("{\"code\":200}"), jsonHeaders(), HttpStatus.OK))
                 .when(client).forward(eq(HttpMethod.POST), eq("/admin/user/list"), eq("page=1"),
                         any(HttpHeaders.class), any(byte[].class), eq(session));
@@ -159,7 +159,7 @@ class BffAdminApiControllerTest {
                         any(byte[].class), eq(session));
 
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/bff/admin/user/list");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
 
         ResponseEntity<?> result = controller.forward(request, new HttpHeaders());
 
@@ -182,7 +182,7 @@ class BffAdminApiControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}")
                 .with(request -> {
-                    request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+                    request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
                     return request;
                 });
     }

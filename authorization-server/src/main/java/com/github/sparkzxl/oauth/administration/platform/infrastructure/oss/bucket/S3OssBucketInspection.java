@@ -15,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 import com.github.sparkzxl.oauth.administration.platform.application.model.OssBucketCheckResult;
 import com.github.sparkzxl.oauth.administration.platform.application.port.oss.OssBucketInspection;
 import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.*;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.ApolloOssProperties;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.SparkOssProperties;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.secret.OssCredentials;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.secret.OssSealedCredentialStore;
 import org.springframework.stereotype.Component;
@@ -33,7 +33,7 @@ import software.amazon.awssdk.services.s3.model.*;
 @RequiredArgsConstructor
 public class S3OssBucketInspection implements OssBucketInspection {
 
-    private final ApolloOssProperties properties;
+    private final SparkOssProperties properties;
 
     private final OssSealedCredentialStore credentialStore;
 

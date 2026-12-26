@@ -26,7 +26,7 @@ class TenantBootstrapPlanServiceTest {
     private static final String PASSWORD = "Bootstrap!234A";
     private final TenantBootstrapPlanService service = new TenantBootstrapPlanService(new TenantBootstrapPlanLoader(
             new TenantBootstrapTemplateCache(), nullRepo()),
-            new com.github.sparkzxl.oauth.administration.shared.contract.application.ApolloClientSpecification());
+            new com.github.sparkzxl.oauth.administration.shared.contract.application.SparkClientSpecification());
 
     private TenantBootstrapTemplateRepository nullRepo() {
         TenantBootstrapTemplateRepository repository = org.mockito.Mockito.mock(TenantBootstrapTemplateRepository.class);

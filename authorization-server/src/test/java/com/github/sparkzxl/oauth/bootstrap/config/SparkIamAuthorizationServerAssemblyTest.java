@@ -36,10 +36,10 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.OAuthClientContextSnapshot;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.OAuthClientContextSnapshotQuery;
-import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.ApolloUserDetailsService;
-import com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.ApolloProtocolPolicyService;
+import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.SparkUserDetailsService;
+import com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.SparkProtocolPolicyService;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.AuthorizationInteractionFailureConfiguration;
-import com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder;
+import com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder;
 import com.github.sparkzxl.oauth.sharedkernel.application.ApplicationId;
 import com.github.sparkzxl.oauth.sharedkernel.identity.TenantId;
 import org.junit.jupiter.api.Test;
@@ -155,8 +155,8 @@ class SparkIamAuthorizationServerAssemblyTest {
                 .withBean(OAuthClientContextSnapshotQuery.class, () -> mock(OAuthClientContextSnapshotQuery.class))
                 .withBean(OauthContextManager.class,
                         () -> new OauthContextManager(new DefaultOauthContextBinder()))
-                .withBean(ApolloProtocolPolicyService.class, this::disabledPolicyService)
-                .withUserConfiguration(ApolloClientContextSourceConfiguration.class)
+                .withBean(SparkProtocolPolicyService.class, this::disabledPolicyService)
+                .withUserConfiguration(SparkClientContextSourceConfiguration.class)
                 .run(context -> {
                     FilterRegistrationBean<?> registration = context.getBean(
                             "oAuth2ContextAttributeFilterRegistration", FilterRegistrationBean.class);
@@ -186,8 +186,8 @@ class SparkIamAuthorizationServerAssemblyTest {
                 .withBean(OAuthClientContextSnapshotQuery.class, () -> snapshotQuery)
                 .withBean(OauthContextManager.class,
                         () -> new OauthContextManager(new DefaultOauthContextBinder()))
-                .withBean(ApolloProtocolPolicyService.class, this::disabledPolicyService)
-                .withUserConfiguration(ApolloClientContextSourceConfiguration.class)
+                .withBean(SparkProtocolPolicyService.class, this::disabledPolicyService)
+                .withUserConfiguration(SparkClientContextSourceConfiguration.class)
                 .run(context -> {
                     javax.servlet.Filter filter = context.getBean(OAuth2ContextAttributeFilter.class);
 
@@ -199,7 +199,7 @@ class SparkIamAuthorizationServerAssemblyTest {
 
                     assertNotNull(boundForToken.get(), "/oauth/token must be bound at the request boundary");
                     assertEquals("tenant-a",
-                            boundForToken.get().attribute(ApolloOauthContextBinder.TENANT_ID_KEY));
+                            boundForToken.get().attribute(SparkOauthContextBinder.TENANT_ID_KEY));
                     assertFalse(OauthContextHolder.current().isPresent(),
                             "the context scope must be closed after the request");
 
@@ -223,12 +223,12 @@ class SparkIamAuthorizationServerAssemblyTest {
      * 而不是让协议端点静默地在无上下文情况下运行。
      */
     @Test
-    void apolloStartupFailsFastWhenTheClientContextSourceIsMissing() {
+    void sparkoStartupFailsFastWhenTheClientContextSourceIsMissing() {
         contextRunner
                 .withBean(com.github.sparkzxl.iam.core.context.OauthContextBinder.class,
-                        ApolloOauthContextBinder::new)
+                        SparkOauthContextBinder::new)
                 .withBean(OauthContextManager.class,
-                        () -> new OauthContextManager(new ApolloOauthContextBinder()))
+                        () -> new OauthContextManager(new SparkOauthContextBinder()))
                 .withBean(OAuthClientContextSnapshotQuery.class, () -> mock(OAuthClientContextSnapshotQuery.class))
                 .run(context -> {
                     assertThat(context).hasFailed();
@@ -330,9 +330,9 @@ class SparkIamAuthorizationServerAssemblyTest {
                         && mapping.getMethodsCondition().getMethods().contains(method));
     }
 
-    private com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.ApolloProtocolPolicyService disabledPolicyService() {
-        return new com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.ApolloProtocolPolicyService(
-                new com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.ApolloProtocolPolicyProperties(),
+    private com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.SparkProtocolPolicyService disabledPolicyService() {
+        return new com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.SparkProtocolPolicyService(
+                new com.github.sparkzxl.oauth.iam.authorization.infrastructure.policy.SparkProtocolPolicyProperties(),
                 request -> com.github.sparkzxl.iam.server.policy.ProtocolPolicyDecision.allow());
     }
 
@@ -353,12 +353,12 @@ class SparkIamAuthorizationServerAssemblyTest {
      * @since 2026-10-08
      */
     @Configuration
-    static class ApolloClientContextSourceConfiguration {
+    static class SparkClientContextSourceConfiguration {
 
         @Bean
-        com.github.sparkzxl.iam.spring.web.server.client.OauthClientContextSource apolloClientContextSource(
+        com.github.sparkzxl.iam.spring.web.server.client.OauthClientContextSource sparkoClientContextSource(
                 OAuthClientContextSnapshotQuery clientContextSnapshotQuery) {
-            return new com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.ApolloClientContextSource(
+            return new com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.SparkClientContextSource(
                     clientContextSnapshotQuery);
         }
     }

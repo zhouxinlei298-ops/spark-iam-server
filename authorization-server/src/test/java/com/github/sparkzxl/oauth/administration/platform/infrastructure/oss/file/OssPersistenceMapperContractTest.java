@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.mapping.BoundSql;
 import org.apache.ibatis.mapping.MappedStatement;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.ApolloOssRuntimeConfiguration;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.SparkOssRuntimeConfiguration;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.management.OssStorageConfigUpdateBO;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.runtime.OssPublishedRuntime;
 import org.junit.jupiter.api.Test;
@@ -204,8 +204,8 @@ class OssPersistenceMapperContractTest {
                         .value())
                 .containsExactly("/download/{id}");
         assertThat(
-                ApolloOssRuntimeConfiguration.class
-                        .getMethod("apolloOssRuntimeHealth", OssPublishedRuntime.class)
+                SparkOssRuntimeConfiguration.class
+                        .getMethod("sparkoOssRuntimeHealth", OssPublishedRuntime.class)
                         .getAnnotation(org.springframework.context.annotation.Bean.class))
                 .isNotNull();
     }

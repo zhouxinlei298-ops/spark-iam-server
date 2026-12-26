@@ -32,12 +32,12 @@ import org.springframework.stereotype.Service;
 @ConditionalOnProperty(prefix = "spark-iam", name = "enabled", havingValue = "true")
 public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
 
-    private final ApolloSensitiveOperationConfirmationAdapter confirmationAdapter;
+    private final SparkSensitiveOperationConfirmationAdapter confirmationAdapter;
     private final SensitiveOperationEvidenceTracker evidenceTracker;
     private final SensitiveOperationAuditPublisher auditPublisher;
     private final AdminAuthenticatedIdentityProvider identityProvider;
     private final CurrentTenantProvider currentTenantProvider;
-    private final ApolloSensitiveOperationPolicy policy;
+    private final SparkSensitiveOperationPolicy policy;
     private final SensitiveOperationSwitchPort operationSwitch;
 
     /**
@@ -51,12 +51,12 @@ public class SensitiveOperationGuard implements SensitiveOperationGuardPort {
      * @param policy                敏感操作策略（版本线性化点）
      * @param operationSwitch       总开关端口（调用期读取，Nacos 热重绑免重启）
      */
-    public SensitiveOperationGuard(ApolloSensitiveOperationConfirmationAdapter confirmationAdapter,
+    public SensitiveOperationGuard(SparkSensitiveOperationConfirmationAdapter confirmationAdapter,
                                    SensitiveOperationEvidenceTracker evidenceTracker,
                                    SensitiveOperationAuditPublisher auditPublisher,
                                    AdminAuthenticatedIdentityProvider identityProvider,
                                    CurrentTenantProvider currentTenantProvider,
-                                   ApolloSensitiveOperationPolicy policy,
+                                   SparkSensitiveOperationPolicy policy,
                                    SensitiveOperationSwitchPort operationSwitch) {
         this.confirmationAdapter = confirmationAdapter;
         this.evidenceTracker = evidenceTracker;

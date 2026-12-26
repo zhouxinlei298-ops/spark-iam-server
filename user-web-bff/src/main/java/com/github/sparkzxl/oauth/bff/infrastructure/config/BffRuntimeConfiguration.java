@@ -622,7 +622,7 @@ public class BffRuntimeConfiguration {
     }
 
     /**
-     * apolloWebBFF认证过滤器。
+     * sparkoWebBFF认证过滤器。
      *
      * @param sessionStore                  会话存储参数
      * @param cookieService                 cookie服务参数
@@ -632,14 +632,14 @@ public class BffRuntimeConfiguration {
      * @return 处理结果
      */
     @Bean
-    @ConditionalOnMissingBean(name = "apolloWebBffAuthenticationFilter")
-    public FilterRegistrationBean<ApolloWebBffAuthenticationFilter> apolloWebBffAuthenticationFilter(
+    @ConditionalOnMissingBean(name = "sparkoWebBffAuthenticationFilter")
+    public FilterRegistrationBean<SparkWebBffAuthenticationFilter> sparkoWebBffAuthenticationFilter(
             BffSessionStore sessionStore, BffSessionCookieService cookieService,
             ObjectProvider<IamObservabilityEventListener> observabilityListenerProvider,
             BffTokenApplicationService tokenApplicationService,
             BffCsrfTokenService csrfTokenService) {
-        FilterRegistrationBean<ApolloWebBffAuthenticationFilter> registration = new FilterRegistrationBean<>(
-                new ApolloWebBffAuthenticationFilter(sessionStore, cookieService,
+        FilterRegistrationBean<SparkWebBffAuthenticationFilter> registration = new FilterRegistrationBean<>(
+                new SparkWebBffAuthenticationFilter(sessionStore, cookieService,
                         observabilityListenerProvider.getIfAvailable(), tokenApplicationService, csrfTokenService));
         List<String> urlPatterns = Lists.newArrayList("/bff/session",
                 "/bff/context-tenant",
@@ -649,7 +649,7 @@ public class BffRuntimeConfiguration {
                 "/bff/me/*",
                 "/bff/security/*");
         registration.setUrlPatterns(urlPatterns);
-        registration.setName("apolloWebBffAuthenticationFilter");
+        registration.setName("sparkoWebBffAuthenticationFilter");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
         return registration;
     }

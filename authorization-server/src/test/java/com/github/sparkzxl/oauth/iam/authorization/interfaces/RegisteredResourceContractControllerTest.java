@@ -17,7 +17,7 @@ import javax.servlet.http.HttpServletRequest;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.RegisteredResourceContractEntry;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.RegisteredResourceContractQuery;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.RegisteredResourceContractSnapshot;
-import com.github.sparkzxl.oauth.bootstrap.config.ApolloProtocolFailureRenderingConfiguration;
+import com.github.sparkzxl.oauth.bootstrap.config.SparkProtocolFailureRenderingConfiguration;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.ProtocolPlaneAudiencePolicyReader;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.RegisteredResourceContractService;
 import org.junit.jupiter.api.Test;
@@ -142,10 +142,10 @@ class RegisteredResourceContractControllerTest {
                     java.util.Arrays.asList(basicClient(), postClient()));
             RegisteredResourceContractService service = new RegisteredResourceContractService(
                     query::apply, audiencePolicyReader());
-            ApolloProtocolFailureRenderingConfiguration rendering = new ApolloProtocolFailureRenderingConfiguration();
+            SparkProtocolFailureRenderingConfiguration rendering = new SparkProtocolFailureRenderingConfiguration();
             TokenEndpointRenderer renderer = AuthorizationServerWebCoreInfrastructureFactory
-                    .tokenEndpointRenderer(rendering.apolloIamResponsePolicies(
-                            rendering.apolloProtocolErrorCatalog()));
+                    .tokenEndpointRenderer(rendering.sparkoIamResponsePolicies(
+                            rendering.sparkoProtocolErrorCatalog()));
             this.controller = new RegisteredResourceContractController(service,
                     new DelegatingClientAuthenticationProvider(
                             java.util.Arrays.asList(

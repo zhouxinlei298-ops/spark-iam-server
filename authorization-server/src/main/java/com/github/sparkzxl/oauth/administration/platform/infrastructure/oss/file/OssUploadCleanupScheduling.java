@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.file;
 
 import lombok.RequiredArgsConstructor;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.ApolloOssProperties;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.SparkOssProperties;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.scheduling.annotation.SchedulingConfigurer;
 import org.springframework.scheduling.config.IntervalTask;
@@ -17,12 +17,12 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
-@Conditional(ApolloOssProperties.RuntimeEnabled.class)
+@Conditional(SparkOssProperties.RuntimeEnabled.class)
 public class OssUploadCleanupScheduling implements SchedulingConfigurer {
 
     private final ManagedOssFileStorage storage;
 
-    private final ApolloOssProperties properties;
+    private final SparkOssProperties properties;
 
     /**
      * 按集中配置注册固定间隔清理任务。

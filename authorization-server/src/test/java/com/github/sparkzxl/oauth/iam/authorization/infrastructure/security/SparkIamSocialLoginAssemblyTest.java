@@ -15,12 +15,12 @@ import java.util.Optional;
 
 import com.github.sparkzxl.iam.spring.web.response.IamResponseWriter;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.TenantLoginPolicyQuery;
-import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.ApolloUserDetailsService;
-import com.github.sparkzxl.oauth.iam.authorization.application.service.ApolloSocialInteractionService;
+import com.github.sparkzxl.oauth.iam.authorization.infrastructure.security.SparkUserDetailsService;
+import com.github.sparkzxl.oauth.iam.authorization.application.service.SparkSocialInteractionService;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.SocialCallbackUriFactory;
 import com.github.sparkzxl.oauth.iam.authorization.domain.repository.AuthorizationSocialProviderFacade;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.AuthorizationInteractionService;
-import com.github.sparkzxl.oauth.iam.authorization.application.service.ApolloInteractionContextRunner;
+import com.github.sparkzxl.oauth.iam.authorization.application.service.SparkInteractionContextRunner;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.SsoSessionEffect;
 import com.github.sparkzxl.oauth.iam.authorization.interfaces.AuthorizationInteractionController;
 import com.github.sparkzxl.oauth.iam.authorization.interfaces.AuthorizationInteractionProductResponseAdapter;
@@ -45,8 +45,8 @@ class SparkIamSocialLoginAssemblyTest {
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(IamSocialLoginAutoConfiguration.class,
                     IamSocialLoginRouteAutoConfiguration.class))
-            .withBean(ApolloSocialLoginProviderGateway.class,
-                    () -> mock(ApolloSocialLoginProviderGateway.class))
+            .withBean(SparkSocialLoginProviderGateway.class,
+                    () -> mock(SparkSocialLoginProviderGateway.class))
             .withBean(ExternalLoginEvidenceStore.class, () -> new InMemoryExternalLoginEvidenceStore())
             .withBean(FlowResolver.class, () -> mock(FlowResolver.class))
             .withBean(FlowEngine.class, () -> mock(FlowEngine.class))
@@ -81,7 +81,7 @@ class SparkIamSocialLoginAssemblyTest {
                         "spark-iam.social.enabled=false")
                 .run(context -> {
                     assertThat(context).hasSingleBean(AuthorizationInteractionController.class);
-                    assertThat(context).doesNotHaveBean(ApolloSocialInteractionService.class);
+                    assertThat(context).doesNotHaveBean(SparkSocialInteractionService.class);
                     assertThat(context).doesNotHaveBean(SocialLoginRoute.class);
                 });
     }
@@ -93,7 +93,7 @@ class SparkIamSocialLoginAssemblyTest {
      * @since 2026-10-08
      */
     @Configuration(proxyBeanMethods = false)
-    @Import({AuthorizationInteractionController.class, ApolloSocialInteractionService.class})
+    @Import({AuthorizationInteractionController.class, SparkSocialInteractionService.class})
     static class AuthorizationInteractionAssembly {
 
         @Bean
@@ -112,8 +112,8 @@ class SparkIamSocialLoginAssemblyTest {
         }
 
         @Bean
-        ApolloUserDetailsService apolloUserDetailsService() {
-            return mock(ApolloUserDetailsService.class);
+        SparkUserDetailsService sparkoUserDetailsService() {
+            return mock(SparkUserDetailsService.class);
         }
 
         @Bean
@@ -132,8 +132,8 @@ class SparkIamSocialLoginAssemblyTest {
         }
 
         @Bean
-        ApolloInteractionContextRunner interactionContextRunner() {
-            return mock(ApolloInteractionContextRunner.class);
+        SparkInteractionContextRunner interactionContextRunner() {
+            return mock(SparkInteractionContextRunner.class);
         }
 
         @Bean

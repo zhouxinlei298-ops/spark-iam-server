@@ -21,7 +21,7 @@ import org.springframework.scheduling.config.ScheduledTaskRegistrar;
  */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-@Conditional(ApolloOssProperties.BucketCheckEnabled.class)
+@Conditional(SparkOssProperties.BucketCheckEnabled.class)
 public class OssBucketCheckSchedulingConfiguration {
 
     /**
@@ -47,7 +47,7 @@ public class OssBucketCheckSchedulingConfiguration {
      */
     @Bean
     public SchedulingConfigurer ossBucketCheckPoller(
-            OssBucketCheckWorker worker, ApolloOssProperties properties) {
+            OssBucketCheckWorker worker, SparkOssProperties properties) {
         return new Poller(worker, properties);
     }
 
@@ -69,7 +69,7 @@ public class OssBucketCheckSchedulingConfiguration {
          * @param worker     桶检查任务执行器
          * @param properties Apollo OSS完整配置
          */
-        public Poller(OssBucketCheckWorker worker, ApolloOssProperties properties) {
+        public Poller(OssBucketCheckWorker worker, SparkOssProperties properties) {
             this.worker = worker;
             this.intervalMs = properties.getBucketCheck().getPollIntervalMs();
         }

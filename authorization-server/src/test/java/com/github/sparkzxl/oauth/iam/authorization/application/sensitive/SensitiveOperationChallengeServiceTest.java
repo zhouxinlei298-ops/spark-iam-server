@@ -52,8 +52,8 @@ class SensitiveOperationChallengeServiceTest {
 
     private SensitiveOperationChallengeStore challengeStore;
     private SensitiveOperationEvidenceTracker evidenceTracker;
-    private ApolloSensitiveOperationPolicy policy;
-    private ApolloSensitiveOperationConfirmationAdapter confirmationAdapter;
+    private SparkSensitiveOperationPolicy policy;
+    private SparkSensitiveOperationConfirmationAdapter confirmationAdapter;
     private SensitiveOperationFactorService factorService;
     private SensitiveOperationAuditPublisher auditPublisher;
     private AdminAuthenticatedIdentityProvider identityProvider;
@@ -67,12 +67,12 @@ class SensitiveOperationChallengeServiceTest {
     void setUp() {
         challengeStore = mock(SensitiveOperationChallengeStore.class);
         evidenceTracker = mock(SensitiveOperationEvidenceTracker.class);
-        policy = new ApolloSensitiveOperationPolicy(new com.github.sparkzxl.iam.authentication.VerificationMethodRegistry(
+        policy = new SparkSensitiveOperationPolicy(new com.github.sparkzxl.iam.authentication.VerificationMethodRegistry(
                 java.util.Arrays.asList(
                         stubHandler(com.github.sparkzxl.iam.authentication.VerificationMethod.TOTP),
                         stubHandler(com.github.sparkzxl.iam.authentication.VerificationMethod.SMS_OTP),
                         stubHandler(com.github.sparkzxl.iam.authentication.VerificationMethod.WEBAUTHN))));
-        confirmationAdapter = mock(ApolloSensitiveOperationConfirmationAdapter.class);
+        confirmationAdapter = mock(SparkSensitiveOperationConfirmationAdapter.class);
         factorService = mock(SensitiveOperationFactorService.class);
         knowledgeVerifier = mock(com.github.sparkzxl.oauth.iam.authorization.application.port.StepUpKnowledgeVerifier.class);
         auditPublisher = mock(SensitiveOperationAuditPublisher.class);

@@ -19,7 +19,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import com.github.sparkzxl.oauth.administration.shared.infrastructure.security.IamSdkBearerInterceptor;
-import com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder;
+import com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -210,7 +210,7 @@ class IamSdkBearerBoundaryIntegrationTest {
 
         @Bean
         OauthContextManager oauthContextManager() {
-            return new OauthContextManager(new ApolloOauthContextBinder());
+            return new OauthContextManager(new SparkOauthContextBinder());
         }
 
         @Bean

@@ -76,7 +76,7 @@ class TenantBootstrapPlanApplierTest {
                         new TenantBootstrapApplicationDTO().setAppType("pc").setAppName("工作台").setRedirectUri("https://tenant-a.example.com/callback")
                                 .setLogoutRedirectUri("https://tenant-a.example.com/logout-callback").setAppUrl("https://tenant-a.example.com")));
         TenantBootstrapPlan plan = new TenantBootstrapPlanService(new TenantBootstrapPlanLoader(
-                new TenantBootstrapTemplateCache(), nullRepo()), new com.github.sparkzxl.oauth.administration.shared.contract.application.ApolloClientSpecification()).prepare(request);
+                new TenantBootstrapTemplateCache(), nullRepo()), new com.github.sparkzxl.oauth.administration.shared.contract.application.SparkClientSpecification()).prepare(request);
         Role masterRole = plan.getMasterRole();
         masterRole.setId(99L);
         TenantInfo tenantInfo = new TenantInfo().setName("Tenant A").setTenantId("tenant-a");

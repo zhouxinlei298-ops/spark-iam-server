@@ -8,14 +8,14 @@ import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
-import com.github.sparkzxl.oauth.iam.authorization.application.service.ApolloSocialInteractionService;
+import com.github.sparkzxl.oauth.iam.authorization.application.service.SparkSocialInteractionService;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.InteractionCompletionStore;
 import com.github.sparkzxl.oauth.iam.authorization.domain.model.InteractionCompletion;
 import com.github.sparkzxl.oauth.iam.authorization.domain.model.SocialInteractionCallbackResult;
 import com.github.sparkzxl.oauth.iam.authorization.domain.repository.SocialInteractionStateIndex;
 import com.github.sparkzxl.oauth.iam.authorization.application.exception.AuthorizationInteractionException;
 import com.github.sparkzxl.oauth.iam.authorization.application.service.AuthorizationInteractionService;
-import com.github.sparkzxl.oauth.iam.authorization.application.service.ApolloInteractionContextRunner;
+import com.github.sparkzxl.oauth.iam.authorization.application.service.SparkInteractionContextRunner;
 import com.github.sparkzxl.oauth.iam.authorization.domain.model.AuthorizationInteractionResumeResult;
 import com.github.sparkzxl.oauth.iam.authorization.application.model.AuthorizationInteractionResultVO;
 import com.github.sparkzxl.oauth.iam.authorization.infrastructure.SsoSessionEffect;
@@ -51,11 +51,11 @@ import java.util.Map;
 public class AuthorizationInteractionController {
 
     private final AuthorizationInteractionService interactionService;
-    private final ApolloSocialInteractionService socialInteractionService;
+    private final SparkSocialInteractionService socialInteractionService;
     private final SocialInteractionStateIndex stateIndex;
     private final SsoSessionEffect ssoSessionEffect;
     private final AuthorizationInteractionProductResponseAdapter productResponseAdapter;
-    private final ApolloInteractionContextRunner interactionContextRunner;
+    private final SparkInteractionContextRunner interactionContextRunner;
     /**
      * 交互完成回执存储；回执能力关闭时不装配，resume 行为与现状一致。
      */
@@ -73,11 +73,11 @@ public class AuthorizationInteractionController {
      * @param completionStoreProvider          交互完成回执存储提供方参数
      */
     public AuthorizationInteractionController(AuthorizationInteractionService interactionService,
-                                              ObjectProvider<ApolloSocialInteractionService> socialInteractionServiceProvider,
+                                              ObjectProvider<SparkSocialInteractionService> socialInteractionServiceProvider,
                                               ObjectProvider<SocialInteractionStateIndex> stateIndexProvider,
                                               SsoSessionEffect ssoSessionEffect,
                                               AuthorizationInteractionProductResponseAdapter productResponseAdapter,
-                                              ApolloInteractionContextRunner interactionContextRunner,
+                                              SparkInteractionContextRunner interactionContextRunner,
                                               ObjectProvider<InteractionCompletionStore> completionStoreProvider) {
         this.interactionService = interactionService;
         this.socialInteractionService = socialInteractionServiceProvider.getIfAvailable();
@@ -266,7 +266,7 @@ public class AuthorizationInteractionController {
         }
     }
 
-    private ApolloSocialInteractionService requireSocialInteractionService() {
+    private SparkSocialInteractionService requireSocialInteractionService() {
         if (socialInteractionService == null) {
             throw AuthorizationInteractionException.capabilityNotFound();
         }

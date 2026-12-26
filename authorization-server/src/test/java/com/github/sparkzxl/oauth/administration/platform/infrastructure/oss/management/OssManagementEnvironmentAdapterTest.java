@@ -7,7 +7,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.TenantInfoRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.TenantInfo;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.ApolloOssProperties;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.SparkOssProperties;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.secret.OssSealedCredentialStore;
 import com.github.sparkzxl.security.keyring.api.OssCredentialSealer;
 import com.github.sparkzxl.security.keyring.api.SecurityKeyPurpose;
@@ -44,7 +44,7 @@ class OssManagementEnvironmentAdapterTest {
         disabled.setTenantId("tenant-disabled");
         disabled.setStatus(false);
         when(tenantRepository.list()).thenReturn(Arrays.asList(disabled, active));
-        ApolloOssProperties properties = publicationSettings();
+        SparkOssProperties properties = publicationSettings();
         properties.getPublication().setAllowedNamespaces(Collections.singletonList("namespace"));
         properties.getPublication().setAllowedGroups(Collections.singletonList("DEFAULT_GROUP"));
         OssManagementEnvironmentAdapter adapter =
@@ -73,7 +73,7 @@ class OssManagementEnvironmentAdapterTest {
 
     @Test
     void selectedTargetTenantsMustComeFromRegisteredDirectory() {
-        ApolloOssProperties properties = publicationSettings();
+        SparkOssProperties properties = publicationSettings();
         properties.getPublication().setAllowedNamespaces(Collections.singletonList("namespace"));
         properties.getPublication().setAllowedGroups(Collections.singletonList("DEFAULT_GROUP"));
         OssManagementEnvironmentAdapter adapter =
@@ -168,9 +168,9 @@ class OssManagementEnvironmentAdapterTest {
         return repository;
     }
 
-    private ApolloOssProperties publicationSettings() {
-        ApolloOssProperties properties = new ApolloOssProperties();
-        ApolloOssProperties.Runtime settings = properties.getRuntime();
+    private SparkOssProperties publicationSettings() {
+        SparkOssProperties properties = new SparkOssProperties();
+        SparkOssProperties.Runtime settings = properties.getRuntime();
         settings.setNamespace("namespace");
         settings.setGroup("DEFAULT_GROUP");
         settings.setEnvironment("local");

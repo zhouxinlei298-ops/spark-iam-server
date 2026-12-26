@@ -1,14 +1,14 @@
 # spark-iam-server
 
-> Spark 统一认证服务 —— 后端服务（Spring Boot + Dubbo 的多模块 Maven 项目，遵循 DDD）
+> Spark统一认证管理平台 后端服务（Spring Boot + Dubbo 的多模块 Maven 项目，遵循 DDD）
 
-`spark-iam-server` 是独立部署的统一认证平台**后端**，对外提供 OAuth2/OIDC 认证、社交登录、MFA（基于 JAP），以及用户 / 角色 / 企业 / 系统管理等能力；同时通过 Dubbo 暴露 RPC 服务供内部微服务调用。配套前端管理后台为 [`spark-user-web`](../spark-user-web)（Vue 3 + Arco Design）。
+`spark-iam-server` 是Spark统一认证管理平台的**后端**，对外提供 OAuth2/OIDC 认证、社交登录、MFA（基于 JAP），以及用户 / 角色 / 企业 / 系统管理等能力；同时通过 Dubbo 暴露 RPC 服务供内部微服务调用。配套前端管理后台为 [`spark-user-web`](../spark-user-web)（Vue 3 + TypeScript）。
 
-> 本项目从 `apollo-user-center` 拆分而来，现独立为 `spark-iam-server`（Maven groupId `com.github.sparkzxl`）；更早的项目名为 `phoenix-user-center`。
+> Maven groupId 为 `com.github.sparkzxl`，可执行 Jar 的服务名为 `spark-iam-server`。
 
 ## 技术栈
 
-- **运行时**：Java 8 · Spring Boot 2.7.9
+- **运行时**：Java 8 · Spring Boot 2.7.18
 - **Web 容器**：Undertow（生产 `localization` profile 切换为 TongWeb）
 - **微服务**：Dubbo 3.x（RPC）· Nacos（服务发现 + 配置中心）· Sentinel（限流熔断）
 - **认证与授权**：SparkIAM（OAuth2 / OIDC 协议、Token、SSO、MFA）· JustAuth（社交身份源适配）
@@ -25,12 +25,14 @@
 | `user-web-bff` | 面向 `spark-user-web` 的 BFF 运行时，管理应用 Session 与 OIDC Client Flow |
 | `integrations` | User Center SDK：`administration-api` 管理面稳定协议无关契约，Administration HTTP/Dubbo Client 和 Spring Boot Starter |
 | `shared-kernel` | 跨模块稳定值对象与常量 |
+| `security-crypto` | 运行期用途化 AES/HMAC 加密基础设施与密钥清理工具 |
+| `data-protection-adapter` | 数据保护（字段加解密、脱敏、批量任务）适配模块 |
 | `code-generator` | MyBatis Plus + FreeMarker 代码生成器（实体 / Mapper / Service） |
 
 ## 环境要求
 
 - **JDK** 1.8
-- **Maven**（需能访问私有 Nexus，构建前确保内网 / VPN 可达；私服地址见 Maven settings.xml）
+- **Maven**（依赖经私服解析，地址在 Maven settings.xml 中配置）
 - **依赖中间件**：Nacos、Redis、MySQL（KingbaseES / PostgreSQL 由 MySQL 结构重建）
 
 ## 快速开始
@@ -81,7 +83,7 @@ cd authorization-server && mvn clean package -Plocalization
 - **Seata 兼容键**：`seata.enabled` 仅兼容旧部署物料，默认 `false`，不再支持启用 Seata。
 - **Dubbo**：协议 `dubbo`（端口从 20880 自增），注册中心与元数据中心均为 Nacos，服务扫描 `com.github.sparkzxl.oauth.interfaces.dubbo`，按 `spring.profiles.active` 做 Tag 环境隔离。
 
-- **Apollo 专属配置命名空间**：授权服务器、社交登录与 IAM 可观测性分别使用 `apollo.authorization-server.*`、`spark.iam.social-login.*`、`apollo.iam-observability.*`。旧 `oauth-server.*`、`social-login.*`、`iam-observability.*` 键不再兼容读取，必须在发布前通过 Nacos 一次性迁移并删除旧键。
+- **宿主专属配置命名空间**：授权服务器、社交登录与 IAM 可观测性分别使用 `apollo.authorization-server.*`、`spark.iam.social-login.*`、`apollo.iam-observability.*`。旧 `oauth-server.*`、`social-login.*`、`iam-observability.*` 键不再兼容读取，必须在发布前通过 Nacos 一次性迁移并删除旧键。
 
 ## 数据库脚本
 
@@ -104,4 +106,4 @@ cd authorization-server && mvn clean package -Plocalization
 
 ## 关联项目
 
-- 前端管理后台：[`spark-user-web`](../spark-user-web) —— Vue 3 + Arco Design，开发时把 `/api` 代理到本服务（端口 8701）。
+- 前端管理后台：[`spark-user-web`](../spark-user-web) —— Vue 3 + TypeScript，开发时把 `/api` 代理到本服务（端口 8701）。

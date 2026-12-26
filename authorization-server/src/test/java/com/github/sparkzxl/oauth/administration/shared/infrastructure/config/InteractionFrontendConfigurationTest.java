@@ -44,19 +44,19 @@ class InteractionFrontendConfigurationTest {
                         properties("PUBLISHED", "login", "/oauth/login")));
     }
 
-    private static ApolloInteractionFrontendsProperties properties(String status, String pageType,
+    private static SparkInteractionFrontendsProperties properties(String status, String pageType,
                                                                    String loginPath) {
-        ApolloInteractionFrontendsProperties.Page page = new ApolloInteractionFrontendsProperties.Page();
+        SparkInteractionFrontendsProperties.Page page = new SparkInteractionFrontendsProperties.Page();
         page.setType(pageType);
         page.setPath(loginPath);
-        ApolloInteractionFrontendsProperties.Frontend frontend = new ApolloInteractionFrontendsProperties.Frontend();
+        SparkInteractionFrontendsProperties.Frontend frontend = new SparkInteractionFrontendsProperties.Frontend();
         frontend.setAppId("spark-user-web");
         frontend.setOrigin(URI.create(BROWSER_ORIGIN));
         frontend.setBasePath("/");
         frontend.setContractVersion("v1");
         frontend.setPages(Collections.singletonList(page));
         frontend.setStatus(status);
-        ApolloInteractionFrontendsProperties properties = new ApolloInteractionFrontendsProperties();
+        SparkInteractionFrontendsProperties properties = new SparkInteractionFrontendsProperties();
         properties.setDefaultAppId("spark-user-web");
         properties.setFrontends(Collections.singletonList(frontend));
         return properties;

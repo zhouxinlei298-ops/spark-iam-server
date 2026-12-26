@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.github.sparkzxl.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
+import com.github.sparkzxl.oauth.bff.infrastructure.security.SparkWebBffAuthenticationFilter;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffProperties;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSession;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSessionCookieService;
@@ -122,7 +122,7 @@ class BffSessionSecurityApplicationServiceTest {
                 Instant.now().plusSeconds(300), null);
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/bff/security/sessions");
         sessionStore.saveSession(legacy);
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, legacy);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, legacy);
         request.setRemoteAddr("203.0.113.7");
 
         ResponseEntity<Map<String, Object>> response = service.listSessions(request);

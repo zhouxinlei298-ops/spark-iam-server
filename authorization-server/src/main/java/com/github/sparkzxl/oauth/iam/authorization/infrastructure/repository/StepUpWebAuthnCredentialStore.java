@@ -18,7 +18,7 @@ import com.github.sparkzxl.oauth.iam.authorization.infrastructure.mapper.Passkey
  * @author zhouxinlei
  * @since 2026-11-01
  */
-public class StepUpWebAuthnCredentialStore extends ApolloWebAuthnCredentialStore {
+public class StepUpWebAuthnCredentialStore extends SparkWebAuthnCredentialStore {
 
     /**
      * 创建步进专用凭据存储。
@@ -39,7 +39,7 @@ public class StepUpWebAuthnCredentialStore extends ApolloWebAuthnCredentialStore
         String id = encode(credentialId);
         return Optional.ofNullable(mapper.selectByCredentialIdForStepUp(id))
                 .filter(entity -> "ACTIVE".equals(entity.getStatus()))
-                .map(ApolloWebAuthnCredentialStore::toRecord);
+                .map(SparkWebAuthnCredentialStore::toRecord);
     }
 
     /**
@@ -53,7 +53,7 @@ public class StepUpWebAuthnCredentialStore extends ApolloWebAuthnCredentialStore
             return Collections.emptyList();
         }
         return mapper.selectActiveByUserForStepUp(tenantId.value(), id)
-                .stream().map(ApolloWebAuthnCredentialStore::toRecord).collect(Collectors.toList());
+                .stream().map(SparkWebAuthnCredentialStore::toRecord).collect(Collectors.toList());
     }
 
     /**
@@ -67,7 +67,7 @@ public class StepUpWebAuthnCredentialStore extends ApolloWebAuthnCredentialStore
         }
         return Optional.ofNullable(
                         mapper.selectFirstActiveByUserHandleForStepUp(tenantId.value(), encode(userHandle)))
-                .map(ApolloWebAuthnCredentialStore::toRecord);
+                .map(SparkWebAuthnCredentialStore::toRecord);
     }
 
     /**

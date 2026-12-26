@@ -78,8 +78,8 @@ public class SensitiveOperationChallengeService {
 
     private final SensitiveOperationChallengeStore challengeStore;
     private final SensitiveOperationEvidenceTracker evidenceTracker;
-    private final ApolloSensitiveOperationPolicy policy;
-    private final ApolloSensitiveOperationConfirmationAdapter confirmationAdapter;
+    private final SparkSensitiveOperationPolicy policy;
+    private final SparkSensitiveOperationConfirmationAdapter confirmationAdapter;
     private final SensitiveOperationFactorService factorService;
     private final SensitiveOperationAuditPublisher auditPublisher;
     private final AdminAuthenticatedIdentityProvider identityProvider;
@@ -107,8 +107,8 @@ public class SensitiveOperationChallengeService {
      */
     public SensitiveOperationChallengeService(SensitiveOperationChallengeStore challengeStore,
                                               SensitiveOperationEvidenceTracker evidenceTracker,
-                                              ApolloSensitiveOperationPolicy policy,
-                                              ApolloSensitiveOperationConfirmationAdapter confirmationAdapter,
+                                              SparkSensitiveOperationPolicy policy,
+                                              SparkSensitiveOperationConfirmationAdapter confirmationAdapter,
                                               SensitiveOperationFactorService factorService,
                                               SensitiveOperationAuditPublisher auditPublisher,
                                               AdminAuthenticatedIdentityProvider identityProvider,
@@ -177,7 +177,7 @@ public class SensitiveOperationChallengeService {
             // 部署未注册该 Tier 可用的任何方法（如 Tier-1 无 WEBAUTHN）：输码也必然失败，fail-closed。
             // 审计 reason 细分（0013 §1.1）：部署缺口，与会话态问题区分。
             auditPublisher.rejected(workTenant, subject, clientId, type.name(), reference,
-                    ApolloSensitiveOperationPolicy.POLICY_VERSION, "DEPLOYMENT");
+                    SparkSensitiveOperationPolicy.POLICY_VERSION, "DEPLOYMENT");
             throw new SensitiveOperationException(
                     SensitiveOperationErrorCode.SENSITIVE_OPERATION_ACR_UNAVAILABLE,
                     "required assurance is unreachable in this deployment");
@@ -308,7 +308,7 @@ public class SensitiveOperationChallengeService {
         if (challengeStore.isCoolingDown(subject)) {
             // D9 全局冷却：跨挑战失败频控，防反复建挑战摊薄暴力成本。
             auditPublisher.rejected(workTenant, subject, clientId, "UNKNOWN", null,
-                    ApolloSensitiveOperationPolicy.POLICY_VERSION, "RATE_LIMITED_COOLDOWN");
+                    SparkSensitiveOperationPolicy.POLICY_VERSION, "RATE_LIMITED_COOLDOWN");
             throw new SensitiveOperationException(
                     SensitiveOperationErrorCode.SENSITIVE_OPERATION_RATE_LIMITED,
                     "verification is cooling down");
@@ -375,12 +375,12 @@ public class SensitiveOperationChallengeService {
             if (challengeStore.recordGlobalFailure(subject, GLOBAL_FAILURE_THRESHOLD,
                     GLOBAL_FAILURE_WINDOW.toMillis(), GLOBAL_COOLDOWN.toMillis())) {
                 auditPublisher.rejected(workTenant, subject, clientId, challenge.getOperationType(),
-                        challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
+                        challenge.getOperationReference(), SparkSensitiveOperationPolicy.POLICY_VERSION,
                         "RATE_LIMITED_COOLDOWN");
             }
             if (attempts >= MAX_ATTEMPTS) {
                 auditPublisher.rejected(workTenant, subject, clientId, challenge.getOperationType(),
-                        challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
+                        challenge.getOperationReference(), SparkSensitiveOperationPolicy.POLICY_VERSION,
                         "CODE_INVALID_MAX_ATTEMPTS");
                 throw challengeExpired();
             }
@@ -490,7 +490,7 @@ public class SensitiveOperationChallengeService {
         if (challengeStore.isCoolingDown(subject)) {
             // D9 全局冷却短路：与 verifyChallenge 同构，显式接线（R6）。
             auditPublisher.rejected(workTenant, subject, clientId, challenge.getOperationType(),
-                    challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
+                    challenge.getOperationReference(), SparkSensitiveOperationPolicy.POLICY_VERSION,
                     "RATE_LIMITED_COOLDOWN");
             throw new SensitiveOperationException(
                     SensitiveOperationErrorCode.SENSITIVE_OPERATION_RATE_LIMITED,
@@ -510,12 +510,12 @@ public class SensitiveOperationChallengeService {
             if (challengeStore.recordGlobalFailure(subject, GLOBAL_FAILURE_THRESHOLD,
                     GLOBAL_FAILURE_WINDOW.toMillis(), GLOBAL_COOLDOWN.toMillis())) {
                 auditPublisher.rejected(workTenant, subject, clientId, challenge.getOperationType(),
-                        challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
+                        challenge.getOperationReference(), SparkSensitiveOperationPolicy.POLICY_VERSION,
                         "RATE_LIMITED_COOLDOWN");
             }
             if (attempts >= MAX_ATTEMPTS) {
                 auditPublisher.rejected(workTenant, subject, clientId, challenge.getOperationType(),
-                        challenge.getOperationReference(), ApolloSensitiveOperationPolicy.POLICY_VERSION,
+                        challenge.getOperationReference(), SparkSensitiveOperationPolicy.POLICY_VERSION,
                         "KNOWLEDGE_MAX_ATTEMPTS");
                 throw challengeExpired();
             }

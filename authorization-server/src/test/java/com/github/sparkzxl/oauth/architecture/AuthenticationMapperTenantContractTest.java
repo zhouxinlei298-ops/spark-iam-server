@@ -97,18 +97,18 @@ class AuthenticationMapperTenantContractTest {
 
     static {
         CONTEXT_BINDING_MATRIX.put("/admin/personal/passkeys/**",
-                "IamAdminBearerInterceptor → ApolloOauthContextBinder（/admin/** 请求边界绑定）");
+                "IamAdminBearerInterceptor → SparkOauthContextBinder（/admin/** 请求边界绑定）");
         CONTEXT_BINDING_MATRIX.put("/admin/personal/verification-credentials/**",
-                "IamAdminBearerInterceptor → ApolloOauthContextBinder（/admin/** 请求边界绑定）");
+                "IamAdminBearerInterceptor → SparkOauthContextBinder（/admin/** 请求边界绑定）");
         CONTEXT_BINDING_MATRIX.put("/oauth/interactions/{id}（GET）",
-                "ApolloInteractionContextRunner（控制器内绑定一次）");
+                "SparkInteractionContextRunner（控制器内绑定一次）");
         CONTEXT_BINDING_MATRIX.put("/oauth/interactions/resume|deny|social/authorize（POST）",
-                "ApolloInteractionContextRunner（控制器内绑定一次）");
+                "SparkInteractionContextRunner（控制器内绑定一次）");
         CONTEXT_BINDING_MATRIX.put("/oauth/interactions/social/callback",
-                "ApolloInteractionContextRunner（state → interactionId → 控制器内绑定一次）");
+                "SparkInteractionContextRunner（state → interactionId → 控制器内绑定一次）");
         CONTEXT_BINDING_MATRIX.put("/oauth/token（extension_password + 2FA、social_login_ticket、refresh 等）",
                 "OAuth2ContextAttributeFilter + ProtocolEndpointOauthContextResolver +"
-                        + " ApolloClientContextSource（请求边界一次绑定）");
+                        + " SparkClientContextSource（请求边界一次绑定）");
         CONTEXT_BINDING_MATRIX.put("/bff/** 转发到上述端点",
                 "转发后由服务端端点对应的绑定入口覆盖");
         CONTEXT_BINDING_MATRIX.put("/admin/sensitive-operation/**（051 步进因子查询/校验）",
@@ -254,7 +254,7 @@ class AuthenticationMapperTenantContractTest {
                 // 步进应用层（因子服务、挑战服务、守卫等）
                 "application/sensitive/",
                 // 步进装配：隔离存储的构造点
-                "infrastructure/config/ApolloSensitiveOperationConfiguration.java",
+                "infrastructure/config/SparkSensitiveOperationConfiguration.java",
                 // 仓储适配器：ForStepUp 仓储方法的实现落点与步进专用 WebAuthn 存储
                 "infrastructure/repository/UserVerificationCredentialRepositoryImpl.java",
                 "infrastructure/repository/PasskeyCredentialRepositoryImpl.java",

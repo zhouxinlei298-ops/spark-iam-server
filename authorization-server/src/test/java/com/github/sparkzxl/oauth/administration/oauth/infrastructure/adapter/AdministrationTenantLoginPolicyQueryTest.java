@@ -1,6 +1,6 @@
 package com.github.sparkzxl.oauth.administration.oauth.infrastructure.adapter;
 
-import com.github.sparkzxl.oauth.administration.shared.infrastructure.config.ApolloDeploymentProperties;
+import com.github.sparkzxl.oauth.administration.shared.infrastructure.config.SparkDeploymentProperties;
 import java.time.Duration;
 import java.util.Optional;
 import com.github.sparkzxl.oauth.administration.oauth.domain.repository.ApplicationMfaRepository;
@@ -121,7 +121,7 @@ class AdministrationTenantLoginPolicyQueryTest {
     }
 
     private static PersistentSessionCeilingService ceilingService() {
-        ApolloDeploymentProperties properties = new ApolloDeploymentProperties();
+        SparkDeploymentProperties properties = new SparkDeploymentProperties();
         properties.getSso().getHardLimits().setMaxLifetimeCeiling(Duration.ofHours(24));
         return new PersistentSessionCeilingService(properties);
     }

@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
  * </p>
  * <p>
  * 只读体检跨越全部租户逐行判定；判定复用运行期同一套规则（{@link ApplicationClientAdmissionValidator}
- * → {@code ApolloClientSpecification.rejectionReason}），不另写第二套判断。修复分两步：`plan` 为
+ * → {@code SparkClientSpecification.rejectionReason}），不另写第二套判断。修复分两步：`plan` 为
  * dry-run，返回逐行旧值→新值与计划指纹；`apply` 必须携带该指纹，指纹不匹配即拒绝。目标值必须可由同一协议或登记规则唯一确定，接口不接受前端传入任意域名；需要人工判断归属的行标记为 {@code BLOCKED}，
  * 永不自动改写。
  * </p>

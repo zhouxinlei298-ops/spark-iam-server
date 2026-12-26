@@ -4,7 +4,7 @@ import com.github.sparkzxl.oauth.administration.principal.application.port.Publi
 import com.github.sparkzxl.oauth.administration.principal.application.port.PublicAccountRecoveryContact;
 import com.github.sparkzxl.oauth.administration.principal.application.port.PublicAccountOperationJournal;
 import com.github.sparkzxl.oauth.administration.principal.application.model.PublicAccountOperationResult;
-import com.github.sparkzxl.oauth.administration.shared.infrastructure.config.ApolloDeploymentProperties;
+import com.github.sparkzxl.oauth.administration.shared.infrastructure.config.SparkDeploymentProperties;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.Map;
@@ -139,7 +139,7 @@ class PublicRegistrationControllerTest {
         org.mockito.Mockito.lenient().when(browserAccess.finish(any(), any())).thenAnswer(call -> call.getArgument(0));
         org.mockito.Mockito.lenient().when(browserAccess.initialize(any(), any(), any(), any(), any()))
                 .thenAnswer(call -> call.getArgument(1));
-        ApolloDeploymentProperties ssoProperties = new ApolloDeploymentProperties();
+        SparkDeploymentProperties ssoProperties = new SparkDeploymentProperties();
         ssoProperties.getSso().getHardLimits().setMaxLifetimeCeiling(Duration.ofHours(24));
         policyController = new PublicTenantAuthPolicyController(new TenantAuthPolicyApplicationService(
                 TenantAuthPolicyTestSupport.projectionProvider(tenantInfoRepository, policyRepository),

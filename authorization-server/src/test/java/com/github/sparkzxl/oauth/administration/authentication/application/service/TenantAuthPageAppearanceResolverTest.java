@@ -182,7 +182,7 @@ class TenantAuthPageAppearanceResolverTest {
     void projectsPortalFormLayoutWithPortalBlueBackground() {
         TenantAuthPageProfile profile = new TenantAuthPageProfile().setTenantId(TENANT).setStatus("PUBLISHED").setPublishedVersion(6);
         TenantAuthPageRevision revision = new TenantAuthPageRevision().setTenantId(TENANT).setVersion(6)
-                .setSnapshotJson("{\"schemaVersion\":\"2026-10\",\"base\":{\"displayName\":\"Authora\","
+                .setSnapshotJson("{\"schemaVersion\":\"2026-10\",\"base\":{\"displayName\":\"Spark统一认证管理平台\","
                         + "\"layout\":{\"variant\":\"PORTAL_FORM\",\"background\":{\"kind\":\"PRESET\",\"preset\":\"PORTAL_BLUE\"}}}}");
         when(profileRepository.findByTenantId(TENANT)).thenReturn(Optional.of(profile));
         when(revisionRepository.findByTenantIdAndVersion(TENANT, 6)).thenReturn(Optional.of(revision));

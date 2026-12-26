@@ -72,8 +72,8 @@ public class BffSessionApplicationService {
      * @return 处理结果
      */
     public ResponseEntity<?> session(HttpServletRequest request, HttpServletResponse response) {
-        Object identityAttribute = request.getAttribute(ApolloWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE);
-        Object sessionAttribute = request.getAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
+        Object identityAttribute = request.getAttribute(SparkWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE);
+        Object sessionAttribute = request.getAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
         if (!(identityAttribute instanceof AuthenticatedIdentity) || !(sessionAttribute instanceof BffSession)) {
             log.warn("BFF session endpoint accessed without valid identity | path=/bff/session hasIdentity={} hasSession={}",
                     identityAttribute instanceof AuthenticatedIdentity, sessionAttribute instanceof BffSession);

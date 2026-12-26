@@ -1,6 +1,6 @@
 package com.github.sparkzxl.oauth.administration.platform.application.service;
 
-import com.github.sparkzxl.oauth.administration.shared.infrastructure.config.ApolloDeploymentProperties;
+import com.github.sparkzxl.oauth.administration.shared.infrastructure.config.SparkDeploymentProperties;
 import org.springframework.stereotype.Service;
 
 /**
@@ -17,14 +17,14 @@ public class PersistentSessionCeilingService {
 
     private static final int MIN_PERSISTENT_SESSION_SECONDS = 60;
 
-    private final ApolloDeploymentProperties deploymentProperties;
+    private final SparkDeploymentProperties deploymentProperties;
 
     /**
      * 创建持久会话硬上限服务
      *
      * @param ssoProperties SSO 配置
      */
-    public PersistentSessionCeilingService(ApolloDeploymentProperties deploymentProperties) {
+    public PersistentSessionCeilingService(SparkDeploymentProperties deploymentProperties) {
         this.deploymentProperties = deploymentProperties;
     }
 

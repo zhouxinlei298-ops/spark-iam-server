@@ -30,14 +30,14 @@ public class UserSensitiveOperationTargetLabelProvider implements SensitiveOpera
             EnumSet.of(SensitiveOperationType.USER_DELETE, SensitiveOperationType.USER_PHYSICAL_DELETE,
                     SensitiveOperationType.USER_PASSWORD_RESET));
 
-    private final ApolloUserDetailsService userDetailsService;
+    private final SparkUserDetailsService userDetailsService;
 
     /**
      * 创建用户目标标签解析器。
      *
      * @param userDetailsService 受信主体查询
      */
-    public UserSensitiveOperationTargetLabelProvider(ApolloUserDetailsService userDetailsService) {
+    public UserSensitiveOperationTargetLabelProvider(SparkUserDetailsService userDetailsService) {
         this.userDetailsService = Objects.requireNonNull(userDetailsService, "userDetailsService must not be null");
     }
 

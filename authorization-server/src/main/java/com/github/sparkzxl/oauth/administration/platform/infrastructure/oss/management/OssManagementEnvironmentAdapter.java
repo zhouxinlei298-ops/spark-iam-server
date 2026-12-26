@@ -15,7 +15,7 @@ import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssOpt
 import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssTenantScopeEnum;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.TenantInfoRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.TenantInfo;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.ApolloOssProperties;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.SparkOssProperties;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.publication.NacosOssPublicationRouter;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.secret.OssCredentials;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.secret.OssSealedCredentialStore;
@@ -33,7 +33,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @RequiredArgsConstructor
 public class OssManagementEnvironmentAdapter implements OssManagementEnvironment {
 
-    private final ApolloOssProperties properties;
+    private final SparkOssProperties properties;
 
     private final NacosConfigManager manager;
 
@@ -63,7 +63,7 @@ public class OssManagementEnvironmentAdapter implements OssManagementEnvironment
      * @return 当前环境的受控发布目标
      */
     public OssPublicationTargetDefinition target() {
-        ApolloOssProperties.Runtime settings = properties.getRuntime();
+        SparkOssProperties.Runtime settings = properties.getRuntime();
         String namespace = settings.getNamespace() == null ? manager.getNacosConfigProperties().getNamespace() : settings.getNamespace();
         String group = settings.getGroup() == null ? manager.getNacosConfigProperties().getGroup() : settings.getGroup();
         String environment = settings.getEnvironment() == null ? deployment.getProperty("spring.profiles.active") : settings.getEnvironment();
@@ -77,7 +77,7 @@ public class OssManagementEnvironmentAdapter implements OssManagementEnvironment
      * @return 当前环境允许选择的服务、命名空间、分组及启用租户
      */
     public OssPublicationTargetOptions targetOptions() {
-        ApolloOssProperties.Publication publication = properties.getPublication();
+        SparkOssProperties.Publication publication = properties.getPublication();
         return new OssPublicationTargetOptions(
                 deploymentValues(publication.getAllowedNamespaces(), Collections.singletonList(target().getNamespaceId())),
                 deploymentValues(publication.getAllowedGroups(), Collections.singletonList(target().getGroupName())),

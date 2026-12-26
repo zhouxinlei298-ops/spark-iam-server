@@ -64,8 +64,8 @@ class AuthenticationLayeringGuardTest {
     private static final Set<String> APPLICATION_INFRASTRUCTURE_BASELINE =
             new LinkedHashSet<>(Arrays.asList(
                     "application/model/IamSignKeyLifecycleVO.java",
-                    "application/service/ApolloTokenIssuerService.java",
-                    "application/service/ApolloSocialInteractionService.java",
+                    "application/service/SparkTokenIssuerService.java",
+                    "application/service/SparkSocialInteractionService.java",
                     "application/service/IamSignKeyServiceImpl.java",
                     "application/service/AuthorizationInteractionServiceImpl.java"));
     private static final Set<String> APPLICATION_ENTITY_BASELINE =

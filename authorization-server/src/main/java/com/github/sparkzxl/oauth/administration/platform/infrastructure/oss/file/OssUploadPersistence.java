@@ -16,7 +16,7 @@ import com.github.sparkzxl.oauth.administration.principal.domain.repository.Tena
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssUploadRecord;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssUploadSession;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssUploadSessionMapper;
-import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.ApolloOssProperties;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.config.SparkOssProperties;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.publication.OssRuntimeSnapshot;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.runtime.OssPublishedRuntime;
 import com.github.sparkzxl.oauth.administration.shared.application.port.AuthenticatedUserContext;
@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
  * @since 2026-10-07
  */
 @Component
-@Conditional(ApolloOssProperties.RuntimeEnabled.class)
+@Conditional(SparkOssProperties.RuntimeEnabled.class)
 public class OssUploadPersistence {
 
     /**

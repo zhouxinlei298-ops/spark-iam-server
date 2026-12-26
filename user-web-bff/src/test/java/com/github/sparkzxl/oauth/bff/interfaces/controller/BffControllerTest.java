@@ -24,7 +24,7 @@ import com.github.sparkzxl.oauth.bff.application.model.TenantContextDTO;
 import com.github.sparkzxl.oauth.bff.domain.policy.BffTenantSwitchDenialReason;
 import com.github.sparkzxl.oauth.bff.infrastructure.api.BffAdminApiClient;
 import com.github.sparkzxl.oauth.bff.infrastructure.audit.BffTenantSwitchSecurityAuditIngress;
-import com.github.sparkzxl.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
+import com.github.sparkzxl.oauth.bff.infrastructure.security.SparkWebBffAuthenticationFilter;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffProperties;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSession;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSessionCookieService;
@@ -128,8 +128,8 @@ class BffControllerTest {
     void sessionReturnsIdentityAndCsrfTokenFromBffAttributes() {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/bff/session");
         BffSession session = session();
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE,
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE,
                 identity());
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -159,8 +159,8 @@ class BffControllerTest {
         BffSession session = new BffSession(SESSION_ID, identity, OauthConstant.APP_ID_MASTER, "csrf-token",
                 "access", REFRESH_TOKEN, "Bearer", Instant.now().plusSeconds(60), Collections.emptySet(),
                 Instant.now().plusSeconds(60), null);
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE, identity);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE, identity);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         @SuppressWarnings("unchecked")
@@ -185,8 +185,8 @@ class BffControllerTest {
         sessionStore.saveSession(session());
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/bff/session");
         request.setCookies(new Cookie("__Host-apollo-bff", SESSION_ID));
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session());
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE,
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session());
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE,
                 identity());
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -206,8 +206,8 @@ class BffControllerTest {
                 .when(adminApiClient).forward(any(), any(), any(), any(), any(), any());
         controller = new BffController(service(adminApiClient));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/bff/session");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session());
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE,
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session());
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE,
                 identity());
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -223,8 +223,8 @@ class BffControllerTest {
     void sessionDoesNotExposeMutableSelectedTenantAsIdentityTenantAfterSwitch() {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/bff/session");
         BffSession session = session().withSelectedTenantId("tenant-2");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE,
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE,
                 session.identity());
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -249,8 +249,8 @@ class BffControllerTest {
                 "csrf-token", "access", REFRESH_TOKEN, "Bearer", Instant.now().plusSeconds(60),
                 Collections.emptySet(), Instant.now().plusSeconds(60), "tenant-1");
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/bff/session");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE,
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE,
                 identity);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -267,7 +267,7 @@ class BffControllerTest {
         BffSession session = session();
         sessionStore.saveSession(session);
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/bff/change-tenant");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
 
         HttpStatus status = controller.tenantContext(new TenantContextDTO("tenant-2"), request)
                 .getStatusCode();
@@ -287,7 +287,7 @@ class BffControllerTest {
         BffSession session = session().withSelectedTenantId("tenant-original");
         sessionStore.saveSession(session);
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/bff/change-tenant");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
 
         HttpStatus status = controller.tenantContext(new TenantContextDTO("tenant-2"), request)
                 .getStatusCode();
@@ -308,7 +308,7 @@ class BffControllerTest {
                 Instant.now().plusSeconds(60), null);
         sessionStore.saveSession(session);
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/bff/change-tenant");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
 
         HttpStatus status = controller.tenantContext(new TenantContextDTO("tenant-2"), request)
                 .getStatusCode();
@@ -331,7 +331,7 @@ class BffControllerTest {
                 Instant.now().plusSeconds(60), "tenant-original");
         sessionStore.saveSession(session);
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/bff/change-tenant");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
 
         HttpStatus status = controller.tenantContext(new TenantContextDTO("tenant-2"), request)
                 .getStatusCode();
@@ -358,7 +358,7 @@ class BffControllerTest {
                 Instant.now().plusSeconds(60), "tenant-original");
         sessionStore.saveSession(session);
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/bff/change-tenant");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
 
         HttpStatus status = controller.tenantContext(new TenantContextDTO("tenant-2"), request)
                 .getStatusCode();
@@ -388,7 +388,7 @@ class BffControllerTest {
                 Instant.now().plusSeconds(60), "tenant-original");
         sessionStore.saveSession(session);
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/bff/change-tenant");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
 
         HttpStatus status = controller.tenantContext(new TenantContextDTO("tenant-2"), request)
                 .getStatusCode();
@@ -409,7 +409,7 @@ class BffControllerTest {
                 Instant.now().plusSeconds(60), "tenant-original");
         sessionStore.saveSession(session);
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/bff/change-tenant");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session);
 
         HttpStatus status = controller.tenantContext(new TenantContextDTO("tenant-2"), request)
                 .getStatusCode();
@@ -435,7 +435,7 @@ class BffControllerTest {
         when(registrationRepository.findByRegistrationId(OauthConstant.APP_ID_MASTER))
                 .thenReturn(Optional.empty());
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/bff/session");
-        request.setAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session());
+        request.setAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE, session());
         request.setCookies(new Cookie("__Host-apollo-bff", SESSION_ID));
         MockHttpServletResponse response = new MockHttpServletResponse();
 

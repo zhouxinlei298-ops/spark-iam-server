@@ -18,7 +18,7 @@ import com.github.sparkzxl.oauth.iam.authorization.infrastructure.mapper.WebAuth
  * @author zhouxinlei
  * @since 2026-11-01
  */
-public class StepUpWebAuthnChallengeStore extends ApolloWebAuthnChallengeStore {
+public class StepUpWebAuthnChallengeStore extends SparkWebAuthnChallengeStore {
 
     /**
      * 创建步进专用挑战存储。
@@ -54,7 +54,7 @@ public class StepUpWebAuthnChallengeStore extends ApolloWebAuthnChallengeStore {
                 claim.clientId(), claim.interactionId(), claim.purpose().name(), claim.userId(), now());
         return updated == 1
                 ? Optional.ofNullable(mapper.selectByIdAndTenantForStepUp(claim.challengeId(), claim.tenantId().value()))
-                        .map(ApolloWebAuthnChallengeStore::toRecord)
+                        .map(SparkWebAuthnChallengeStore::toRecord)
                 : Optional.empty();
     }
 

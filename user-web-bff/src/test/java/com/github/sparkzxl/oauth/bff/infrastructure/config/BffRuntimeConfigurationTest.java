@@ -299,7 +299,7 @@ class BffRuntimeConfigurationTest {
         @SuppressWarnings("unchecked")
         ObjectProvider<com.github.sparkzxl.iam.core.observability.IamObservabilityEventListener> listenerProvider =
                 mock(ObjectProvider.class);
-        FilterRegistrationBean<?> registration = configuration.apolloWebBffAuthenticationFilter(
+        FilterRegistrationBean<?> registration = configuration.sparkoWebBffAuthenticationFilter(
                 mock(BffSessionStore.class),
                 new BffSessionCookieService(properties, null, null), listenerProvider,
                 mock(BffTokenApplicationService.class), new BffCsrfTokenService());

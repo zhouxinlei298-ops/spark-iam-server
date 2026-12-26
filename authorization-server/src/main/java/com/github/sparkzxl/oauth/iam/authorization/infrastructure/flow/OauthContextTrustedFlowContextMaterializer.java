@@ -5,7 +5,7 @@ import com.github.sparkzxl.iam.core.context.OauthContextHolder;
 import com.github.sparkzxl.iam.flow.FlowContext;
 import com.github.sparkzxl.iam.flow.context.TrustedFlowContextMaterializer;
 import org.apache.commons.lang3.StringUtils;
-import com.github.sparkzxl.oauth.iam.shared.context.ApolloOauthContextBinder;
+import com.github.sparkzxl.oauth.iam.shared.context.SparkOauthContextBinder;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * </p>
  *
  * <p>本组件只读 {@link OauthContextHolder}，不重复绑定 OauthContext，
- * 也不写 RequestLocalContextHolder / MDC；上述传播由 ApolloOauthContextBinder 唯一负责。</p>
+ * 也不写 RequestLocalContextHolder / MDC；上述传播由 SparkOauthContextBinder 唯一负责。</p>
  *
  * @author zhouxinlei
  * @version 1.0
@@ -36,7 +36,7 @@ public final class OauthContextTrustedFlowContextMaterializer implements Trusted
         OauthContext current = OauthContextHolder.current()
                 .orElseThrow(() -> new IllegalStateException(
                         "OauthContext must be bound before Flow execution"));
-        String tenantId = current.attribute(ApolloOauthContextBinder.TENANT_ID_KEY);
+        String tenantId = current.attribute(SparkOauthContextBinder.TENANT_ID_KEY);
         if (StringUtils.isBlank(tenantId)) {
             throw new IllegalStateException("OauthContext tenantId must not be blank");
         }

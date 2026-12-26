@@ -18,7 +18,7 @@ import javax.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.bff.domain.policy.BffClientDeviceInfo;
 import com.github.sparkzxl.oauth.bff.domain.policy.BffObservabilityOperation;
-import com.github.sparkzxl.oauth.bff.infrastructure.security.ApolloWebBffAuthenticationFilter;
+import com.github.sparkzxl.oauth.bff.infrastructure.security.SparkWebBffAuthenticationFilter;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffClientRequestEvidence;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSession;
 import com.github.sparkzxl.oauth.bff.infrastructure.security.BffSessionCookieService;
@@ -249,7 +249,7 @@ public class BffSessionSecurityApplicationService {
     }
 
     private BffSession currentSession(HttpServletRequest request) {
-        Object attribute = request.getAttribute(ApolloWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
+        Object attribute = request.getAttribute(SparkWebBffAuthenticationFilter.BFF_SESSION_ATTRIBUTE);
         return attribute instanceof BffSession ? (BffSession) attribute : null;
     }
 
