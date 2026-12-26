@@ -21,7 +21,9 @@ import org.springframework.http.ResponseEntity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -65,6 +67,32 @@ class BffResponseAssemblerTest {
         assertEquals("master", body.get("tenantId"));
         assertEquals("admin", body.get("preferred_username"));
         assertFalse(body.containsKey("username"));
+    }
+
+    /**
+     * 回调声明里没有 preferred_username 时，认证主体上的用户名为空；
+     * 登录账号回退到个人资料里的 username，会话体仍然只暴露 preferred_username。
+     */
+    @Test
+    void fallsBackToTheProfileUsernameWhenTheIdentityHasNoUsername() throws Exception {
+        BffResponseAssembler assembler = assembler(personalInfoClient(personalInfoEnvelope()));
+
+        Map<String, Object> body = assembler.sessionBody(identity(null), session(), true);
+
+        assertEquals("admin", body.get("preferred_username"));
+        assertFalse(body.containsKey("username"));
+    }
+
+    @Test
+    void leavesPreferredUsernameEmptyWhenNeitherIdentityNorProfileHasOne() throws Exception {
+        String envelope = "{\"code\":200,\"message\":\"success\",\"success\":true,"
+                + "\"result\":{\"id\":\"1\",\"tenantId\":\"master\"}}";
+        BffResponseAssembler assembler = assembler(personalInfoClient(envelope));
+
+        Map<String, Object> body = assembler.sessionBody(identity(null), session(), true);
+
+        assertTrue(body.containsKey("preferred_username"));
+        assertNull(body.get("preferred_username"));
     }
 
     /**
@@ -132,10 +160,14 @@ class BffResponseAssemblerTest {
     }
 
     private AuthenticatedIdentity identity() {
+        return identity("admin");
+    }
+
+    private AuthenticatedIdentity identity(String username) {
         Map<String, Object> claims = new java.util.LinkedHashMap<>();
         claims.put("phone_number", "188****0664");
         return new AuthenticatedIdentity(
-                new IdentityPrincipal("1248084109452902400", "admin", "管理员", "z***@163.com",
+                new IdentityPrincipal("1248084109452902400", username, "管理员", "z***@163.com",
                         "master", Collections.emptyMap()),
                 Collections.emptySet(), Instant.now(), claims);
     }

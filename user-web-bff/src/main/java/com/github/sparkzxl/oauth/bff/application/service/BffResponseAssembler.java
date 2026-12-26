@@ -67,9 +67,29 @@ public final class BffResponseAssembler {
         body.put("email", identity.principal().email());
         body.put("can_switch_tenant", canSwitchTenant);
         enrichWithPersonalInfo(body, session);
+        body.put("preferred_username", preferredUsername(body));
         // BFF 会话只暴露 OIDC 标准字段 preferred_username，避免与业务字段 username 重复。
         body.remove("username");
         return body;
+    }
+
+    /**
+     * 解析下发给浏览器的登录账号。
+     *
+     * <p>优先取认证主体上的用户名；它来自回调声明里的 {@code preferred_username}，声明映射未配置该项时为空。
+     * 此时回退到个人资料里的登录账号（{@code username}），由调用方随后移除该业务字段。</p>
+     *
+     * @param body 已合并个人资料的会话体
+     * @return 登录账号；两处都没有时为 {@code null}
+     */
+    private String preferredUsername(Map<String, Object> body) {
+        Object fromIdentity = body.get("preferred_username");
+        if (fromIdentity instanceof String && StringUtils.isNotBlank((String) fromIdentity)) {
+            return (String) fromIdentity;
+        }
+        Object fromProfile = body.get("username");
+        return fromProfile instanceof String && StringUtils.isNotBlank((String) fromProfile)
+                ? (String) fromProfile : null;
     }
 
     private String stringClaim(Map<String, Object> claims, String name) {
