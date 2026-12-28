@@ -73,6 +73,16 @@ public class LoginAuditApplicationService {
     }
 
     /**
+     * 记录登录页密码认证Success。
+     *
+     * @param userId   用户ID
+     * @param tenantId 租户ID
+     */
+    public void recordPasswordAuthenticationSuccess(Long userId, String tenantId) {
+        recordSuccess(userId, tenantId, "账号密码验证成功");
+    }
+
+    /**
      * 记录密码失败。
      *
      * @param userId   用户ID

@@ -15,6 +15,8 @@ import com.github.sparkzxl.iam.server.client.RegisteredClientRepository;
 import com.github.sparkzxl.iam.server.error.AuthorizationServerException;
 import java.time.Instant;
 import java.util.Collections;
+import com.github.sparkzxl.oauth.iam.authorization.application.event.LoginEvent;
+import com.github.sparkzxl.oauth.iam.authorization.application.service.LoginAuditApplicationService;
 import com.github.sparkzxl.oauth.administration.shared.contract.application.ApplicationLoginRestrictionQuery;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -42,13 +46,15 @@ class SparkPasswordAuthenticationMethodHandlerTest {
     private RegisteredClientRepository clientRepository;
     @Mock
     private ApplicationLoginRestrictionQuery loginRestrictionQuery;
+    @Mock
+    private LoginAuditApplicationService loginAuditApplicationService;
 
     private SparkPasswordAuthenticationMethodHandler handler;
 
     @BeforeEach
     void setUp() {
         handler = new SparkPasswordAuthenticationMethodHandler(authenticator, clientRepository,
-                loginRestrictionQuery);
+                loginRestrictionQuery, loginAuditApplicationService);
         lenient().when(clientRepository.findByClientId("master"))
                 .thenReturn(RegisteredClient.builder("master").build());
     }
@@ -71,6 +77,7 @@ class SparkPasswordAuthenticationMethodHandlerTest {
         IamException failure = assertThrows(IamException.class, () -> handler.authenticate(request()));
 
         assertEquals(OAuth2ErrorCodes.INVALID_CREDENTIALS, failure.code());
+        verifyNoInteractions(loginAuditApplicationService);
     }
 
     @Test
@@ -126,6 +133,7 @@ class SparkPasswordAuthenticationMethodHandlerTest {
 
         assertEquals(OAuth2ErrorCodes.ACCESS_DENIED, failure.code());
         verify(loginRestrictionQuery).isLoginAllowed("tenant-a", "master", "alice");
+        verifyNoInteractions(loginAuditApplicationService);
     }
 
     @Test
@@ -135,6 +143,30 @@ class SparkPasswordAuthenticationMethodHandlerTest {
         when(loginRestrictionQuery.isLoginAllowed("tenant-a", "master", "alice")).thenReturn(true);
 
         assertEquals("alice", handler.authenticate(request()).identity().principal().username());
+        verify(loginAuditApplicationService).recordPasswordAuthenticationSuccess(42L, "tenant-a");
+    }
+
+    @Test
+    void auditFailureDoesNotBreakCompletedPasswordAuthentication() {
+        when(authenticator.authenticate(any())).thenReturn(
+                CredentialVerificationResult.authenticated(identity()));
+        when(loginRestrictionQuery.isLoginAllowed("tenant-a", "master", "alice")).thenReturn(true);
+        doThrow(new IllegalStateException("event publisher unavailable"))
+                .when(loginAuditApplicationService).recordPasswordAuthenticationSuccess(42L, "tenant-a");
+
+        assertEquals("alice", handler.authenticate(request()).identity().principal().username());
+    }
+
+    @Test
+    void nonNumericSubjectSkipsAuditWithoutBreakingAuthentication() {
+        AuthenticatedIdentity external = new AuthenticatedIdentity(
+                new IdentityPrincipal("external-subject", "alice", "Alice", null, "tenant-a",
+                        Collections.emptyMap()), Collections.emptySet(), Instant.now(), Collections.emptyMap());
+        when(authenticator.authenticate(any())).thenReturn(CredentialVerificationResult.authenticated(external));
+        when(loginRestrictionQuery.isLoginAllowed("tenant-a", "master", "alice")).thenReturn(true);
+
+        assertEquals("alice", handler.authenticate(request()).identity().principal().username());
+        verifyNoInteractions(loginAuditApplicationService);
     }
 
     private AuthenticatedIdentity identity() {
