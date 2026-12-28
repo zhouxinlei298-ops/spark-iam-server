@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
@@ -16,7 +16,7 @@ import java.util.Map;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.oauth.administration.shared.domain.constant.EchoConstant;
+import com.github.sparkzxl.oauth.administration.shared.domain.constant.EnrichConstant;
 import org.springframework.format.annotation.DateTimeFormat;
 
 /**
@@ -53,7 +53,7 @@ public class Menu implements Serializable {
 
     @ApiModelProperty("菜单类型（PC,H5）")
     @TableField(value = "type", whereStrategy = FieldStrategy.NOT_EMPTY)
-    @EchoField(ref = "typeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "menuType")
+    @EnrichField(ref = "typeName", loader = EnrichConstant.DICT_BEAN_NAME, dictType = "menuType")
     private String type;
 
     @ApiModelProperty("菜单类型名称")
@@ -74,7 +74,7 @@ public class Menu implements Serializable {
 
     @ApiModelProperty("菜单位置（left:左侧，top:顶部，right:右侧，bottom:底部）")
     @TableField("position")
-    @EchoField(ref = "positionName", api = EchoConstant.DICT_BEAN_NAME, dictType = "positionType")
+    @EnrichField(ref = "positionName", loader = EnrichConstant.DICT_BEAN_NAME, dictType = "positionType")
     private String position;
 
     @ApiModelProperty("菜单位置名称")
@@ -124,7 +124,7 @@ public class Menu implements Serializable {
 
     @ApiModelProperty(value = "customData", name = "扩展数据")
     @TableField(exist = false)
-    @EchoField(bindKey = "id", api = EchoConstant.MENU_ATTRIBUTE_BEAN_NAME)
+    @EnrichField(bindKey = "id", loader = EnrichConstant.MENU_ATTRIBUTE_BEAN_NAME)
     private Map<String, Object> customData;
 
     @ApiModelProperty(value = "创建时间开始")

@@ -4,7 +4,7 @@ import cn.hutool.core.convert.Convert;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.github.sparkzxl.mybatis.echo.core.LoadService;
+import com.github.sparkzxl.mybatis.enrich.EnrichLoader;
 import com.google.common.collect.Maps;
 import java.io.Serializable;
 import java.util.LinkedHashMap;
@@ -18,7 +18,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.RoleAttributeRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.RoleAttribute;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.mapper.RoleAttributeMapper;
-import com.github.sparkzxl.oauth.administration.shared.domain.constant.EchoConstant;
+import com.github.sparkzxl.oauth.administration.shared.domain.constant.EnrichConstant;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.attribute.ExtendedAttribute;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.attribute.ExtendedAttributeField;
 import org.springframework.stereotype.Repository;
@@ -31,9 +31,9 @@ import org.springframework.stereotype.Repository;
  * @author zhouxinlei
  * @since 2023-08-29
  */
-@Repository(value = EchoConstant.ROLE_ATTRIBUTE_BEAN_NAME)
+@Repository(value = EnrichConstant.ROLE_ATTRIBUTE_BEAN_NAME)
 public class RoleAttributeRepositoryImpl extends ServiceImpl<RoleAttributeMapper, RoleAttribute>
-        implements RoleAttributeRepository, LoadService {
+        implements RoleAttributeRepository, EnrichLoader {
 
     /**
      * {@inheritDoc}
@@ -96,7 +96,7 @@ public class RoleAttributeRepositoryImpl extends ServiceImpl<RoleAttributeMapper
      * {@inheritDoc}
      */
     @Override
-    public Map<Serializable, Object> findByIds(Set<Serializable> ids) {
+    public Map<Serializable, Object> loadByIds(Set<Serializable> ids) {
         if (CollectionUtils.isEmpty(ids)) {
             return Maps.newHashMap();
         }
@@ -119,11 +119,4 @@ public class RoleAttributeRepositoryImpl extends ServiceImpl<RoleAttributeMapper
         return fieldListMap;
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Map<Serializable, Object> findByIdsAndFilter(Set<Serializable> ids) {
-        return null;
-    }
 }

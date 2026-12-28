@@ -3,7 +3,7 @@ package com.github.sparkzxl.oauth.administration.principal.infrastructure.reposi
 import cn.hutool.core.convert.Convert;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.github.sparkzxl.mybatis.echo.core.LoadService;
+import com.github.sparkzxl.mybatis.enrich.EnrichLoader;
 import com.google.common.collect.Maps;
 import java.io.Serializable;
 import java.util.LinkedHashMap;
@@ -17,7 +17,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import com.github.sparkzxl.oauth.administration.principal.domain.repository.StationAttributeRepository;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.entity.StationAttribute;
 import com.github.sparkzxl.oauth.administration.principal.infrastructure.mapper.StationAttributeMapper;
-import com.github.sparkzxl.oauth.administration.shared.domain.constant.EchoConstant;
+import com.github.sparkzxl.oauth.administration.shared.domain.constant.EnrichConstant;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.attribute.ExtendedAttribute;
 import com.github.sparkzxl.oauth.administration.shared.domain.model.attribute.ExtendedAttributeField;
 import org.springframework.stereotype.Repository;
@@ -30,9 +30,9 @@ import org.springframework.stereotype.Repository;
  * @author zhouxinlei
  * @since 2023-08-30
  */
-@Repository(value = EchoConstant.STATION_ATTRIBUTE_BEAN_NAME)
+@Repository(value = EnrichConstant.STATION_ATTRIBUTE_BEAN_NAME)
 public class StationAttributeRepositoryImpl extends ServiceImpl<StationAttributeMapper, StationAttribute>
-        implements StationAttributeRepository, LoadService {
+        implements StationAttributeRepository, EnrichLoader {
 
     /**
      * {@inheritDoc}
@@ -93,7 +93,7 @@ public class StationAttributeRepositoryImpl extends ServiceImpl<StationAttribute
      * {@inheritDoc}
      */
     @Override
-    public Map<Serializable, Object> findByIds(Set<Serializable> ids) {
+    public Map<Serializable, Object> loadByIds(Set<Serializable> ids) {
         if (CollectionUtils.isEmpty(ids)) {
             return Maps.newHashMap();
         }
@@ -115,11 +115,4 @@ public class StationAttributeRepositoryImpl extends ServiceImpl<StationAttribute
         return fieldListMap;
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Map<Serializable, Object> findByIdsAndFilter(Set<Serializable> ids) {
-        return null;
-    }
 }

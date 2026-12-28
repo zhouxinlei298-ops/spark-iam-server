@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.github.sparkzxl.core.entity.cache.CacheKeyBuilder;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.mybatis.base.service.impl.SuperCacheServiceImpl;
-import com.github.sparkzxl.mybatis.echo.core.LoadService;
+import com.github.sparkzxl.mybatis.enrich.EnrichLoader;
 import com.google.common.collect.Maps;
 import java.io.Serializable;
 import java.util.List;
@@ -36,7 +36,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class OrganizationRepositoryImpl extends SuperCacheServiceImpl<OrganizationMapper, Organization> implements OrganizationRepository,
-        LoadService {
+        EnrichLoader {
 
     private final OrganizationAttributeMapper organizationAttributeMapper;
     private final UserRoleRelationMapper userRoleRelationMapper;
@@ -59,21 +59,13 @@ public class OrganizationRepositoryImpl extends SuperCacheServiceImpl<Organizati
      * {@inheritDoc}
      */
     @Override
-    public Map<Serializable, Object> findByIds(Set<Serializable> ids) {
+    public Map<Serializable, Object> loadByIds(Set<Serializable> ids) {
         if (CollectionUtils.isEmpty(ids)) {
             return Maps.newHashMap();
         }
         List<Long> idList = ids.stream().filter(Objects::nonNull).mapToLong(Convert::toLong).filter(x -> x != 0L).boxed().collect(Collectors.toList());
         List<Organization> organizationList = super.listByIds(idList);
         return organizationList.stream().filter(Organization::getStatus).collect(Collectors.toMap(Organization::getId, Organization::getLabel));
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Map<Serializable, Object> findByIdsAndFilter(Set<Serializable> ids) {
-        return null;
     }
 
     /**

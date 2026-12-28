@@ -2,7 +2,7 @@ package com.github.sparkzxl.oauth.administration.principal.infrastructure.reposi
 
 import cn.hutool.core.convert.Convert;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.github.sparkzxl.mybatis.echo.core.LoadService;
+import com.github.sparkzxl.mybatis.enrich.EnrichLoader;
 import com.google.common.collect.Maps;
 import java.io.Serializable;
 import java.util.List;
@@ -25,13 +25,13 @@ import org.springframework.stereotype.Repository;
  * @since 2025-04-24
  */
 @Repository
-public class PositionRepositoryImpl extends ServiceImpl<PositionMapper, Position> implements PositionRepository, LoadService {
+public class PositionRepositoryImpl extends ServiceImpl<PositionMapper, Position> implements PositionRepository, EnrichLoader {
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Map<Serializable, Object> findByIds(Set<Serializable> ids) {
+    public Map<Serializable, Object> loadByIds(Set<Serializable> ids) {
         if (CollectionUtils.isEmpty(ids)) {
             return Maps.newHashMap();
         }
@@ -40,11 +40,4 @@ public class PositionRepositoryImpl extends ServiceImpl<PositionMapper, Position
         return positionList.stream().filter(Position::getStatus).collect(Collectors.toMap(Position::getId, Position::getName));
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Map<Serializable, Object> findByIdsAndFilter(Set<Serializable> ids) {
-        return Maps.newHashMap();
-    }
 }

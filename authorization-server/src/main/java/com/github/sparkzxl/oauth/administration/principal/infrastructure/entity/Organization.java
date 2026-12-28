@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.administration.principal.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
@@ -10,7 +10,7 @@ import java.util.Map;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.oauth.administration.shared.domain.constant.EchoConstant;
+import com.github.sparkzxl.oauth.administration.shared.domain.constant.EnrichConstant;
 
 /**
  * <p>
@@ -46,12 +46,12 @@ public class Organization implements Serializable {
 
     @ApiModelProperty(value = "组织类型名称")
     @TableField(exist = false)
-    @EchoField(bindKey = "organizationType", api = EchoConstant.ORGANIZATION_GROUP_BEAN_NAME)
+    @EnrichField(bindKey = "organizationType", loader = EnrichConstant.ORGANIZATION_GROUP_BEAN_NAME)
     private String organizationTypeName;
 
     @ApiModelProperty("parentId")
     @TableField("parent_id")
-    @EchoField(ref = "parentName", api = EchoConstant.ORGANIZATION_BEAN_NAME)
+    @EnrichField(ref = "parentName", loader = EnrichConstant.ORGANIZATION_BEAN_NAME)
     private Long parentId;
 
     @ApiModelProperty("父组织名称")
@@ -97,7 +97,7 @@ public class Organization implements Serializable {
 
     @ApiModelProperty(value = "customData", name = "扩展数据")
     @TableField(exist = false)
-    @EchoField(bindKey = "id", api = EchoConstant.ORGANIZATION_ATTRIBUTE_BEAN_NAME)
+    @EnrichField(bindKey = "id", loader = EnrichConstant.ORGANIZATION_ATTRIBUTE_BEAN_NAME)
     private Map<String, Object> customData;
 
 }

@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.administration.platform.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.oauth.administration.shared.domain.constant.EchoConstant;
+import com.github.sparkzxl.oauth.administration.shared.domain.constant.EnrichConstant;
 
 /**
  * <p>
@@ -45,7 +45,7 @@ public class WorkOrder implements Serializable {
 
     @ApiModelProperty("工单模板ID")
     @TableField("template_id")
-    @EchoField(ref = "templateName", api = EchoConstant.WORK_ORDER_TEMPLATE_BEAN_NAME)
+    @EnrichField(ref = "templateName", loader = EnrichConstant.WORK_ORDER_TEMPLATE_BEAN_NAME)
     private Long templateId;
 
     @ApiModelProperty("工单模板名称")
@@ -54,7 +54,7 @@ public class WorkOrder implements Serializable {
 
     @ApiModelProperty(value = "工单模板字段(已弃用,使用order_params)")
     @TableField("template_field_id")
-    @EchoField(ref = "templateFieldName", api = EchoConstant.WORK_ORDER_TEMPLATE_FIELD_BEAN_NAME)
+    @EnrichField(ref = "templateFieldName", loader = EnrichConstant.WORK_ORDER_TEMPLATE_FIELD_BEAN_NAME)
     private Long templateFieldId;
 
     @ApiModelProperty("工单模板字段名称")

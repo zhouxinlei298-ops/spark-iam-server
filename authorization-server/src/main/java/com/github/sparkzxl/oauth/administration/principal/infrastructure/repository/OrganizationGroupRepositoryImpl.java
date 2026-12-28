@@ -2,7 +2,7 @@ package com.github.sparkzxl.oauth.administration.principal.infrastructure.reposi
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.github.sparkzxl.mybatis.echo.core.LoadService;
+import com.github.sparkzxl.mybatis.enrich.EnrichLoader;
 import com.google.common.collect.Maps;
 import java.io.Serializable;
 import java.util.List;
@@ -24,13 +24,13 @@ import org.springframework.stereotype.Repository;
  * @since 2024-12-10
  */
 @Repository
-public class OrganizationGroupRepositoryImpl extends ServiceImpl<OrganizationGroupMapper, OrganizationGroup> implements OrganizationGroupRepository, LoadService {
+public class OrganizationGroupRepositoryImpl extends ServiceImpl<OrganizationGroupMapper, OrganizationGroup> implements OrganizationGroupRepository, EnrichLoader {
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Map<Serializable, Object> findByIds(Set<Serializable> ids) {
+    public Map<Serializable, Object> loadByIds(Set<Serializable> ids) {
         if (CollectionUtils.isEmpty(ids)) {
             return Maps.newHashMap();
         }
@@ -38,11 +38,4 @@ public class OrganizationGroupRepositoryImpl extends ServiceImpl<OrganizationGro
         return organizationGroupList.stream().collect(Collectors.toMap(OrganizationGroup::getCode, OrganizationGroup::getName));
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Map<Serializable, Object> findByIdsAndFilter(Set<Serializable> ids) {
-        return Maps.newHashMap();
-    }
 }

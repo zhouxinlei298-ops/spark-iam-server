@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.administration.principal.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
@@ -10,7 +10,7 @@ import java.util.Map;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.oauth.administration.shared.domain.constant.EchoConstant;
+import com.github.sparkzxl.oauth.administration.shared.domain.constant.EnrichConstant;
 import com.github.sparkzxl.oauth.administration.shared.domain.constant.enums.RBACModelEnum;
 import com.github.sparkzxl.protection.sdk.mapping.PreserveMaskedRoundTrip;
 
@@ -40,7 +40,7 @@ public class User implements Serializable {
 
     @ApiModelProperty("用户类型")
     @TableField("user_type")
-    @EchoField(ref = "userTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "userType")
+    @EnrichField(ref = "userTypeName", loader = EnrichConstant.DICT_BEAN_NAME, dictType = "userType")
     private String userType;
 
     @ApiModelProperty("用户类型名称")
@@ -111,7 +111,7 @@ public class User implements Serializable {
 
     @ApiModelProperty("职位状态:1.在职,2.请假,3.离职")
     @TableField("position_status")
-    @EchoField(ref = "positionStatusName", api = EchoConstant.DICT_BEAN_NAME, dictType = "positionStatus")
+    @EnrichField(ref = "positionStatusName", loader = EnrichConstant.DICT_BEAN_NAME, dictType = "positionStatus")
     private Integer positionStatus;
 
     @ApiModelProperty("职位状态名称")
@@ -158,7 +158,7 @@ public class User implements Serializable {
 
     @ApiModelProperty(value = "customData", name = "扩展数据")
     @TableField(exist = false)
-    @EchoField(bindKey = "id", api = EchoConstant.USER_ATTRIBUTE_BEAN_NAME)
+    @EnrichField(bindKey = "id", loader = EnrichConstant.USER_ATTRIBUTE_BEAN_NAME)
     private Map<String, Object> customData;
 
     /**

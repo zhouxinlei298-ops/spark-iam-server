@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.administration.oauth.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.oauth.administration.shared.domain.constant.EchoConstant;
+import com.github.sparkzxl.oauth.administration.shared.domain.constant.EnrichConstant;
 
 /**
  * <p>
@@ -57,7 +57,7 @@ public class Application implements Serializable {
 
     @ApiModelProperty("应用类型 SERVER:服务应用;APP:手机应用;PC:PC网页应用;WAP:手机网页应用")
     @TableField("app_type")
-    @EchoField(ref = "appTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "applicationType")
+    @EnrichField(ref = "appTypeName", loader = EnrichConstant.DICT_BEAN_NAME, dictType = "applicationType")
     private String appType;
 
     @ApiModelProperty("应用类型名称")

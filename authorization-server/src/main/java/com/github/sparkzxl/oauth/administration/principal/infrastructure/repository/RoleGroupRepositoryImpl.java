@@ -2,7 +2,7 @@ package com.github.sparkzxl.oauth.administration.principal.infrastructure.reposi
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.github.sparkzxl.mybatis.echo.core.LoadService;
+import com.github.sparkzxl.mybatis.enrich.EnrichLoader;
 import com.google.common.collect.Maps;
 import java.io.Serializable;
 import java.util.List;
@@ -24,13 +24,13 @@ import org.springframework.stereotype.Repository;
  * @since 2024-12-16
  */
 @Repository
-public class RoleGroupRepositoryImpl extends ServiceImpl<RoleGroupMapper, RoleGroup> implements RoleGroupRepository, LoadService {
+public class RoleGroupRepositoryImpl extends ServiceImpl<RoleGroupMapper, RoleGroup> implements RoleGroupRepository, EnrichLoader {
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Map<Serializable, Object> findByIds(Set<Serializable> ids) {
+    public Map<Serializable, Object> loadByIds(Set<Serializable> ids) {
         if (CollectionUtils.isEmpty(ids)) {
             return Maps.newHashMap();
         }
@@ -38,11 +38,4 @@ public class RoleGroupRepositoryImpl extends ServiceImpl<RoleGroupMapper, RoleGr
         return roleGroupList.stream().collect(Collectors.toMap(RoleGroup::getCode, RoleGroup::getName));
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Map<Serializable, Object> findByIdsAndFilter(Set<Serializable> ids) {
-        return Maps.newHashMap();
-    }
 }

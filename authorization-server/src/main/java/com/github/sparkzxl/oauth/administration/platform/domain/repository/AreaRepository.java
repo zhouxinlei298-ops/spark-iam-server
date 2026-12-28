@@ -2,7 +2,7 @@ package com.github.sparkzxl.oauth.administration.platform.domain.repository;
 
 
 import com.github.sparkzxl.mybatis.base.service.SuperCacheService;
-import com.github.sparkzxl.mybatis.echo.core.LoadService;
+import com.github.sparkzxl.mybatis.enrich.EnrichLoader;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.Area;
 
 /**
@@ -13,7 +13,7 @@ import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.A
  * @author zhouxinlei
  * @since 2022-12-06
  */
-public interface AreaRepository extends SuperCacheService<Area>, LoadService {
+public interface AreaRepository extends SuperCacheService<Area>, EnrichLoader {
 
     /**
      * 根据地区编码查询地区信息

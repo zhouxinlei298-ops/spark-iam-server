@@ -8,8 +8,8 @@ import com.github.sparkzxl.core.entity.cache.CacheKeyBuilder;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.core.util.MapHelper;
 import com.github.sparkzxl.mybatis.base.service.impl.SuperCacheServiceImpl;
-import com.github.sparkzxl.mybatis.echo.core.LoadService;
-import com.github.sparkzxl.mybatis.echo.properties.EchoProperties;
+import com.github.sparkzxl.mybatis.enrich.EnrichLoader;
+import com.github.sparkzxl.mybatis.enrich.EnrichProperties;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import java.io.Serializable;
@@ -37,10 +37,11 @@ import org.springframework.stereotype.Repository;
  * @since 2024-01-26
  */
 @Repository
-public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict> implements DictRepository, LoadService {
+public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict>
+        implements DictRepository, EnrichLoader {
 
     @Autowired
-    private EchoProperties echoProperties;
+    private EnrichProperties enrichProperties;
 
     /**
      * {@inheritDoc}
@@ -65,7 +66,7 @@ public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict> 
      * {@inheritDoc}
      */
     @Override
-    public Map<Serializable, Object> findByIds(Set<Serializable> types) {
+    public Map<Serializable, Object> loadByIds(Set<Serializable> types) {
         if (types.isEmpty()) {
             return Collections.emptyMap();
         }
@@ -79,20 +80,12 @@ public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict> 
         }
         // 2. 将 list 转换成 Map，Map的key是字典编码，value是字典名称
         ImmutableMap<String, String> typeMap = MapHelper.uniqueIndex(finalDictList,
-                (item) -> StrUtil.join(echoProperties.getDictSeparator(), item.getDataType(), item.getDataValue())
+                (item) -> StrUtil.join(enrichProperties.getDictSeparator(), item.getDataType(), item.getDataValue())
                 , Dict::getDataName);
         // 3. 将 Map<String, String> 转换成 Map<Serializable, Object>
         Map<Serializable, Object> typeCodeNameMap = new HashMap<>(typeMap.size());
         typeCodeNameMap.putAll(typeMap);
         return typeCodeNameMap;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Map<Serializable, Object> findByIdsAndFilter(Set<Serializable> ids) {
-        return null;
     }
 
     /**

@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.administration.principal.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.oauth.administration.shared.domain.constant.EchoConstant;
+import com.github.sparkzxl.oauth.administration.shared.domain.constant.EnrichConstant;
 import com.github.sparkzxl.protection.sdk.mapping.PreserveMaskedRoundTrip;
 
 /**
@@ -80,7 +80,7 @@ public class Enterprise implements Serializable {
 
     @ApiModelProperty("省行政区域码")
     @TableField("province_code")
-    @EchoField(ref = "provinceName", api = EchoConstant.AREA_BEAN_NAME)
+    @EnrichField(ref = "provinceName", loader = EnrichConstant.AREA_BEAN_NAME)
     private String provinceCode;
 
     @ApiModelProperty("省行政区域名称")
@@ -89,7 +89,7 @@ public class Enterprise implements Serializable {
 
     @ApiModelProperty("市行政区域码")
     @TableField("city_code")
-    @EchoField(ref = "cityName", api = EchoConstant.AREA_BEAN_NAME)
+    @EnrichField(ref = "cityName", loader = EnrichConstant.AREA_BEAN_NAME)
     private String cityCode;
 
     @ApiModelProperty("市行政区域名称")
@@ -98,7 +98,7 @@ public class Enterprise implements Serializable {
 
     @ApiModelProperty("区行政区域码")
     @TableField("area_code")
-    @EchoField(ref = "areaName", api = EchoConstant.AREA_BEAN_NAME)
+    @EnrichField(ref = "areaName", loader = EnrichConstant.AREA_BEAN_NAME)
     private String areaCode;
 
     @ApiModelProperty("区行政区域名称")
@@ -175,7 +175,7 @@ public class Enterprise implements Serializable {
 
     @ApiModelProperty("企业注册来源（0.系统注册，n.其他系统注册）")
     @TableField("register_source")
-    @EchoField(ref = "registerSourceName", api = EchoConstant.DICT_BEAN_NAME, dictType = "registerSource")
+    @EnrichField(ref = "registerSourceName", loader = EnrichConstant.DICT_BEAN_NAME, dictType = "registerSource")
     private Integer registerSource;
 
     @ApiModelProperty("企业注册来源名称")

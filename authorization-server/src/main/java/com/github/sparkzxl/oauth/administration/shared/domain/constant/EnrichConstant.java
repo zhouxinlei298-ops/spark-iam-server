@@ -6,7 +6,7 @@ package com.github.sparkzxl.oauth.administration.shared.domain.constant;
  * @author zhouxinlei
  * @since 2023-04-18 16:14:05
  */
-public class EchoConstant {
+public class EnrichConstant {
 
     public static final String ORGANIZATION_BEAN_NAME = "organizationRepositoryImpl";
 

@@ -1,7 +1,7 @@
 package com.github.sparkzxl.oauth.administration.principal.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.io.Serializable;
@@ -10,7 +10,7 @@ import java.util.Map;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.oauth.administration.shared.domain.constant.EchoConstant;
+import com.github.sparkzxl.oauth.administration.shared.domain.constant.EnrichConstant;
 
 /**
  * <p>
@@ -38,7 +38,7 @@ public class Station implements Serializable {
 
     @ApiModelProperty("类型名称")
     @TableField(exist = false)
-    @EchoField(bindKey = "type", api = EchoConstant.STATION_GROUP_BEAN_NAME)
+    @EnrichField(bindKey = "type", loader = EnrichConstant.STATION_GROUP_BEAN_NAME)
     private String typeName;
 
     @ApiModelProperty("编码")
@@ -84,7 +84,7 @@ public class Station implements Serializable {
 
     @ApiModelProperty(value = "customData", name = "扩展数据")
     @TableField(exist = false)
-    @EchoField(bindKey = "id", api = EchoConstant.STATION_ATTRIBUTE_BEAN_NAME)
+    @EnrichField(bindKey = "id", loader = EnrichConstant.STATION_ATTRIBUTE_BEAN_NAME)
     private Map<String, Object> customData;
 
 }

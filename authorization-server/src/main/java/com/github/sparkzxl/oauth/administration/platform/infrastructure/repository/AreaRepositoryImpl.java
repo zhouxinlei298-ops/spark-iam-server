@@ -49,7 +49,7 @@ public class AreaRepositoryImpl extends SuperCacheServiceImpl<AreaMapper, Area> 
      * {@inheritDoc}
      */
     @Override
-    public Map<Serializable, Object> findByIds(Set<Serializable> codeList) {
+    public Map<Serializable, Object> loadByIds(Set<Serializable> codeList) {
         if (CollectionUtils.isEmpty(codeList)) {
             return Collections.emptyMap();
         }
@@ -66,14 +66,6 @@ public class AreaRepositoryImpl extends SuperCacheServiceImpl<AreaMapper, Area> 
             }
         }
         return finalAreaList.stream().collect(Collectors.toMap(Area::getValue, Area::getLabel));
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Map<Serializable, Object> findByIdsAndFilter(Set<Serializable> ids) {
-        return null;
     }
 
     @Override

@@ -2,7 +2,7 @@ package com.github.sparkzxl.oauth.administration.platform.infrastructure.reposit
 
 import cn.hutool.core.convert.Convert;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.github.sparkzxl.mybatis.echo.core.LoadService;
+import com.github.sparkzxl.mybatis.enrich.EnrichLoader;
 import com.google.common.collect.Maps;
 import java.io.Serializable;
 import java.util.*;
@@ -22,13 +22,13 @@ import org.springframework.stereotype.Repository;
  * @since 2026-01-10 14:48:20
  */
 @Repository
-public class WorkOrderTemplateFieldRepositoryImpl extends ServiceImpl<WorkOrderTemplateFieldMapper, WorkOrderTemplateField> implements WorkOrderTemplateFieldRepository, LoadService {
+public class WorkOrderTemplateFieldRepositoryImpl extends ServiceImpl<WorkOrderTemplateFieldMapper, WorkOrderTemplateField> implements WorkOrderTemplateFieldRepository, EnrichLoader {
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Map<Serializable, Object> findByIds(Set<Serializable> ids) {
+    public Map<Serializable, Object> loadByIds(Set<Serializable> ids) {
         if (CollectionUtils.isEmpty(ids)) {
             return Maps.newHashMap();
         }
@@ -37,11 +37,4 @@ public class WorkOrderTemplateFieldRepositoryImpl extends ServiceImpl<WorkOrderT
         return workOrderTemplateFieldList.stream().collect(Collectors.toMap(WorkOrderTemplateField::getId, WorkOrderTemplateField::getFieldName));
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Map<Serializable, Object> findByIdsAndFilter(Set<Serializable> ids) {
-        return Collections.emptyMap();
-    }
 }
