@@ -74,7 +74,6 @@ public class TenantScopedTableRegistry {
             "sys_enterprise",
             "sys_organization_attribute",
             "sys_organization_group",
-            "sys_organization_region",
             "sys_position",
             "sys_organization",
             "sys_menu_attribute",
