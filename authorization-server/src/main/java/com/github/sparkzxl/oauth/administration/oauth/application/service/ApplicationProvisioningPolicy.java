@@ -233,13 +233,17 @@ public class ApplicationProvisioningPolicy {
             return null;
         }
         String secret = application.getAppSecret();
+        LocalDateTime issuedAt = LocalDateTime.now();
+        // 默认有效期 180 天：与密钥读取侧锚点口径一致（issued_at + 180d = expires_at，见
+        // 0017-client-secret-expiry-stagger 迁移注释）；expires_at 列 NOT NULL，缺失即建应用失败。
         return new ApplicationClientSecret()
                 .setTenantId(application.getTenantId())
                 .setAppId(application.getAppId())
                 .setSecretHash(sha256Verifier(secret))
                 .setSecretHint(secret.substring(Math.max(0, secret.length() - 4)))
                 .setStatus("ACTIVE")
-                .setIssuedAt(LocalDateTime.now());
+                .setIssuedAt(issuedAt)
+                .setExpiresAt(issuedAt.plusDays(180));
     }
 
     private boolean isServerApplication(Application application) {
