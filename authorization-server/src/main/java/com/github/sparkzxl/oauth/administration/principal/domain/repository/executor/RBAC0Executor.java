@@ -59,8 +59,13 @@ public class RBAC0Executor extends AbstractRBACExecutor {
         if (UserTypeEnum.ENTERPRISE.getCode().equals(userType)) {
             EnterpriseInfo enterpriseInfo = MembershipSnapshotConvert.INSTANCE.enterprise(rbacMembershipQuery.getEnterpriseByUserId(id, RBAC0Executor.DEFAULT_ORGANIZATION_ID));
             rbac0.setEnterprise(enterpriseInfo);
-        } else if (ObjectUtils.isNotEmpty(organizationId)) {
-            Organization organization = organizationRepository.getByIdCache(organizationId);
+        }
+        // organizationId 归属与企业关系并存：企业用户也可能经 RBAC0 挂普通组织，
+        // 详情必须回显 organization（否则编辑保存会把已落库的归属抹掉，2026-12-29 演练 P4/O5）。
+        if (ObjectUtils.isNotEmpty(organizationId)) {
+            // 详情回显直查数据库：getByIdCache 可能命中查询瞬间缓存的空值（如跨租户误读），
+            // 导致组织归属落库后详情恒回显 null（2026-12-29 演练 O5）。
+            Organization organization = organizationRepository.getById(organizationId);
             OrganizationInfo organizationInfo = OrganizationConvert.INSTANCE.convertOrganizationInfo(organization);
             rbac0.setOrganization(organizationInfo);
         }

@@ -43,9 +43,15 @@ public class OrganizationCountEnhancer {
         List<UserRoleRelation> relations = context.getByUserId(user.getId());
         // 企业用户按全局企业关系计数，不能把企业关系误算成组织关系。
         if (UserTypeEnum.ENTERPRISE.getCode().equals(user.getUserType())) {
-            return relations.stream()
+            long enterpriseCount = relations.stream()
                     .filter(this::enterpriseRelation)
                     .count();
+            if (enterpriseCount > 0) {
+                return enterpriseCount;
+            }
+            // 企业用户经 RBAC0 直接挂组织归属（sys_users.organization_id）时同样计入，
+            // 否则已保存的组织归属在列表上恒显示 0（2026-12-29 演练 O4）。
+            return ObjectUtils.isNotEmpty(user.getOrganizationId()) ? 1L : 0L;
         }
         if (RBACModelEnum.RBAC0.getCode().equals(user.getRbacModel())
                 && ObjectUtils.isNotEmpty(user.getOrganizationId())) {
