@@ -16,12 +16,14 @@ import com.github.sparkzxl.oauth.administration.platform.application.port.oss.Os
 import com.github.sparkzxl.oauth.administration.platform.application.port.oss.OssPublicationSnapshotBuilder;
 import com.github.sparkzxl.oauth.administration.platform.application.port.oss.OssPublicationTargetDefinition;
 import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssBindingScopeEnum;
+import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssErrorCodeEnum;
 import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssPurposeEnum;
 import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssUploadTransferEnum;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssPurposeBinding;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.entity.OssStorageConfig;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssPurposeBindingMapper;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.mapper.OssStorageConfigMapper;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.exception.OssPublicationSnapshotMismatchException;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.file.OssUploadFormatCodec;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -91,7 +93,8 @@ public class DatabaseOssPublicationSnapshotBuilder implements OssPublicationSnap
                         || !old.getRegion().equals(empty(current.getRegion()))
                         || current.getRevision() == null
                         || current.getRevision() < old.getConfigRevision()) {
-                    throw new IllegalStateException("OSS已发布历史配置删除或位置变化");
+                throw new OssPublicationSnapshotMismatchException(
+                        OssErrorCodeEnum.PUBLICATION_SNAPSHOT_MISMATCH, "OSS已发布历史配置删除或位置变化");
                 }
                 if (current.getRevision() == old.getConfigRevision()
                         && (!old.getSecretRef().equals(current.getSecretRef())
@@ -111,7 +114,8 @@ public class DatabaseOssPublicationSnapshotBuilder implements OssPublicationSnap
                                 new TreeSet<>(
                                         OssUploadFormatCodec.parse(
                                                 current.getFileFormat()))))) {
-                    throw new IllegalStateException("OSS配置变化必须递增配置版本");
+                throw new OssPublicationSnapshotMismatchException(
+                        OssErrorCodeEnum.PUBLICATION_VERSION_NOT_INCREMENTED, "OSS配置变化必须递增配置版本");
                 }
                 services.computeIfAbsent(configId, id -> new TreeSet<>())
                         .add(scope.getServiceCode());
@@ -131,7 +135,8 @@ public class DatabaseOssPublicationSnapshotBuilder implements OssPublicationSnap
             }
             OssStorageConfig config = byId.get(binding.getConfigId());
             if (config == null || !config.getPurpose().equals(binding.getPurpose())) {
-                throw new IllegalStateException("OSS绑定配置不存在或用途冲突");
+            throw new OssPublicationSnapshotMismatchException(
+                    OssErrorCodeEnum.PUBLICATION_BINDING_CONFLICT, "OSS绑定配置不存在或用途冲突");
             }
             // 停用只保留已发布的历史授权，不为首次禁用绑定授予消费资格。
             if (!flag(binding.getEnabled()) && !services.containsKey(config.getId())) {

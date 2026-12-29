@@ -227,7 +227,19 @@ public enum OssErrorCodeEnum {
     /**
      * 远端版本冲突。
      */
-    REMOTE_VERSION_CONFLICT("REMOTE_VERSION_CONFLICT", "远端版本冲突");
+    REMOTE_VERSION_CONFLICT("REMOTE_VERSION_CONFLICT", "远端版本冲突"),
+    /**
+     * 已发布历史快照与当前权威配置不一致（配置删除或关键位置属性变化）。
+     */
+    PUBLICATION_SNAPSHOT_MISMATCH("PUBLICATION_SNAPSHOT_MISMATCH", "OSS已发布历史配置删除或位置变化，请先在平台管理中修正存储配置"),
+    /**
+     * 权威配置已变化但未递增配置版本，无法构造增量发布快照。
+     */
+    PUBLICATION_VERSION_NOT_INCREMENTED("PUBLICATION_VERSION_NOT_INCREMENTED", "OSS配置变化必须递增配置版本后发布"),
+    /**
+     * 发布范围内的绑定配置不存在或与配置用途冲突。
+     */
+    PUBLICATION_BINDING_CONFLICT("PUBLICATION_BINDING_CONFLICT", "OSS绑定配置不存在或用途冲突");
 
     /**
      * 持久化与接口使用的稳定编码，不依赖枚举名称重命名。

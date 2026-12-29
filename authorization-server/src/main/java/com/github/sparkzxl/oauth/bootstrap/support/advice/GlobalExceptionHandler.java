@@ -6,6 +6,7 @@ import com.github.sparkzxl.iam.webauthn.WebAuthnProtocolException;
 import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.oauth.administration.platform.domain.model.oss.OssErrorCodeEnum;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.exception.FlowGraphContractUpgradeRequiredException;
+import com.github.sparkzxl.oauth.administration.platform.infrastructure.exception.OssPublicationSnapshotMismatchException;
 import com.github.sparkzxl.oauth.administration.shared.domain.exception.CreationRequestConflictException;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.file.OssUploadContentVerifier;
 import com.github.sparkzxl.oauth.administration.platform.infrastructure.oss.secret.OssCredentialException;
@@ -87,6 +88,19 @@ public class GlobalExceptionHandler implements Ordered {
         log.error("handle OssCredentialException", e);
         OssErrorCodeEnum ossErrorCodeEnum = e.getErrorCode();
         return R.failDetail(ossErrorCodeEnum.getCode(), ossErrorCodeEnum.getDescription());
+    }
+
+    /**
+     * OSS 发布快照与权威配置不一致时返回受控错误码与可操作的修复提示，
+     * 不再落入通用参数校验失败口径。
+     *
+     * @param e OSS 发布快照不一致异常
+     * @return OSS 稳定错误码对应的统一失败响应
+     */
+    @ExceptionHandler(OssPublicationSnapshotMismatchException.class)
+    public R<?> handleOssPublicationSnapshotMismatch(OssPublicationSnapshotMismatchException e) {
+        log.warn("OSS publication snapshot mismatch: {}", e.getErrorCode().getCode());
+        return R.failDetail(e.getErrorCode().getCode(), e.getErrorCode().getDescription());
     }
 
     private String describeOssError(String code) {
