@@ -27,7 +27,7 @@ public class BffSecurityController {
     /**
      * BffSecurityController构造器。
      *
-     * @param sessionSecurityService 会话安全服务参数
+     * @param sessionSecurityService 会话安全服务，提供会话查询与撤销
      */
     public BffSecurityController(BffSessionSecurityApplicationService sessionSecurityService) {
         this.sessionSecurityService = sessionSecurityService;

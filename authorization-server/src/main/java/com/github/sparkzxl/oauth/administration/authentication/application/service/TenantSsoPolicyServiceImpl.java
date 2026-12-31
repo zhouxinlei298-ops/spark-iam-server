@@ -205,7 +205,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 单条条件查询
      *
-     * @param id id
+     * @param id 单点登录会话策略主键
      * @return TenantSsoPolicyVO
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24
@@ -376,7 +376,7 @@ public class TenantSsoPolicyServiceImpl implements TenantSsoPolicyService {
     /**
      * 删除
      *
-     * @param id id
+     * @param id 单点登录会话策略主键
      * @return boolean
      * @author zhouxinlei
      * @since 2026-07-26 10:01:24

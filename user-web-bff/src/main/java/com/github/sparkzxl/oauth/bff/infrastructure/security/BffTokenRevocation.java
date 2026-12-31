@@ -16,8 +16,8 @@ public interface BffTokenRevocation {
     /**
      * 撤销。
      *
-     * @param token         令牌参数
-     * @param tokenTypeHint 令牌类型提示参数
+     * @param token         待撤销的令牌值
+     * @param tokenTypeHint 令牌类型提示，access_token 或 refresh_token
      * @param clientId      客户端ID
      */
     void revoke(String token, String tokenTypeHint, String clientId);

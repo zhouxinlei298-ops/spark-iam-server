@@ -118,8 +118,8 @@ public interface PasskeyCredentialMapper extends BaseMapper<PasskeyCredentialEnt
      * @param id         主键ID
      * @param tenantId   租户ID
      * @param userId     用户ID
-     * @param deviceName 设备名称参数
-     * @param now        now参数
+     * @param deviceName 新的设备名称
+     * @param now        更新时间
      * @return 受影响行数
      */
     @Update("UPDATE sys_passkey_credential SET device_name = #{deviceName}, updated_at = #{now}, "

@@ -39,12 +39,12 @@ public class BffSessionApplicationService {
     /**
      * BffSessionApplicationService构造器。
      *
-     * @param bffSessionStore                BFF会话存储参数
-     * @param bffSessionCookieService        BFF会话Cookie服务参数
-     * @param tokenRevocationSupport         令牌Revocation支持参数
-     * @param observabilityListener          observability监听器参数
-     * @param responseAssembler              响应Assembler参数
-     * @param tenantSwitchApplicationService 租户切换应用服务参数
+     * @param bffSessionStore                BFF 会话存储
+     * @param bffSessionCookieService        BFF 会话 Cookie 读写服务
+     * @param tokenRevocationSupport         令牌撤销支持
+     * @param observabilityListener          可观测性事件监听器，可为空
+     * @param responseAssembler              响应组装器
+     * @param tenantSwitchApplicationService 租户切换服务，用于判断能否切换租户
      * @param invalidationClient             敏感操作作废客户端参数；{@code null} 表示未装配
      */
     public BffSessionApplicationService(BffSessionStore bffSessionStore,
@@ -67,9 +67,9 @@ public class BffSessionApplicationService {
     /**
      * 会话。
      *
-     * @param request  请求参数
-     * @param response 响应参数
-     * @return 处理结果
+     * @param request  当前请求，从中读取认证过滤器写入的会话属性
+     * @param response 当前响应，会话失效时用于清理 Cookie
+     * @return 会话信息；未登录或会话失效时返回 401 并清除会话
      */
     public ResponseEntity<?> session(HttpServletRequest request, HttpServletResponse response) {
         Object identityAttribute = request.getAttribute(SparkWebBffAuthenticationFilter.BFF_AUTHENTICATED_IDENTITY_ATTRIBUTE);

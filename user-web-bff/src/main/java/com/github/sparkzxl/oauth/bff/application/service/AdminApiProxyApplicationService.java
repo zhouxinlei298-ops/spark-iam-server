@@ -28,7 +28,7 @@ public class AdminApiProxyApplicationService {
     /**
      * AdminApiProxyApplicationService构造器。
      *
-     * @param adminApiClient 管理Api客户端参数
+     * @param adminApiClient 管理接口 HTTP 客户端
      */
     public AdminApiProxyApplicationService(BffAdminApiClient adminApiClient) {
         this.adminApiClient = adminApiClient;
@@ -37,9 +37,9 @@ public class AdminApiProxyApplicationService {
     /**
      * 上下文租户。
      *
-     * @param session  会话参数
-     * @param tenantId 租户ID
-     * @return 处理结果
+     * @param session  当前会话
+     * @param tenantId 要查询的租户标识
+     * @return 下游返回的租户信息，状态码与响应头原样透传
      */
     public ResponseEntity<?> contextTenant(BffSession session, String tenantId) {
         String query = "tenantId=" + UriUtils.encodeQueryParam(tenantId, StandardCharsets.UTF_8);
@@ -59,14 +59,14 @@ public class AdminApiProxyApplicationService {
     /**
      * 转发。
      *
-     * @param session     会话参数
-     * @param requestUri  请求URI参数
-     * @param contextPath 上下文Path参数
-     * @param method      method参数
-     * @param query       查询参数
-     * @param headers     请求头参数
-     * @param body        body参数
-     * @return 处理结果
+     * @param session     当前会话，用于附带持有者令牌
+     * @param requestUri  浏览器发起的原始请求路径
+     * @param contextPath 应用上下文路径
+     * @param method      请求方法
+     * @param query       查询串，可为空
+     * @param headers     请求头
+     * @param body        请求体，无请求体时为空
+     * @return 下游响应，状态码与响应头原样透传
      */
     public ResponseEntity<?> forward(BffSession session, String requestUri, String contextPath,
                                      HttpMethod method, String query, HttpHeaders headers, byte[] body) {
@@ -81,12 +81,12 @@ public class AdminApiProxyApplicationService {
     /**
      * 流式转发：请求体不经全量缓冲直传下游，供服务端接片等大请求使用。
      *
-     * @param session       会话参数
-     * @param requestUri    请求URI参数
-     * @param contextPath   上下文Path参数
+     * @param session       当前会话，用于附带持有者令牌
+     * @param requestUri    浏览器发起的原始请求路径
+     * @param contextPath   应用上下文路径
      * @param method        HTTP方法
-     * @param query         查询参数
-     * @param headers       请求头参数
+     * @param query         查询串，可为空
+     * @param headers       请求头
      * @param body          请求体流；由调用方关闭
      * @param contentLength 请求体声明长度
      * @return 下游响应
@@ -104,14 +104,14 @@ public class AdminApiProxyApplicationService {
      * <p>下游由 AS 自服务边界绑定身份租户，BFF 不附加签名租户头；
      * 路径校验 fail-closed：非 {@code /me} 前缀一律拒绝。</p>
      *
-     * @param session     会话参数
-     * @param requestUri  请求URI参数
-     * @param contextPath 上下文Path参数
-     * @param method      method参数
-     * @param query       查询参数
-     * @param headers     请求头参数
-     * @param body        body参数
-     * @return 处理结果
+     * @param session     当前会话，用于附带持有者令牌
+     * @param requestUri  浏览器发起的原始请求路径
+     * @param contextPath 应用上下文路径
+     * @param method      请求方法
+     * @param query       查询串，可为空
+     * @param headers     请求头
+     * @param body        请求体，无请求体时为空
+     * @return 下游响应，状态码与响应头原样透传
      */
     public ResponseEntity<?> forwardSelfService(BffSession session, String requestUri, String contextPath,
                                                 HttpMethod method, String query, HttpHeaders headers, byte[] body) {
@@ -127,8 +127,8 @@ public class AdminApiProxyApplicationService {
      * {@code /admin/personal/**}（自服务已迁 {@code /me}）与未登记前缀一律拒绝，
      * 由控制器翻译为 404（不暴露路由存在性）。</p>
      *
-     * @param requestUri  请求URI参数
-     * @param contextPath 上下文Path参数
+     * @param requestUri  浏览器发起的原始请求路径
+     * @param contextPath 应用上下文路径
      * @return 字符串结果
      */
     public String adminPath(String requestUri, String contextPath) {
@@ -149,8 +149,8 @@ public class AdminApiProxyApplicationService {
     /**
      * 自服务Path（{@code /bff/me/**} → {@code /me/**}）。
      *
-     * @param requestUri  请求URI参数
-     * @param contextPath 上下文Path参数
+     * @param requestUri  浏览器发起的原始请求路径
+     * @param contextPath 应用上下文路径
      * @return 字符串结果
      */
     public String selfServicePath(String requestUri, String contextPath) {

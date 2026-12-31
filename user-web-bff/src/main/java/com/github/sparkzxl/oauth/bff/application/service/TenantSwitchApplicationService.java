@@ -29,10 +29,10 @@ public class TenantSwitchApplicationService {
     /**
      * TenantSwitchApplicationService构造器。
      *
-     * @param bffSessionStore      BFF会话存储参数
-     * @param auditIngressProvider 审计入口提供方参数
+     * @param bffSessionStore      BFF 会话存储
+     * @param auditIngressProvider 租户切换安全审计入口的提供方，可为空
      * @param invalidationClient   敏感操作作废客户端参数；{@code null} 表示未装配
-     * @param responseAssembler    响应Assembler参数
+     * @param responseAssembler    响应组装器
      */
     public TenantSwitchApplicationService(BffSessionStore bffSessionStore,
                                           ObjectProvider<BffTenantSwitchSecurityAuditIngress> auditIngressProvider,
@@ -50,9 +50,9 @@ public class TenantSwitchApplicationService {
     /**
      * 变更租户。
      *
-     * @param session  会话参数
-     * @param tenantId 租户ID
-     * @return 处理结果
+     * @param session  当前会话
+     * @param tenantId 目标租户标识
+     * @return 204 无内容；不允许切换时返回 400，下游不可用时返回 503
      */
     public ResponseEntity<Void> changeTenant(BffSession session, String tenantId) {
         String normalizedTenantId = BffResponseAssembler.normalizeTenantId(tenantId);

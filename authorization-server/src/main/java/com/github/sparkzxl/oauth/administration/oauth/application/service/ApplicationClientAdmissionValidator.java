@@ -40,9 +40,9 @@ public class ApplicationClientAdmissionValidator {
     /**
      * ApplicationClientAdmissionValidator构造器。
      *
-     * @param specification                     specification参数
-     * @param applicationClientSecretRepository 应用客户端密钥Repository参数
-     * @param applicationClientPolicyRepository 应用客户端策略Repository参数
+     * @param specification                     客户端规范，提供准入判定规则
+     * @param applicationClientSecretRepository 应用客户端密钥仓库
+     * @param applicationClientPolicyRepository 应用客户端策略仓库
      */
     public ApplicationClientAdmissionValidator(SparkClientSpecification specification,
                                                ApplicationClientSecretRepository applicationClientSecretRepository,
@@ -55,8 +55,8 @@ public class ApplicationClientAdmissionValidator {
     /**
      * 校验Persisted。
      *
-     * @param application 应用参数
-     * @param client      客户端参数
+     * @param application 应用
+     * @param client      应用下的客户端
      */
     public void validatePersisted(Application application, ApplicationClient client) {
         validatePersisted(application, client,
@@ -66,9 +66,9 @@ public class ApplicationClientAdmissionValidator {
     /**
      * 校验Persisted。
      *
-     * @param application 应用参数
-     * @param client      客户端参数
-     * @param policy      策略参数
+     * @param application 应用
+     * @param client      应用下的客户端
+     * @param policy      客户端的准入策略
      */
     public void validatePersisted(Application application, ApplicationClient client,
                                   ApplicationClientPolicy policy) {
@@ -78,10 +78,10 @@ public class ApplicationClientAdmissionValidator {
     /**
      * 校验。
      *
-     * @param application 应用参数
-     * @param client      客户端参数
-     * @param policy      策略参数
-     * @param verifiers   校验器参数
+     * @param application 应用
+     * @param client      应用下的客户端
+     * @param policy      客户端的准入策略
+     * @param verifiers   可用的客户端校验材料（密钥散列等）
      */
     public void validate(Application application, ApplicationClient client,
                          ApplicationClientPolicy policy, Set<String> verifiers) {

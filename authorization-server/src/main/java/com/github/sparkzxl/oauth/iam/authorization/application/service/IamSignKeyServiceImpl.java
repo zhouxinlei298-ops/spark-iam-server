@@ -50,11 +50,11 @@ public class IamSignKeyServiceImpl implements IamSignKeyService {
     /**
      * IamSignKeyServiceImpl构造器。
      *
-     * @param repository       repository参数
-     * @param properties       properties参数
+     * @param repository       签名密钥仓库
+     * @param properties       托管签名密钥配置
      * @param serverProperties SparkIAM 授权服务器配置
-     * @param publishers       publishers参数
-     * @param runtimeProviders runtime提供方参数
+     * @param publishers       审计事件发布器的提供方，可为空
+     * @param runtimeProviders 运行时材料刷新提供方
      */
     public IamSignKeyServiceImpl(IamSignKeyRepository repository,
                                  ManagedSigningKeyProperties properties,

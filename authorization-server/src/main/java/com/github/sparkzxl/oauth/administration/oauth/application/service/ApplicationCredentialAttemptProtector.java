@@ -52,9 +52,9 @@ public class ApplicationCredentialAttemptProtector implements com.github.sparkzx
     /**
      * ApplicationCredentialAttemptProtector构造器。
      *
-     * @param policyRepository  策略Repository参数
-     * @param redisOps          redisOps参数
-     * @param attemptRepository 尝试Repository参数
+     * @param policyRepository  应用安全策略仓库
+     * @param redisOps          Redis 操作封装，用于维护失败窗口与锁定状态
+     * @param attemptRepository 认证尝试审计端口
      */
     public ApplicationCredentialAttemptProtector(ApplicationSecurityPolicyRepository policyRepository,
                                                  RedisOps redisOps,

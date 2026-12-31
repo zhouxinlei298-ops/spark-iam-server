@@ -70,19 +70,19 @@ public class BffAuthenticationApplicationService {
     /**
      * BffAuthenticationApplicationService构造器。
      *
-     * @param properties                      properties参数
-     * @param bffSessionStore                 BFF会话存储参数
-     * @param bffSessionCookieService         BFF会话Cookie服务参数
-     * @param registrationRepository          注册Repository参数
-     * @param oidcAuthorizationRequestService OIDC授权请求服务参数
-     * @param authorizationUrlBuilder         授权URL构建器参数
+     * @param properties                      BFF 配置属性
+     * @param bffSessionStore                 BFF 会话存储
+     * @param bffSessionCookieService         BFF 会话 Cookie 读写服务
+     * @param registrationRepository          OIDC 客户端注册信息仓库
+     * @param oidcAuthorizationRequestService OIDC 授权请求构建服务
+     * @param authorizationUrlBuilder         授权端点地址构建器
      * @param parClient                       PAR 客户端；{@code null} 表示未装配 PAR 能力
-     * @param oidcCallbackService             OIDC回调服务参数
-     * @param evidenceStore                   evidence存储参数
-     * @param tokenRevocation                 令牌Revocation参数
-     * @param tokenService                    令牌服务参数
-     * @param observabilityListener           observability监听器参数
-     * @param responseAssembler               响应Assembler参数
+     * @param oidcCallbackService             OIDC 回调处理服务
+     * @param evidenceStore                   认证证据存储
+     * @param tokenRevocation                 令牌撤销支持
+     * @param tokenService                    CSRF 令牌服务
+     * @param observabilityListener           可观测性事件监听器
+     * @param responseAssembler               响应组装器
      */
     public BffAuthenticationApplicationService(BffProperties properties,
                                                BffSessionStore bffSessionStore,
@@ -119,9 +119,9 @@ public class BffAuthenticationApplicationService {
      * <p>prompt 只接受白名单取值（{@code login} / {@code consent}），归一化后随受控登录事务透传；
      * 其余取值在此再次 fail-closed，避免绕过控制器入口。</p>
      *
-     * @param returnPath returnPath参数
-     * @param prompt     prompt参数
-     * @return 处理结果
+     * @param returnPath 登录完成后跳转的前端路径，可为空
+     * @param prompt     授权提示，仅接受 login 或 consent
+     * @return 302 重定向到授权端点
      */
     public ResponseEntity<Void> login(String returnPath, String prompt) {
         if (!BffPromptPolicy.supports(prompt)) {
@@ -152,13 +152,13 @@ public class BffAuthenticationApplicationService {
     /**
      * 回调。
      *
-     * @param code             编码参数
-     * @param state            state参数
-     * @param error            错误参数
-     * @param errorDescription 错误描述参数
-     * @param request          请求参数
-     * @param response         响应参数
-     * @return 处理结果
+     * @param code             授权码
+     * @param state            登录事务 state，用于找回登录上下文
+     * @param error            授权服务器返回的错误码，成功时为空
+     * @param errorDescription 错误描述，成功时为空
+     * @param request          当前请求，用于读取一次性恢复令牌
+     * @param response         当前响应，用于写入回调 Cookie
+     * @return 302 重定向回前端；失败时重定向到失败页
      */
     public ResponseEntity<Void> callback(String code, String state, String error, String errorDescription,
                                          HttpServletRequest request, HttpServletResponse response) {

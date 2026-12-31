@@ -28,7 +28,7 @@ public class IamServerApplication {
     /**
      * 启动应用。
      *
-     * @param args args参数
+     * @param args 启动参数，透传给 Spring Boot
      */
     public static void main(String[] args) {
         SpringApplication.run(IamServerApplication.class, args);

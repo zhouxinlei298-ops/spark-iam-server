@@ -39,12 +39,12 @@ public class BffTokenApplicationService {
     /**
      * BffTokenApplicationService构造器。
      *
-     * @param properties             properties参数
-     * @param bffSessionStore        BFF会话存储参数
-     * @param registrationRepository 注册Repository参数
-     * @param tokenClient            令牌客户端参数
-     * @param tokenService           令牌服务参数
-     * @param observabilityListener  observability监听器参数
+     * @param properties             BFF 配置属性，含令牌刷新提前量
+     * @param bffSessionStore        BFF 会话存储
+     * @param registrationRepository OIDC 客户端注册信息仓库
+     * @param tokenClient            令牌端点客户端，用于刷新令牌
+     * @param tokenService           CSRF 令牌服务
+     * @param observabilityListener  可观测性事件监听器，可为空
      */
     public BffTokenApplicationService(BffProperties properties, BffSessionStore bffSessionStore,
                                       OidcClientRegistrationRepository registrationRepository,
@@ -62,8 +62,8 @@ public class BffTokenApplicationService {
     /**
      * 刷新IfNecessary。
      *
-     * @param session 会话参数
-     * @return 处理结果
+     * @param session 当前会话，按访问令牌到期时间判断是否需要刷新
+     * @return 刷新结果：无需刷新时沿用原会话，刷新失败时标记会话作废
      */
     public BffSessionRefreshResult refreshIfNecessary(BffSession session) {
         Instant now = Instant.now();

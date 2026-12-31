@@ -28,7 +28,7 @@ public class BffController {
     /**
      * BffController构造器。
      *
-     * @param bffService BFF服务参数
+     * @param bffService BFF 会话与登录服务
      */
     public BffController(BffService bffService) {
         this.bffService = bffService;
@@ -40,9 +40,9 @@ public class BffController {
      * <p>只接受 {@code prompt=login} 与 {@code prompt=consent}（白名单），其余取值按 400 fail-closed，
      * 两者复用同一条受控登录事务；判据见 {@link BffPromptPolicy}。</p>
      *
-     * @param returnPath returnPath参数
-     * @param prompt     prompt参数
-     * @return 处理结果
+     * @param returnPath 登录完成后跳转的前端路径，可为空
+     * @param prompt     授权提示，仅接受 login 或 consent
+     * @return 302 重定向到授权端点；prompt 不合法时返回 400
      */
     @GetMapping("/login")
     public ResponseEntity<Void> login(@RequestParam(name = "return_path", required = false) String returnPath,
@@ -56,13 +56,13 @@ public class BffController {
     /**
      * 回调。
      *
-     * @param code             编码参数
-     * @param state            state参数
-     * @param error            错误参数
-     * @param errorDescription 错误描述参数
-     * @param request          请求参数
-     * @param response         响应参数
-     * @return 处理结果
+     * @param code             授权码
+     * @param state            登录事务 state，用于找回登录上下文
+     * @param error            授权服务器返回的错误码，成功时为空
+     * @param errorDescription 错误描述，成功时为空
+     * @param request          当前请求
+     * @param response         当前响应，用于写入回调 Cookie
+     * @return 302 重定向回前端；失败时重定向到失败页
      */
     @GetMapping("/callback")
     public ResponseEntity<Void> callback(@RequestParam(name = OAuth2ParameterNames.CODE, required = false) String code,
@@ -78,9 +78,9 @@ public class BffController {
     /**
      * 会话。
      *
-     * @param request  请求参数
-     * @param response 响应参数
-     * @return 处理结果
+     * @param request  当前请求，从中读取会话属性
+     * @param response 当前响应，会话失效时用于清理 Cookie
+     * @return 会话信息；未登录时返回 401
      */
     @GetMapping("/session")
     public ResponseEntity<?> session(HttpServletRequest request, HttpServletResponse response) {
@@ -90,8 +90,8 @@ public class BffController {
     /**
      * 获取上下文租户。
      *
-     * @param request 请求参数
-     * @return 处理结果
+     * @param request 当前请求，从中读取会话属性
+     * @return 当前会话所属的租户信息
      */
     @GetMapping("/context-tenant")
     public ResponseEntity<?> getContextTenant(HttpServletRequest request) {
@@ -101,9 +101,9 @@ public class BffController {
     /**
      * 租户上下文。
      *
-     * @param request        请求参数
-     * @param servletRequest servlet请求参数
-     * @return 处理结果
+     * @param request        目标租户
+     * @param servletRequest 当前请求
+     * @return 204 无内容；不允许切换时返回 400
      */
     @PostMapping("/change-tenant")
     public ResponseEntity<Void> tenantContext(@RequestBody TenantContextDTO request,

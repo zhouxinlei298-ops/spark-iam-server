@@ -15,8 +15,8 @@ public interface BffOidcCallbackService {
     /**
      * 完成。
      *
-     * @param request 请求参数
-     * @return 处理结果
+     * @param request OIDC 登录认证请求
+     * @return 协议完成结果，标明认证是否完成
      */
     OidcProtocolCompletion complete(OidcLoginAuthenticationRequest request);
 }

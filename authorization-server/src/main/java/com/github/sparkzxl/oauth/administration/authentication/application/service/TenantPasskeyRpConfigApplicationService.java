@@ -75,7 +75,7 @@ public class TenantPasskeyRpConfigApplicationService {
     /**
      * 分页查询租户PasskeyRP配置
      *
-     * @param page  分页参数
+     * @param page  分页对象，含页码与每页条数
      * @param query 查询条件
      * @return 配置视图分页
      */

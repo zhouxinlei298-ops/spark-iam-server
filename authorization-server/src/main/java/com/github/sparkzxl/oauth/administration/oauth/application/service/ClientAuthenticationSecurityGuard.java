@@ -42,10 +42,10 @@ public class ClientAuthenticationSecurityGuard {
     /**
      * ClientAuthenticationSecurityGuard构造器。
      *
-     * @param policyRepository  策略Repository参数
-     * @param redisOps          redisOps参数
-     * @param attemptRepository 尝试Repository参数
-     * @param objectMapper      objectMapper参数
+     * @param policyRepository  应用安全策略仓库
+     * @param redisOps          Redis 操作封装，用于读写失败计数
+     * @param attemptRepository 认证尝试审计端口
+     * @param objectMapper      JSON 处理器，用于解析策略内容
      */
     public ClientAuthenticationSecurityGuard(ApplicationSecurityPolicyRepository policyRepository,
                                              RedisOps redisOps,
@@ -62,8 +62,8 @@ public class ClientAuthenticationSecurityGuard {
      *
      * @param tenantId 租户ID
      * @param appId    应用ID
-     * @param clientIp 客户端Ip参数
-     * @return 处理结果
+     * @param clientIp 客户端来源 IP
+     * @return 放行或拒绝的判定结果，拒绝时携带命中的策略
      */
     public ClientAuthDecision allows(String tenantId, String appId, String clientIp) {
         ApplicationSecurityPolicy policy = policy(tenantId, appId);
