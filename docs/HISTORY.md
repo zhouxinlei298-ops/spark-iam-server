@@ -4,7 +4,7 @@
 
 SparkIAM 为开发者 zhouxinlei 的个人项目：面向多租户场景的 OAuth 2.0/2.1 授权服务器与
 OIDC Provider（统一认证、SSO、MFA、身份联邦与协议运行时）。本项目由个人主导开发与演进，
-采用 Apache License 2.0 对外许可；任何组织或个人的使用部署与授权安排另行约定，
+采用 GNU General Public License v2（GPL-2.0）对外许可；任何组织或个人的使用部署与授权安排另行约定，
 详见各部署仓库的 NOTICE.md。
 
 ## 时间线
