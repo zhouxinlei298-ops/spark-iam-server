@@ -13,7 +13,7 @@
 ## 项目定位与技术基线
 
 这是一个以 **OAuth 2.0/2.1 授权服务器与 OpenID Connect Provider** 为核心、遵循
-**领域驱动设计 (DDD)** 架构的 **多模块 Maven 项目**。语言与编译基线为 Java 8，Spring Boot 2.7.9，
+**领域驱动设计 (DDD)** 架构的 **多模块 Maven 项目**。语言与编译基线为 Java 8，Spring Boot 2.7.18，
 当前运行数据库为 MySQL；后续实现必须同时考虑 PostgreSQL 兼容性，新增和修改的数据库能力按下述双数据库约束维护，不能以当前部署为 MySQL 为由引入未经隔离的专有语法。KingbaseES 不自动等同于 PostgreSQL，需单独验证其兼容性。
 完整技术栈见[工程与运行基线](docs/knowledge-base/01-engineering-baseline.md#技术栈)。
 
@@ -131,10 +131,11 @@ user.home**（`-Duser.home=/private/tmp/spark-iam-home`，先创建目录）：�
 
 | 模块 | 用途 |
 |--------|---------|
-| `authorization-server` | 统一业务模块（决策依据 ADR-0007，见细节索引 adr/）：承载 OAuth 2.0/2.1 授权服务器与 OIDC Provider、认证交互、SSO、MFA、身份联邦运行时，以及用户/组织/权限/应用/身份源/平台管理面；同时包含进程级装配与启动类 `com.github.sparkzxl.oauth.bootstrap.IamServerApplication`。包名 `com.github.sparkzxl.oauth`，可执行 Jar 的 `finalName`/服务名为 `spark-iam-server` |
+| `authorization-server` | 统一业务模块（决策依据 ADR-0007「统一授权服务器模块」）：承载 OAuth 2.0/2.1 授权服务器与 OIDC Provider、认证交互、SSO、MFA、身份联邦运行时，以及用户/组织/权限/应用/身份源/平台管理面；同时包含进程级装配与启动类 `com.github.sparkzxl.oauth.bootstrap.IamServerApplication`。包名 `com.github.sparkzxl.oauth`，可执行 Jar 的 `finalName`/服务名为 `spark-iam-server` |
 | `user-web-bff` | 独立 Maven 模块，承载面向 `spark-user-web` 的 BFF 运行时（`__Host-apollo-bff` Cookie/Session、OIDC Client Flow、Bearer 转发），不依赖授权服务器/SSO 内部类型 |
 | `security-crypto` | 运行期用途化 AES/HMAC 基础设施技术库及独立本机 cleanup 命令；业务只依赖 api purpose 服务，不向业务暴露 SecretKey，不随应用启动连接清理数据库 |
 | `shared-kernel` | 跨模块稳定值对象与常量（`TenantId`/`SubjectId`/`ApplicationId` 及 SMS/MFA/OAuth 常量、`LoginStatus`、`SmsPlatformEnum`、`PhoneNumberUtil` 等）；禁止 Spring Bean、数据库 Entity 或工具类 |
+| `data-protection-adapter` | 统一数据保护服务（`spark-data-protection`）的适配模块，包根 `com.github.sparkzxl.oauth.protection`，按 DDD 分层（`application` / `domain` / `infrastructure`）承载受保护字段的加密值存储、投影读取、解密揭示审计与批量保护任务执行；模块边界与验收以数据保护适配专项（029）为准 |
 | `integrations` | User Center SDK 聚合模块：`administration-api` 是 Administration **对外进程**公开的协议无关契约（`*AdministrationOperations`/`*Operations` 及其 Command/Query/Result、`PageResult`），不依赖 Spring MVC、Dubbo 或持久化；`administration-client-dubbo`、`administration-client-http` 适配该契约；`administration-spring-boot-starter` 提供 Spring Boot 自动配置。**模块内部**跨领域契约（Facade/Query/Snapshot、`AppTypeEnum` 等）位于 `authorization-server` 的 `administration/shared/contract/`，二者不得混放。已删除的 `oauth-client`、`user-dubbo-client` 不得复活或新增兼容依赖 |
 | `code-generator` | MyBatis Plus 代码生成器，用于生成实体、Mapper 和 Service 层 |
 
