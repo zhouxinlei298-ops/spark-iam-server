@@ -55,14 +55,14 @@ public class OssSnapshotRuntimeTest {
         target.put("readEnabled", true);
         target.put("writeEnabled", true);
         target.put("secretRef", "env:TEST");
-        target.put("authorizedServices", Arrays.asList("apollo-user-center"));
+        target.put("authorizedServices", Arrays.asList("spark-iam-server"));
         target.put("fileFormat", Arrays.asList("pdf", "png"));
         return target;
     }
 
     private static Map<String, Object> binding(String scope, String id, boolean enabled) {
         Map<String, Object> binding = new LinkedHashMap<>();
-        binding.put("serviceCode", "apollo-user-center");
+        binding.put("serviceCode", "spark-iam-server");
         binding.put("scopeType", scope.equals("PLATFORM") ? "PLATFORM" : "TENANT");
         binding.put("scopeId", scope);
         binding.put("purpose", "BUSINESS_ATTACHMENT");
@@ -75,7 +75,7 @@ public class OssSnapshotRuntimeTest {
     private static Map<String, Object> payload(long version) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("schemaVersion", 2);
-        payload.put("serviceCode", "apollo-user-center");
+        payload.put("serviceCode", "spark-iam-server");
         payload.put("tenantScope", "ALL");
         payload.put("tenantIds", Collections.emptyList());
         payload.put("publicationVersion", version);
@@ -239,11 +239,11 @@ public class OssSnapshotRuntimeTest {
         OssRuntimeSnapshot snapshot = codec.decode(codec.encode(source), "local", NOW);
         assertEquals(
                 "client-a",
-                snapshot.boundTarget("apollo-user-center", "tenant-b", "BUSINESS_ATTACHMENT")
+                snapshot.boundTarget("spark-iam-server", "tenant-b", "BUSINESS_ATTACHMENT")
                         .getClientId());
-        reject(() -> snapshot.boundTarget("apollo-user-center", "tenant-a", "BUSINESS_ATTACHMENT"));
+        reject(() -> snapshot.boundTarget("spark-iam-server", "tenant-a", "BUSINESS_ATTACHMENT"));
         reject(() -> snapshot.boundTarget("apollo-file", "tenant-b", "BUSINESS_ATTACHMENT"));
-        reject(() -> snapshot.boundTarget("apollo-user-center", "tenant-b", "AUDIT_ARCHIVE"));
+        reject(() -> snapshot.boundTarget("spark-iam-server", "tenant-b", "AUDIT_ARCHIVE"));
         source.clear();
         assertEquals("client-a", snapshot.target("client-a").getClientId());
         try {
@@ -264,7 +264,7 @@ public class OssSnapshotRuntimeTest {
                 new OssPublishedRuntime(
                         factory,
                         new EnvironmentOssSecretResolver(name -> "test-value"),
-                        "apollo-user-center",
+                        "spark-iam-server",
                         "local",
                         clock);
         reject(() -> factory.open("client-a"));
@@ -310,7 +310,7 @@ public class OssSnapshotRuntimeTest {
                 new OssPublishedRuntime(
                         factory,
                         new EnvironmentOssSecretResolver(name -> "test-value"),
-                        "apollo-user-center",
+                        "spark-iam-server",
                         "local",
                         Clock.fixed(NOW, ZoneOffset.UTC));
         runtime.accept(codec.encode(payload(2)));
@@ -347,7 +347,7 @@ public class OssSnapshotRuntimeTest {
                 new OssPublishedRuntime(
                         factory,
                         new EnvironmentOssSecretResolver(name -> "test-value"),
-                        "apollo-user-center",
+                        "spark-iam-server",
                         "local",
                         Clock.fixed(NOW, ZoneOffset.UTC));
         Map<String, Object> source = payload(1);
@@ -387,7 +387,7 @@ public class OssSnapshotRuntimeTest {
                 new OssPublishedRuntime(
                         factory,
                         new EnvironmentOssSecretResolver(name -> "test-value"),
-                        "apollo-user-center",
+                        "spark-iam-server",
                         "local",
                         Clock.fixed(NOW, ZoneOffset.UTC));
         Map<String, Object> source = payload(1);

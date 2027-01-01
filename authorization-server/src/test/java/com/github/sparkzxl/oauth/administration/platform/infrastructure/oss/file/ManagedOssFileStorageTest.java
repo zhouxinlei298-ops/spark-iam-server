@@ -100,7 +100,7 @@ class ManagedOssFileStorageTest {
             new OssPublishedRuntime(
                     factory,
                     ref -> new OssCredentials("test-access", "test-secret"),
-                    "apollo-user-center",
+                    "spark-iam-server",
                     "test",
                     Clock.systemUTC());
 
@@ -725,10 +725,10 @@ class ManagedOssFileStorageTest {
         if (uploadTransfer != null) {
             target.put("uploadTransfer", uploadTransfer);
         }
-        target.put("authorizedServices", Collections.singletonList("apollo-user-center"));
+        target.put("authorizedServices", Collections.singletonList("spark-iam-server"));
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("schemaVersion", 2);
-        root.put("serviceCode", "apollo-user-center");
+        root.put("serviceCode", "spark-iam-server");
         root.put("tenantScope", scope);
         root.put("tenantIds", tenants);
         root.put("publicationVersion", version);
