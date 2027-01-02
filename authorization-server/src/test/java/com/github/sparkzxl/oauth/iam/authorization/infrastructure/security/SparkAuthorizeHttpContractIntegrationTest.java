@@ -4,7 +4,7 @@ import com.github.sparkzxl.iam.core.context.OauthContext;
 import com.github.sparkzxl.iam.core.context.OauthContextHolder;
 import com.github.sparkzxl.iam.core.context.OauthContextManager;
 import com.github.sparkzxl.iam.core.context.OauthContextResolver;
-import com.github.sparkzxl.iam.core.exception.IamFailureClassifier;
+import com.github.sparkzxl.iam.core.exception.IamFailureClassifiers;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2Grant;
 import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
@@ -12,6 +12,7 @@ import com.github.sparkzxl.iam.server.client.RegisteredClientRepository;
 import com.github.sparkzxl.iam.server.policy.ProtocolPolicyChain;
 import com.github.sparkzxl.iam.server.policy.ProtocolPolicyDecision;
 import com.github.sparkzxl.iam.server.routing.AuthorizationEndpointRoute;
+import com.github.sparkzxl.iam.server.routing.AuthorizationEndpointRouteBuilder;
 import com.github.sparkzxl.iam.server.token.InMemoryAuthorizationService;
 import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureRenderer;
 import com.github.sparkzxl.iam.spring.web.failure.ProtocolEndpointFailureContextResolver;
@@ -148,7 +149,7 @@ class SparkAuthorizeHttpContractIntegrationTest {
     private static OAuth2ContextAttributeFilter boundaryFilter(
             OauthContextResolver<HttpServletRequest> resolver) {
         return new OAuth2ContextAttributeFilter(new OauthContextManager(new SparkOauthContextBinder()), resolver,
-                new IamProtocolFailureRenderer(IamFailureClassifier.standard(), IamResponsePolicies.standard(), null),
+                new IamProtocolFailureRenderer(IamFailureClassifiers.standard(), IamResponsePolicies.standard(), null),
                 new ProtocolEndpointFailureContextResolver(AuthorizationServerEndpointSettings.defaults()));
     }
 
@@ -167,7 +168,7 @@ class SparkAuthorizeHttpContractIntegrationTest {
         RegisteredClientRepository repository = new SparkRegisteredClientRepository(snapshotQuery,
                 new RegisteredClientSnapshotAssembler(new SparkClientSpecification(),
                         new SparkTokenPolicyAdapter(), new ClientTenantAdapter()), policyService);
-        AuthorizationEndpointRoute route = AuthorizationEndpointRoute.builder()
+        AuthorizationEndpointRoute route = new AuthorizationEndpointRouteBuilder()
                 .clientRepository(repository)
                 .authorizationService(new InMemoryAuthorizationService())
                 .build();

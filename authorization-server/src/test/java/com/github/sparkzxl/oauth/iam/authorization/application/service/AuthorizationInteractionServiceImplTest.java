@@ -33,6 +33,7 @@ import com.github.sparkzxl.iam.server.interaction.AuthorizationInteractionOutcom
 import com.github.sparkzxl.iam.server.interaction.AuthorizationInteractionRequest;
 import com.github.sparkzxl.iam.server.interaction.AuthorizationInteractionResume;
 import com.github.sparkzxl.iam.server.routing.AuthorizationEndpointRoute;
+import com.github.sparkzxl.iam.server.routing.AuthorizationEndpointRouteBuilder;
 import com.github.sparkzxl.iam.server.token.InMemoryAuthorizationService;
 import com.github.sparkzxl.iam.server.user.UserIdentityNotFoundException;
 import com.github.sparkzxl.iam.spring.web.server.interaction.AuthorizationEndpointRenderers;
@@ -121,7 +122,7 @@ class AuthorizationInteractionServiceImplTest {
     @BeforeEach
     void setUp() {
         RequestLocalContextHolder.remove();
-        AuthorizationEndpointRoute route = AuthorizationEndpointRoute.builder()
+        AuthorizationEndpointRoute route = new AuthorizationEndpointRouteBuilder()
                 .clientRepository(registeredClientRepository)
                 .authorizationService(new InMemoryAuthorizationService())
                 .build();
@@ -326,7 +327,7 @@ class AuthorizationInteractionServiceImplTest {
      */
     private void rebuildServiceWithVerificationPolicy(
             com.github.sparkzxl.oauth.administration.shared.contract.application.ApplicationVerificationPolicyQuery query) {
-        AuthorizationEndpointRoute route = AuthorizationEndpointRoute.builder()
+        AuthorizationEndpointRoute route = new AuthorizationEndpointRouteBuilder()
                 .clientRepository(registeredClientRepository)
                 .authorizationService(new InMemoryAuthorizationService())
                 .build();
@@ -645,7 +646,7 @@ class AuthorizationInteractionServiceImplTest {
         Map<String, Object> challenge = new LinkedHashMap<>();
         challenge.put("method", "TOTP");
         challenge.put("allowedMethods", Collections.singletonList("TOTP"));
-        AuthorizationEndpointRoute route = AuthorizationEndpointRoute.builder()
+        AuthorizationEndpointRoute route = new AuthorizationEndpointRouteBuilder()
                 .clientRepository(registeredClientRepository)
                 .authorizationService(new InMemoryAuthorizationService())
                 .interactionOrchestrator(new SuspendingInteractionOrchestrator(challenge, identity))
@@ -672,7 +673,7 @@ class AuthorizationInteractionServiceImplTest {
         Map<String, Object> challenge = new LinkedHashMap<>();
         challenge.put("method", "SMS_OTP");
         challenge.put("allowedMethods", Collections.singletonList("SMS_OTP"));
-        AuthorizationEndpointRoute route = AuthorizationEndpointRoute.builder()
+        AuthorizationEndpointRoute route = new AuthorizationEndpointRouteBuilder()
                 .clientRepository(registeredClientRepository)
                 .authorizationService(new InMemoryAuthorizationService())
                 .interactionOrchestrator(new RechallengeInteractionOrchestrator(challenge, identity))
@@ -762,7 +763,7 @@ class AuthorizationInteractionServiceImplTest {
      * @param registry 附加验证方法注册表
      */
     private void rebuildServiceWith(VerificationMethodRegistry registry) {
-        AuthorizationEndpointRoute route = AuthorizationEndpointRoute.builder()
+        AuthorizationEndpointRoute route = new AuthorizationEndpointRouteBuilder()
                 .clientRepository(registeredClientRepository)
                 .authorizationService(new InMemoryAuthorizationService())
                 .build();
@@ -791,7 +792,7 @@ class AuthorizationInteractionServiceImplTest {
      * @param registry 认证方法注册表
      */
     private void rebuildServiceWith(AuthenticationMethodRegistry registry) {
-        AuthorizationEndpointRoute route = AuthorizationEndpointRoute.builder()
+        AuthorizationEndpointRoute route = new AuthorizationEndpointRouteBuilder()
                 .clientRepository(registeredClientRepository)
                 .authorizationService(new InMemoryAuthorizationService())
                 .build();

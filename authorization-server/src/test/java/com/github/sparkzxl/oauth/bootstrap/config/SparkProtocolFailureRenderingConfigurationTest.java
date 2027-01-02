@@ -1,6 +1,6 @@
 package com.github.sparkzxl.oauth.bootstrap.config;
 
-import com.github.sparkzxl.iam.core.exception.IamFailureClassifier;
+import com.github.sparkzxl.iam.core.exception.IamFailureClassifiers;
 import com.github.sparkzxl.iam.core.exception.IamException;
 import com.github.sparkzxl.iam.core.response.IamResponse;
 import com.github.sparkzxl.iam.core.response.contract.IamErrorStatusPolicy;
@@ -57,7 +57,7 @@ class SparkProtocolFailureRenderingConfigurationTest {
         IamResponsePolicies policies = new SparkProtocolFailureRenderingConfiguration()
                 .sparkoIamResponsePolicies(catalog);
         IamProtocolFailureRenderer renderer = new IamProtocolFailureRenderer(
-                IamFailureClassifier.standard(), policies, IamFailureEventPublisher.noOp());
+                IamFailureClassifiers.standard(), policies, IamFailureEventPublisher.noOp());
 
         IamResponse response = renderer.render(PasskeyAssertionException.credentialNotActive(null),
                 new IamWebFailureContext("correlation-1", "interaction", "POST", "/oauth/interactions/resume",
@@ -94,7 +94,7 @@ class SparkProtocolFailureRenderingConfigurationTest {
         IamResponsePolicies policies = new SparkProtocolFailureRenderingConfiguration()
                 .sparkoIamResponsePolicies(catalog);
         IamProtocolFailureRenderer renderer = new IamProtocolFailureRenderer(
-                IamFailureClassifier.standard(), policies, IamFailureEventPublisher.noOp());
+                IamFailureClassifiers.standard(), policies, IamFailureEventPublisher.noOp());
         IamWebFailureContext context = new IamWebFailureContext(
                 "correlation-2", "token#issue", "POST", "/oauth/token",
                 IamWebResponseContract.OAUTH2_PROTOCOL, null, Locale.forLanguageTag("en-US"));
@@ -115,7 +115,7 @@ class SparkProtocolFailureRenderingConfigurationTest {
         IamResponsePolicies policies = new SparkProtocolFailureRenderingConfiguration()
                 .sparkoIamResponsePolicies(catalog);
         IamProtocolFailureRenderer renderer = new IamProtocolFailureRenderer(
-                IamFailureClassifier.standard(), policies, IamFailureEventPublisher.noOp());
+                IamFailureClassifiers.standard(), policies, IamFailureEventPublisher.noOp());
 
         IamResponse response = renderer.render(
                 new IamException(OAuth2ErrorCodes.ACCOUNT_DISABLED, "account disabled"),
@@ -137,7 +137,7 @@ class SparkProtocolFailureRenderingConfigurationTest {
         IamResponsePolicies policies = new SparkProtocolFailureRenderingConfiguration()
                 .sparkoIamResponsePolicies(catalog);
         IamProtocolFailureRenderer renderer = new IamProtocolFailureRenderer(
-                IamFailureClassifier.standard(), policies, IamFailureEventPublisher.noOp());
+                IamFailureClassifiers.standard(), policies, IamFailureEventPublisher.noOp());
 
         IamResponse response = renderer.render(
                 new IamException(OAuth2ErrorCodes.ACCOUNT_LOCKED, "account temporarily locked"),

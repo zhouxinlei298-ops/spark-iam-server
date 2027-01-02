@@ -1,6 +1,6 @@
 package com.github.sparkzxl.oauth.bootstrap.config;
 
-import com.github.sparkzxl.iam.core.exception.IamFailureClassifier;
+import com.github.sparkzxl.iam.core.exception.IamFailureClassifiers;
 import com.github.sparkzxl.iam.core.response.contract.IamResponsePolicies;
 import com.github.sparkzxl.iam.core.util.JsonUtils;
 import com.github.sparkzxl.iam.spring.web.failure.IamProtocolFailureBoundary;
@@ -99,7 +99,7 @@ class OAuthMiddlewareFailureContractTest {
 
     private static IamProtocolFailureBoundaryFilter filter() {
         IamProtocolFailureRenderer renderer = new IamProtocolFailureRenderer(
-                IamFailureClassifier.standard(), IamResponsePolicies.standard(), null);
+                IamFailureClassifiers.standard(), IamResponsePolicies.standard(), null);
         ProtocolEndpointFailureContextResolver resolver =
                 new ProtocolEndpointFailureContextResolver(
                         AuthorizationServerEndpointSettings.defaults());
