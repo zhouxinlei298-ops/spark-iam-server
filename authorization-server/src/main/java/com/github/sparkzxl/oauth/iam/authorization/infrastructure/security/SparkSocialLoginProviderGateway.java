@@ -1,6 +1,5 @@
 package com.github.sparkzxl.oauth.iam.authorization.infrastructure.security;
 
-import com.github.sparkzxl.iam.core.util.StringUtils;
 import com.github.sparkzxl.iam.oauth2.client.authorization.OAuth2CallbackRequest;
 import com.github.sparkzxl.iam.oauth2.client.token.OAuth2TokenResponse;
 import com.github.sparkzxl.iam.social.adapter.SocialLoginAdapterResult;
@@ -16,6 +15,7 @@ import com.github.sparkzxl.iam.social.profile.SocialProfileConverter;
 import com.github.sparkzxl.iam.social.profile.SocialUserProfile;
 import com.github.sparkzxl.iam.social.provider.SocialLoginProvider;
 import java.util.List;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 

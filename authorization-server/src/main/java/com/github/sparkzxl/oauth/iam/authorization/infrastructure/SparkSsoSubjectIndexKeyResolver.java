@@ -2,13 +2,13 @@ package com.github.sparkzxl.oauth.iam.authorization.infrastructure;
 
 import com.github.sparkzxl.iam.core.exception.IamInvalidArgumentException;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
-import com.github.sparkzxl.iam.core.util.StringUtils;
 import com.github.sparkzxl.iam.sso.SubjectIndexKey;
 import com.github.sparkzxl.iam.sso.SubjectIndexKeyResolver;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import com.github.sparkzxl.oauth.administration.shared.contract.identity.TenantSubjectIndexKeyFactory;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 /**

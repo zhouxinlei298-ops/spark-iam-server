@@ -179,6 +179,11 @@ public class BffRuntimeConfiguration {
      * <p>复用与令牌撤销相同的受限出站 RestTemplate（连接/读取超时受控）；客户端认证方式由注册配置
      * 决定，本项目第一版固定 {@code client_secret_post}。</p>
      *
+     * <p>依赖性质说明：本 bean 暴露的是框架 A 类端口 {@link OAuth2ParClient}；实例化的
+     * {@link RestTemplateOAuth2ParClient} 属框架 B 类实现。宿主使用自有受限出站 RestTemplate，
+     * 与框架默认装配的传输入口不同，故保留直接实例化；如需改用框架工厂入口
+     * （{@code OAuth2ClientInfrastructureFactory.restTemplateParClient}），必须先回归 PAR 响应转换行为。</p>
+     *
      * @return PAR 客户端
      */
     @Bean

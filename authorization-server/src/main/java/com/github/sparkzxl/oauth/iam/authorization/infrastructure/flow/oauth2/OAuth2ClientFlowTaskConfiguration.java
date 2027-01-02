@@ -22,6 +22,12 @@ import org.springframework.context.annotation.Configuration;
 /**
  * O认证2客户端流程任务配置。
  *
+ * <p>依赖性质说明：本配置注册的是框架 A 类扩展点 {@link FlowTask}；装配时实例化的
+ * {@code com.github.sparkzxl.iam.flow.builtin.LocalIdentityRequiredTask} 与
+ * {@code com.github.sparkzxl.iam.oauth2.client.flow.builtin.*} 属框架 B 类内置任务实现
+ * （1.x 内保持源码兼容，不承诺行为细节）。框架当前不提供这些内置任务的默认 bean 装配，
+ * 宿主需显式注册，因此保留对实现类的直接依赖；宿主自定义任务应实现 {@link FlowTask} 端口。</p>
+ *
  * @author zhouxinlei
  * @since 2026-10-08
  */

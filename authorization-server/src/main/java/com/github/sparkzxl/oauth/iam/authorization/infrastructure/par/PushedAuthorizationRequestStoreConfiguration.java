@@ -25,6 +25,10 @@ import org.springframework.context.annotation.Configuration;
  * <p>回滚：把 {@code par.enabled} 置为 false 即可让端点与 Discovery 字段一起消失。回滚前必须确认没有
  * 客户端仍在把用户跳转到已签发的 {@code request_uri}，否则这些用户需要重新发起登录。</p>
  *
+ * <p>依赖性质说明：本配置注册的是框架 A 类端口 {@link PushedAuthorizationRequestStore}；
+ * 装配时实例化的 {@link RedisPushedAuthorizationRequestStore} 属框架 B 类实现（1.x 内保持源码兼容）。
+ * 框架未提供该端口的 Redis bean，且宿主必须绑定部署级 key 前缀，故此处直接实例化实现类。</p>
+ *
  * @author zhouxinlei
  * @version 1.0
  * @since 2026-10-16

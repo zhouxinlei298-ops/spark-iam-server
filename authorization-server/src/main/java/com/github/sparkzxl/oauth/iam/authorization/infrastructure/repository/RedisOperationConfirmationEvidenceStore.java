@@ -17,6 +17,12 @@ import org.springframework.data.redis.core.StringRedisTemplate;
  * {@link com.github.sparkzxl.iam.redis.operation.RedisOperationConfirmationEvidenceStore} 提供；
  * 宿主只负责绑定部署级 key 前缀以保持既有 Redis 布局兼容。</p>
  *
+ * <p>依赖性质说明：本类实现的是框架 A 类端口 {@link OperationConfirmationEvidenceStore}；
+ * 内部委托的 {@code com.github.sparkzxl.iam.redis.operation.RedisOperationConfirmationEvidenceStore}
+ * 属框架 B 类实现（1.x 内保持源码兼容，不承诺行为细节）。因框架未提供该端口的可注入 bean，
+ * 且宿主必须绑定部署级 key 前缀，故此处直接实例化实现类；宿主类与框架实现类同名，
+ * import 会与自身类名冲突，因此使用全限定名。</p>
+ *
  * @author zhouxinlei
  * @since 2026-10-05
  */
