@@ -8,8 +8,9 @@ import com.github.sparkzxl.iam.bff.BffCsrfTokenService;
 import com.github.sparkzxl.iam.core.observability.IamObservabilityEventListener;
 import com.github.sparkzxl.iam.oauth2.client.authorization.OAuth2AuthorizationUrlBuilder;
 import com.github.sparkzxl.iam.oauth2.client.evidence.ExternalLoginEvidenceStore;
+import com.github.sparkzxl.iam.oauth2.client.extension.OAuth2ConverterFactory;
 import com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParClient;
-import com.github.sparkzxl.iam.oauth2.client.par.RestTemplateOAuth2ParClient;
+import com.github.sparkzxl.iam.oauth2.client.support.OAuth2ClientInfrastructureFactory;
 import com.github.sparkzxl.iam.oauth2.client.registration.OAuth2ClientRegistrationRepository;
 import com.github.sparkzxl.iam.oauth2.client.token.OAuth2TokenClient;
 import com.github.sparkzxl.iam.oidc.client.OidcAuthorizationRequestService;
@@ -179,17 +180,19 @@ public class BffRuntimeConfiguration {
      * <p>复用与令牌撤销相同的受限出站 RestTemplate（连接/读取超时受控）；客户端认证方式由注册配置
      * 决定，本项目第一版固定 {@code client_secret_post}。</p>
      *
-     * <p>依赖性质说明：本 bean 暴露的是框架 A 类端口 {@link OAuth2ParClient}；实例化的
-     * {@link RestTemplateOAuth2ParClient} 属框架 B 类实现。宿主使用自有受限出站 RestTemplate，
-     * 与框架默认装配的传输入口不同，故保留直接实例化；如需改用框架工厂入口
-     * （{@code OAuth2ClientInfrastructureFactory.restTemplateParClient}），必须先回归 PAR 响应转换行为。</p>
+     * <p>依赖性质说明：本 bean 暴露的是框架 A 类端口 {@link OAuth2ParClient}，经框架工厂入口
+     * {@link OAuth2ClientInfrastructureFactory} 创建，不再直接实例化 B 类实现。宿主使用自有受限出站
+     * RestTemplate，与框架默认装配的传输入口不同，因此仍由宿主显式注册；宿主无
+     * {@code IamConverterContribution} 贡献，注入的 {@link OAuth2ConverterFactory} 与
+     * {@code OAuth2ConverterFactory.standard()} 等价，PAR 请求与响应转换行为不变。</p>
      *
+     * @param converterFactory OAuth2 客户端 Converter 聚合
      * @return PAR 客户端
      */
     @Bean
     @ConditionalOnMissingBean(OAuth2ParClient.class)
-    public OAuth2ParClient bffParClient() {
-        return new RestTemplateOAuth2ParClient(boundedOutboundRestTemplate());
+    public OAuth2ParClient bffParClient(OAuth2ConverterFactory converterFactory) {
+        return OAuth2ClientInfrastructureFactory.restTemplateParClient(boundedOutboundRestTemplate(), converterFactory);
     }
 
     /**

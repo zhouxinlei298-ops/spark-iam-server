@@ -2,11 +2,12 @@ package com.github.sparkzxl.oauth.iam.authorization.application.service;
 
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ErrorCodes;
 import com.github.sparkzxl.iam.core.oauth2.OAuth2ParameterNames;
-import com.github.sparkzxl.iam.core.util.UrlUtils;
 import com.github.sparkzxl.iam.spring.web.server.interaction.recovery.AuthorizationInteractionRecoveryService;
 import com.github.sparkzxl.iam.spring.web.server.interaction.recovery.InteractionRecoveryReissue;
 import com.github.sparkzxl.iam.spring.web.server.interaction.recovery.InteractionRecoveryRecord;
 import com.github.sparkzxl.iam.spring.web.server.interaction.recovery.InteractionRecoveryTokens;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -118,7 +119,42 @@ public class AuthorizationInteractionRecoveryApplicationService {
         }
         parameters.put(AuthorizationInteractionRecoveryService.PARAMETER_RECOVERY_TOKEN,
                 reissue.recoveryToken());
-        return UrlUtils.buildQueryParam(reissue.redirectUri().toString(), parameters);
+        return buildQueryParam(reissue.redirectUri().toString(), parameters);
+    }
+
+    /**
+     * 在基础地址上追加查询参数。
+     *
+     * <p>与原框架工具实现保持完全一致的语义：参数为空时原样返回；基础地址已含 {@code ?} 时用
+     * {@code &} 续接；键与值均做 UTF-8 URL 编码，空值按空串处理。</p>
+     *
+     * @param base       基础地址
+     * @param parameters 查询参数
+     * @return 追加参数后的地址
+     */
+    private static String buildQueryParam(String base, Map<String, String> parameters) {
+        if (parameters == null || parameters.isEmpty()) {
+            return base;
+        }
+        StringBuilder builder = new StringBuilder(base);
+        builder.append(base.contains("?") ? "&" : "?");
+        boolean first = true;
+        for (Map.Entry<String, String> entry : parameters.entrySet()) {
+            if (!first) {
+                builder.append("&");
+            }
+            builder.append(urlEncode(entry.getKey())).append("=").append(urlEncode(entry.getValue()));
+            first = false;
+        }
+        return builder.toString();
+    }
+
+    private static String urlEncode(String value) {
+        try {
+            return URLEncoder.encode(value == null ? "" : value, "UTF-8");
+        } catch (UnsupportedEncodingException ex) {
+            throw new IllegalStateException("UTF-8 is not available", ex);
+        }
     }
 
     /**
