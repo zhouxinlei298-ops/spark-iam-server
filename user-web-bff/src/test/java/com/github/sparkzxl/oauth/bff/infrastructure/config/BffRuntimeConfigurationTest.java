@@ -35,6 +35,7 @@ import com.github.sparkzxl.oauth.bff.infrastructure.security.RestTemplateBffToke
 import com.github.sparkzxl.oauth.sharedkernel.oauth.OauthConstant;
 import com.github.sparkzxl.oauth.sharedkernel.storage.StorageMode;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -92,18 +93,22 @@ class BffRuntimeConfigurationTest {
     /**
      * PAR 客户端必须经框架工厂入口创建，不得回退为直接实例化 B 类实现。
      *
-     * <p>断言三点：bean 方法签名要求注入 {@link OAuth2ConverterFactory}（回退为无参方法会编译失败）；
-     * 产出的客户端使用注入 factory 的 PAR 请求/响应 converter；宿主自有受限出站 RestTemplate 仍被使用。</p>
+     * <p>断言四点：bean 方法签名要求注入 {@code ObjectProvider<OAuth2ConverterFactory>}（回退为无参方法会编译失败）；
+     * 容器提供 factory 时使用注入 factory 的 PAR 请求/响应 converter；宿主自有受限出站 RestTemplate 仍被使用；
+     * 仅启用 BFF 未启用 OAuth2 自动配置时回退 {@link OAuth2ConverterFactory#standard()} 正常装配。</p>
      *
      * @throws Exception 反射读取内部字段失败时抛出
      */
     @Test
+    @SuppressWarnings("unchecked")
     void createsParClientThroughFrameworkFactory() throws Exception {
-        Method factoryMethod = BffRuntimeConfiguration.class.getMethod("bffParClient", OAuth2ConverterFactory.class);
+        Method factoryMethod = BffRuntimeConfiguration.class.getMethod("bffParClient", ObjectProvider.class);
         assertNotNull(factoryMethod);
 
         OAuth2ConverterFactory converterFactory = OAuth2ConverterFactory.standard();
-        OAuth2ParClient parClient = configuration.bffParClient(converterFactory);
+        ObjectProvider<OAuth2ConverterFactory> presentProvider = Mockito.mock(ObjectProvider.class);
+        Mockito.when(presentProvider.getIfAvailable(Mockito.any())).thenReturn(converterFactory);
+        OAuth2ParClient parClient = configuration.bffParClient(presentProvider);
         assertNotNull(parClient);
 
         Field requestConverterField = parClient.getClass().getDeclaredField("requestEntityConverter");
@@ -118,6 +123,16 @@ class BffRuntimeConfigurationTest {
         assertEquals(converterFactory.parResponseConverter().getClass(),
                 responseConverterField.get(parClient).getClass());
         assertNotNull(restOperationsField.get(parClient), "宿主受限出站 RestTemplate 必须仍然生效");
+
+        ObjectProvider<OAuth2ConverterFactory> emptyProvider = Mockito.mock(ObjectProvider.class);
+        Mockito.when(emptyProvider.getIfAvailable(Mockito.any()))
+                .thenAnswer(invocation -> ((java.util.function.Supplier<?>) invocation.getArgument(0)).get());
+        OAuth2ParClient fallbackClient = configuration.bffParClient(emptyProvider);
+        assertNotNull(fallbackClient);
+        assertEquals(converterFactory.parRequestEntityConverter().getClass(),
+                requestConverterField.get(fallbackClient).getClass());
+        assertEquals(converterFactory.parResponseConverter().getClass(),
+                responseConverterField.get(fallbackClient).getClass());
     }
 
     @Test

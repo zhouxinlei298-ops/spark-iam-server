@@ -182,16 +182,17 @@ public class BffRuntimeConfiguration {
      *
      * <p>依赖性质说明：本 bean 暴露的是框架 A 类端口 {@link OAuth2ParClient}，经框架工厂入口
      * {@link OAuth2ClientInfrastructureFactory} 创建，不再直接实例化 B 类实现。宿主使用自有受限出站
-     * RestTemplate，与框架默认装配的传输入口不同，因此仍由宿主显式注册；宿主无
-     * {@code IamConverterContribution} 贡献，注入的 {@link OAuth2ConverterFactory} 与
-     * {@code OAuth2ConverterFactory.standard()} 等价，PAR 请求与响应转换行为不变。</p>
+     * RestTemplate，与框架默认装配的传输入口不同，因此仍由宿主显式注册；优先使用容器内
+     * {@link OAuth2ConverterFactory}（当 {@code spark-iam.oauth2} 自动配置开启时提供），未启用
+     * {@code spark-iam.oauth2} 自动配置时回退 {@link OAuth2ConverterFactory#standard()}，保持 BFF 独立可启动。</p>
      *
-     * @param converterFactory OAuth2 客户端 Converter 聚合
+     * @param converterFactoryProvider OAuth2 客户端 Converter 聚合提供者
      * @return PAR 客户端
      */
     @Bean
     @ConditionalOnMissingBean(OAuth2ParClient.class)
-    public OAuth2ParClient bffParClient(OAuth2ConverterFactory converterFactory) {
+    public OAuth2ParClient bffParClient(ObjectProvider<OAuth2ConverterFactory> converterFactoryProvider) {
+        OAuth2ConverterFactory converterFactory = converterFactoryProvider.getIfAvailable(OAuth2ConverterFactory::standard);
         return OAuth2ClientInfrastructureFactory.restTemplateParClient(boundedOutboundRestTemplate(), converterFactory);
     }
 
