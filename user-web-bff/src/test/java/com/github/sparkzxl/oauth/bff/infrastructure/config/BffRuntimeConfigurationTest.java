@@ -5,6 +5,8 @@ import com.github.sparkzxl.iam.bff.BffCookiePolicy;
 import com.github.sparkzxl.iam.bff.BffCsrfTokenService;
 import com.github.sparkzxl.iam.core.user.AuthenticatedIdentity;
 import com.github.sparkzxl.iam.core.user.IdentityPrincipal;
+import com.github.sparkzxl.iam.oauth2.client.extension.OAuth2ConverterFactory;
+import com.github.sparkzxl.iam.oauth2.client.par.OAuth2ParClient;
 import com.github.sparkzxl.iam.oidc.client.flow.OidcClientRegistrationRepository;
 import com.github.sparkzxl.iam.spring.web.bff.BffCookieWriter;
 import java.lang.reflect.Field;
@@ -85,6 +87,37 @@ class BffRuntimeConfigurationTest {
                 mock(ObjectProvider.class)));
         assertInstanceOf(BffSessionCookieService.class,
                 configuration.bffSessionCookieService(properties, null, null));
+    }
+
+    /**
+     * PAR 客户端必须经框架工厂入口创建，不得回退为直接实例化 B 类实现。
+     *
+     * <p>断言三点：bean 方法签名要求注入 {@link OAuth2ConverterFactory}（回退为无参方法会编译失败）；
+     * 产出的客户端使用注入 factory 的 PAR 请求/响应 converter；宿主自有受限出站 RestTemplate 仍被使用。</p>
+     *
+     * @throws Exception 反射读取内部字段失败时抛出
+     */
+    @Test
+    void createsParClientThroughFrameworkFactory() throws Exception {
+        Method factoryMethod = BffRuntimeConfiguration.class.getMethod("bffParClient", OAuth2ConverterFactory.class);
+        assertNotNull(factoryMethod);
+
+        OAuth2ConverterFactory converterFactory = OAuth2ConverterFactory.standard();
+        OAuth2ParClient parClient = configuration.bffParClient(converterFactory);
+        assertNotNull(parClient);
+
+        Field requestConverterField = parClient.getClass().getDeclaredField("requestEntityConverter");
+        requestConverterField.setAccessible(true);
+        Field responseConverterField = parClient.getClass().getDeclaredField("responseConverter");
+        responseConverterField.setAccessible(true);
+        Field restOperationsField = parClient.getClass().getDeclaredField("restOperations");
+        restOperationsField.setAccessible(true);
+
+        assertEquals(converterFactory.parRequestEntityConverter().getClass(),
+                requestConverterField.get(parClient).getClass());
+        assertEquals(converterFactory.parResponseConverter().getClass(),
+                responseConverterField.get(parClient).getClass());
+        assertNotNull(restOperationsField.get(parClient), "宿主受限出站 RestTemplate 必须仍然生效");
     }
 
     @Test
